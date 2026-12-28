@@ -3195,11 +3195,10 @@ void Console::human_turn() {
             // Native reaches it only on the negative-selection wait branch,
             // after turn_hints and the nonnegative-selection dispatch. Keep
             // these calls virtual on the typed Effect/Wave receiver.
-            Effect &cpu_turn_complete = SoundFX.effect(57);
-            if (!cpu_turn_complete.is_playing()) {
-                cpu_turn_complete.load();
-                cpu_turn_complete.set_reverb_mix(0.0f);
-                cpu_turn_complete.play();
+            if (!SoundFX.effect(57).is_playing()) {
+                SoundFX.effect(57).load();
+                SoundFX.effect(57).set_reverb_mix(0.0f);
+                SoundFX.effect(57).play();
             }
             ambience(0xCB);
             end_of_turn();
@@ -3968,10 +3967,9 @@ void __cdecl unused_stub_186() {
 void Console::chat(int target_faction) {
     if (!IsMultiplayerNet) return;
 
-    NetDaemon &network = NetDaemonNet;
     if (ConsoleControlTurnActive &&
-        (network.turn_sent_mask_ & (1 << ConsoleGlobal.faction_id_)) == 0 &&
-        network.primary_state_.trailing_words_[3] == 0) {
+        (NetDaemonNet.turn_sent_mask_ & (1 << ConsoleGlobal.faction_id_)) == 0 &&
+        NetDaemonNet.primary_state_.trailing_words_[3] == 0) {
         NetMsgPrimary.pop("FINISHUPKEEP", 1000, 0, 0);
         return;
     }
@@ -3988,8 +3986,8 @@ void Console::chat(int target_faction) {
 
     // Literal order (ALL(2) at 0x68A91C before "Sent CHAT" at 0x68A930) puts
     // the broadcast arm first in the source; VC6 lays it out last.
-    if (network.primary_state_.session_phase_ < 2
-        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & network.chat_recipient_mask_) == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+    if (NetDaemonNet.primary_state_.session_phase_ < 2
+        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & NetDaemonNet.chat_recipient_mask_) == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
         message_chat(ChatAll, 0, message);
         log_say("Sent CHAT ALL(2)", message, 0, 0, 0);
     } else {
@@ -4001,7 +3999,7 @@ void Console::chat(int target_faction) {
             } else if (CommlinkPending) {
                 if (faction != DiplomacyWindow.faction_id_with_) continue;
             } else if (!TurnRedrawPending &&
-                       !(network.chat_recipient_mask_ & bit)) {
+                       !(NetDaemonNet.chat_recipient_mask_ & bit)) {
                 continue;
             }
             message_chat(ChatPlayer, faction, message);

@@ -273,9 +273,8 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_project(char *output, int project_id, int with_cost) {
-    Strings &string_table = StringTable;
     LPSTR project_name = Facility[FacilitySPStart + project_id].name;
-    says(output, string_table.get(project_name));
+    says(output, StringTable.get(project_name));
     if (with_cost != 0) {
         strcat_space(output);
         paren_on(output);

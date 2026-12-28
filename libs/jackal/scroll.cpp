@@ -745,9 +745,8 @@ void Scroll::set_button_color(int color) {
     const unsigned int value = color;
     color_ = value;
     FlatButton &left_button = flat_button_left_;
-    FlatButton &right_button = flat_button_right_;
     left_button.color_ = value;
-    right_button.color_ = value;
+    flat_button_right_.color_ = value;
     flat_button_left_.redraw();
     flat_button_right_.redraw();
 }
@@ -771,9 +770,8 @@ void Scroll::set_bevel_thickness(int thickness) {
     const unsigned int value = thickness;
     bevel_thickness_ = value;
     FlatButton &left_button = flat_button_left_;
-    FlatButton &right_button = flat_button_right_;
     left_button.bevel_thickness_ = value;
-    right_button.bevel_thickness_ = value;
+    flat_button_right_.bevel_thickness_ = value;
     flat_button_left_.redraw();
     flat_button_right_.redraw();
 }
@@ -797,9 +795,8 @@ void Scroll::set_bevel_upper(int color) {
     const unsigned int value = color;
     bevel_upper_ = value;
     FlatButton &left_button = flat_button_left_;
-    FlatButton &right_button = flat_button_right_;
     left_button.bevel_upper_ = value;
-    right_button.bevel_upper_ = value;
+    flat_button_right_.bevel_upper_ = value;
     flat_button_left_.redraw();
     flat_button_right_.redraw();
 }
@@ -823,9 +820,8 @@ void Scroll::set_bevel_lower(int color) {
     const unsigned int value = color;
     bevel_lower_ = value;
     FlatButton &left_button = flat_button_left_;
-    FlatButton &right_button = flat_button_right_;
     left_button.bevel_lower_ = value;
-    right_button.bevel_lower_ = value;
+    flat_button_right_.bevel_lower_ = value;
     flat_button_left_.redraw();
     flat_button_right_.redraw();
 }

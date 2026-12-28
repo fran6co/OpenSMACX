@@ -1495,8 +1495,7 @@ int ListBox::item(char *text, int id) {
 
     content_extent_ += height;
 
-    StringList &entries = item_list_;
-    return entries.add(text, id, 0, height);
+    return item_list_.add(text, id, 0, height);
 }
 
 /*

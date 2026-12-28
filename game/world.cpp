@@ -3519,10 +3519,9 @@ void __cdecl world_build() {
     WorldClimateSkipTerritoryReset = 0;
 
     if (WorldClimateSkipTerrainClear == 0) {
-        MapWinSlots &table = MapWinTable;
         for (int slot = 0; slot < MapWinTableSlots; slot++) {
-            if (table[slot]->view_active_ != 0) {
-                table[slot]->clear_terrain();
+            if (MapWinTable[slot]->view_active_ != 0) {
+                MapWinTable[slot]->clear_terrain();
             }
         }
         WorldClimateWorldWin.clear_terrain();

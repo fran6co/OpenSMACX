@@ -888,21 +888,20 @@ void MonuWin::on_mouse_move(int x, int y) {
 
   if (y == 0xD) {
     Buffer *canvas = this;
-    Sprite &sprite = sprite_first_;
-    sprite.draw(canvas, rects_3134_[0].left,
+    sprite_first_.draw(canvas, rects_3134_[0].left,
                 rects_3134_[0].top);
   } else if (y < 0xF) {
     Buffer *canvas = this;
-    Sprite &sprite = sprites_2EA0_[y];
-    sprite.draw(canvas, rects_3134_[0].left,
+    Sprite &sprite_first_ = sprites_2EA0_[y];
+    sprite_first_.draw(canvas, rects_3134_[0].left,
                 rects_3134_[0].top);
   } else {
     // These victory/defeat records store the counterpart faction (0..7) and
     // index one run that starts at the last sprite of the preceding array.
     Buffer *canvas = this;
-    Sprite &sprite = sprites_33AC_[6 + FactionMonuments[preview_faction_or_page_]
+    Sprite &sprite_first_ = sprites_33AC_[6 + FactionMonuments[preview_faction_or_page_]
                                            .records_[y].word_8_];
-    sprite.draw(canvas, rects_3134_[0].left,
+    sprite_first_.draw(canvas, rects_3134_[0].left,
                 rects_3134_[0].top);
   }
   selected_monument_type_ = y;

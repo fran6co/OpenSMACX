@@ -1174,7 +1174,6 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_num_players() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     char number[0x28];
     int first = NetDaemonNet.player_count_;
     if (first <= 2) {
@@ -1183,7 +1182,7 @@ void NetWin::pick_num_players() {
     for (int count = first; count < 8; ++count) {
         clear();
         say_num(count);
-        dialogs.item(StringTemp, count);
+        pop_menu.dialogs().item(StringTemp, count);
     }
     // WORKAROUND(type): native 47E0E0..47E0FE keeps x at EBP-10 and y at
     // EBP-14; separate x/y locals land swapped next to the number buffer.
@@ -1216,10 +1215,9 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_global_diff() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     for (int index = 0; index < 6; ++index) {
         char *label = StringTable.get(Difficulty[index]);
-        dialogs.item(label, index);
+        pop_menu.dialogs().item(label, index);
     }
     int x;
     int y;
@@ -1280,11 +1278,10 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_planet_size() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
-    dialogs.item(label_text(0xFE4 / 4), 0);
+    pop_menu.dialogs().item(label_text(0xFE4 / 4), 0);
     // Native 47E9F4 reloads the bound after each owned-dialog insertion.
     for (int index = 0; index < NetWinPlanetSizeLabelCount; ++index) {
-        dialogs.item(world_size_labels_[index], index + 1);
+        pop_menu.dialogs().item(world_size_labels_[index], index + 1);
     }
     int x;
     int y;
@@ -1329,13 +1326,12 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_ocean() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
     char *label = label_text(0xFE4 / 4);
-    dialogs.item(label, index);
+    pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
         label = label_text(slot + 0xF60 / 4);
-        dialogs.item(label, slot + 1);
+        pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
     int y;
@@ -1365,13 +1361,12 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_erosion() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
     char *label = label_text(0xFE4 / 4);
-    dialogs.item(label, index);
+    pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
         label = label_text(slot + 0xF6C / 4);
-        dialogs.item(label, slot + 1);
+        pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
     int y;
@@ -1401,13 +1396,12 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_native() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
     char *label = label_text(0xFE4 / 4);
-    dialogs.item(label, index);
+    pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
         label = label_text(slot + 0xF90 / 4);
-        dialogs.item(label, slot + 1);
+        pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
     int y;
@@ -1438,13 +1432,12 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_clouds() {
     PopMenu pop_menu;
     pop_menu.init();
-    Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
     char *label = label_text(0xFE4 / 4);
-    dialogs.item(label, index);
+    pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
         label = label_text(slot + 0xF84 / 4);
-        dialogs.item(label, slot + 1);
+        pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
     int y;

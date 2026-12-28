@@ -95,8 +95,7 @@ void StringBox::close() {
     list_override_ = 0;
     per_line_draw_ = 0;
     GraphicWin::close();
-    StringList &list = stringList_;
-    list.close();
+    stringList_.close();
     scroll_.close();
 }
 #pragma auto_inline(on)
@@ -258,8 +257,7 @@ int StringBox::add(char *text, int index, int flag) {
     // The original stages this embedded StringList's pending fields before
     // its inherited StringStruct insertion. Dialog::item uses the same
     // declared fields; StringList's real base supplies the receiver.
-    StringList &list = stringList_;
-    const int result = list.add(text, index, flag);
+    const int result = stringList_.add(text, index, flag);
     if (result != 0) {
         return result;
     }

@@ -4413,10 +4413,9 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00528ea0.cpp retained.
 */
 int __cdecl net_upkeep_phase(int phase) {
-    unsigned int &sent_mask = NetDaemonNet.turn_sent_mask_;
     int &ack_mask = NetDaemonNet.primary_state_.trailing_words_[7];
 
-    sent_mask |= 1u << ConsoleGlobal.faction_id_;
+    NetDaemonNet.turn_sent_mask_ |= 1u << ConsoleGlobal.faction_id_;
     MultiWindow.draw(0);
 
     log_say("Upkeep Phase", phase, GameDataStateStorage.fields_.turn_current_num_,
@@ -4464,7 +4463,7 @@ int __cdecl net_upkeep_phase(int phase) {
     }
 
     NetMsgPrimary.close();
-    sent_mask = 0;
+    NetDaemonNet.turn_sent_mask_ = 0;
     ack_mask = 0;
     return ExitTurnLoop;
 }

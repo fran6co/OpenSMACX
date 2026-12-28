@@ -395,8 +395,7 @@ int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
     list->field_24_ = 0;
     if (list->add(id) != 0) return 4;
     if (text != 0) {
-        StringList &items = item_list_;
-        if ( items.add(text, id) != 0) return 4;
+        if ( item_list_.add(text, id) != 0) return 4;
     }
     return 0;
 }

@@ -174,16 +174,15 @@ void __cdecl bung_momma() {
     const int box_x = (screen_width - box_width) / 2;
     const int box_y = MainInterfaceGlobal.title_bounds().bottom - box_height;
 
-    StringBox &box = MainInterfaceGlobal.shared_string_box();
     Win *const parent = &ConsoleGlobal;
-    box.init(box_x, box_y, box_width, box_height, parent, 0, 0x1000022);
-    box.set_draw_mode(1);
-    box.set_visible_rows(4);
+    MainInterfaceGlobal.shared_string_box().init(box_x, box_y, box_width, box_height, parent, 0, 0x1000022);
+    MainInterfaceGlobal.shared_string_box().set_draw_mode(1);
+    MainInterfaceGlobal.shared_string_box().set_visible_rows(4);
 
-    box.set_font(font, 0, 0, 0);
-    box.set_text_color(0x5F, -1, 1, 1);
-    box.clear();
-    box.Win::show(0);
+    MainInterfaceGlobal.shared_string_box().set_font(font, 0, 0, 0);
+    MainInterfaceGlobal.shared_string_box().set_text_color(0x5F, -1, 1, 1);
+    MainInterfaceGlobal.shared_string_box().clear();
+    MainInterfaceGlobal.shared_string_box().Win::show(0);
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00459680 0x0045B500 0x0045B52C 0x0045B1DC
@@ -2182,18 +2181,14 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         make_rect(&animation_strip, area.left, 0, area.right - area.left, 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
 
-        Sprite &left_outer = MainInterfaceGlobal.slide_frame_sprite(0);
-        Sprite &left_inner = MainInterfaceGlobal.slide_frame_sprite(1);
-        Sprite &right_inner = MainInterfaceGlobal.slide_frame_sprite(2);
-        Sprite &right_outer = MainInterfaceGlobal.slide_frame_sprite(3);
         int frame_x[4];
         frame_x[0] = area.left;
-        frame_x[1] = frame_x[0] + left_outer.width();
+        frame_x[1] = frame_x[0] + MainInterfaceGlobal.slide_frame_sprite(0).width();
         frame_x[2] = area.left + frame_buffer.pixel_width()
-            - right_inner.width()
-            - right_outer.width() - 0x20;
+            - MainInterfaceGlobal.slide_frame_sprite(2).width()
+            - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
         frame_x[3] = area.left + frame_buffer.pixel_width()
-            - right_outer.width() - 0x20;
+            - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
         RECT flip_rect = area;
 
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
@@ -2204,11 +2199,11 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
                 const DWORD started = timeGetTime();
                 frame_buffer.draw(&Win::frame_image_, 9, area.left, animation_y, 1, 1);
 
-                left_outer.draw(&Win::frame_image_, frame_x[0], max(animation_y, frame_edge),
+                MainInterfaceGlobal.slide_frame_sprite(0).draw(&Win::frame_image_, frame_x[0], max(animation_y, frame_edge),
                                 1, 1);
-                left_inner.draw(&Win::frame_image_, frame_x[1], animation_y, 1, 1);
-                right_inner.draw(&Win::frame_image_, frame_x[2], animation_y, 1, 1);
-                right_outer.draw(&Win::frame_image_, frame_x[3], max(animation_y, frame_edge),
+                MainInterfaceGlobal.slide_frame_sprite(1).draw(&Win::frame_image_, frame_x[1], animation_y, 1, 1);
+                MainInterfaceGlobal.slide_frame_sprite(2).draw(&Win::frame_image_, frame_x[2], animation_y, 1, 1);
+                MainInterfaceGlobal.slide_frame_sprite(3).draw(&Win::frame_image_, frame_x[3], max(animation_y, frame_edge),
                                  1, 1);
 
                 Win::frame_image_.set_clip(&animation_strip);
@@ -2233,12 +2228,12 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         }
 
         window->restore_clip();
-        left_outer.draw(window, frame_x[0] - area.left,
+        MainInterfaceGlobal.slide_frame_sprite(0).draw(window, frame_x[0] - area.left,
                         max(animation_y, frame_edge) - area.top, 1, 1);
-        left_inner.draw(window, frame_x[1] - area.left, 0, 1, 1);
-        right_inner.draw(window, frame_x[2] - area.left, 0, 1, 1);
+        MainInterfaceGlobal.slide_frame_sprite(1).draw(window, frame_x[1] - area.left, 0, 1, 1);
+        MainInterfaceGlobal.slide_frame_sprite(2).draw(window, frame_x[2] - area.left, 0, 1, 1);
         if (animation_y <= frame_edge) animation_y = frame_edge;
-        right_outer.draw(window, frame_x[3] - area.left, animation_y - area.top, 1, 1);
+        MainInterfaceGlobal.slide_frame_sprite(3).draw(window, frame_x[3] - area.left, animation_y - area.top, 1, 1);
     }
 
     if ((mode & 2) != 0) {
@@ -2313,18 +2308,14 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         const int frame_count = (area.bottom - frame_y) / frame_divisor;
 
         Win::frame_image_.set_clip(&area);
-        Sprite &left_outer = MainInterfaceGlobal.slide_frame_sprite(0);
-        Sprite &left_inner = MainInterfaceGlobal.slide_frame_sprite(1);
-        Sprite &right_inner = MainInterfaceGlobal.slide_frame_sprite(2);
-        Sprite &right_outer = MainInterfaceGlobal.slide_frame_sprite(3);
         int frame_x[4];
         frame_x[0] = area.left;
-        frame_x[1] = frame_x[0] + left_outer.width();
+        frame_x[1] = frame_x[0] + MainInterfaceGlobal.slide_frame_sprite(0).width();
         frame_x[2] = area.left + window_frame.pixel_width()
-            - right_inner.width()
-            - right_outer.width() - 0x20;
+            - MainInterfaceGlobal.slide_frame_sprite(2).width()
+            - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
         frame_x[3] = area.left + window_frame.pixel_width()
-            - right_outer.width() - 0x20;
+            - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
         flip_rect = area;
         Win::flip_clipped_ = 1;
         frame_y += frame_count;
@@ -2337,10 +2328,10 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
                                 window->pixel_height());
             window_frame.draw(&Win::frame_image_, 9, area.left, frame_y, 1, 1);
 
-            left_outer.draw(&Win::frame_image_, frame_x[0], max(frame_y, frame_edge), 1, 1);
-            left_inner.draw(&Win::frame_image_, frame_x[1], frame_y, 1, 1);
-            right_inner.draw(&Win::frame_image_, frame_x[2], frame_y, 1, 1);
-            right_outer.draw(&Win::frame_image_, frame_x[3], max(frame_y, frame_edge), 1, 1);
+            MainInterfaceGlobal.slide_frame_sprite(0).draw(&Win::frame_image_, frame_x[0], max(frame_y, frame_edge), 1, 1);
+            MainInterfaceGlobal.slide_frame_sprite(1).draw(&Win::frame_image_, frame_x[1], frame_y, 1, 1);
+            MainInterfaceGlobal.slide_frame_sprite(2).draw(&Win::frame_image_, frame_x[2], frame_y, 1, 1);
+            MainInterfaceGlobal.slide_frame_sprite(3).draw(&Win::frame_image_, frame_x[3], max(frame_y, frame_edge), 1, 1);
 
             Win::frame_image_.set_clip(&animation_strip);
             interface_background.draw(&Win::frame_image_, 9,
@@ -2410,9 +2401,8 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     interface_background.fill(WinFillColour);
     MainInterfaceGlobal.update_window_to_buffer(&interface_background);
 
-    Sprite &right_edge = MainInterfaceGlobal.slide_frame_sprite(3);
     // Native 0x45E00A narrows the working area itself to the scroll strip.
-    area.left = area.right - right_edge.width() - 0x20;
+    area.left = area.right - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
     RECT vertical_strip;
     make_rect(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
     MainInterfaceGlobal.client_to_screen(&vertical_strip);
@@ -2431,13 +2421,13 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     if (PopupScrollVerticalFrameCount > 1) {
         Win::frame_image_.set_clip(&area);
         edge_y -= PopupScrollVerticalFrameCount;
-        const int edge_x = area.right - right_edge.width() - 0x20;
+        const int edge_x = area.right - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
         if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS) != 0
             && IsMultiplayerNet == 0) {
             Win::flip_clipped_ = 1;
             for (int frame = 0; frame < vertical_step; ++frame) {
                 const DWORD started = timeGetTime();
-                right_edge.draw(&Win::frame_image_, right_edge.transparent_index(),
+                MainInterfaceGlobal.slide_frame_sprite(3).draw(&Win::frame_image_, MainInterfaceGlobal.slide_frame_sprite(3).transparent_index(),
                                 edge_x, max(edge_y, area.top), 1, 1);
                 Win::frame_image_.set_clip(&vertical_strip);
                 interface_background.draw(&Win::frame_image_, 9,
@@ -2460,24 +2450,20 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
 
     scroll_frame.init(area.right - area.left, area.bottom - area.top, 0, 0);
     scroll_frame.fill(9);
-    Sprite &upper_left = MainInterfaceGlobal.scroll_frame_sprite(0);
-    Sprite &top_edge = MainInterfaceGlobal.scroll_frame_sprite(1);
-    Sprite &lower_left = MainInterfaceGlobal.scroll_frame_sprite(2);
-    Sprite &side_edge = MainInterfaceGlobal.scroll_frame_sprite(3);
 
     // Native 0x45E244 reads scroll_frame's own (negative) DIB height field.
-    const int panel_bottom = lower_left.height()
-        - ((-scroll_frame.pixel_height() + upper_left.height() + 0x2C + lower_left.height())
-           / top_edge.height()) * top_edge.height()
-        + upper_left.height();
-    scroll_frame.tile(&top_edge, 0, 0, 0, 3, top_edge.width(), panel_bottom);
-    scroll_frame.tile(&side_edge, 0, panel_bottom + 3, 0, panel_bottom,
-                      side_edge.width(), scroll_frame.pixel_height() - panel_bottom);
-    upper_left.draw(&scroll_frame, upper_left.transparent_index(), 0, 3, 1, 1);
-    lower_left.draw(&scroll_frame, lower_left.transparent_index(), 0,
-                    panel_bottom - lower_left.height() + 3, 1, 1);
-    right_edge.draw(&scroll_frame, right_edge.transparent_index(),
-                    scroll_frame.pixel_width() - right_edge.width(), 0, 1, 1);
+    const int panel_bottom = MainInterfaceGlobal.scroll_frame_sprite(2).height()
+        - ((-scroll_frame.pixel_height() + MainInterfaceGlobal.scroll_frame_sprite(0).height() + 0x2C + MainInterfaceGlobal.scroll_frame_sprite(2).height())
+           / MainInterfaceGlobal.scroll_frame_sprite(1).height()) * MainInterfaceGlobal.scroll_frame_sprite(1).height()
+        + MainInterfaceGlobal.scroll_frame_sprite(0).height();
+    scroll_frame.tile(&MainInterfaceGlobal.scroll_frame_sprite(1), 0, 0, 0, 3, MainInterfaceGlobal.scroll_frame_sprite(1).width(), panel_bottom);
+    scroll_frame.tile(&MainInterfaceGlobal.scroll_frame_sprite(3), 0, panel_bottom + 3, 0, panel_bottom,
+                      MainInterfaceGlobal.scroll_frame_sprite(3).width(), scroll_frame.pixel_height() - panel_bottom);
+    MainInterfaceGlobal.scroll_frame_sprite(0).draw(&scroll_frame, MainInterfaceGlobal.scroll_frame_sprite(0).transparent_index(), 0, 3, 1, 1);
+    MainInterfaceGlobal.scroll_frame_sprite(2).draw(&scroll_frame, MainInterfaceGlobal.scroll_frame_sprite(2).transparent_index(), 0,
+                    panel_bottom - MainInterfaceGlobal.scroll_frame_sprite(2).height() + 3, 1, 1);
+    MainInterfaceGlobal.slide_frame_sprite(3).draw(&scroll_frame, MainInterfaceGlobal.slide_frame_sprite(3).transparent_index(),
+                    scroll_frame.pixel_width() - MainInterfaceGlobal.slide_frame_sprite(3).width(), 0, 1, 1);
 
     Win::frame_image_.set_clip(&area);
     const int horizontal_frame_count = IsMultiplayerNet != 0 ? 4 : 8;

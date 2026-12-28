@@ -259,8 +259,7 @@ int CheckBox::item(char *text, int id, int state) {
     if (text == 0) return 3;
     const int position = item_list_.num();
     set_state_pos(position, state);
-    StringList &items = item_list_;
-    return items.add(text, id) != 0 ? 4 : 0;
+    return item_list_.add(text, id) != 0 ? 4 : 0;
 }
 
 // ORIGINAL: 0x0060EA10 ?flip_state_id@CheckBox@@QAEXH@Z 0x0060EA10-0x0060EB48 BYTE_EXACT

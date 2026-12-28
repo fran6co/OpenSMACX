@@ -1409,8 +1409,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
     area.top -= 2;
     // The vehicle loop saves the original top in the second argument
     // slot (0x4B82EB) before base_draw decrements EDI (0x4B833C).
-    int &vehicle_y = second_veh;
-    vehicle_y = item_y;
+    second_veh = item_y;
     area.bottom += 2;
     MainInterfaceGlobal.set_clip(&area);
     int drawn = 0;
@@ -1444,8 +1443,8 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         expand_rect(&area, 2, 2);
         MainInterfaceGlobal.set_clip(&area);
         expand_rect(&area, -2, -2);
-        veh_draw(&MainInterfaceGlobal, v, item_x + 11, vehicle_y - 1, -8, 0x400, 0);
-        veh_draw(&MainInterfaceGlobal, v, item_x, vehicle_y - 1, 0, 0x1800, 0);
+        veh_draw(&MainInterfaceGlobal, v, item_x + 11, second_veh - 1, -8, 0x400, 0);
+        veh_draw(&MainInterfaceGlobal, v, item_x, second_veh - 1, 0, 0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
         clear();
         if (Vehs[v].order >= 4 && Vehs[v].order < 0x18

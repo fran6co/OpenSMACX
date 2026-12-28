@@ -744,7 +744,6 @@ Return Value: 0, 7 when the renderer is off or the Buffer is null, and 0 when
 Status: Complete
 */
 int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
-    CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
     int top;
     int left;
     VOX_Vect extent;
@@ -798,12 +797,12 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     offset_rect(&area, dx, dy);
 
     // The record's fields are re-read through the global at every store.
-    state.created_->draw_.left_ = area.left;
-    state.created_->draw_.top_ = area.top;
-    state.created_->draw_.right_ = area.right;
-    state.created_->draw_.bottom_ = area.bottom;
-    state.created_->draw_.width_ = area.right - area.left;
-    state.created_->draw_.height_ = area.bottom - area.top;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.left_ = area.left;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.top_ = area.top;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.right_ = area.right;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.bottom_ = area.bottom;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.width_ = area.right - area.left;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.height_ = area.bottom - area.top;
 
     if (flags & 4) {
         saved = scene_context_.state_.scene_rotation_;
@@ -831,10 +830,10 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
         scene_context_.state_.scene_offset_.values[2] -= position.values[2];
     }
 
-    state.renderer_ = this;
-    VOX_RenderScene(state.created_, &scene_context_, &camera_view_, 0);
-    record = state.created_;
-    state.renderer_ = 0;
+    (CaviarSceneBuffers::caviar_current_setup_).renderer_ = this;
+    VOX_RenderScene((CaviarSceneBuffers::caviar_current_setup_).created_, &scene_context_, &camera_view_, 0);
+    record = (CaviarSceneBuffers::caviar_current_setup_).created_;
+    (CaviarSceneBuffers::caviar_current_setup_).renderer_ = 0;
 
     area.left = record->primary_clip_.left_;
     area.top = record->primary_clip_.top_;
@@ -843,22 +842,22 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     UnionRect(&CaviarSceneBuffers::scene_update_bounds_, &area, &CaviarSceneBuffers::scene_update_bounds_);
 
     if (scene_context_.shadow_enabled_ != 0) {
-        record = state.created_;
+        record = (CaviarSceneBuffers::caviar_current_setup_).created_;
         scene.left = record->secondary_clip_.left_;
         scene.top = record->secondary_clip_.top_;
         scene.right = record->secondary_clip_.right_ + 1;
         scene.bottom = record->secondary_clip_.bottom_ + 1;
-        UnionRect(&state.scene_rect_, &scene,
-                  &state.scene_rect_);
+        UnionRect(&(CaviarSceneBuffers::caviar_current_setup_).scene_rect_, &scene,
+                  &(CaviarSceneBuffers::caviar_current_setup_).scene_rect_);
         if (scene_context_.shadow_enabled_ != 0) {
             if (state_flags_ & 0x20) {
                 CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, centre_x - 0x40, centre_y - 0x40, 1, 2,
-                    static_cast<unsigned char *>(state.created_->shadow_table_));
+                    static_cast<unsigned char *>((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
             } else {
                 CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, left, top, 1, 1,
-                    static_cast<unsigned char *>(state.created_->shadow_table_));
+                    static_cast<unsigned char *>((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
             }
         }
     }
@@ -1712,14 +1711,13 @@ Return Value: 0 on success, 7 without a record, 0x10 without a shadow table.
 // mirror of VOX_SetErrorMessage's `#pragma intrinsic(strcpy)` at the foot, which
 // works the other way round.
 int Caviar::set_shadow_table(unsigned char *table) {
-    CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
-    if (state.created_ == 0) {
+    if ((CaviarSceneBuffers::caviar_current_setup_).created_ == 0) {
         return 7;
     }
-    if (state.created_->shadow_table_ == 0) {
+    if ((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_ == 0) {
         return 0x10;
     }
-    memcpy(state.created_->shadow_table_, table, 0x100);
+    memcpy((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_, table, 0x100);
     return 0;
 }
 
@@ -1748,7 +1746,6 @@ Return Value: n/a
 Status: Complete
 */
 void Caviar::clear_buffers(int fill) {
-    CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
     if (CaviarSceneMemoryWords != 0) {
         int height = CaviarSceneBuffers::scene_update_bounds_.top;
         int width = CaviarSceneBuffers::scene_update_bounds_.left;
@@ -1772,10 +1769,10 @@ void Caviar::clear_buffers(int fill) {
             CaviarSceneBuffers::scene_update_bounds_.right = 0;
             CaviarSceneBuffers::scene_update_bounds_.bottom = 0;
             CaviarSceneBuffers::scene_update_bounds_.top = 0;
-            state.scene_rect_.left = 0;
-            state.scene_rect_.right = 0;
-            state.scene_rect_.bottom = 0;
-            state.scene_rect_.top = 0;
+            (CaviarSceneBuffers::caviar_current_setup_).scene_rect_.left = 0;
+            (CaviarSceneBuffers::caviar_current_setup_).scene_rect_.right = 0;
+            (CaviarSceneBuffers::caviar_current_setup_).scene_rect_.bottom = 0;
+            (CaviarSceneBuffers::caviar_current_setup_).scene_rect_.top = 0;
         }
     }
 }
@@ -2154,19 +2151,18 @@ Return Value: n/a
 Status: Complete
 */
 void Caviar::close_class() {
-    CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
-    if (state.created_ != 0) {
+    if ((CaviarSceneBuffers::caviar_current_setup_).created_ != 0) {
         CaviarSceneBuffers::colour().close();
         CaviarSceneBuffers::shadow().close();
         if (CaviarSceneMemoryWords != 0) {
             free_if_set(CaviarSceneMemoryWords);
             CaviarSceneMemoryWords = 0;
         }
-        state.created_->setup_block_->colour_buffer_ = 0;
-        state.created_->setup_block_->depth_buffer_ = 0;
-        state.created_->setup_block_->shadow_buffer_ = 0;
-        VOX_DeleteScnRenderHnd(state.created_);
-        state.created_ = 0;
+        (CaviarSceneBuffers::caviar_current_setup_).created_->setup_block_->colour_buffer_ = 0;
+        (CaviarSceneBuffers::caviar_current_setup_).created_->setup_block_->depth_buffer_ = 0;
+        (CaviarSceneBuffers::caviar_current_setup_).created_->setup_block_->shadow_buffer_ = 0;
+        VOX_DeleteScnRenderHnd((CaviarSceneBuffers::caviar_current_setup_).created_);
+        (CaviarSceneBuffers::caviar_current_setup_).created_ = 0;
     }
     vox_engine_close();
 }

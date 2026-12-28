@@ -1567,7 +1567,7 @@ void ReportWin::draw_labs() {
         // WORKAROUND(decl): a reference keeps the width in EDI while
         // the height is computed in EDX (0x498BE8 and 0x498BFF).
         int right;
-        int &clip_right = right;
+        int clip_right = right;
         // WORKAROUND(volatile): keep the initial span reads separate from
         // the later clip reloads at 0x498C10 and 0x498C19.
         const volatile RECT &clip = DatalinkMain.entry_clip_rect();

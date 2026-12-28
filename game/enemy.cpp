@@ -3322,7 +3322,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 // reload the faction before the shared loop tail at 0x567DFE.
                 const int &owner = faction_id;
                 const Base &candidate = Bases[i];
-                const unsigned char &candidate_owner = candidate.faction_id_current;
+                const unsigned char candidate_owner = candidate.faction_id_current;
                 if (candidate_owner == owner) {
                     int dist = cursor_dist(*veh_x, *veh_y, candidate.x, candidate.y);
                     if (dist <= return_range) {

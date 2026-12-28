@@ -5301,11 +5301,10 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
             // instead of reusing the outer one.
             // Original 0x007AEC94 is MainInterfaceGlobal + 0x474:
             // its inherited Buffer::rect2_, not separate clip storage.
-            const RECT &interface_clip = MainInterfaceGlobal.clip_rect();
-            rect.left = interface_clip.left;
-            rect.top = interface_clip.top;
-            rect.right = interface_clip.right;
-            rect.bottom = interface_clip.bottom;
+            rect.left = MainInterfaceGlobal.clip_rect().left;
+            rect.top = MainInterfaceGlobal.clip_rect().top;
+            rect.right = MainInterfaceGlobal.clip_rect().right;
+            rect.bottom = MainInterfaceGlobal.clip_rect().bottom;
 
             if (!in_box(xCoord, yCoord, &rect)) {
                 set_cursor(0x7f00);
@@ -6308,11 +6307,10 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
             // 0x0041DD88..A8 loads left/top/right before storing left, then
             // loads bottom and stores top/right/bottom. Historical spelling
             // trials above are not a proof of the current compiler schedule.
-            const RECT &tutorial_clip = TutWinBaseWindow.clip_rect();
-            local_rect.left = tutorial_clip.left;
-            local_rect.top = tutorial_clip.top;
-            local_rect.right = tutorial_clip.right;
-            local_rect.bottom = tutorial_clip.bottom;
+            local_rect.left = TutWinBaseWindow.clip_rect().left;
+            local_rect.top = TutWinBaseWindow.clip_rect().top;
+            local_rect.right = TutWinBaseWindow.clip_rect().right;
+            local_rect.bottom = TutWinBaseWindow.clip_rect().bottom;
 
             if (in_box(xCoord, yCoord, &local_rect) == 0) {
                 set_cursor(0x7f00);

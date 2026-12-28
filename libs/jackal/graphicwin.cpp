@@ -1199,13 +1199,11 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
             client_width = pixel_width();
             client_height = pixel_height();
         }
-        const unsigned int &window_flags = iFlags_;
-        const int &thickness = ScrollBarThickness;
-        if ((window_flags & 8) != 0) {
-            client_width -= thickness;
+        if ((iFlags_ & 8) != 0) {
+            client_width -= ScrollBarThickness;
         }
-        if ((window_flags & 4) != 0) {
-            client_height -= thickness;
+        if ((iFlags_ & 4) != 0) {
+            client_height -= ScrollBarThickness;
         }
         Buffer::init(client_width, client_height, init_flags_, NULL);
         sync_to_palette(PaletteActive);

@@ -3931,27 +3931,26 @@ int DesignWin::init() {
     // (sub 0x20; sub 0x1B; sub left; add 3), not folded into the +3. The edge
     // order (bottom, top, right, left, right) is the Mac build's.
     RECT row_rect = *buffer_working_rect();
-    RECT &r = row_rect;
-    r.bottom -= 0x14;
-    r.top = r.bottom - 0x14;
-    r.right -= 0x20;
-    r.left += 0x1B;
-    r.right -= 0x1B;
-    r.right = r.left + (r.right - r.left + 3) / lower_panel_count - 3;
+    row_rect.bottom -= 0x14;
+    row_rect.top = row_rect.bottom - 0x14;
+    row_rect.right -= 0x20;
+    row_rect.left += 0x1B;
+    row_rect.right -= 0x1B;
+    row_rect.right = row_rect.left + (row_rect.right - row_rect.left + 3) / lower_panel_count - 3;
     for (row = 0; row < lower_panel_count; ++row) {
-        lower_panel_rows_[row] = r;
-        offset_rect(&r, r.right - r.left + 3, 0);
+        lower_panel_rows_[row] = row_rect;
+        offset_rect(&row_rect, row_rect.right - row_rect.left + 3, 0);
     }
     apply_rect_ = lower_panel_rows_[lower_panel_done];
     // Mac twin: the delta is written in each call (`subfic -6`), not named;
     // VC6 CSEs it into a homed temporary held in eax.
-    offset_rect(&apply_rect_, 0, -6 - (r.bottom - r.top));
+    offset_rect(&apply_rect_, 0, -6 - (row_rect.bottom - row_rect.top));
     proto_rect_ = apply_rect_;
-    offset_rect(&proto_rect_, r.right - r.left + 3, 0);
+    offset_rect(&proto_rect_, row_rect.right - row_rect.left + 3, 0);
     retire_rect_ = lower_panel_rows_[lower_panel_cancel];
-    offset_rect(&retire_rect_, 0, -6 - (r.bottom - r.top));
+    offset_rect(&retire_rect_, 0, -6 - (row_rect.bottom - row_rect.top));
     retire_all_rect_ = retire_rect_;
-    offset_rect(&retire_all_rect_, r.left - r.right - 3, 0);
+    offset_rect(&retire_all_rect_, row_rect.left - row_rect.right - 3, 0);
 
     clear();
     say_label(0xE58 / 4);

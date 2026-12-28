@@ -1150,8 +1150,7 @@ int Popup::on_draw_background() {
   } else {
   restore_clip();
   fill(9);
-  const RECT &working_rect = clip_rect();
-  outer = working_rect;
+  outer = clip_rect();
   if (MainInterfaceGlobal.is_visible() && (type == 0 || type == 5)) {
     outer.left += 0x17;
     outer.right -= 0x37;
@@ -1168,7 +1167,7 @@ int Popup::on_draw_background() {
   if (owned_text_ != 0) {
     CharUpperA(owned_text_);
 
-    title = working_rect;
+    title = clip_rect();
     if (type == 6 || type == 2) {
       expand_rect(&title, -9, -9);
     }

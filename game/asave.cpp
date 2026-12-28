@@ -183,24 +183,21 @@ void AlphaSave::close() {
 // diverged early in VC6 register scheduling; this typed body is not exact.
 char *AlphaSave::save() {
     RECT caption = *buffer_working_rect();
-    LONG &left = caption.left;
-    LONG &top = caption.top;
-    LONG &right = caption.right;
     if (ConsoleGlobal.is_visible()) {
-        left += 0x17;
-        right -= 0x37;
+        caption.left += 0x17;
+        caption.right -= 0x37;
     } else {
-        left += 9;
-        right -= 9;
-        top += 9;
+        caption.left += 9;
+        caption.right -= 9;
+        caption.top += 9;
     }
-    left += 3;
-    top += 3;
-    right -= 3;
-    left += 3;
-    top += 3;
-    right -= 3;
-    caption.bottom = top + 0x14;
+    caption.left += 3;
+    caption.top += 3;
+    caption.right -= 3;
+    caption.left += 3;
+    caption.top += 3;
+    caption.right -= 3;
+    caption.bottom = caption.top + 0x14;
 
     box_sprite(&caption, &BoxKinds[6]);
     set_text_color(0xA0, -1, 1, 1);
@@ -228,24 +225,21 @@ char *AlphaSave::save() {
 // frame, but its call order and owner identities are retained here.
 char *AlphaSave::load() {
     RECT caption = *buffer_working_rect();
-    LONG &left = caption.left;
-    LONG &top = caption.top;
-    LONG &right = caption.right;
     if (ConsoleGlobal.is_visible()) {
-        left += 0x17;
-        right -= 0x37;
+        caption.left += 0x17;
+        caption.right -= 0x37;
     } else {
-        left += 9;
-        right -= 9;
-        top += 9;
+        caption.left += 9;
+        caption.right -= 9;
+        caption.top += 9;
     }
-    left += 3;
-    top += 3;
-    right -= 3;
-    left += 3;
-    top += 3;
-    right -= 3;
-    caption.bottom = top + 0x14;
+    caption.left += 3;
+    caption.top += 3;
+    caption.right -= 3;
+    caption.left += 3;
+    caption.top += 3;
+    caption.right -= 3;
+    caption.bottom = caption.top + 0x14;
 
     box_sprite(&caption, &BoxKinds[6]);
     set_text_color(0xA0, -1, 1, 1);

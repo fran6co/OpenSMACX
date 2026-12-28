@@ -751,10 +751,8 @@ void PullDown::on_left_down(int x, int y) {
         Menu *const menu = menu_;
         selected_ = -1;
         if (menu != NULL) {
-            const RECT &self_rect = outer_rect();
-            const RECT &menu_rect = menu->outer_rect();
-            const int translated_y = (self_rect.top - menu_rect.top) + y;
-            const int translated_x = (self_rect.left - menu_rect.left) + x;
+            const int translated_y = (outer_rect().top - menu->outer_rect().top) + y;
+            const int translated_x = (outer_rect().left - menu->outer_rect().left) + x;
             menu->on_left_down(translated_x, translated_y);
         }
     }

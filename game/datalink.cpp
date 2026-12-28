@@ -433,7 +433,6 @@ void Datalink::init() {
     UnionRect(&entry_clip_rect_, &entry_clip_rect_, &title_rect_);
     entry_update_rect_ = entry_clip_rect_;
     expand_rect(&entry_update_rect_, 3, 3);
-    RECT &entry_update_rect = entry_update_rect_;
     entry_clip_rect_ = panel_rect_;
     RECT &entry_frame_rect = entry_frame_rect_;
     entry_frame_rect.left = left;
@@ -555,7 +554,7 @@ void Datalink::init() {
     rect.right = 0x309;
     rect.bottom = content_height;
     box_sprite(&rect, &BoxKinds[9]);
-    box_sprite(&entry_update_rect, &BoxKinds[3]);
+    box_sprite(&entry_update_rect_, &BoxKinds[3]);
     UnionRect(&rect, &topic_button_bounds_[17], &topic_button_bounds_[16]);
     expand_rect(&rect, 3, 3);
     box_sprite(&rect, &BoxKinds[3]);
@@ -778,8 +777,7 @@ void Datalink::decode_link(char *text, int *category, int *entry) {
 // symbol    ?on_dialog_back_draw@Datalink@@UAEHPAVGraphicWin@@@Z
 int Datalink::on_dialog_back_draw(GraphicWin *win) {
     RECT rect = win->clip_rect();
-    const RECT &outer = win->outer_rect();
-    win->tile(BoxKinds[0].mask_, outer.left, outer.top,
+    win->tile(BoxKinds[0].mask_, win->outer_rect().left, win->outer_rect().top,
               0, 0, rect.right - rect.left, rect.bottom - rect.top);
     return 1;
 }
