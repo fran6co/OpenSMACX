@@ -69,6 +69,8 @@
 #include "map.h"
 #include "maininterface.h"
 #include "netdaemon.h"
+
+int __cdecl soundx_delete_sound(void *device);
 // The sound module loader and Sound class share their real storage and
 // compiler context here. Original object-file boundaries remain inferred.
 
@@ -170,20 +172,6 @@ inline int VideoSoundState::get_attrib() {
   return 0;
 }
 
-// SoundX mode-1 constructor10028750 clears its child at+3C; factory helper
-// 10028B70 only replaces the filename. Its getter10035A30->10028F40 therefore
-// has no nested callback on the newly-created paths in dyna_load/init.
-// The original captures the provider vptr before get_attrib and rereads the
-// receiver afterward; the typed calls preserve behavior for this pinned
-// read-only getter, not arbitrary replacement/reentrant provider DLLs.
-static inline WavePlaybackDeviceInterface *wave_playback_device(
-    Sound *device) {
-    return static_cast<WavePlaybackDeviceInterface *>(device);
-}
-
-static inline uint32_t wave_streaming_mode(unsigned long flags) {
-    return flags & 4;
-}
 
 
 // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?get_game_hwnd@Midi@@UAEHXZ 0x004C75B0
@@ -248,9 +236,7 @@ int __cdecl release_sound() {
         Sound *sound = SoundChainHead;
         void *device = sound->device_;
         if (device != 0) {
-            if (WaveDeviceReleaseGuard != 0) {
-                SoundXOrdinal2DeleteSound()(device);
-            }
+            soundx_delete_sound(device);
             sound->device_ = 0;
         }
         if (sound->fname_ != 0) {
@@ -511,9 +497,7 @@ Sound::~Sound() {
         fname_ = nullptr;
     }
     if (device_) {
-        if (WaveDeviceReleaseGuard) {
-            (SoundXOrdinal2DeleteSound())(device_);
-        }
+        soundx_delete_sound(device_);
         device_ = nullptr;
     }
     detach();
@@ -609,7 +593,7 @@ int Sound::load(const char *fname) {
         return 1;
     }
     if (!device_) {
-        const int created = (SoundXOrdinal1CreateSound())(&device_, resolved, 1);
+        const int created = soundx_create_sound(&device_, resolved, 1);
         if (created) {
             return created;
         }
@@ -1429,7 +1413,7 @@ Status: Complete
 */
 int Wave::play(int effect) {
     if (device_) {
-        return wave_playback_device(device_)->play(effect);
+        return static_cast<Wave *>(device_)->play(effect);
     }
     return 0x14;
 }
@@ -1482,11 +1466,11 @@ int Wave::play() {
         }
     }
     if (device_) {
-        result = wave_playback_device(device_)->play();
+        result = static_cast<Wave *>(device_)->play();
     } else if (flags_54_ & 0x10) {
         Wave::load();
         if (device_) {
-            result = wave_playback_device(device_)->play();
+            result = static_cast<Wave *>(device_)->play();
         }
     } else {
         result = 0x14;
@@ -1544,10 +1528,10 @@ Status: Complete
 */
 void Wave::init(char *group_id, unsigned long flags) {
     const uint32_t streaming = flags & 4;
-    if (wave_streaming_mode(flags) && (flags & 0x10)) {
+    if ((flags & 4) && (flags & 0x10)) {
         return;
     }
-    if (wave_streaming_mode(flags) && (flags & 0x80)) {
+    if ((flags & 4) && (flags & 0x80)) {
         return;
     }
     char *const resolved = filefind_get(group_id);
@@ -1567,8 +1551,8 @@ void Wave::init(char *group_id, unsigned long flags) {
     memset(&flags_54_, 0, 4);
     if (streaming) {
         flags_54_ |= 2;
-        if (!device_ && WaveDeviceReleaseGuard) {
-            const int created = (SoundXOrdinal1CreateSound())(&device_, resolved, 1);
+        if (!device_) {
+            const int created = soundx_create_sound(&device_, resolved, 1);
             if (!created) {
                 device_->set_attrib(
                     static_cast<unsigned long>(get_attrib()));
@@ -1576,7 +1560,7 @@ void Wave::init(char *group_id, unsigned long flags) {
             }
         }
         if (device_) {
-            wave_playback_device(device_)->set_attrib(flags);
+            static_cast<Wave *>(device_)->set_attrib(flags);
         }
     }
     if (flags & 1) {
@@ -1621,7 +1605,7 @@ Status: Complete
 */
 int Wave::is_hwbuffer() {
     if (device_) {
-        return wave_playback_device(device_)->is_hwbuffer();
+        return static_cast<Wave *>(device_)->is_hwbuffer();
     }
     return 0;
 }
@@ -1819,10 +1803,7 @@ Status: Complete
 int Wave::load(const char *fname) {
     int attribs = 0;
     if (!device_) {
-        if (!WaveDeviceReleaseGuard) {
-            return 1;
-        }
-        const int created = (SoundXOrdinal1CreateSound())(&device_, fname, 1);
+        const int created = soundx_create_sound(&device_, fname, 1);
         if (created) {
             return created;
         }
@@ -1840,17 +1821,17 @@ int Wave::load(const char *fname) {
     if (flags & 0x10) {
         attribs |= 0x80;
     }
-    wave_playback_device(device_)->set_attrib(static_cast<unsigned long>(attribs));
+    static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
     // The original calls Sound::load (0x004C6280) directly, not this
     // Wave overload. Qualification preserves the non-recursive base call.
     const int loaded = Sound::load(fname);
     if (loaded) {
         return loaded;
     }
-    ms_length_ = wave_playback_device(device_)->get_ms_length();
-    wave_playback_device(device_)->set_volume(volume_);
-    wave_playback_device(device_)->set_pitch(pitch_);
-    wave_playback_device(device_)->set_pan(static_cast<int>(pan_8_));
+    ms_length_ = static_cast<Wave *>(device_)->get_ms_length();
+    static_cast<Wave *>(device_)->set_volume(volume_);
+    static_cast<Wave *>(device_)->set_pitch(pitch_);
+    static_cast<Wave *>(device_)->set_pan(static_cast<int>(pan_8_));
     return 0;
 }
 
@@ -1903,10 +1884,7 @@ int Wave::load() {
     const char *const fname = fname_;
     if (fname != nullptr) {
         if (!device_) {
-            if (!WaveDeviceReleaseGuard) {
-                return 1;
-            }
-            const int created = (SoundXOrdinal1CreateSound())(&device_, fname, 1);
+            const int created = soundx_create_sound(&device_, fname, 1);
             if (created) {
                 return created;
             }
@@ -1933,12 +1911,12 @@ int Wave::load() {
         if (flags & 0x20) {
             attribs |= 0x100;
         }
-        wave_playback_device(device_)->set_attrib(static_cast<unsigned long>(attribs));
+        static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
         // The original calls Sound::load (0x004C6280) directly. Virtual
         // dispatch here would recurse into Wave's filename overload.
         result = Sound::load(fname);
         if (result == 0) {
-            ms_length_ = wave_playback_device(device_)->get_ms_length();
+            ms_length_ = static_cast<Wave *>(device_)->get_ms_length();
         }
     } else {
         result = 8;
@@ -2021,10 +1999,7 @@ int Wave::reload() {
     const char *const fname = fname_;
     if (fname != nullptr) {
         if (!device_) {
-            if (!WaveDeviceReleaseGuard) {
-                return 1;
-            }
-            const int created = (SoundXOrdinal1CreateSound())(&device_, fname, 1);
+            const int created = soundx_create_sound(&device_, fname, 1);
             if (created) {
                 return created;
             }
@@ -2035,8 +2010,8 @@ int Wave::reload() {
         if (is_looping()) {
             attribs |= 2;
         }
-        wave_playback_device(device_)->set_attrib(static_cast<unsigned long>(attribs));
-        result = wave_playback_device(device_)->reload();
+        static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
+        result = static_cast<Wave *>(device_)->reload();
         // The image's every exit - the reload error, the already-loaded bit,
         // the loop-flag jump and this fall-through - merges into ONE tail.
         // `if (result) return result;` lets VC6 prove the final return is a
@@ -2046,7 +2021,7 @@ int Wave::reload() {
                 flags_40_ |= 1;
                 attach();
                 if (loop_flag_30_) {
-                    wave_playback_device(device_)->set_loop_state(1);
+                    static_cast<Wave *>(device_)->set_loop_state(1);
                 }
             }
         }
@@ -2088,7 +2063,7 @@ int Wave::unload() {
     if (device_) {
         // The original call is through provider slot 5; this uses the typed
         // Sound prefix and leaves emitted-call matching to native review.
-        result = wave_playback_device(device_)->unload();
+        result = static_cast<Wave *>(device_)->unload();
     }
     // `mov al, byte ptr [esi+0x54]` at 0x004C6EB4: unload is the one place
     // that narrows the 0x54 dword, and only bit 1 is wanted.
@@ -2135,7 +2110,7 @@ int Wave::set_pitch(int requested_pitch) {
     if (device_) {
         // The typed external call keeps the signed, clamped value in the
         // provider's declared argument type.
-        wave_playback_device(device_)->set_pitch(pitch);
+        static_cast<Wave *>(device_)->set_pitch(pitch);
     }
     return 0;
 }
@@ -2187,7 +2162,7 @@ int Wave::set_attrib(unsigned long attrib) {
         flags_54_ |= 0x20;
     }
     if (device_) {
-        wave_playback_device(device_)->set_attrib(attrib);
+        static_cast<Wave *>(device_)->set_attrib(attrib);
     }
     return 0;
 }
@@ -2214,7 +2189,7 @@ Status: Complete
 int Wave::get_attrib() {
     int result = 0;
     if (device_) {
-        result = wave_playback_device(device_)->get_attrib();
+        result = static_cast<Wave *>(device_)->get_attrib();
     }
     if (loop_flag_30_) {
         result |= 2;
@@ -2259,7 +2234,7 @@ Status: Complete
 */
 int Wave::get_time(uint32_t format) {
     if (device_) {
-        return wave_playback_device(device_)->get_time(format);
+        return static_cast<Wave *>(device_)->get_time(format);
     }
     return 0;
 }
@@ -2281,7 +2256,7 @@ Status: Complete
 */
 int Wave::get_current_marker() {
     if (device_) {
-        return wave_playback_device(device_)->get_current_marker();
+        return static_cast<Wave *>(device_)->get_current_marker();
     }
     return -1;
 }
@@ -2303,7 +2278,7 @@ Status: Complete
 */
 int Wave::get_game_hwnd() {
     if (device_) {
-        return wave_playback_device(device_)->get_game_hwnd();
+        return static_cast<Wave *>(device_)->get_game_hwnd();
     }
     return 0;
 }
@@ -2325,7 +2300,7 @@ Status: Complete
 */
 int Wave::get_ndevices() {
     if (device_) {
-        return wave_playback_device(device_)->get_ndevices();
+        return static_cast<Wave *>(device_)->get_ndevices();
     }
     return 0;
 }
@@ -2350,7 +2325,7 @@ Status: Complete
 */
 int Wave::get_device_description(char *buffer, int buffer_size, int device_id) {
     if (device_) {
-        return wave_playback_device(device_)->get_device_description(buffer, buffer_size, device_id);
+        return static_cast<Wave *>(device_)->get_device_description(buffer, buffer_size, device_id);
     }
     if (device_id) {
         *buffer = '\0';
@@ -2413,7 +2388,7 @@ Status: Complete
 int Wave::set_reverb_mix(float mix) {
     reverb_mix_ = mix;
     if (device_) {
-        return wave_playback_device(device_)->set_reverb_mix(mix);
+        return static_cast<Wave *>(device_)->set_reverb_mix(mix);
     }
     return 0x14;
 }
@@ -2583,7 +2558,7 @@ void Wave::set_volume(int volume) {
             scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume)));
     }
     if (device_) {
-        wave_playback_device(device_)->set_volume(level);
+        static_cast<Wave *>(device_)->set_volume(level);
     }
 }
 
@@ -2605,7 +2580,7 @@ Status: Complete
 */
 int Wave::set_position3d(float x, float y, float z) {
     if (device_) {
-        return wave_playback_device(device_)->set_position3d(x, y, z);
+        return static_cast<Wave *>(device_)->set_position3d(x, y, z);
     }
     return 0x14;
 }
@@ -2628,7 +2603,7 @@ Status: Complete
 */
 int Wave::set_xpos(float x) {
     if (device_) {
-        return wave_playback_device(device_)->set_xpos(x);
+        return static_cast<Wave *>(device_)->set_xpos(x);
     }
     return 0x14;
 }
@@ -2651,7 +2626,7 @@ Status: Complete
 */
 int Wave::set_ypos(float y) {
     if (device_) {
-        return wave_playback_device(device_)->set_ypos(y);
+        return static_cast<Wave *>(device_)->set_ypos(y);
     }
     return 0x14;
 }
@@ -2674,7 +2649,7 @@ Status: Complete
 */
 int Wave::set_zpos(float z) {
     if (device_) {
-        return wave_playback_device(device_)->set_zpos(z);
+        return static_cast<Wave *>(device_)->set_zpos(z);
     }
     return 0x14;
 }
@@ -2706,7 +2681,7 @@ bool Wave::is_3d() {
     // Historical TRIED: narrowing only the zero expression while retaining an
     // int return did not change the function's return contract.
     if (device_) {
-        return wave_playback_device(device_)->is_3d();
+        return static_cast<Wave *>(device_)->is_3d();
     }
     return false;
 }
@@ -2909,8 +2884,8 @@ Midi::~Midi() {
         operator delete(fname_);
     }
     fname_ = nullptr;
-    if (device_ && WaveDeviceReleaseGuard) {
-        (SoundXOrdinal2DeleteSound())(device_);
+    if (device_) {
+        soundx_delete_sound(device_);
     }
     device_ = nullptr;
 }
@@ -3713,10 +3688,7 @@ Status: Complete
 int Midi::load(const char *source_name) {
     int result;
     if (device_ == nullptr) {
-        if (!WaveDeviceReleaseGuard) {
-            return 1;
-        }
-        result = SoundXOrdinal1CreateSound()(&device_, source_name, 2);
+        result = soundx_create_sound(&device_, source_name, 2);
     }
     // With a device the image tests this never-written local; VC6 homes it
     // in source_name's dead stack slot, so it reads back as the filename pointer.
@@ -3762,10 +3734,7 @@ int Midi::load() {
     const char *filename = fname_;
     if (filename != 0) {
         if (device_ == nullptr) {
-            if (!WaveDeviceReleaseGuard) {
-                return 1;
-            }
-            const int created = SoundXOrdinal1CreateSound()(
+            const int created = soundx_create_sound(
                 &device_, filename, 2);
             if (created != 0) {
                 return created;
@@ -3821,9 +3790,7 @@ int Midi::unload() {
     if (device_ != nullptr) {
         if (is_playing() == 0) {
             static_cast<Midi *>(device_)->unload();
-            if (WaveDeviceReleaseGuard) {
-                SoundXOrdinal2DeleteSound()(device_);
-            }
+            soundx_delete_sound(device_);
         } else {
             result = static_cast<Midi *>(device_)->unload();
         }
@@ -4498,8 +4465,7 @@ int Ambience::load(const char *filename) {
     if (!found) return 10;
     if (device_) unload();
     if (!device_) {
-        if (!WaveDeviceReleaseGuard) return 1;
-        const int error = SoundXOrdinal1CreateSound()(&device_, found, 5);
+        const int error = soundx_create_sound(&device_, found, 5);
         if (error) return error;
     }
     // The pinned mode5 factory returns the common Sound object whose shared
@@ -4535,8 +4501,8 @@ VideoSoundState::VideoSoundState() : Sound() {
 // Historical SHARED_TAIL observation below predates the independent source identity for 0x004C8450; retain it as prior trial context, not a current span classification.
 // TRIED: literal `call 0x64557f`/SEH __try/__finally reproduction - the span at 0x004C8450-0x004C8457 is COMDAT-folded with src/wave.cpp's Wave::~Wave and src/ambience.cpp's Ambience::~Ambience (both list it in their own spans too), so classify_body reports SHARED_TAIL for this address regardless of body content - no per-function verdict is well defined here, confirmed by running the bare verifier against the empty placeholder before writing anything.
 VideoSoundState::~VideoSoundState() {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     delete device;
     device_ = 0;
@@ -4553,18 +4519,15 @@ int VideoSoundState::configure_streams(const void *audio_stream,
                                        int flags) {
   int result = 0;
   if (device_ == 0) {
-    if (!WaveDeviceReleaseGuard) {
-      return 1;
-    }
-    result = (SoundXOrdinal1CreateSound())(&device_, 0, 4);
+    result = soundx_create_sound(&device_, 0, 4);
     if (result != 0) {
       return result;
     }
   }
 
   // Re-read the owned device after the factory branch, as at 0x004C87E9.
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
 
   // Native 0x4C87E9..0x4C87ED allows success without a device object.
   if (device == 0) return result;
@@ -4572,9 +4535,7 @@ int VideoSoundState::configure_streams(const void *audio_stream,
   result = device->configure_streams(audio_stream, video_stream,
                                      audio_format, flags);
   if (result != 0) {
-    if (WaveDeviceReleaseGuard) {
-      (SoundXOrdinal2DeleteSound())(device_);
-    }
+    soundx_delete_sound(device_);
     device_ = 0;
   }
 
@@ -4587,14 +4548,12 @@ int VideoSoundState::configure_streams(const void *audio_stream,
 // LEVER: the g_0090db28 function pointer is __cdecl, not __stdcall - the original has `add esp,4` after that call; __stdcall dropped it and cost a MISMATCH at the trailing `add`/`jmp`.
 int VideoSoundState::release() {
   if (device_ != 0) {
-    if (static_cast<VideoSoundDevice *>(device_)->is_playing() == 0) {
-      if (WaveDeviceReleaseGuard) {
-        (SoundXOrdinal2DeleteSound())(device_);
-      }
+    if (static_cast<VideoSoundState *>(device_)->is_playing() == 0) {
+      soundx_delete_sound(device_);
     } else {
       // The query can call back into the owner. Native 4C886B re-reads
       // the field; do not retain the pre-query device across that callback.
-      static_cast<VideoSoundDevice *>(device_)->release();
+      static_cast<VideoSoundState *>(device_)->release();
     }
     device_ = 0;
   }
@@ -4605,8 +4564,8 @@ int VideoSoundState::release() {
 // ORIGINAL: 0x004C8890 sub_4c8890 0x004C8890-0x004C88AC FILE BYTE_EXACT
 // symbol    ?set_target_frame@VideoSoundState@@UAEHH@Z
 int VideoSoundState::set_target_frame(int frame) {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     device->set_target_frame(frame);
   }
@@ -4617,8 +4576,8 @@ int VideoSoundState::set_target_frame(int frame) {
 // ORIGINAL: 0x004C88B0 sub_4c88b0 0x004C88B0-0x004C88BF BYTE_EXACT
 // symbol    ?stop@VideoSoundState@@UAEHXZ
 int VideoSoundState::stop() {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     device->stop();
   }
@@ -4628,8 +4587,8 @@ int VideoSoundState::stop() {
 // ORIGINAL: 0x004C88C0 sub_4c88c0 0x004C88C0-0x004C88E0 BYTE_EXACT
 // symbol    ?acquire_audio_buffer@VideoSoundState@@UAEPAXH@Z
 void *VideoSoundState::acquire_audio_buffer(int bytes) {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     return device->acquire_audio_buffer(bytes);
   }
@@ -4639,8 +4598,8 @@ void *VideoSoundState::acquire_audio_buffer(int bytes) {
 // ORIGINAL: 0x004C88E0 sub_4c88e0 0x004C88E0-0x004C8903 FILE BYTE_EXACT
 // symbol    ?submit_audio_buffer@VideoSoundState@@UAEHPAX@Z
 int VideoSoundState::submit_audio_buffer(void *record) {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     return device->submit_audio_buffer(record);
   }
@@ -4655,8 +4614,8 @@ int VideoSoundState::submit_audio_buffer(void *record) {
 // underflow label does not establish another function. The historical TRIED
 // interpretation above is retained, not a current boundary proof.
 int VideoSoundState::current_frame() {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     return device->current_frame();
   }
@@ -4667,8 +4626,8 @@ int VideoSoundState::current_frame() {
 // ORIGINAL: 0x004C8930 sub_4c8930 0x004C8930-0x004C8942 BYTE_EXACT
 // symbol    ?frame_status@VideoSoundState@@UAEHXZ
 int VideoSoundState::frame_status() {
-  VideoSoundDevice *const device =
-      static_cast<VideoSoundDevice *>(device_);
+  VideoSoundState *const device =
+      static_cast<VideoSoundState *>(device_);
   if (device != 0) {
     return device->frame_status();
   }
@@ -4691,7 +4650,7 @@ int VideoSoundState::get_time() {
 // symbol    ?get_nbuffers@VoiceRx@@UAEHXZ
 inline int VoiceRx::get_nbuffers() {
     if (device_ != 0) {
-        return static_cast<VoiceRxDeviceInterface *>(device_)->get_nbuffers();
+        return static_cast<VoiceRx *>(device_)->get_nbuffers();
     }
     return 0;
 }
@@ -4711,7 +4670,7 @@ VoiceRx::VoiceRx() {
 // symbol    ??1VoiceRx@@UAE@XZ
 VoiceRx::~VoiceRx() {
     if (device_ != 0) {
-        delete static_cast<VoiceRxDeviceInterface *>(device_);
+        delete static_cast<VoiceRx *>(device_);
         device_ = 0;
     }
     if (fname_ != 0) {
@@ -4726,24 +4685,19 @@ VoiceRx::~VoiceRx() {
 int VoiceRx::init(unsigned long size, void *context, unsigned long flags) {
     int result = 0;
     if (device_ == 0) {
-        if (WaveDeviceReleaseGuard == 0) {
-            return 1;
-        }
-        result = SoundXOrdinal1CreateSound()(&device_, 0, 6);
+        result = soundx_create_sound(&device_, 0, 6);
         if (result != 0) {
             return result;
         }
     }
-    VoiceRxDeviceInterface *const provider =
-        static_cast<VoiceRxDeviceInterface *>(device_);
+    VoiceRx *const provider =
+        static_cast<VoiceRx *>(device_);
     if (provider == 0) {
         return result;
     }
     result = provider->init(size, context, flags);
     if (result != 0) {
-        if (WaveDeviceReleaseGuard != 0) {
-            SoundXOrdinal2DeleteSound()(device_);
-        }
+        soundx_delete_sound(device_);
         device_ = 0;
     }
     // Original attaches after a device-init attempt even when that attempt
@@ -4756,12 +4710,10 @@ int VoiceRx::init(unsigned long size, void *context, unsigned long flags) {
 // symbol    ?release@VoiceRx@@UAEHXZ
 int VoiceRx::release() {
     if (device_ != 0) {
-        if (static_cast<VoiceRxDeviceInterface *>(device_)->is_playing() == 0) {
-            if (WaveDeviceReleaseGuard != 0) {
-                SoundXOrdinal2DeleteSound()(device_);
-            }
+        if (static_cast<VoiceRx *>(device_)->is_playing() == 0) {
+            soundx_delete_sound(device_);
         } else {
-            static_cast<VoiceRxDeviceInterface *>(device_)->release();
+            static_cast<VoiceRx *>(device_)->release();
         }
         device_ = 0;
     }
@@ -4788,7 +4740,7 @@ Status: Complete
 */
 int VoiceRx::start() {
     if (device_ != 0) {
-        static_cast<VoiceRxDeviceInterface *>(device_)->start();
+        static_cast<VoiceRx *>(device_)->start();
     }
     return 0;
 }
@@ -4812,7 +4764,7 @@ Status: Complete
 */
 int VoiceRx::stop() {
     if (device_ != 0) {
-        static_cast<VoiceRxDeviceInterface *>(device_)->stop();
+        static_cast<VoiceRx *>(device_)->stop();
     }
     return 0;
 }
@@ -4833,7 +4785,7 @@ Status: Complete
 */
 int VoiceRx::unload() {
     if (device_ != 0) {
-        return static_cast<VoiceRxDeviceInterface *>(device_)->unload();
+        return static_cast<VoiceRx *>(device_)->unload();
     }
     return 0x13;
 }
@@ -4855,7 +4807,7 @@ Status: Complete
 */
 int VoiceRx::add_buffer(_MMIOINFO *buffer) {
     if (device_ != 0) {
-        return static_cast<VoiceRxDeviceInterface *>(device_)->add_buffer(buffer);
+        return static_cast<VoiceRx *>(device_)->add_buffer(buffer);
     }
     return 0x13;
 }
@@ -4876,7 +4828,7 @@ Status: Complete
 */
 int VoiceRx::get_buffer_size() {
     if (device_ != 0) {
-        return static_cast<VoiceRxDeviceInterface *>(device_)->get_buffer_size();
+        return static_cast<VoiceRx *>(device_)->get_buffer_size();
     }
     return 0;
 }
@@ -4937,8 +4889,8 @@ VoiceTx::VoiceTx() {
 // ORIGINAL: 0x004C8DB0 ??1VoiceTx@@QAE@XZ 0x004C8DB0-0x004C8EA0;0x00659FD8-0x00659FF2 FILE BYTE_EXACT
 // symbol    ??1VoiceTx@@UAE@XZ
 VoiceTx::~VoiceTx() {
-    if (device_ != 0 && WaveDeviceReleaseGuard != 0) {
-        SoundXOrdinal2DeleteSound()(device_);
+    if (device_ != 0) {
+        soundx_delete_sound(device_);
     }
     device_ = 0;
     if (fname_ != 0) {
@@ -4971,7 +4923,7 @@ Return Value: 0, always
 */
 int VoiceTx::release() {
     if (device_ != 0) {
-        static_cast<VoiceTxDeviceInterface *>(device_)->release();
+        static_cast<VoiceTx *>(device_)->release();
     }
     return 0;
 }
@@ -5006,7 +4958,7 @@ int VoiceTx::start() {
         result = InputWaveDevice.start_record();
         if (result != 0) return result;
         if (device_ != 0) {
-            result = static_cast<VoiceTxDeviceInterface *>(device_)->start();
+            result = static_cast<VoiceTx *>(device_)->start();
             if (result != 0) return result;
         }
         flags_54_ |= 1;
@@ -5040,7 +4992,7 @@ int VoiceTx::stop() {
         flags_54_ &= ~1u;
         WaveOutput.enable();
         if (device_ != 0) {
-            return static_cast<VoiceTxDeviceInterface *>(device_)->stop();
+            return static_cast<VoiceTx *>(device_)->stop();
         }
     }
     return 0;
@@ -5069,9 +5021,7 @@ Return Value: 0, always
 int VoiceTx::unload() {
     stop();
     release();
-    if (WaveDeviceReleaseGuard != 0) {
-        SoundXOrdinal2DeleteSound()(device_);
-    }
+    soundx_delete_sound(device_);
     device_ = 0;
     return 0;
 }
@@ -5089,7 +5039,7 @@ int VoiceTx::init(unsigned long size, void *context, unsigned long flags) {
         result = soundx_create_sound(&device_, 0, 7);
     }
     if (result == 0 && device_ != 0) {
-        result = static_cast<VoiceTxDeviceInterface *>(device_)->init(size, context, flags);
+        result = static_cast<VoiceTx *>(device_)->init(size, context, flags);
         if (result != 0 && result != 0x10) {
             soundx_delete_sound(device_);
             device_ = 0;
@@ -5117,7 +5067,7 @@ Status: Complete
 */
 int VoiceTx::get_nbuffers() {
     if (device_ != 0) {
-        return static_cast<VoiceTxDeviceInterface *>(device_)->get_nbuffers();
+        return static_cast<VoiceTx *>(device_)->get_nbuffers();
     }
     return 0;
 }
@@ -5138,7 +5088,7 @@ Status: Complete
 */
 _MMIOINFO *VoiceTx::get_next_buffer() {
     if (device_ != 0) {
-        return static_cast<VoiceTxDeviceInterface *>(device_)->get_next_buffer();
+        return static_cast<VoiceTx *>(device_)->get_next_buffer();
     }
     return 0;
 }
@@ -5160,7 +5110,7 @@ Status: Complete
 */
 int VoiceTx::return_buffer(_MMIOINFO *buffer) {
     if (device_ != 0) {
-        return static_cast<VoiceTxDeviceInterface *>(device_)->return_buffer(buffer);
+        return static_cast<VoiceTx *>(device_)->return_buffer(buffer);
     }
     return 0x13;
 }

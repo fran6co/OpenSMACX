@@ -248,12 +248,7 @@ int Wave_Device::release() {
     if (device_14_) {
         device_14_->release();
         if (device_14_) {
-            SoundXWaveDeviceDeleteProc const hook =
-                SoundXOrdinal6WaveDeviceDelete();
-            if (hook) {
-                hook();
-                device_14_ = nullptr;
-            }
+            Wave_Device::delete_device();
         }
         device_14_ = nullptr;
     }
@@ -1595,10 +1590,7 @@ int Midi_Device::release() {
     if (device_14_ != 0) {
         SoundDeviceBase::release();
         if (device_14_ != 0) {
-            if (SoundXOrdinal8MidiDeviceDelete() != 0) {
-                SoundXOrdinal8MidiDeviceDelete()();
-                device_14_ = 0;
-            }
+            Midi_Device::delete_device();
         }
         device_14_ = 0;
     }
