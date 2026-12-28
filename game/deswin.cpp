@@ -2300,11 +2300,7 @@ int DesignWin::design_it() {
             slot = factionID_ * 0x40 + scan % 0x40;
         }
         if ((VehPrototypes[slot].flags & PROTO_ACTIVE)
-            && protoChassisType_ == VehPrototypes[slot].chassis_id
-            && protoWeaponType_ == VehPrototypes[slot].weapon_id
-            && protoArmorType_ == VehPrototypes[slot].armor_id
-            && protoReactorType_ == VehPrototypes[slot].reactor_id
-            && protoAbilityFlags_ == VehPrototypes[slot].ability_flags
+            && matches_prototype(slot)
             && (slot >= 0x40 || has_tech(VehPrototypes[slot].preq_tech, factionID_))) {
             if (slot != protoID_) {
                 if (VehPrototypes[slot].obsolete_factions & (1 << factionID_)) {

@@ -497,14 +497,7 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     }
 
     close();
-    spot_.init(0x28);
-    link_count_ = 0;
-    for (int slot = 0; slot < 20; ++slot) {
-        if (link_labels_[slot] != nullptr) {
-            free(link_labels_[slot]);
-            link_labels_[slot] = nullptr;
-        }
-    }
+    clear_links();
 
     if (BufferDirectDraw == nullptr && borrowed == 0) {
         hdc_ = CreateCompatibleDC(nullptr);

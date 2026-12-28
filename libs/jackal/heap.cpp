@@ -138,15 +138,7 @@ Heap::~Heap() {
     // Same reset operations: the null goes INSIDE the guard as well
     // as after it, and the store order is err_flags_, current_, base_,
     // free_size_, base_size_ - not declaration order.
-    if (base_) {
-        free_if_set(base_);
-        base_ = nullptr;
-    }
-    err_flags_ = 0;
-    current_ = nullptr;
-    base_ = nullptr;
-    free_size_ = 0;
-    base_size_ = 0;
+    shutdown();
 }
 
 /*
@@ -189,19 +181,7 @@ Return Value: Was there an error? true/false
 Status: Complete
 */
 BOOL Heap::init(int req_size) {
-    // shutdown()'S BODY, INLINED AND WHOLLY GUARDED: `osmx calls` names
-    // 0x005D4510 and 0x00644EF2 (free) only, no call to 0x005D45B0
-    // (Heap::shutdown) - and unlike shutdown() itself, the image's `je`
-    // skips ALL FIVE stores, not just the free() call, when base_ is
-    // already null.
-    if (base_) {
-        free_if_set(base_);
-        err_flags_ = 0;
-        current_ = nullptr;
-        base_ = nullptr;
-        free_size_ = 0;
-        base_size_ = 0;
-    }
+    if (base_) shutdown();
     base_ = mem_get(req_size);
     if (!base_) {
         return true; // error: failed to allocate memory
