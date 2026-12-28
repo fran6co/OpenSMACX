@@ -1454,6 +1454,19 @@ void Console::cursor_off() {
 extern char *ConsoleVersionRelease;
 extern char *ConsoleVersionBuildDate;
 
+// The sound of a newly built vehicle, named after the files that FX::init
+// gives these numbers ("fx\\infantry", "fx\\military land").
+enum VehicleSound {
+    SoundInfantry = 0x40,
+    SoundMilitaryLand = 0x41,
+    SoundNonMilitaryLand = 0x42,
+    SoundGravShip = 0x43,
+    SoundHover = 0x44,
+    SoundMilitaryShip = 0x45,
+    SoundShip = 0x46,
+    SoundJet = 0x47,
+};
+
 // THE TIME-CONTROLS STATE the CUSTOMTIME dialog drives: 0x009A64E0 is the
 // preselected row (start's value slot copies it into the popup) and
 // 0x0094F25C..0x0094F274 are alpha.h's TimeControl[5].turn/.base/.unit/
@@ -1462,9 +1475,8 @@ extern char *ConsoleVersionBuildDate;
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
 
 
-// Existing typed owner cells: NetDaemonNet's shared assignment word and
-// Popup's full-width checkbox state.
-inline int &console_turns_assigned() {
+// NetDaemonNet's shared assignment word. The name is ours.
+inline int Console::turns_assigned() {
     return NetDaemonNet.primary_state_.leading_words_[0];
 }
 
@@ -1783,7 +1795,7 @@ void Console::prev_cursor() {
         MapWinTable[0]->draw_map(1);
     }
     MapWinTable[0]->draw_cursor();
-    if (ConsoleGlobal.cursor_active_) reset_turn_view();
+    set_view(0);
     if (--cursor_history_index_ < 0) cursor_history_index_ = 0x1F;
     ConsoleStatusWin.set_loc(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                              ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
@@ -1806,21 +1818,7 @@ void Console::next_cursor() {
         MapWinTable[0]->draw_map(1);
     }
     MapWinTable[0]->draw_cursor();
-    if (ConsoleGlobal.cursor_active_ != 0) {
-        ambience(0x1E);
-        cursor_active_ = 0;
-        cursor_blink_phase_ = 1;
-        field_23BFC_ = 1;
-        if (survey_mode_ != 0) {
-            survey_mode_ = 0;
-            MapWinTable[0]->draw_map(1);
-        }
-        ::draw_cursor();
-        ConsoleInfoWin.change(0);
-        ConsoleStatusWin.redraw();
-        MapWinTable[0]->main_caption();
-        alpha_menu_.check(selected_vehicle_);
-    }
+    set_view(0);
     if (cursor_history_index_ != cursor_history_head_) {
         cursor_history_index_ = (cursor_history_index_ + 1) % 32;
         const int slot = ConsoleGlobal.cursor_history_index_;
@@ -1989,27 +1987,27 @@ void Console::ready() {
         switch (Chassis[VehPrototypes[prototype].chassis_id].triad) {
         case 0:
             if (VehPrototypes[prototype].chassis_id == 0 && Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                SoundFX.play(0x40, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundInfantry, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                SoundFX.play(0x41, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundMilitaryLand, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                SoundFX.play(0x42, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundNonMilitaryLand, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         case 1:
             if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                SoundFX.play(0x45, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundMilitaryShip, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                SoundFX.play(0x46, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundShip, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         case 2:
             if (!Chassis[VehPrototypes[prototype].chassis_id].range) {
-                SoundFX.play(0x43, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundGravShip, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else if (Chassis[VehPrototypes[prototype].chassis_id].range == 1) {
-                SoundFX.play(0x44, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundHover, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                SoundFX.play(0x47, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(SoundJet, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         }
@@ -2121,21 +2119,7 @@ void Console::set_move(int force_update) {
     }
 
     field_23BE4_ = 0;
-    if (ConsoleGlobal.cursor_active_ != 0) {
-        ambience(0x1E);
-        cursor_active_ = 0;
-        cursor_blink_phase_ = 1;
-        field_23BFC_ = 1;
-        if (survey_mode_ != 0) {
-            survey_mode_ = 0;
-            MapWinTable[0]->draw_map(1);
-        }
-        ::draw_cursor();
-        ConsoleInfoWin.change(0);
-        ConsoleStatusWin.redraw();
-        MapWinTable[0]->main_caption();
-        alpha_menu_.check(selected_vehicle_);
-    }
+    set_view(0);
 
     const int loc_index = ConsoleGlobal.cursor_history_index_;
     const int loc_y = ConsoleGlobal.cursor_history_y_[loc_index];
@@ -2234,22 +2218,6 @@ void Console::turn_hints() { // 0x00511800
 // retirement prompt in method order. The original helper is unknown.
 static inline void console_prefs_page(const char *, int page) {
     ConsolePrefWin.PrefWin::display(page);
-}
-
-inline void Console::reset_turn_view() {
-    ambience(0x1E);
-    cursor_active_ = 0;
-    cursor_blink_phase_ = 1;
-    field_23BFC_ = 1;
-    if (survey_mode_ != 0) {
-        survey_mode_ = 0;
-        MapWinTable[0]->draw_map(1);
-    }
-    ::draw_cursor();
-    ConsoleInfoWin.change(0);
-    ConsoleStatusWin.redraw();
-    MapWinTable[0]->main_caption();
-    menu_update();
 }
 
 // ORIGINAL: 0x00511BB0 ?give_hints@Console@@QAEXXZ 0x00511BB0-0x00513B85 BYTE_EXACT
@@ -4296,7 +4264,7 @@ void Console::time_controls() {
         return;
     }
 
-    if (console_turns_assigned() == 0) {
+    if (turns_assigned() == 0) {
         NetMsgPrimary.pop("HOSTTIME", 5000, 0, 0);
         return;
     }
@@ -5568,11 +5536,11 @@ int Console::on_key_click(int typed_char, int key_code) {
                         // with both reads inline, the pass-11 trigger outranks the [edi+0x23c00]
                         // temporary by 4, b228 keeps its region and `const 1#20` covers the arm's
                         // `push 1` (6 extra rows). The local moves that gap; the image's const-1
-                        // piece then ends at the two reset_turn_view stores.
+                        // piece then ends at the two cursor stores.
                         // The faction argument is a candidate in the image, not a round-robin
                         // temporary: with it named (as in the end-of-turn focus above) the x
                         // argument's temporary is the image's edx (rrinv.py, BACKEND 108.x g4).
-                        reset_turn_view();
+                        set_view(1);
                         int focus_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
                         const int focus_faction = faction_id_;
                         focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6455,7 +6423,7 @@ direction_keys:
                     return 1;
                 }
                 if (ConsoleGlobal.cursor_active_ != 0) {
-                    reset_turn_view();
+                    set_view(1);
                 }
             }
             move_cursor(direction);
@@ -6470,9 +6438,7 @@ direction_keys:
             }
             return 1;
         }
-        if (ConsoleGlobal.cursor_active_ != 0) {
-            reset_turn_view();
-        }
+        set_view(0);
     }
     cursor_key(typed_char, normalized, key_code);
     return 1;
@@ -6569,7 +6535,7 @@ void Console::menu_proc(int command) {
     }
 
     if (ConsoleGlobal.cursor_active_ != 0 && edit_lock() != 0) {
-        reset_turn_view();
+        set_view(1);
         return;
     }
     if (ConsoleGlobal.cursor_active_ != 0 && selected_vehicle_ < 0 &&
@@ -6651,9 +6617,7 @@ void Console::menu_proc(int command) {
         }
         break;
     case 0x201:
-        if (ConsoleGlobal.cursor_active_ != 0) {
-            reset_turn_view();
-        }
+        set_view(0);
         break;
     case 0x203:
     case 0x204:
