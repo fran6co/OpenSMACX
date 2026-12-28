@@ -3759,7 +3759,7 @@ void MapWin::gen_overlays(int x, int y) {
 
     found:
         RECT text_area;
-        set_rectangle_dimensions(&text_area, pixel_x, pixel_y, tile_pixel_width_,
+        make_rect(&text_area, pixel_x, pixel_y, tile_pixel_width_,
                                  tile_pixel_height_);
 
         // The image resets the shared text buffer, then in omniscient view
@@ -4666,7 +4666,7 @@ void MapWin::draw_map(int draw_type) {
         if (ABS(view_origin_x_ - old_x) >
             even_row_columns_ + odd_row_columns_) {
             if (view_origin_x_ < old_x) {
-                set_rectangle_dimensions(
+                make_rect(
                     &horizontal_pixels,
                     Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
@@ -4674,7 +4674,7 @@ void MapWin::draw_map(int draw_type) {
                     Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight, 0);
             } else {
-                set_rectangle_dimensions(&horizontal_pixels, 0, 0,
+                make_rect(&horizontal_pixels, 0, 0,
                                          ABS(dx),
                                          -Buffer::dib_.bmiHeader.biHeight);
                 GraphicWin::fill(0, 0, ABS(dx),
@@ -4683,25 +4683,25 @@ void MapWin::draw_map(int draw_type) {
         } else if (dx < 0) {
             // 46AA64: neg edi, then width - edi: the same |dx| form as the
             // branch above (the abs value is materialised, then subtracted).
-            set_rectangle_dimensions(&horizontal_pixels,
+            make_rect(&horizontal_pixels,
                                      Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
                                      ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
             GraphicWin::fill(Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0, ABS(dx),
                              -Buffer::dib_.bmiHeader.biHeight, 0);
         } else {
-            set_rectangle_dimensions(&horizontal_pixels, 0, 0, dx,
+            make_rect(&horizontal_pixels, 0, 0, dx,
                                      -Buffer::dib_.bmiHeader.biHeight);
             GraphicWin::fill(0, 0, dx, -Buffer::dib_.bmiHeader.biHeight, 0);
         }
 
         if (dy < 0) {
-            set_rectangle_dimensions(&vertical_pixels, 0,
+            make_rect(&vertical_pixels, 0,
                                      -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
                                      Buffer::dib_.bmiHeader.biWidth, ABS(dy));
             GraphicWin::fill(0, -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
                              Buffer::dib_.bmiHeader.biWidth, ABS(dy), 0);
         } else {
-            set_rectangle_dimensions(&vertical_pixels, 0, 0,
+            make_rect(&vertical_pixels, 0, 0,
                                      Buffer::dib_.bmiHeader.biWidth, dy);
             GraphicWin::fill(0, 0, Buffer::dib_.bmiHeader.biWidth, dy, 0);
         }
@@ -6950,7 +6950,7 @@ Return Value: n/a
 Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046fa20.cpp retained.
 */
-// MapPanelRect is RECT-shaped; the image inlines set_rectangle_dimensions
+// MapPanelRect is RECT-shaped; the image inlines make_rect
 // for both panels (the right edge is x + width). The absolute 0x008EA0B0 and
 // 0x008EA0B8 reads are WorldClimateWorldWin (0x008E9F60) + 0x150 / + 0x158,
 // its Win::client_rect_.top / .bottom (client_rect_ is Win + 0x14C), inside
@@ -6958,7 +6958,7 @@ Status: Coverage transcription - unclaimed body, seed
 void MapWin::layout_panel(int panel) {
     if (panel != 0) {
         const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
-        set_rectangle_dimensions(&MapPanelRects[panel],
+        make_rect(&MapPanelRects[panel],
                                  (width * 3) / 4, 0, width / 4,
                                  (WorldClimateWorldWin.client_rect().top -
                                   ConsoleGlobal.dib_.bmiHeader.biHeight -
@@ -6970,7 +6970,7 @@ void MapWin::layout_panel(int panel) {
         } else {
             right = ConsoleGlobal.dib_.bmiHeader.biWidth;
         }
-        set_rectangle_dimensions(&MapPanelRects[0], 0, 0, right,
+        make_rect(&MapPanelRects[0], 0, 0, right,
                                  WorldClimateWorldWin.client_rect().top -
                                  ConsoleGlobal.dib_.bmiHeader.biHeight -
                                  WorldClimateWorldWin.client_rect().bottom);
@@ -7579,7 +7579,7 @@ void MapWin::init(int mode, int update) {
                 zoom_offset_ = -8;
             }
         } else {
-            set_rectangle_dimensions(&bounds, index * 0x28, index * 0x28, 0x190, 0x190);
+            make_rect(&bounds, index * 0x28, index * 0x28, 0x190, 0x190);
         }
     }
 

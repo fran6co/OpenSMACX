@@ -127,7 +127,7 @@ struct PickWinListAccess : ListBox {
 // the store as inline arguments:
 // - 0x488A17..0x488A30 reads width, x and height, stores x + width + 1 and
 //   only then reads y for the same rectangle: the advanced x is one argument
-//   of set_rectangle_dimensions, produced by an inline that takes the width.
+//   of make_rect, produced by an inline that takes the width.
 //   Written in place (`cursor_.x += cursor_.width + 1` as the argument) or with
 //   the +1 at the call site the image is not reproduced (162 and 129 rows
 //   against 92).
@@ -215,12 +215,12 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   cursor_.height = h;
   cursor_.y = 1;
   for (i = 0; i < 3; ++i) {
-    set_rectangle_dimensions(&area, cursor_.x = 1, cursor_.y, cursor_.width, h);
+    make_rect(&area, cursor_.x = 1, cursor_.y, cursor_.width, h);
     sprites1_[i].extract(&source, WinFillColour, &area, 0);
-    set_rectangle_dimensions(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
+    make_rect(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
                              cursor_.height);
     sprites2_[i].extract(&source, WinFillColour, &area, 0);
-    set_rectangle_dimensions(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
+    make_rect(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
                              cursor_.height);
     sprites3_[i].extract(&source, WinFillColour, &area, 0);
     h = cursor_.height;
@@ -260,7 +260,7 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
   Buffer::set_text_color(TextColourTable[68], TextColourTable[69], 1, 1);
 
-  set_rectangle_dimensions(&frame_rect_, 0, 0, cursor_.width, cursor_.height);
+  make_rect(&frame_rect_, 0, 0, cursor_.width, cursor_.height);
   header_panel_rect_ = frame_rect_;
   expand_rect(&header_panel_rect_, -4, -4);
   header_panel_rect_.bottom = header_panel_rect_.top + 0x1E;
@@ -275,19 +275,19 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   PickWinCursor *c = &cursor_;
   c->width = (rect_width(&header_panel_rect_) - 6) / 3;
   c->height = 0x16;
-  set_rectangle_dimensions(&factions_button_rect_, c->x, c->y, 0x102, 0x5A);
-  set_rectangle_dimensions(&new_factions_button_rect_, factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
-  set_rectangle_dimensions(&custom_factions_button_rect_, new_factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
+  make_rect(&factions_button_rect_, c->x, c->y, 0x102, 0x5A);
+  make_rect(&new_factions_button_rect_, factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
+  make_rect(&custom_factions_button_rect_, new_factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
 
   cursor_.x = header_panel_rect_.left + 0x159;
-  set_rectangle_dimensions(&list_area_rect_, header_panel_rect_.left + 0x15B, factions_button_rect_.bottom + 3,
+  make_rect(&list_area_rect_, header_panel_rect_.left + 0x15B, factions_button_rect_.bottom + 3,
                            rect_width(&header_panel_rect_) - 0x15E, 0x88);
   expand_rect(&list_area_rect_, -3, -3);
   offset_rect(&list_area_rect_, -0x12, 0);
 
   int row = 0;
   for (i = 0; i < 0x85; i += 0x13, ++row) {
-    set_rectangle_dimensions(&picker_button_rects_[row], list_area_rect_.right + 2,
+    make_rect(&picker_button_rects_[row], list_area_rect_.right + 2,
                              i + list_area_rect_.top, 0x10, 0x10);
   }
 
@@ -301,17 +301,17 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   // The image homes the height in the cell-height variable's slot and adds
   // it into y's register (0x00488E3F, 0x00488E5F): `h` and `py` reused.
   h = cursor_.height;
-  set_rectangle_dimensions(&quote_rect_, cursor_.x, py, cursor_.width, h);
-  set_rectangle_dimensions(&change_name_rect_, quote_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  set_rectangle_dimensions(&ok_rect_, change_name_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  set_rectangle_dimensions(&cancel_rect_, ok_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  make_rect(&quote_rect_, cursor_.x, py, cursor_.width, h);
+  make_rect(&change_name_rect_, quote_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  make_rect(&ok_rect_, change_name_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  make_rect(&cancel_rect_, ok_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
 
   cursor_.width = 0xD8;
   cursor_.x = header_panel_rect_.left + 2;
   cursor_.y = list_area_rect_.top - 2;
-  set_rectangle_dimensions(&play_selected_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  make_rect(&play_selected_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
   cursor_.y += 0x19;
-  set_rectangle_dimensions(&play_random_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  make_rect(&play_random_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
 
   for (i = 0; i < 7; ++i) {
     RECT &button = picker_button_rects_[i];

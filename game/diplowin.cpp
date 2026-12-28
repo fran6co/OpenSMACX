@@ -940,7 +940,7 @@ void DiploWin::draw_who() {
         area = portrait_rect_[0];
         box_sprite(&area, &BoxKinds[0]);
         Sprite *portrait = &FactionsImagesTable[faction_id_].datalink;
-        set_rectangle_dimensions(&area, area.left + 1, area.top + 1,
+        make_rect(&area, area.left + 1, area.top + 1,
                                  portrait->width(), portrait->height());
         portrait->draw(this, portrait->transparent_index(), area.left, area.top, 1, 1);
         area.left += 4;
@@ -1012,7 +1012,7 @@ void DiploWin::draw_whom() {
         area = portrait_rect_[1];
         box_sprite(&area, &BoxKinds[0]);
         Sprite *portrait = &FactionsImagesTable[faction_id_with_].datalink;
-        set_rectangle_dimensions(&area, area.right - portrait->width() - 1, area.top + 1,
+        make_rect(&area, area.right - portrait->width() - 1, area.top + 1,
                                  portrait->width(), portrait->height());
         portrait->draw(this, portrait->transparent_index(), area.left, area.top, 1, 1);
         area.left += 4;
@@ -1161,7 +1161,7 @@ void DiploWin::draw_offers() {
             }
             write_cent_text(StringTemp, panel.left, top, width);
             RECT item;
-            spot_.add(i, side, set_rectangle_dimensions(&item, panel.left, top, width, line_height));
+            spot_.add(i, side, make_rect(&item, panel.left, top, width, line_height));
             top += line_height;
         }
         ++side;
@@ -1600,7 +1600,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   int window_y = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
 
   // 0x443F82: the outer window, shrunk 0x17 each side, then 0x20 more on the right.
-  set_rectangle_dimensions(&frame_rect_, 0, 0, 0x340, window_height);
+  make_rect(&frame_rect_, 0, 0, 0x340, window_height);
   expand_rect(&frame_rect_, -0x17, 0);
   frame_rect_.right -= 0x20;
 

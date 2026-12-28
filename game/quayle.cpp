@@ -64,12 +64,12 @@ int QuayleWin::init() {
   if (monitor_mode_ == 0) {
     origin_x_ = 0;
     origin_y_ = 0;
-    set_rectangle_dimensions(&window_rect_, 0, 0, window_width_, window_height_);
+    make_rect(&window_rect_, 0, 0, window_width_, window_height_);
     GraphicWin::init(0, 0, 0x320, 0x258, "", 0x1000000, 0, 0, 0);
   } else {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
-    set_rectangle_dimensions(&window_rect_, 0x77, 0x50, window_width_, window_height_);
+    make_rect(&window_rect_, 0x77, 0x50, window_width_, window_height_);
     GraphicWin::init(0, 0, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
   }
 
@@ -174,7 +174,7 @@ void QuayleWin::on_redraw() {
     local_buffer.draw(this, 9, illustration_rect_.left, illustration_rect_.top);
     if (chapter_ == 1) {
       set_clip(&illustration_rect_);
-      set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x15B,
+      make_rect(&text_scratch_rect_, window_rect_.left + 0x15B,
                         window_rect_.top + 0x1F6, 0x187, 0x26);
       clear();
       says(get_title(faction));
@@ -186,7 +186,7 @@ void QuayleWin::on_redraw() {
       restore_clip();
     } else if (chapter_ == 2) {
       set_clip(&illustration_rect_);
-      set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x136,
+      make_rect(&text_scratch_rect_, window_rect_.left + 0x136,
                         window_rect_.top + 0x1A5, 0x1CB, 0x32);
       clear();
       says(get_title(faction));
@@ -198,7 +198,7 @@ void QuayleWin::on_redraw() {
       restore_clip();
     } else if (chapter_ == 8) {
       set_clip(&illustration_rect_);
-      set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x13C,
+      make_rect(&text_scratch_rect_, window_rect_.left + 0x13C,
                         window_rect_.top + 0x1DF, 0x1C1, 0x54);
       clear();
       says(get_title(faction));
@@ -244,7 +244,7 @@ void QuayleWin::on_redraw() {
         origin_y_ = text_scratch_rect_.top;
         window_width_ = rect_width(&chapter_list_rect_);
         window_height_ = wrap_height(StringTemp, window_width_);
-        set_rectangle_dimensions(&text_scratch_rect_, origin_x_, origin_y_ - window_height_ - 6, window_width_, window_height_);
+        make_rect(&text_scratch_rect_, origin_x_, origin_y_ - window_height_ - 6, window_width_, window_height_);
         spot_.add(page, 0, &text_scratch_rect_);
         wrap(StringTemp, &text_scratch_rect_);
       }

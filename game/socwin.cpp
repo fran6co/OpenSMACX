@@ -1338,7 +1338,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
         if (flatButtons_[button_id].selected_state() != 0) {
             flag = 0;
         } else {
-            flag = (flatButtons_[button_id].is_hovered() == 0) ? 1 : 0;
+            flag = (flatButtons_[button_id].is_hovered_ == 0) ? 1 : 0;
         }
         break;
     }

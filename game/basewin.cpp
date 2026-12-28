@@ -48,9 +48,9 @@
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "game.h"
 #include "rectangle_operations.h"
-#include "prodpicker.h"
-#include "pulldown.h"
 #include "reportwin.h"
+#include "pulldown.h"
+#include "prodpicker.h"
 #include "fx.h"
 #include "technology.h"
 #include "random.h"
@@ -3173,7 +3173,7 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     const int nutrient_width = max(1, (int)unit - 1);
-    set_rectangle_dimensions(&tile, line.left,
+    make_rect(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, nutrient_width, font.pixel_height());
     count = 0;
     if (nutrient > 0) {
@@ -3322,7 +3322,7 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     const int mineral_width = max(1, (int)unit - 1);
-    set_rectangle_dimensions(&tile, line.left,
+    make_rect(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, mineral_width, font.pixel_height());
     count = 0;
     if (mineral > 0) {
@@ -3480,7 +3480,7 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     const int energy_width = max(1, (int)unit - 1);
-    set_rectangle_dimensions(&tile, line.left,
+    make_rect(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, energy_width, font.pixel_height());
     count = 0;
     if (energy >= 0) {
@@ -3790,7 +3790,7 @@ void BaseWin::draw_queue(int update_mode) {
         int row_top = content.top;
         for (int queue_index = 1; queue_index < 9; ++queue_index) {
             MainInterfaceGlobal.set_font(&row_font, nullptr, nullptr, nullptr);
-            set_rectangle_dimensions(&row, row_left, row_top, content.right - content.left,
+            make_rect(&row, row_left, row_top, content.right - content.left,
                                      font_line_advance(row_font));
             spot1_.add(queue_index + 2, 8, row.left, row.top,
                        row.right - row.left, row.bottom - row.top);
@@ -6915,8 +6915,8 @@ void BaseWin::init() {
         commerce_outer_rect_.bottom += half_old_height;
         nutrient_content_rect_.bottom += half_old_height;
         nutrient_outer_rect_.bottom += half_old_height;
-        set_rectangle_dimensions(&rect6_, 381, rect_height(&production_content_rect_) + 360, 238, 20);
-        set_rectangle_dimensions(&rect7_, 131, rect_height(&production_content_rect_) + 360, 238, 20);
+        make_rect(&rect6_, 381, rect_height(&production_content_rect_) + 360, 238, 20);
+        make_rect(&rect7_, 131, rect_height(&production_content_rect_) + 360, 238, 20);
         window_height = rect_height(&production_content_rect_) + 401;
     }
     r = commerce_outer_rect_;

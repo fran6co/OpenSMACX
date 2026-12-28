@@ -36,6 +36,7 @@
 
 #include "stdafx.h"
 #include "flic.h"
+#include "win.h"
 #include "rectangle_operations.h"
 #include "general.h"  // mem_get, env_open
 #include <cstring>
@@ -587,7 +588,7 @@ void Flic::decode_byte_run() {
         }
     }
 
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
 
     for (int row = 0; row < decoded_height_; row++) {
@@ -830,7 +831,7 @@ Status: Complete
 void Flic::fill() {
     // Share make_rect's recovered origin/dimensions operation. Drawing
     // arguments remain live member reads after publishing the rectangle.
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
     destination_buffer_->fill(origin_x_, origin_y_, decoded_width_, decoded_height_, 0);
 }
@@ -867,7 +868,7 @@ void Flic::decode_fli_copy() {
         }
     }
 
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
 
     uint8_t *dst = destination_buffer_->get_data(origin_x_, origin_y_);
@@ -1090,7 +1091,7 @@ void Flic::decode_byte_run_trans() {
         }
     }
 
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
 
     uint8_t *row_dst = destination_buffer_->get_data(origin_x_, origin_y_);
@@ -1336,7 +1337,7 @@ Return Value: n/a
 Status: Complete
 */
 void Flic::decode_black_trans() {
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
     if (transparent_index_ != 0) {
         background_buffer_.copy(destination_buffer_, 0, 0, origin_x_, origin_y_, decoded_width_,
@@ -1360,7 +1361,7 @@ Return Value: n/a
 Status: Complete
 */
 void Flic::decode_fli_copy_trans() {
-    set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
+    make_rect(&update_rect_, origin_x_, origin_y_,
                              decoded_width_, decoded_height_);
 
     uint8_t *dst = destination_buffer_->get_data(origin_x_, origin_y_);

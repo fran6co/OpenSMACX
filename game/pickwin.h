@@ -102,7 +102,7 @@ class PickWin : public GraphicWin {
   RECT frame_rect_;  // 0x623C..0x624C
   RECT header_panel_rect_;  // 0x624C..0x625C
   // The three top button RECTs; init fills each through an inlined
-  // set_rectangle_dimensions with its arguments evaluated first (0x00488CD0).
+  // make_rect with its arguments evaluated first (0x00488CD0).
   // Provisional name: init 0x004887A0 places button 0x100 (load FACTIONS) here
   RECT factions_button_rect_;  // 0x625C
   // Provisional name: init 0x004887A0 places button 0x101 (load NEWFACTIONS)

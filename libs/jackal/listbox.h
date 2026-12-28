@@ -175,7 +175,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void set_frame_thickness(uint32_t value) { frame_thickness_ = value; }
   // ReportIF's lab color callback does not replace drawing/filling hooks.
   void set_write_callback(WriteCallback callback) { write_callback_ = callback; }
-  void set_selection_callback(WinNotificationCallback callback) {
+  void set_selection_callback(WinNotify callback) {
     selection_callback_ = callback;
   }
  public:
@@ -346,12 +346,12 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   FillCallback fill_callback_;    // 0x38
   // go_to 0x004D7806 publishes its cdecl(int) selection notification here.
   // RECOVERY_MEMBER: v1 ListBox selection_callback_ 0x3C 0x004D61A0
-  WinNotificationCallback selection_callback_;  // 0x3C
+  WinNotify selection_callback_;  // 0x3C
  public:
   // Notification installed by BasePop::calculate_dimensions and invoked
   // with Dialog::get_selected_id() by the list's double-click entry.
   // RECOVERY_MEMBER: v1 ListBox double_click_callback_ 0x40 0x0060C710
-  WinNotificationCallback double_click_callback_;  // 0x40
+  WinNotify double_click_callback_;  // 0x40
  private:
   // 0x44 is GraphicWin's VTORDISP and 0x48 the base itself - both the
   // compiler's now, as is the Dialog base that follows.

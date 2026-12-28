@@ -157,7 +157,7 @@ void Video::close() {
   decode_source_ = 0;
   viewport_x_ = 0;
   viewport_y_ = 0;
-  set_rectangle_dimensions(&source_rect_, 0, 0, 0, 0);
+  make_rect(&source_rect_, 0, 0, 0, 0);
   output_buffer_.close();
 }
 
@@ -195,7 +195,7 @@ void Video::reset() {
   memset(&parent_chunk_, 0, 0x14);
   decode_output_flags_ = 0;
   last_tick_ = 0;
-  set_rectangle_dimensions(&source_rect_, 0, 0, 0, 0);
+  make_rect(&source_rect_, 0, 0, 0, 0);
   output_buffer_.close();
 }
 
@@ -656,7 +656,7 @@ void Video::read_frame_process() {
 // REWRITTEN 2026-11-07 from the image (0.22 -> 0.92): peek writes straight
 //        into target_frame_/decode_output_flags_, the decode call is vfw.h's
 //        inline ICDecompressEx (no memset), and the new rect goes through
-//        set_rectangle_dimensions. Residual: ebx/ebp swapped between the
+//        make_rect. Residual: ebx/ebp swapped between the
 //        rect address and the HURRYUP flag.
 // TRIED: MISMATCH #42 'mov' vs 'and' - transcribed the Ghidra decompile directly, sub_63e7f0/sub_63e820 redeclared to take the receiver (self+0xA5C) as an explicit int since a free-function thiscall can't be spelled without a helper class; matches structurally through the first ~40 instructions before diverging, not chased further.
 int Video::decode_frame(int destination_index) {
@@ -735,14 +735,14 @@ int Video::decode_frame(int destination_index) {
       if ((flags_ & 4) != 0) {
         height_out = VideoViewportCodec.height * 2;
         width = VideoViewportCodec.width * 2;
-          set_rectangle_dimensions(&source_rect_,
+          make_rect(&source_rect_,
                                    viewport_x_ + VideoViewportCodec.origin_x,
                                    VideoViewportCodec.origin_y + viewport_y_,
                                    width, height_out);
       } else {
         height_out = VideoViewportCodec.height;
         width = VideoViewportCodec.width;
-          set_rectangle_dimensions(&source_rect_,
+          make_rect(&source_rect_,
                                    viewport_x_ + VideoViewportCodec.origin_x,
                                    VideoViewportCodec.origin_y + viewport_y_,
                                    width, height_out);

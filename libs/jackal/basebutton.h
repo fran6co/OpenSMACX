@@ -107,9 +107,7 @@ class BaseButton : public GraphicWin {
   // AlphaMenu toggles the visual pressed state of its owner button while the
   // menu is shown/hidden. Keep the legacy word encapsulated in BaseButton.
   void set_pressed_visual(int value) {
-    // WORKAROUND(decl): keep the VC6 symbol count without a local in hide().
-    const uint32_t state = static_cast<uint32_t>(value);
-    is_pressed_ = state;
+    is_pressed_ = value;
   }
   // Header inline: a single-font setup followed by a repaint. Where the
   // image forms the Buffer base from the register that already holds the
@@ -123,12 +121,8 @@ class BaseButton : public GraphicWin {
     redraw();
   }
   int selected_state() const { return static_cast<int>(toggled_); }
-  int is_hovered() const { return static_cast<int>(is_hovered_); }
-  // DesignWin initializes this still-unnamed word directly; no new role is
-  // inferred from that store, and no callback or timer operation is added.
-  void set_repeat_interval(int value) { repeat_interval_ = static_cast<uint32_t>(value); }
   // Original BaseWin init41FB4B writes this still-unnamed button state.
-  void set_field_A14(int value) { field_A14_ = static_cast<uint32_t>(value); }
+  void set_field_A14(int value) { field_A14_ = value; }
   // Static defaults shared by every button; the legacy bodies are __cdecl
   // rather than __thiscall because they take no instance.
   static void set_def_text_color(int color1, int color2, int color3, int color4);
@@ -144,7 +138,9 @@ class BaseButton : public GraphicWin {
   int toggled_;
  private:
   Time time1_;
+ public:
   uint32_t repeat_interval_;
+ private:
   int repeat_interval_alt_;
   Time time2_;
  public:
@@ -169,7 +165,10 @@ class BaseButton : public GraphicWin {
   // which is what pins the layout.
   // Gamma::exec 0x005C922E: the colour store precedes the zero register load when the upper bevel goes
   // through a setter parameter (a named value).
+  void set_button_color(int value) { color_ = value; }
+  void set_bevel_thickness(int value) { bevel_thickness_ = value; }
   void set_bevel_upper(int value) { bevel_upper_ = value; }
+  void set_minimum_press_time(int value) { minimum_press_time_ = value; }
   // RECOVERY_MEMBER: v1 BaseButton color_ 0xA84 0x006253D0
   uint32_t color_;
   // RECOVERY_MEMBER: v1 BaseButton bevel_upper_ 0xA88 0x006253D0
@@ -194,8 +193,8 @@ class BaseButton : public GraphicWin {
   // with one caller-cleaned selected-ID dword. The current callback view is
   // Win's existing one-ID notification ABI; the original callback installers
   // and targets' declared return type remain unknown (EAX is ignored).
-  WinNotificationCallback click_callback_;
-  WinNotificationCallback press_callback_;
+  WinNotify click_callback_;
+  WinNotify press_callback_;
 };
 
 static_assert(sizeof(BaseButton) == 0xAB8,

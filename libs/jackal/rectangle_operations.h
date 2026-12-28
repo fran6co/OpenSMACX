@@ -2,13 +2,10 @@
 
 #include <windows.h>
 
-// Descriptive recovery operation; this name does not identify an original entry.
-static inline RECT *__cdecl set_rectangle_dimensions(
-    RECT *rect, int x, int y, int width, int height) {
-    // PLAIN ASSIGNMENTS. The `volatile RECT *` and the `long_from_bits`
-    // bit-cast were written to pin the store order and the signedness; both
-    // are things VC6 cannot fold, and together they doubled the body. The
-    // image's order IS declaration order, so nothing had to be pinned.
+// The original's make_rect is a header inline: most uses are expanded, and
+// scroll.cpp and window.cpp call its out-of-line copy (0x005F86C0) where the
+// budget is spent. Its marker is in window.cpp.
+inline RECT *__cdecl make_rect(RECT *rect, int x, int y, int width, int height) {
     rect->left = x;
     rect->top = y;
     rect->right = x + width;

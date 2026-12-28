@@ -474,9 +474,6 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         return 7;
     }
 
-    // stand-in: the image calls expand_rect out of line only here (its other
-    // callers inline it); a local const pointer keeps VC6 from inlining it.
-    RECT *(__cdecl *const expand_rect)(RECT *, int, int) = ::expand_rect;
     close();
     scroll_flags_ |= static_cast<uint32_t>(options);
     scroll_id_ = static_cast<uint32_t>(setting);
@@ -485,20 +482,12 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
     Sprite **first_icons;
     Sprite **second_icons;
     if (width > height) {
-        bar_thickness_ = height;
-        make_rect(&thumb_rect_, 0, 0, height, height);
-        if (border_color_ != -1) {
-            expand_rect(&thumb_rect_, -1, -1);
-        }
+        set_bar_thickness(height);
         range_maximum_ = width - 2 * height;
         first_icons = sprite_left_;
         second_icons = sprite_right_;
     } else {
-        bar_thickness_ = width;
-        make_rect(&thumb_rect_, 0, 0, width, width);
-        if (border_color_ != -1) {
-            expand_rect(&thumb_rect_, -1, -1);
-        }
+        set_bar_thickness(width);
         range_maximum_ = height - 2 * width;
         first_icons = sprite_up_;
         second_icons = sprite_down_;
@@ -533,27 +522,25 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         }
         flat_button_left_.set_scroll_icons(first_icons[0], first_icons[1],
                                            first_icons[2]);
-        // volatile: stand-in for the image's strict load/store pairs at 0x006056B2
-        // (no hoisted loads); no plain spelling found.
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.color_) = color_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.bevel_thickness_) = bevel_thickness_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.bevel_upper_) = bevel_upper_;
+        flat_button_left_.set_button_color(color_);
+        flat_button_left_.set_bevel_thickness(bevel_thickness_);
+        flat_button_left_.set_bevel_upper(bevel_upper_);
         flat_button_left_.bevel_lower_ = bevel_lower_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.minimum_press_time_) = 0;
+        flat_button_left_.set_minimum_press_time(0);
         flat_button_left_.repeat_interval_ = 0x32;
         flat_button_left_.redraw();
 
         if (border_color_ == -1) {
             result = flat_button_right_.init(
                 nullptr, 2,
-                width > height ? dib_.bmiHeader.biWidth - bar_thickness_ : 0,
-                width > height ? 0 : -(dib_.bmiHeader.biHeight + bar_thickness_),
+                width > height ? pixel_width() - bar_thickness_ : 0,
+                width > height ? 0 : pixel_height() - bar_thickness_,
                 bar_thickness_, bar_thickness_, this, 0);
         } else {
             result = flat_button_right_.init(
                 nullptr, 2,
-                width > height ? dib_.bmiHeader.biWidth - bar_thickness_ + 1 : 1,
-                width > height ? 1 : 1 - dib_.bmiHeader.biHeight - bar_thickness_,
+                width > height ? pixel_width() - bar_thickness_ + 1 : 1,
+                width > height ? 1 : pixel_height() - bar_thickness_ + 1,
                 bar_thickness_ - 2, bar_thickness_ - 2, this, 0);
         }
         if (result != 0) {
@@ -561,13 +548,11 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         }
         flat_button_right_.set_scroll_icons(second_icons[0], second_icons[1],
                                             second_icons[2]);
-        // volatile: stand-in for the image's strict load/store pairs at 0x006057B9
-        // (no hoisted loads); no plain spelling found.
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.color_) = color_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.bevel_thickness_) = bevel_thickness_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.bevel_upper_) = bevel_upper_;
+        flat_button_right_.set_button_color(color_);
+        flat_button_right_.set_bevel_thickness(bevel_thickness_);
+        flat_button_right_.set_bevel_upper(bevel_upper_);
         flat_button_right_.bevel_lower_ = bevel_lower_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.minimum_press_time_) = 0;
+        flat_button_right_.set_minimum_press_time(0);
         flat_button_right_.repeat_interval_ = 0x32;
         flat_button_right_.redraw();
     }
@@ -963,10 +948,7 @@ Status: Complete
 */
 void Scroll::set_bar_thickness(int thickness) {
     bar_thickness_ = thickness;
-    set_rectangle_dimensions(&thumb_rect_, 0, 0, thickness, thickness);
-    if (border_color_ != -1) {
-        expand_rect(&thumb_rect_, -1, -1);
-    }
+    set_thumb_rect();
 }
 
 
@@ -1882,7 +1864,7 @@ Purpose: Reset the scrollbar thumb rectangle from its stored thickness.
 Status: Complete
 */
 void Scroll::set_thumb_rect() {
-    set_rectangle_dimensions(&thumb_rect_, 0, 0, bar_thickness_, bar_thickness_);
+    make_rect(&thumb_rect_, 0, 0, bar_thickness_, bar_thickness_);
     if (border_color_ != -1) {
         expand_rect(&thumb_rect_, -1, -1);
     }

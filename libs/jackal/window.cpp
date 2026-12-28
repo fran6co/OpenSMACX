@@ -89,6 +89,19 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 #include <vfw.h>
 
+// ORIGINAL: 0x005F86A0 sub_5f86a0 0x005F86A0-0x005F86BF BYTE_EXACT
+// symbol    ?play_if_idle@Win@@QAEXPAVSound@@@Z
+// size      32 bytes
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+inline void Win::play_if_idle(Sound *sound) {
+    if (sound != 0) {
+        if (sound->is_playing() == 0) {
+            sound->play();
+        }
+    }
+}
+
 // Used only by this unit.
 // 0x009B6EF8. The modal-window stack, indexed by the depth at 0x009B7AE4:
 // `Win::release_modal` reads `[edx*4 + 0x9b6ef8]` and shuffles entries down
@@ -473,9 +486,9 @@ void Win::close() {
     field_180_ = 1;
     // Stores through the RECT pointers keep the buffer1_ load after them
     // (0x005EBBA2), as plain member stores do not.
-    set_rectangle_dimensions(&cached_outer_rect_, 0, 0, 0, 0);
-    set_rectangle_dimensions(&outer_rect_, 0, 0, 0, 0);
-    set_rectangle_dimensions(&client_rect_, 0, 0, 0, 0);
+    make_rect(&cached_outer_rect_, 0, 0, 0, 0);
+    make_rect(&outer_rect_, 0, 0, 0, 0);
+    make_rect(&client_rect_, 0, 0, 0, 0);
     top_inset_ = 0;
     corner_inset_ = 0;
 
@@ -2328,17 +2341,17 @@ int Win::move(int x, int y) {
 // ORIGINAL: 0x005ED880 ?resize@Win@@QAEHHHH@Z 0x005ED880-0x005ED9B5 FILE BYTE_EXACT
 // symbol    ?resize@Win@@UAEHHHH@Z
 // Original mapping restored from git:6fe9388940e78cd7cdf422d7f9e6d28790565108:src/unrecovered/005ed880.cpp
-// The image inlines set_rectangle_dimensions and offset_rect (0x005F8670).
+// The image inlines make_rect and offset_rect (0x005F8670).
 int Win::resize(int width, int height, int repaint) {
     if (repaint != 0) {
         if ((iSomeFlag_ & 2) == 0) {
-            set_rectangle_dimensions(&outer_rect_, outer_rect_.left,
+            make_rect(&outer_rect_, outer_rect_.left,
                                      outer_rect_.top, width, height);
             goto shared;
         }
         client_to_nonclient(&width, &height);
     }
-    set_rectangle_dimensions(&client_rect_, client_rect_.left,
+    make_rect(&client_rect_, client_rect_.left,
                              client_rect_.top, width, height);
     outer_rect_ = client_rect_;
     offset_rect(&outer_rect_, -outer_rect_.left, -outer_rect_.top);
@@ -3914,7 +3927,7 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     int neg_tile_height = -static_cast<int>(tile->dib_.bmiHeader.biHeight);
 
     RECT clip_rect;
-    set_rectangle_dimensions(&clip_rect, clip_left, clip_top, clip_width,
+    make_rect(&clip_rect, clip_left, clip_top, clip_width,
                              clip_height);
     HRGN clip_region = CreateRectRgnIndirect(&clip_rect);
     if (clip_region == 0) {
@@ -6298,7 +6311,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
 // ORIGINAL: 0x005F37C0 sub_5f37c0 0x005F37C0-0x005F3B73 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:5091b297af78ce086d367a8da03ee93cc2be0c34:src/unrecovered/005f37c0.cpp", "pinned:terranx_original:0x5f37c0", "source:src/win.h", "source:src/graphicwin.h"], "reason": "Native Win receiver and Buffer/x/y inputs, top-down DIB damage and source-relative to destination-relative copy geometry. Source names are descriptive, not recovered historical spellings. Preserve all original spans and historical findings; no new matching or full acceptance claim."}
 // symbol    ?copy_edges_to_buffer@Win@@QAEXPAVBuffer@@HH@Z
-// Damage rect via set_rectangle_dimensions; edges via offset_rect on a
+// Damage rect via make_rect; edges via offset_rect on a
 // copied client RECT.
 void Win::copy_edges_to_buffer(Buffer *target, int x, int y) {
     if (target == 0) {
@@ -6308,7 +6321,7 @@ void Win::copy_edges_to_buffer(Buffer *target, int x, int y) {
     RECT damage;
     RECT source_rect;
     RECT intersection;
-    set_rectangle_dimensions(&damage, x, y, target->dib_.bmiHeader.biWidth,
+    make_rect(&damage, x, y, target->dib_.bmiHeader.biWidth,
                              -target->dib_.bmiHeader.biHeight);
     if (IsRectEmpty(&damage)) {
         return;
@@ -7506,17 +7519,17 @@ void Win::on_paint(RECT *area) {
                 }
             } else {
                 // One tile in the centre, the four strips around it filled.
-                set_rectangle_dimensions(&edge, 0, 0,
+                make_rect(&edge, 0, 0,
                     outer_rect_.right - outer_rect_.left, y);
                 FillRect(hdc, &edge, brush);
                 source->copy_to_window(this, 0, 0, x, y,
                     source->pixel_width(), source->pixel_height());
-                set_rectangle_dimensions(&edge, 0, y, x, height);
+                make_rect(&edge, 0, y, x, height);
                 FillRect(hdc, &edge, brush);
-                set_rectangle_dimensions(&edge, x + width, y,
+                make_rect(&edge, x + width, y,
                     outer_rect_.right - outer_rect_.left - x - width, height);
                 FillRect(hdc, &edge, brush);
-                set_rectangle_dimensions(&edge, 0, y + height,
+                make_rect(&edge, 0, y + height,
                     rect_width(&outer_rect_),
                     outer_rect_.bottom - outer_rect_.top - y - height);
                 FillRect(hdc, &edge, brush);
@@ -9180,19 +9193,6 @@ Verification note: the original writes left, right, top, bottom in that
          keep matching the original, exactly as make_rect does.
 */
 
-// ORIGINAL: 0x005F86A0 sub_5f86a0 0x005F86A0-0x005F86BF BYTE_EXACT
-// symbol    ?play_if_idle@Win@@QAEXPAVSound@@@Z
-// size      32 bytes
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-inline void Win::play_if_idle(Sound *sound) {
-    if (sound != 0) {
-        if (sound->is_playing() == 0) {
-            sound->play();
-        }
-    }
-}
-
 // BODY IN win.h as `inline`; the marker stays here because that is
 // where the catalogue reads it.
 
@@ -9227,11 +9227,9 @@ inline void Win::play_if_idle(Sound *sound) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x00644EF2 0x0064557F
 
-// make_rect (0x005F86C0) is this unit's: the image places it between
-// offset_rect (0x005F8670) and PointerList<Win *>'s destructor (0x005F86F0), and
-// /Ob2 expands it into restore_flip_sprite and the first update_cursor
-// sites, which only a definition visible here reproduces. (Moved from
-// src/jackal/rectangle.cpp.)
+// BODY IN rectangle_operations.h as `inline`; the marker stays here because the
+// image keeps this unit's copy, between play_if_idle (0x005F86A0) and
+// PointerList<Win *>'s destructor (0x005F86F0).
 /*
 Purpose: Build a rectangle from an origin and dimensions using wrapping coordinates.
 // ORIGINAL: 0x005F86C0 sub_5f86c0 0x005F86C0-0x005F86E6 BYTE_EXACT
@@ -9245,15 +9243,5 @@ Purpose: Build a rectangle from an origin and dimensions using wrapping coordina
 // notes     Runtime redirect installed by DllMain after byte-signature validation
 Status: Complete
 */
-inline RECT *__cdecl make_rect(RECT *rect, int x, int y, int width, int height) {
-    // Written out, not through set_rectangle_dimensions: update_cursor's
-    // out-of-line nested sites call make_rect itself (0x005F86C0); one more
-    // inline level left set_rectangle_dimensions called there instead.
-    rect->left = x;
-    rect->top = y;
-    rect->right = x + width;
-    rect->bottom = y + height;
-    return rect;
-}
 
 inline GraphicWin *Win::is_graphicwin() { return nullptr; }

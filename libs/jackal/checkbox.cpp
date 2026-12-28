@@ -544,7 +544,7 @@ void CheckBox::draw_item(int position, int state, int) {
                                     Dialog::item_list_.current_flags());
 
     RECT area;
-    set_rectangle_dimensions(&area, x, y, Dialog::item_width_, item_height);
+    make_rect(&area, x, y, Dialog::item_width_, item_height);
 
     if (parent->on_dialog_item_back_draw(
             static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
@@ -597,7 +597,7 @@ void CheckBox::draw_item(int position, int state, int) {
 
     if (Dialog::focus_color_ != static_cast<uint32_t>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
-        set_rectangle_dimensions(&area, 0, 0, area.right - area.left, item_height);
+        make_rect(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
         Buffer::dotted_box(&area, Dialog::focus_color_);
     }
@@ -620,7 +620,7 @@ void CheckBox::on_left_down(int x, int y) {
         draw_item(focused_position_, is_position_checked(focused_position_), 0);
         focused_position_ = Dialog::id_to_pos(id);
     }
-    WinNotificationCallback callback = key_notification_callback_;
+    WinNotify callback = key_notification_callback_;
     if (callback != 0) callback(box->selected_position_);
     // The final redraw re-finds the id and reads the mask at the cursor
     // through `box` (the image forms the Dialog base once, loads the cursor
@@ -703,7 +703,7 @@ int CheckBox::on_key_down(int key) {
         return 0;
     }
 
-    WinNotificationCallback callback = key_notification_callback_;
+    WinNotify callback = key_notification_callback_;
     if (callback != 0) {
         callback(static_cast<int>(box->selected_position_));
     }
@@ -737,7 +737,7 @@ Status: Complete
 */
 void CheckBox::on_left_double_click(int x_coord, int y_coord) {
     Win::callback_window_ = win_parent_;
-    WinNotificationCallback callback = double_click_callback_;
+    WinNotify callback = double_click_callback_;
     if (callback != 0) {
         callback(Dialog::selected_position_);
     }

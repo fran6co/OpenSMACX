@@ -933,7 +933,7 @@ void ListBox::draw_item(int index) {
     // by (field_40, field_38); the offset arguments share the frame slots
     // the callback result and selection flag reuse later.
     RECT row;
-    set_rectangle_dimensions(&row, 0, 0, Dialog::item_width_, Dialog::item_height_);
+    make_rect(&row, 0, 0, Dialog::item_width_, Dialog::item_height_);
     offset_rect(&row, Dialog::margin_, Dialog::top_inset_);
     row.right -= Dialog::margin_ * 2;
 

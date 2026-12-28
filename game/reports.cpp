@@ -648,8 +648,8 @@ void ReportWin::init() {
         rect1_.bottom += 20;
         rect1_.left = (800 - rect1_.right) / 2;
         rect1_.top = 388 - rect1_.bottom;
-        set_rectangle_dimensions(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
-        set_rectangle_dimensions(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
+        make_rect(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
+        make_rect(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
             rect1_.bottom, "",
             0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
@@ -657,8 +657,8 @@ void ReportWin::init() {
         rect1_.bottom += 200;
         rect1_.left = (Win::screen_width_ - rect1_.right) / 2;
         rect1_.top = Win::screen_height_ - rect1_.bottom - 212;
-        set_rectangle_dimensions(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
-        set_rectangle_dimensions(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
+        make_rect(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
+        make_rect(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
             rect1_.bottom, "",
             0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
@@ -1914,7 +1914,7 @@ void ReportWin::draw_labs() {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
                 set_lab_button_border(button);
-                set_rectangle_dimensions(&box, lab_x_[0] - 3,
+                make_rect(&box, lab_x_[0] - 3,
                                          lab_y_[0] - 3, lab_width_ + 6,
                                          lab_height_ + 6);
                 host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -1935,7 +1935,7 @@ void ReportWin::draw_labs() {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
             set_lab_button_border(button);
-            set_rectangle_dimensions(&box, lab_x_[0] - 3,
+            make_rect(&box, lab_x_[0] - 3,
                                      lab_y_[4] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
             host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -1956,7 +1956,7 @@ void ReportWin::draw_labs() {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
             set_lab_button_border(button);
-            set_rectangle_dimensions(&box, lab_x_[0] - 3,
+            make_rect(&box, lab_x_[0] - 3,
                                      lab_y_[5] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
             host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -1985,7 +1985,7 @@ void ReportWin::draw_labs() {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
                 set_lab_button_border(&flatButtons1_[3 + i]);
-                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                make_rect(&box, lab_x_[2] - 3,
                     lab_y_[count - 1 + i] - 3, lab_width_ + 6,
                     lab_height_ + 6);
                 host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -2015,7 +2015,7 @@ void ReportWin::draw_labs() {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
                 set_lab_button_border(&flatButtons1_[3 + i]);
-                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                make_rect(&box, lab_x_[2] - 3,
                     lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
                     lab_width_ + 6, lab_height_ + 6);
                 host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -2039,7 +2039,7 @@ void ReportWin::draw_labs() {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
                 set_lab_button_border(&flatButtons1_[3 + i]);
-                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                make_rect(&box, lab_x_[2] - 3,
                     lab_y_[i + 4] - 3, lab_width_ + 6,
                     lab_height_ + 6);
                 host->Buffer::box_sprite(&box, &BoxKinds[3]);
@@ -2074,7 +2074,7 @@ void ReportWin::draw_labs() {
             y = bottom_edge + top_edge;
             x = labs_box_left_;
             y = (y - labs_text_height_) / 2;
-            set_rectangle_dimensions(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
+            make_rect(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
             host->Buffer::box_sprite(&box, &BoxKinds[3]);
             expand_rect(&box, -3, -3);
@@ -2497,7 +2497,7 @@ void ReportWin::on_button_passover(int button_id, int state) {
     RECT marker;
     int x = (int)labs_box_left_;
     int center_y = (labs_box_bottom_ + labs_box_top_ - labs_text_height_) / 2 - 3;
-    set_rectangle_dimensions(&marker, x, center_y, lab_text_width_, labs_text_height_ + 3);
+    make_rect(&marker, x, center_y, lab_text_width_, labs_text_height_ + 3);
     expand_rect(&marker, 3, 6);
     if (state != 0) {
         host->Buffer::box_sprite(&marker, &BoxKinds[5]);
@@ -3322,7 +3322,7 @@ void ReportWin::draw_ops() {
     set_rect(&upper, energy_panel_rect_.left, energy_panel_rect_.top,
         energy_panel_rect_.right, energy_panel_rect_.top + report_line_height_ + 34);
     // Mac witness (+0x74..+0x13c): title and lower go through set_rect and
-    // icon through set_rectangle_dimensions (the last argument is read
+    // icon through make_rect (the last argument is read
     // first in each); text is four plain edge stores.
     RECT title;                                                              // [ebp-0x6c]
     set_rect(&title, upper.left + 3, upper.top + 3, upper.right - 3, upper.top + report_line_height_ + 9);
@@ -3330,7 +3330,7 @@ void ReportWin::draw_ops() {
     set_rect(&lower, upper.left, upper.bottom + 2, upper.right, energy_panel_rect_.bottom);
     RECT icon;                                                               // [ebp-0x34]
     (void)(icon.left); // WORKAROUND(decl): first mention
-    set_rectangle_dimensions(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
+    make_rect(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
         lower.right - 3, icon.bottom};
     Buffer::box_sprite(&upper, &BoxKinds[0]);
@@ -3434,7 +3434,7 @@ void ReportWin::draw_ops() {
         }
         // Mac witness (+0x634): width = rect_width(&text) + (rect_width(&icon) + 3);
         // VC6 emits every grouping of this sum identically.
-        set_rectangle_dimensions(&report_work_rect_, icon.left, text.top,
+        make_rect(&report_work_rect_, icon.left, text.top,
             rect_width(&text) + (rect_width(&icon) + 3), text.bottom - text.top);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
@@ -3770,7 +3770,7 @@ void ReportWin::draw_projects() {
                         || row >= rows + scroll_pos_) break;
                     rect1_.left = title.left + (lab_width_ + 2) * (ordinal % 2);
                     rect1_.top = title.bottom + 56 * (row - scroll_pos_) + 2;
-                    set_rectangle_dimensions(&report_work_rect_, rect1_.left, rect1_.top, lab_width_, lab_height_);
+                    make_rect(&report_work_rect_, rect1_.left, rect1_.top, lab_width_, lab_height_);
                     if (mode < 2) {
                         spot_.add(base_id + 0x400, 0, &report_work_rect_);
                     } else {
@@ -3903,11 +3903,11 @@ void ReportWin::draw_sat() {
                     clear();
                     says(get_noun(other));
                     Buffer::set_text_color(ChatItemIdTable[other], ChatShadowColors[other], 1, 1);
-                    set_rectangle_dimensions(work, rect1_.left, rect1_.top, heading_width, row_height);
+                    make_rect(work, rect1_.left, rect1_.top, heading_width, row_height);
                     Buffer::write_l(StringTemp, work);
                 }
                 rect1_.left += heading_width;
-                set_rectangle_dimensions(work, rect1_.left, rect1_.top, cell_width, row_height);
+                make_rect(work, rect1_.left, rect1_.top, cell_width, row_height);
                 for (satellite_index_ = 0; satellite_index_ < (ExpansionEnabled ? 5 : 4);
                      ++satellite_index_) {
                     if (other) {
@@ -3989,7 +3989,7 @@ void ReportWin::draw_sat() {
     // from the two fields; VC6 propagates the stored constants.
     rect1_.left = (energy_panel_rect_.left + energy_panel_rect_.right - lab_width_) / 2;
     rect1_.top = (energy_panel_rect_.top + energy_panel_rect_.bottom - lab_height_) / 2 + 20;
-    set_rectangle_dimensions(&satellite_rect_, rect1_.left, rect1_.top, lab_width_, lab_height_);
+    make_rect(&satellite_rect_, rect1_.left, rect1_.top, lab_width_, lab_height_);
     flic_.init(this, "satellite.flc", 0, 0, 0);
     sat_center_x_ = (satellite_rect_.right + satellite_rect_.left) / 2;
     sat_center_y_ = (satellite_rect_.bottom + satellite_rect_.top) / 2;
@@ -5423,14 +5423,14 @@ void ReportIF::on_status(int mode) {
         LPSTR *labels = Labels.strings_ptr;
         int center = sum / 2;
         strcat(StringTemp, StringTable.get(labels[0x21B]));
-        set_rectangle_dimensions(&draw_workspace_rect_, frame.left, frame.top,
+        make_rect(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton3_.init(StringTemp, 1, &draw_workspace_rect_, &window, 0);
         window.flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton3_.GraphicWin::redraw();
         clear();
         strcat(StringTemp, label_get(0x299));
-        set_rectangle_dimensions(&draw_workspace_rect_, center + 1, frame.top,
+        make_rect(&draw_workspace_rect_, center + 1, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton2_.init(StringTemp, 9, &draw_workspace_rect_, &window, 0);
         window.flatButton2_.set_font_redraw(&TutWinBaseWindow.font1_);
@@ -5445,14 +5445,14 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(0x175));
         // The image halves draw_width_ signed (cdq/sar 0x4A45B0); the casts on
         // the int field are kept for the unit's symbol counter.
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  static_cast<int>(draw_width_) / 2 - 1, 20);
         flatButton1_.init(StringTemp, 0x92, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton1_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
         clear();
         strcat(StringTemp, label_get(0x176));
-        set_rectangle_dimensions(&draw_workspace_rect_,
+        make_rect(&draw_workspace_rect_,
                                  draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
                                  static_cast<int>(draw_width_) / 2, 20);
         flatButton2_.init(StringTemp, 0x93, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
@@ -5469,14 +5469,14 @@ void ReportIF::on_status(int mode) {
         buttonGroup2_.init(4, 0);
         clear();
         strcat(StringTemp, label_get(0x1EE));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  static_cast<int>(draw_width_) / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
         clear();
         strcat(StringTemp, label_get(0x2AA));
-        set_rectangle_dimensions(&draw_workspace_rect_,
+        make_rect(&draw_workspace_rect_,
                                  draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
                                  static_cast<int>(draw_width_) / 2, 20);
         flatButton4_.init(StringTemp, 0xD0B, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
@@ -5560,7 +5560,7 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         clear();
         strcat(StringTemp, label_get(SelectAllLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton5_.init(StringTemp, SelectAllBasesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton5_.hide();
@@ -5569,7 +5569,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(ExploreLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton6_.init(StringTemp, GovernorExploreButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton6_.hide();
@@ -5578,7 +5578,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(DiscoverLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton7_.init(StringTemp, GovernorDiscoverButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton7_.hide();
@@ -5587,7 +5587,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(BuildLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton8_.init(StringTemp, GovernorBuildButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton8_.hide();
@@ -5596,21 +5596,21 @@ void ReportIF::on_status(int mode) {
         says(label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(ConquerLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton9_.init(StringTemp, GovernorConquerButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton9_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(GovernorAdvancedLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton10_.init(StringTemp, GovernorAdvancedButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton10_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton10_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(GovernorOffLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton11_.init(StringTemp, GovernorOffButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton11_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton11_.hide();
@@ -5621,14 +5621,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&right_frame_rect_) - 18;
         clear();
         strcat(StringTemp, label_get(SelectAllLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton12_.init(StringTemp, SelectAllPrototypesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton12_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton12_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(AutomateUnitsLabel));
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton14_.init(StringTemp, AutomateUnitsButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton14_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton14_.hide();
@@ -5636,7 +5636,7 @@ void ReportIF::on_status(int mode) {
         clear();
         strcat(StringTemp, label_get(CancelOrdersLabel));
         CharUpperA(StringTemp);
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton13_.init(StringTemp, CancelOrdersButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton13_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton13_.hide();
@@ -5666,7 +5666,7 @@ void ReportIF::on_status(int mode) {
                     || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
                     clear();
                     says(get_noun(other));
-                    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
+                    make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                              draw_width_, 20);
                     FlatButton *owner = &flatButtonsC_[other - 1];
                     owner->init(StringTemp, other, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
@@ -5703,19 +5703,19 @@ void ReportIF::on_status(int mode) {
                 space();
                 says(get_noun(leader));
                 if (leader < ConsoleGlobal.faction_id_) {
-                    set_rectangle_dimensions(&draw_workspace_rect_, report_button_positions_[slot],
+                    make_rect(&draw_workspace_rect_, report_button_positions_[slot],
                                              report_button_positions_[7],
                                              monitor_mode_ ? 42 : 37, 29);
                 } else if (leader > ConsoleGlobal.faction_id_) {
-                    set_rectangle_dimensions(&draw_workspace_rect_,
+                    make_rect(&draw_workspace_rect_,
                                              report_button_positions_[slot - 1],
                                              report_button_positions_[7],
                                              monitor_mode_ ? 42 : 37, 29);
                 } else if (monitor_mode_) {
-                    set_rectangle_dimensions(&draw_workspace_rect_, info_panel_rect_.left + 15,
+                    make_rect(&draw_workspace_rect_, info_panel_rect_.left + 15,
                                              info_panel_rect_.top + 15, 70, 70);
                 } else {
-                    set_rectangle_dimensions(&draw_workspace_rect_, info_panel_rect_.left + 9,
+                    make_rect(&draw_workspace_rect_, info_panel_rect_.left + 9,
                                              report_button_positions_[7], 37, 29);
                 }
                 flatButtonsA_[slot].init(0, leader + 9999, &draw_workspace_rect_,
@@ -6364,14 +6364,14 @@ void ReportIF::draw_labs() {
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     flatButton1_.show(0);
     flatButton2_.show(0);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 26);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 26);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_y_ += 32;
     draw_height_ -= 32;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *list = &listBox1_;
@@ -6527,7 +6527,7 @@ void ReportIF::draw_labs() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font12_, font12_s1_, font14_s1_, 0);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = right_frame_rect_.bottom - 6;
@@ -6590,7 +6590,7 @@ void ReportIF::draw_labs() {
     // No zero-denominator guard exists in the original technology bars.
     draw_y_ += 8;
     clear();
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * explore_owned / explore_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
@@ -6613,7 +6613,7 @@ void ReportIF::draw_labs() {
 
     draw_y_ += bar_height;
     clear();
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * discover_owned / discover_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
@@ -6636,7 +6636,7 @@ void ReportIF::draw_labs() {
 
     draw_y_ += bar_height;
     clear();
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * build_owned / build_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
@@ -6659,7 +6659,7 @@ void ReportIF::draw_labs() {
 
     draw_y_ += bar_height;
     clear();
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * conquer_owned / conquer_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
@@ -6713,7 +6713,7 @@ void ReportIF::draw_energy() {
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
@@ -6811,7 +6811,7 @@ void ReportIF::draw_energy() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
@@ -6919,7 +6919,7 @@ void ReportIF::draw_ops() {
     draw_y_ = main_panel_rect_.top + 40;
     draw_width_ = rect_width(&main_panel_rect_) - 18;
     draw_height_ = rect_height(&main_panel_rect_) - 46;
-    set_rectangle_dimensions(&draw_workspace_rect_, main_panel_rect_.left + 6, main_panel_rect_.top + 6,
+    make_rect(&draw_workspace_rect_, main_panel_rect_.left + 6, main_panel_rect_.top + 6,
                              rect_width(&main_panel_rect_) - 12, 26);
     RECT *const workspace = &draw_workspace_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
@@ -6937,7 +6937,7 @@ void ReportIF::draw_ops() {
     button->show(0);
     if (buttonGroup2_.active_button_id_ == 0xD0B) {
         scroll_small();
-        set_rectangle_dimensions(workspace, draw_x_, draw_y_, draw_width_, draw_height_);
+        make_rect(workspace, draw_x_, draw_y_, draw_width_, draw_height_);
         ListBox *list = &listBox1_;
         list->close();
         list->Dialog::init(workspace, 0);
@@ -7184,7 +7184,7 @@ void ReportIF::draw_ops() {
     draw_width_ = rect_width(&right_frame_rect_) - 12;
     draw_height_ = rect_height(&right_frame_rect_) - 12;
     MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
     expand_rect(workspace, -3, -3);
@@ -7248,7 +7248,7 @@ void ReportIF::draw_projects() {
 
     // The seed draws a narrow title frame followed by a second frame around
     // the selected project's description.  Both use the shared work rectangle.
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
@@ -7335,7 +7335,7 @@ void ReportIF::draw_projects() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     expand_rect(&draw_workspace_rect_, -3, -3);
@@ -7390,7 +7390,7 @@ void ReportIF::draw_sat() {
         draw_y_ = main_panel_rect_.top + 6;
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
@@ -7432,7 +7432,7 @@ void ReportIF::draw_sat() {
         draw_y_ = main_panel_rect_.top + 6;
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
@@ -7498,7 +7498,7 @@ void ReportIF::draw_sat() {
         draw_y_ = right_frame_rect_.top + 6;
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
@@ -7538,7 +7538,7 @@ void ReportIF::draw_sat() {
         draw_y_ = right_frame_rect_.top + 6;
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         // The original lower panel deliberately uses the upper panel's bottom.
@@ -7577,10 +7577,10 @@ void ReportIF::draw_sat() {
                     name = Facility[i + 65].name;
                     strcat(StringTemp, StringTable.get(name));
                 }
-                set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+                make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
                 RECT *r = &draw_workspace_rect_;
                 // The edges are read through a pointer, not the member (w4f r103, BACKEND 104.8):
-                // through the member, VC6 forwards set_rectangle_dimensions' stored right into the
+                // through the member, VC6 forwards make_rect' stored right into the
                 // width and loads top twice. The image reloads right and loads top and left once,
                 // through edi. Together with the counter changes above (i for the two hide loops),
                 // this also gives the 0x4AB418 has_fac order.
@@ -7701,7 +7701,7 @@ void ReportIF::draw_security() {
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
@@ -7759,7 +7759,7 @@ void ReportIF::draw_security() {
         itoa(lost, lost_text, 10);
         says(lost_text);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
-        set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
+        make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
         spot_.add(filter, 0, &draw_workspace_rect_);
         if (filter == 3) {
             draw_y_ += line_advance_ - 1;
@@ -7803,7 +7803,7 @@ void ReportIF::draw_security() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     // Original intentionally uses the FIRST panel's bottom for this frame.
@@ -7843,7 +7843,7 @@ void ReportIF::draw_score() {
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 
@@ -7884,7 +7884,7 @@ void ReportIF::draw_score() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
@@ -7925,7 +7925,7 @@ void ReportIF::draw_intel() {
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
@@ -7992,7 +7992,7 @@ void ReportIF::draw_intel() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
+    make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");

@@ -1213,7 +1213,7 @@ int Popup::on_draw_background() {
   // 0x406181 skips the stores at 0x40619D..0x4061AD; with no anchor,
   // 0x406205 reads the unwritten rectangle. Preserve that original error path.
   if (dialogs_.kind_ != -1) {
-    set_rectangle_dimensions(&description, x, y, dialogs_.Dialog::laid_out_width_,
+    make_rect(&description, x, y, dialogs_.Dialog::laid_out_width_,
                              dialogs_.Dialog::laid_out_height_);
     if (text_height_ != 0) {
       description.left -= 3;

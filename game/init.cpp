@@ -2385,7 +2385,7 @@ void FactionProfileWin::initialize(int faction_id, int profile_mode) {
     height_ = 0x180;
   }
 
-  set_rectangle_dimensions(&bounds_, 5, 0x2D, width_, height_);
+  make_rect(&bounds_, 5, 0x2D, width_, height_);
   init(&bounds_, "...", 0x1400000, OpeningWindow, 0,
        0);
   fill(9);

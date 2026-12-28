@@ -216,7 +216,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         if (flags & 0x400) {
             return 0;
         }
-        set_rectangle_dimensions(&rect, screen_x, screen_y,
+        make_rect(&rect, screen_x, screen_y,
                                  by_zoom(100, zoom), by_zoom(50, zoom));
         if (!(flags & 0x200)) {
             base_draw_shrink_rect(&rect, by_zoom(8, zoom), by_zoom(8, zoom));
@@ -357,7 +357,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         Sprite *flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
         flag->draw(buffer, flag->cTransparentIndex_, x, y);
 
-        set_rectangle_dimensions(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
+        make_rect(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
                                  by_zoom(2, zoom), by_zoom(21, zoom));
         buffer->fill(&rect, 0);
 
@@ -383,7 +383,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         buffer->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0, -1, 1, 1);
 
         const int order = range(Vehs[veh_id].order, 0, 29);
-        set_rectangle_dimensions(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
+        make_rect(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
                                  by_zoom(11, zoom), by_zoom(14, zoom));
 
         // Original 559F40 copies the complete label before the later byte
@@ -607,7 +607,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         for (frame = 0; frame < turn_frames; ++frame) {
             for (i = 0; i < 8; ++i) {
                 if (active[i]) {
-                    set_rectangle_dimensions(&tile_rect, start_x[i], start_y[i],
+                    make_rect(&tile_rect, start_x[i], start_y[i],
                         rect_width(&area[i]), rect_height(&area[i]));
                     if (IntersectRect(&intersection, &tile_rect, &area[i])) {
                         veh_draw(MapWinTable[i], veh_id, start_x[i], start_y[i],
@@ -634,7 +634,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         for (frame = 0; frame < move_frames; ++frame) {
             for (i = 0; i < 8; ++i) {
                 if (active[i]) {
-                    set_rectangle_dimensions(&tile_rect,
+                    make_rect(&tile_rect,
                         static_cast<int>(position[i].x_), static_cast<int>(position[i].y_),
                         rect_width(&area[i]), rect_height(&area[i]));
                     if (IntersectRect(&intersection, &tile_rect, &area[i])) {
@@ -703,7 +703,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
 
     // At distant zoom, show the base as a colored lozenge.
     if ((style < -8 || (flags & 0x100)) && !(flags & 8) && !(flags & 0x800)) {
-        set_rectangle_dimensions(&rect, pixel_x, pixel_y,
+        make_rect(&rect, pixel_x, pixel_y,
                                  by_zoom(100, style), by_zoom(50, style));
         const int outline = flags & 0x200;
         if (!outline) {

@@ -231,38 +231,38 @@ int MainInterface::init(int) {
     // store; the image hoists the first two stores above the branch).
     if (Win::screen_width_ == 800) {
         field_D7C_ = 213;
-        set_rectangle_dimensions(&rect4_, 4, 56, 241, 196);
-        set_rectangle_dimensions(&right_frame_rect_, 555, 57, 241, 196);
-        set_rectangle_dimensions(&info_panel_frame_, 261, 66, 279, 106);
-        set_rectangle_dimensions(&lower_frame_rect_, 244, 188, 300, 64);
-        set_rectangle_dimensions(&window_bounds_, 0, 343, 800, 257);
-        set_rectangle_dimensions(&menu_button_rect_, 10, 20, 106, 14);
-        set_rectangle_dimensions(&multiplayer_button_rect_, 684, 22, 106, 14);
-        set_rectangle_dimensions(&menu_animation_bounds_, 116, 0, 131, 51);
-        set_rectangle_dimensions(&multiplayer_animation_bounds_, 516, 17, 166, 48);
-        set_rectangle_dimensions(&title_bounds_, 253, 0, 333, 43);
+        make_rect(&rect4_, 4, 56, 241, 196);
+        make_rect(&right_frame_rect_, 555, 57, 241, 196);
+        make_rect(&info_panel_frame_, 261, 66, 279, 106);
+        make_rect(&lower_frame_rect_, 244, 188, 300, 64);
+        make_rect(&window_bounds_, 0, 343, 800, 257);
+        make_rect(&menu_button_rect_, 10, 20, 106, 14);
+        make_rect(&multiplayer_button_rect_, 684, 22, 106, 14);
+        make_rect(&menu_animation_bounds_, 116, 0, 131, 51);
+        make_rect(&multiplayer_animation_bounds_, 516, 17, 166, 48);
+        make_rect(&title_bounds_, 253, 0, 333, 43);
         if (assets.load_pcx("console_A.pcx", 0, 10, 236)) return 1;
     } else {
         field_D7C_ = 213;
-        set_rectangle_dimensions(&rect4_, 4, 56, 241, 196);
-        set_rectangle_dimensions(&right_frame_rect_, 779, 56, 241, 196);
-        set_rectangle_dimensions(&info_panel_frame_, 262, 66, 501, 106);
-        set_rectangle_dimensions(&lower_frame_rect_, 244, 188, 524, 64);
+        make_rect(&rect4_, 4, 56, 241, 196);
+        make_rect(&right_frame_rect_, 779, 56, 241, 196);
+        make_rect(&info_panel_frame_, 262, 66, 501, 106);
+        make_rect(&lower_frame_rect_, 244, 188, 524, 64);
         // 0x00459943..998: bottom is recomputed as (height - 257) + 257 and
         // right as x + 1024, the (x, y, width, height) helper's expansion.
-        set_rectangle_dimensions(&window_bounds_, (screen_width_on_entry - 1024) / 2,
+        make_rect(&window_bounds_, (screen_width_on_entry - 1024) / 2,
                                  screen_height_on_entry - 257, 1024, 257);
-        set_rectangle_dimensions(&menu_button_rect_, 11, 20, 106, 14);
-        set_rectangle_dimensions(&multiplayer_button_rect_, 908, 22, 106, 14);
-        set_rectangle_dimensions(&menu_animation_bounds_, 118, 0, 164, 60);
-        set_rectangle_dimensions(&multiplayer_animation_bounds_, 742, 10, 164, 64);
-        set_rectangle_dimensions(&title_bounds_, 282, 0, 505, 42);
+        make_rect(&menu_button_rect_, 11, 20, 106, 14);
+        make_rect(&multiplayer_button_rect_, 908, 22, 106, 14);
+        make_rect(&menu_animation_bounds_, 118, 0, 164, 60);
+        make_rect(&multiplayer_animation_bounds_, 742, 10, 164, 64);
+        make_rect(&title_bounds_, 282, 0, 505, 42);
     }
     rect1_ = info_panel_frame_;
     rect1_.bottom += 62;
     lower_animation_bounds_ = lower_frame_rect_;
     lower_animation_bounds_.top += 62;
-    set_rectangle_dimensions(&bottom_bounds_, 244,
+    make_rect(&bottom_bounds_, 244,
                              window_bounds_.bottom - window_bounds_.top - 96, 535, 96);
     // One local RECT (ebp-0x28..-0x1C) is reshaped and copied out for each
     // derived rectangle.
@@ -2959,7 +2959,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
 
         Win::frame_image_.set_clip(&area);
         RECT animation_strip;
-        set_rectangle_dimensions(&animation_strip, area.left, 0, area.right - area.left, 0x39);
+        make_rect(&animation_strip, area.left, 0, area.right - area.left, 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
 
         Sprite &left_outer = MainInterfaceGlobal.slide_frame_sprite(0);
@@ -3087,7 +3087,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         window->update_back_to_window(&screen_restore);
 
         RECT animation_strip;
-        set_rectangle_dimensions(&animation_strip, area.left, 0, area.right - area.left, 0x39);
+        make_rect(&animation_strip, area.left, 0, area.right - area.left, 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
         int frame_y = area.top;
         const int frame_count = (area.bottom - frame_y) / frame_divisor;
@@ -3194,7 +3194,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     // Native 0x45E00A narrows the working area itself to the scroll strip.
     area.left = area.right - right_edge.width() - 0x20;
     RECT vertical_strip;
-    set_rectangle_dimensions(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
+    make_rect(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
     MainInterfaceGlobal.client_to_screen(&vertical_strip);
 
     screen_save.init(area.right - area.left, area.bottom - area.top, 0, 0);
@@ -3323,7 +3323,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
 
     area.left = area.right - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
     RECT vertical_strip;
-    set_rectangle_dimensions(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
+    make_rect(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
     MainInterfaceGlobal.client_to_screen(&vertical_strip);
 
     screen_restore.init(area.right - area.left, area.bottom - area.top, 0, 0);

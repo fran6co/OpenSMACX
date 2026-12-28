@@ -167,12 +167,12 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   // Key handling loads and invokes this cell at original 0x0060F9BD/0x0060F9D1.
   // Registration/producer remains unknown; the selected-position word is passed.
   // RECOVERY_MEMBER: v1 CheckBox key_notification_callback_ 0x8 0x0060F8B0
-  WinNotificationCallback key_notification_callback_;  // 0x0008
+  WinNotify key_notification_callback_;  // 0x0008
  public:
   // BasePop::calculate_dimensions installs this notification; the check-box
   // entry passes Dialog's selected position, with caller stack cleanup.
   // RECOVERY_MEMBER: v1 CheckBox double_click_callback_ 0xC 0x0060FA80
-  WinNotificationCallback double_click_callback_;  // 0xC
+  WinNotify double_click_callback_;  // 0xC
  public:
   // DipEdit::init substitutes the shared interface array's elements 1 and 2
   // at 0x004DB457 / 0x004DB45E, so these pointers are caller-accessible.

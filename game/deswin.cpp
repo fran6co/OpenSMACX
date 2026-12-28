@@ -4105,18 +4105,18 @@ int DesignWin::init() {
     font3_.init(DefaultFontFace, 16, 1);
     font3_.height_offset_ = 4;
 
-    set_rectangle_dimensions(&vehicle_panel_rect_, 0x8C, 9, 0x1C3 - 0x8C, 0x140 - 9);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_chassis],
+    make_rect(&vehicle_panel_rect_, 0x8C, 9, 0x1C3 - 0x8C, 0x140 - 9);
+    make_rect(&component_panel_rects_[component_panel_chassis],
                              0x1E, 7, 0x81 - 0x1E, 0x5C - 7);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_weapon],
+    make_rect(&component_panel_rects_[component_panel_weapon],
                              0x1E, 0x65, 0x81 - 0x1E, 0xBA - 0x65);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_armor],
+    make_rect(&component_panel_rects_[component_panel_armor],
                              0x1E, 0xC3, 0x81 - 0x1E, 0x118 - 0xC3);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_reactor],
+    make_rect(&component_panel_rects_[component_panel_reactor],
                              0x1CE, 7, 0x231 - 0x1CE, 0x5C - 7);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_special_one],
+    make_rect(&component_panel_rects_[component_panel_special_one],
                              0x1CE, 0x65, 0x231 - 0x1CE, 0xBA - 0x65);
-    set_rectangle_dimensions(&component_panel_rects_[component_panel_special_two],
+    make_rect(&component_panel_rects_[component_panel_special_two],
                              0x1CE, 0xC3, 0x231 - 0x1CE, 0x118 - 0xC3);
 
     spot1_.init(0x40);
@@ -4365,11 +4365,11 @@ int DesignWin::init() {
     flatButtons_[23].set_scroll_icons(&MainInterfaceGlobal.sprites12_[0],
         &MainInterfaceGlobal.sprites12_[1], &MainInterfaceGlobal.sprites12_[2]);
     flatButtons_[23].redraw();
-    flatButtons_[23].set_repeat_interval(100);
+    flatButtons_[23].repeat_interval_ = 100;
     flatButtons_[24].set_scroll_icons(&MainInterfaceGlobal.sprites12_[3],
         &MainInterfaceGlobal.sprites12_[4], &MainInterfaceGlobal.sprites12_[5]);
     flatButtons_[24].redraw();
-    flatButtons_[24].set_repeat_interval(100);
+    flatButtons_[24].repeat_interval_ = 100;
     return 1;
 }
 
@@ -4813,7 +4813,7 @@ void DesignWin::draw_stack() {
     // The image takes the height first, (bottom - top) + y_base, as the
     // shared origin/dimensions operation does; a written-out field update
     // reassociates to bottom + (y_base - top).
-    set_rectangle_dimensions(&rc, x_base, y_base, spacer, rc.bottom - rc.top);
+    make_rect(&rc, x_base, y_base, spacer, rc.bottom - rc.top);
 
     // Re-rank through the source-owned map helper and its shared sort state.
     proto_sort_2(factionID_);

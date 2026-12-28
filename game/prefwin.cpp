@@ -1266,11 +1266,11 @@ void PrefWin::display(int page) {
   prefsMapPending_ = GameDataStateStorage.fields_.game_preferences_;
   morePrefsMapPending_ = GameDataStateStorage.fields_.game_more_preferences_;
   RECT outer;
-  set_rectangle_dimensions(&outer, 0x17, 0, PrefWinDisplayWidth, PrefWinDisplayHeight);
+  make_rect(&outer, 0x17, 0, PrefWinDisplayWidth, PrefWinDisplayHeight);
   RECT inner;
-  set_rectangle_dimensions(&inner, 0x1B, 4, PrefWinDisplayWidth - 8, PrefWinDisplayHeight - 8);
+  make_rect(&inner, 0x1B, 4, PrefWinDisplayWidth - 8, PrefWinDisplayHeight - 8);
   RECT buttons;
-  set_rectangle_dimensions(&buttons, PrefsButtonPanelLeft, PrefsButtonAreaTop,
+  make_rect(&buttons, PrefsButtonPanelLeft, PrefsButtonAreaTop,
       PrefWinButtonWidth, PrefCategoryPanelHeight);
   Buffer::box_sprite(&outer, &BoxKinds[9]);
   Buffer::box_sprite(&inner, &BoxKinds[9]);

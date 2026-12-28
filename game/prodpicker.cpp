@@ -204,7 +204,7 @@ void ProdPicker::draw_item(int item, int update) {
     // One size for both arms: the image keeps it in one slot ([ebp-0x18]).
     int size;
     RECT cell;
-    set_rectangle_dimensions(&cell, 0x17, 0, cell_width_, row_height_);
+    make_rect(&cell, 0x17, 0, cell_width_, row_height_);
     // WORKAROUND(decl): the image homes `item - first` in color's slot
     // ([ebp-0x1c]); reusing color for it reproduces that (24 -> 20 rows).
     int color = item - first_visible_;
@@ -641,7 +641,7 @@ void ProdPicker::on_scrolled(int, int position) {
         RECT list;
         RECT moved;
         restore_clip();
-        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
+        make_rect(&list, 0x15, 4, cell_width_ * column_count_ + 2,
                                  (visible_rows_ - 1) * row_height_);
         list.right += 2;
         moved = list;
@@ -658,7 +658,7 @@ void ProdPicker::on_scrolled(int, int position) {
         RECT list;
         RECT moved;
         restore_clip();
-        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
+        make_rect(&list, 0x15, 4, cell_width_ * column_count_ + 2,
                                  (visible_rows_ - 1) * row_height_);
         list.right += 2;
         moved = list;
@@ -1079,7 +1079,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
             fill(9);
             RECT frame;
-            set_rectangle_dimensions(&frame, 0x17, 0,
+            make_rect(&frame, 0x17, 0,
                                      static_cast<int>(panel_width_) - 0x4E,
                                      static_cast<int>(panel_height_));
             box_sprite(&frame, &localTemplate);

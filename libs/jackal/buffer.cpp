@@ -1740,7 +1740,7 @@ int Buffer::copy_to_window(Win *target, int source_x, int source_y,
     // leaves VC6 enough /Ob2 budget to expand the get_hdc nested in
     // sync_to_palette, which the image calls.
     RECT destination;
-    set_rectangle_dimensions(&destination, destination_x, destination_y, width, height);
+    make_rect(&destination, destination_x, destination_y, width, height);
     if (!IntersectRect(&destination, &destination, &target->cached_outer_rect())) {
         Win::release_hdc();
         release_hdc(1);
@@ -6411,7 +6411,7 @@ void Buffer::close_class() {
 
 static inline int clip_color_area(Buffer &buffer, RECT *rect, int x, int y,
                                   int width, int height) {
-    set_rectangle_dimensions(rect, x, y, width, height);
+    make_rect(rect, x, y, width, height);
     return IntersectRect(rect, &buffer.current_clip(), rect);
 }
 
@@ -6974,7 +6974,7 @@ rep movsd/movsb, EBP as the dword count, popf). The image writes the
 same-buffer case as four arms, one per copy direction, each with its own
 get_data(x, y) expansions, which call get_data() out of line. The two
 final free_data calls stay out of line through the inline budget (see
-set_rectangle_dimensions below); arms 4 and 5 route the source pointer
+make_rect below); arms 4 and 5 route the source pointer
 through `pixels` (WORKAROUND(decl)).
 */
 // HISTORICAL HYPOTHESIS (2026-09-17): The body was moved in-class based on a
@@ -6985,7 +6985,7 @@ through `pixels` (WORKAROUND(decl)).
 // RECOVERY_OBJECT: v1 0x009B39E4 _BufferCopyRemainder
 static int BufferCopyRemainder;
 
-// The clip rectangle is built through set_rectangle_dimensions
+// The clip rectangle is built through make_rect
 // (rectangle_operations.h); its expansion spends the /Ob2 room that keeps the
 // two closing free_data calls out of line as in the image (0x005E0781,
 // 0x005E078B) while the five failure-path copies still expand. It replaces
@@ -7023,7 +7023,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         height = pixel_height() - yCoord;
     }
     RECT clipped;
-    set_rectangle_dimensions(&clipped, wx, wy, width, height);
+    make_rect(&clipped, wx, wy, width, height);
     if (!IntersectRect(&clipped, &clipped, &buffer->rect1_)) {
         return 0;
     }

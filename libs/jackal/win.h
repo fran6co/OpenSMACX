@@ -69,7 +69,7 @@ class GraphicWin;
 // Control notifications pass one selected id with caller-owned stack cleanup
 // (RadioButton 0x0060E20C-0x0060E210, CheckBox 0x0060FAA6-0x0060FAA9).
 // The installed BasePop callback returns with plain ret at 0x00604580.
-typedef void (__cdecl *WinNotificationCallback)(int selected_id);
+typedef void (__cdecl *WinNotify)(int selected_id);
 // resize_event's installable width/height callback, stored in Win::resize_hook_.
 typedef void (__cdecl *WinResizeCallback)(int width, int height);
 typedef int (__cdecl *WinKeyHookFn)(int key);

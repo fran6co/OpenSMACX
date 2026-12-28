@@ -72,7 +72,7 @@ int MonuWin::init() {
     const int width = window_width_;
     origin_x_ = 0;
     origin_y_ = 0;
-    set_rectangle_dimensions(&client_rect_, 0, 0, width, height);
+    make_rect(&client_rect_, 0, 0, width, height);
     GraphicWin::init(0, 0, 0x320, 0x258, "", 0x1000000, 0, 0, 0);
   } else {
     const int width = window_width_;
@@ -81,7 +81,7 @@ int MonuWin::init() {
     const int y = (0x300 - height) / 2;
     origin_x_ = x;
     origin_y_ = y;
-    set_rectangle_dimensions(&client_rect_, x, y, width, height);
+    make_rect(&client_rect_, x, y, width, height);
     // Named, y first: the image's run 0x472365-0x472381.
     {
       int y = Win::screen_height_ - 0x300;

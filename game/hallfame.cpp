@@ -60,12 +60,12 @@ int FameWin::init() {
   if (monitor_mode_ == 0) {
     origin_x_ = 0;
     origin_y_ = 0;
-    set_rectangle_dimensions(&frame_rect_, 0, 0, window_width_, window_height_);
+    make_rect(&frame_rect_, 0, 0, window_width_, window_height_);
     GraphicWin::init(0, 0, 800, 600, "", 0x1000000, 0, 0, 0);
   } else {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
-    set_rectangle_dimensions(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
+    make_rect(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
     int y = Win::screen_height_ - 0x300;
     int x = (Win::screen_width_ - 0x400) / 2;
     GraphicWin::init(x, y, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
@@ -80,12 +80,12 @@ int FameWin::init() {
     return 1;
   }
 
-  set_rectangle_dimensions(&ranks_rect_, 0x1E, 0x10E, 0x105, 0x39);
-  set_rectangle_dimensions(&portrait_rect_, 0x12F, 0x10D, 0xEE, 0x76);
-  set_rectangle_dimensions(&details_rect_, 0x228, 0x10D, 0xD2, 0x112);
-  set_rectangle_dimensions(&factions_rect_, 0x15, 0x7B, 0x2EE, 0x72);
-  set_rectangle_dimensions(&awards_rect_, 0x4C, 0x27, 0x288, 0x50);
-  set_rectangle_dimensions(&landscape_rect_, 0x128, 0x187, 0xFC, 0xC1);
+  make_rect(&ranks_rect_, 0x1E, 0x10E, 0x105, 0x39);
+  make_rect(&portrait_rect_, 0x12F, 0x10D, 0xEE, 0x76);
+  make_rect(&details_rect_, 0x228, 0x10D, 0xD2, 0x112);
+  make_rect(&factions_rect_, 0x15, 0x7B, 0x2EE, 0x72);
+  make_rect(&awards_rect_, 0x4C, 0x27, 0x288, 0x50);
+  make_rect(&landscape_rect_, 0x128, 0x187, 0xFC, 0xC1);
 
   offset_rect(&ranks_rect_, frame_rect_.left, frame_rect_.top);
   offset_rect(&portrait_rect_, frame_rect_.left, frame_rect_.top);
@@ -147,7 +147,7 @@ int FameWin::init() {
     says(get_noun(faction));
 
     FlatButton &button = flatButtons1_[i];
-    set_rectangle_dimensions(&cell_rect_,
+    make_rect(&cell_rect_,
                   i * static_cast<int>(window_width_) + origin_x_,
                   origin_y_, 0x46, 0x46);
     button.init(0, faction, cell_rect_.left, cell_rect_.top, cell_rect_.right - cell_rect_.left,
@@ -165,7 +165,7 @@ int FameWin::init() {
 
   clear();
   say_label(665);
-  set_rectangle_dimensions(&cell_rect_,
+  make_rect(&cell_rect_,
                 frame_rect_.left + 0x22A, frame_rect_.top + 0x22C, 0xCE, 0x16);
   {
     FlatButton &button = flatButton3_;

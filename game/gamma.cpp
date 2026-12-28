@@ -134,7 +134,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     int font_height = 14;
     const int screen_height = Win::screen_height_;
     const int screen_width = Win::screen_width_;
-    set_rectangle_dimensions(&rect1_, 0, 0, width, height);
+    make_rect(&rect1_, 0, 0, width, height);
     offset_rect(&rect1_, (screen_width - rect_width(&rect1_)) / 2,
                 (screen_height - rect_height(&rect1_)) / 2);
     rect2_ = rect1_;
