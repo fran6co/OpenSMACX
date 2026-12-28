@@ -2956,19 +2956,7 @@ int Console::veh_turn() { // 0x00513B90
         // typed lock_state_[0].dword_[9]. Its wider semantic role is unknown.
         if (NetDaemonNet.primary_state_.trailing_words_[3] != 0) {
             if (ConsoleGlobal.cursor_active_ != 0) {
-                ambience(0x1E);
-                cursor_active_ = 0;
-                cursor_blink_phase_ = 1;
-                field_23BFC_ = 1;
-                if (survey_mode_ != 0) {
-                    survey_mode_ = 0;
-                    MapWinTable[0]->draw_map(1);
-                }
-                ::draw_cursor();
-                ConsoleInfoWin.change(0);
-                ConsoleStatusWin.redraw();
-                MapWinTable[0]->main_caption();
-                alpha_menu_.check(selected_vehicle_);
+                set_view(1);
                 continue;
             }
             result = 1;
@@ -3123,19 +3111,7 @@ void Console::human_turn() {
     } else if (ConsoleGlobal.cursor_active_ != 0) {
         set_move(1);
     } else {
-        ambience(0x1E);
-        cursor_active_ = 0;
-        cursor_blink_phase_ = 1;
-        field_23BFC_ = 1;
-        if (survey_mode_ != 0) {
-            survey_mode_ = 0;
-            MapWinTable[0]->draw_map(1);
-        }
-        ::draw_cursor();
-        ConsoleInfoWin.change(0);
-        ConsoleStatusWin.redraw();
-        MapWinTable[0]->main_caption();
-        alpha_menu_.check(selected_vehicle_);
+        set_view(1);
     }
 
     alpha_menu_.check(selected_vehicle_);
@@ -3154,19 +3130,7 @@ void Console::human_turn() {
                       Vehs[current_selected].order != 0;
         }
         if (refresh && ConsoleGlobal.cursor_active_ != 0) {
-            ambience(0x1E);
-            cursor_blink_phase_ = 1;
-            field_23BFC_ = 1;
-            cursor_active_ = 0;
-            if (survey_mode_ != 0) {
-                survey_mode_ = 0;
-                MapWinTable[0]->draw_map(1);
-            }
-            ::draw_cursor();
-            ConsoleInfoWin.change(0);
-            ConsoleStatusWin.redraw();
-            MapWinTable[0]->main_caption();
-            alpha_menu_.check(selected_vehicle_);
+            set_view(1);
         }
     }
 
@@ -3242,19 +3206,7 @@ void Console::human_turn() {
                 break;
             }
 
-            ambience(0x1E);
-            cursor_active_ = 0;
-            cursor_blink_phase_ = 1;
-            field_23BFC_ = 1;
-            if (survey_mode_ != 0) {
-                survey_mode_ = 0;
-                MapWinTable[0]->draw_map(1);
-            }
-            ::draw_cursor();
-            ConsoleInfoWin.change(0);
-            ConsoleStatusWin.redraw();
-            MapWinTable[0]->main_caption();
-            alpha_menu_.check(selected_vehicle_);
+            set_view(1);
             focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                   ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
                   faction_id_);
