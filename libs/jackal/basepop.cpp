@@ -2217,8 +2217,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 //        703 bytes. 4 of 703 was start, not this function.
 
 // WORKAROUND(decl): the tagged locals affect VC6's register choices as
-// a group (BACKEND 106.32). Keeping the last flush inline gives the
-// add followed by lea at 0x6041FB. The original names are unknown.
+// a group (BACKEND 106.32). Their original names are unknown.
 int BasePop::calculate_dimensions() {
     // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
     // base sits 0x444 in, behind its Win base; calling the inherited method
@@ -2296,12 +2295,9 @@ int BasePop::calculate_dimensions() {
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
         // showing anything.
-        // The empty arm shares the zero already in EBP at 0x6039F1.
-        const int top_extra = unit_ids_.num() ? button_gap_ : 0;
-        const int scale = picture_scale_;
-        const int divide = picture_divisor_;
-        picture_inset_x_ = (sprite->iWidth_ * scale / divide) + padding_ + top_extra;
-        picture_inset_y_ = sprite->iHeight_ * scale / divide;
+        picture_inset_x_ = padding_ + (unit_ids_.num() ? button_gap_ : 0)
+                           + picture_scale_ * sprite->iWidth_ / picture_divisor_;
+        picture_inset_y_ = picture_scale_ * sprite->iHeight_ / picture_divisor_;
     } else {
         // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
         // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
@@ -2466,7 +2462,6 @@ int BasePop::calculate_dimensions() {
     }
 
     text_height_ += owner_window_->wrap_height_flying_flush();
-    const int text_height = text_height_;
 
     if (button_count_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
@@ -2483,20 +2478,12 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
         // The dialog grew: run the layout a second time with the new height.
-        // WORKAROUND(volatile): the doubled gap moves from EAX to ECX
-        // at 0x60404B before dialog_height_ is loaded into EAX.
-        const int height = dialog_height_ - static_cast<const volatile int &>(button_gap_) * 2
-                           - button_height_ - text_height;
-        dialogs_.Dialog::requested_height_ = height;
+        set_height(dialog_height_ - text_height_ - button_height_ - button_gap_ * 2);
         result = dialogs_.calculate_dimensions();
         if (result != 0) {
             return result;
         }
     }
-
-    // WORKAROUND(decl): bind the field here and read it after the hook.
-    // This keeps the right margin load at 0x6040A9 before the left.
-    const unsigned int &right_margin = margin_right_;
 
     // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
     on_adjust_button_width();
@@ -2506,21 +2493,9 @@ int BasePop::calculate_dimensions() {
     }
 
     if (external_window_ != 0) {
-        // WORKAROUND(volatile): as in the first width calculation, the
-        // padding load precedes the dialog width (0x60409D..0x6040A3).
-        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - margin_left_ - right_margin;
-        dialogs_.Dialog::requested_width_ = width;
-        int top = text_height_ > static_cast<int>(picture_inset_y_)
-                     ? text_height_
-                     : static_cast<int>(picture_inset_y_);
-        int height = dialog_height_ - (button_count_ != 0 ? button_height_ : 0) -
-                     top - margin_bottom_ - margin_top_;
-        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            Win::screen_width_ >= 0x400) {
-            height = (height * 3) / 2;
-        }
-        dialogs_.Dialog::requested_height_ = height;
+        set_width(dialog_width_ - padding_ * 2 - margin_left_ - margin_right_);
+        set_height(dialog_height_ - max(text_height_, picture_inset_y_) - margin_top_ - margin_bottom_
+                   - (button_count_ != 0 ? button_height_ : 0));
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.set_style_bits(3);
     }
@@ -2534,10 +2509,7 @@ int BasePop::calculate_dimensions() {
             dialogs_.Dialog::laid_out_height_ = 0;
         }
     } else {
-        int top = text_height_ > static_cast<int>(picture_inset_y_)
-                     ? text_height_
-                     : static_cast<int>(picture_inset_y_);
-        popup_height_ = dialogs_height_ + padding_ * 2 + top + button_height_;
+        popup_height_ = button_height_ + max(text_height_, picture_inset_y_) + dialogs_height_ + padding_ * 2;
         if (dialogs_height_ != 0) {
             popup_height_ += button_gap_;
         }
