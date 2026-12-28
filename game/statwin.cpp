@@ -527,7 +527,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
             clear();
             if (Language == 0) {
-                says(Players[Vehs[vehicle_id].faction_id].adj_name_faction);
+                says(get_adjective(Vehs[vehicle_id].faction_id));
             } else {
                 paren_on();
                 says(get_noun(Vehs[vehicle_id].faction_id));
@@ -671,8 +671,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
              || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-             || (PlayersData[ConsoleGlobal.faction_id_]
-                     .diplo_treaties[Vehs[vehicle_id].faction_id] & 1))
+             || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1))
             && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
             clear();
             say_label(0x1048 / 4);
@@ -683,8 +682,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || (PlayersData[ConsoleGlobal.faction_id_]
-                    .diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
+            || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
             clear();
             say_orders(StringTemp, vehicle_id);
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
@@ -754,7 +752,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
             clear();
             if (Language == 0) {
-                says(Players[Bases[base_id].faction_id_current].adj_name_faction);
+                says(get_adjective(Bases[base_id].faction_id_current));
             } else {
                 paren_on();
                 says(get_noun(Bases[base_id].faction_id_current));
@@ -804,8 +802,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || (PlayersData[ConsoleGlobal.faction_id_]
-                    .diplo_treaties[Bases[base_id].faction_id_current] & 1)
+            || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)
             || spying(Bases[base_id].faction_id_current)) {
             clear();
             say_label(0x798 / 4);
@@ -1048,13 +1045,13 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if ((map_loc(x, y)->val3 & ~0x3F) < 0x80
-                && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+                && (!(bit_at(x, y) & BIT_FUNGUS)
                     || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
-                && !(map_loc(x, y)->bit & (BIT_FARM | BIT_MONOLITH))
+                && !(bit_at(x, y) & (BIT_FARM | BIT_MONOLITH))
                 && (crop < 2
                     || has_tech(Rules.tech_three_nutrients_sqr, ConsoleGlobal.faction_id_)
                     || bonus_at(x, y, 0) == 1
-                    || (map_loc(x, y)->bit & BIT_CONDENSER))) {
+                    || (bit_at(x, y) & BIT_CONDENSER))) {
                 clear();
                 space();
                 space();
@@ -1073,9 +1070,9 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             say_num(minerals);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
-            if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
-                && !(map_loc(x, y)->bit & BIT_MINE)
-                && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+            if (!(bit_at(x, y) & (BIT_THERMAL_BORE | BIT_MONOLITH))
+                && !(bit_at(x, y) & BIT_MINE)
+                && (!(bit_at(x, y) & BIT_FUNGUS)
                     || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
                 && mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1) > minerals) {
                 clear();
@@ -1097,9 +1094,9 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             say_num(energy);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
-            if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
-                && !(map_loc(x, y)->bit & BIT_SOLAR_TIDAL)
-                && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+            if (!(bit_at(x, y) & (BIT_THERMAL_BORE | BIT_MONOLITH))
+                && !(bit_at(x, y) & BIT_SOLAR_TIDAL)
+                && (!(bit_at(x, y) & BIT_FUNGUS)
                     || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
                 clear();
                 space();
@@ -1233,13 +1230,13 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 if (map_loc(x, y)->bit & BIT_RIVER) {
                     say_label(0x3a8 / 4);
                 }
-                if ((map_loc(x, y)->bit & BIT_FUNGUS)
+                if ((bit_at(x, y) & BIT_FUNGUS)
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
                     say_label(0x21c / 4);
-                } else if (map_loc(x, y)->bit & BIT_FOREST) {
+                } else if (bit_at(x, y) & BIT_FOREST) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
@@ -1263,7 +1260,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 if ((bit2_at(x, y) & 0x80000400) == BIT2_GEOTHERMAL) {
                     strcat(StringTemp, StringTable.get(Natural[10].name_short));
                 }
-                if ((map_loc(x, y)->bit & BIT_FUNGUS)
+                if ((bit_at(x, y) & BIT_FUNGUS)
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
@@ -1287,7 +1284,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 line_y += row_pitch;
             }
             clear();
-            unsigned int bits = map_loc(x, y)->bit;
+            unsigned int bits = bit_at(x, y);
             for (int i = 0; i < 19; i++) {
                 if (Terraforming[i].bit && (bits & Terraforming[i].bit)
                     && i != TERRA_FOREST && i != TERRA_REMOVE_FUNGUS
@@ -1302,7 +1299,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     says(table_text(Terraforming[i].name[is_ocean(x, y)]));
                 }
             }
-            if (map_loc(x, y)->bit & BIT_MONOLITH) {
+            if (bit_at(x, y) & BIT_MONOLITH) {
                 if (strlen(StringTemp)) {
                     say_comma();
                 }
@@ -1846,7 +1843,7 @@ void StatusWin::on_right_click(int x, int y, int) {
         network_blocked = ConsoleControlTurnActive || NetDaemonNet.automated_lock_active_
             || NetDaemonNet.primary_state_.leading_words_[2];
         faction_blocked = (1 << ConsoleGlobal.faction_id_)
-            & NetDaemonNet.primary_state_.trailing_words_[6];
+            & NetDaemonNet.factions_waiting_mask();
     } else {
         faction_blocked = 0;
         network_blocked = 0;

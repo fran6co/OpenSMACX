@@ -531,7 +531,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                 if (base_id < 0) {
                     for (int veh_id = stack_fix(veh_at(x, y)); veh_id >= 0;) {
                         int next_veh_id = Vehs[veh_id].next_veh_id_stack;
-                        unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+                        unsigned char triad = get_triad(veh_id);
                         if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & 0x20) &&
                             (triad == TRIAD_SEA) != is_water) {
                             MapBaseIdClosestSubmergedVeh[Vehs[veh_id].faction_id] =
@@ -1635,7 +1635,7 @@ void __cdecl fixup_landmarks() {
 
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            const unsigned int bit2 = map_loc(x, y)->visible[0];
+            const unsigned int bit2 = bit2_at(x, y);
             if (bit2 == 0) {
                 continue;
             }

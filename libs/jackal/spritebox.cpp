@@ -831,7 +831,7 @@ void SpriteBox::on_redraw() {
     if (parent != 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-            dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
+            pixel_width(), pixel_height());
         // The original null-parent branch exits past both the blit and rows;
         // keep the row pass within the same gate.
         for (int index = 0; index < list_.num(); ++index) {

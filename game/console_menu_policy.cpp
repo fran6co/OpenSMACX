@@ -467,7 +467,7 @@ expansion_gate:
             hide_menu_item(3, 0x31F);
         }
 
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile &&
+        if (is_missile(veh_id) &&
             (VehPrototypes[Vehs[veh_id].proto_id].weapon_id == 0x18 ||
              VehPrototypes[Vehs[veh_id].proto_id].weapon_id == 0x19)) {
             show_menu_item(3, 0x30A);
@@ -488,7 +488,7 @@ expansion_gate:
             show_menu_item(3, 0x31D);
         }
 
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR &&
+        if (get_triad(veh_id) == TRIAD_AIR &&
             get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             show_menu_item(3, 0x306);
             show_menu_item(3, 0x304);
@@ -530,7 +530,7 @@ expansion_gate:
             hide_menu_item(3, 0x301);
             if (get_proto_offense_rating(Vehs[veh_id].proto_id) &&
                 base_who(Vehs[veh_id].x, Vehs[veh_id].y) == Vehs[veh_id].faction_id &&
-                Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR) {
+                get_triad(veh_id) != TRIAD_AIR) {
                 show_menu_item(3, 0x302);
                 enable_menu_item(3, 0x302);
             } else {
@@ -550,8 +550,8 @@ expansion_gate:
 
         if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING) {
             for (i = 0; i < 19; i++) {
-                sea = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA ||
-                      (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR &&
+                sea = get_triad(veh_id) == TRIAD_SEA ||
+                      (get_triad(veh_id) == TRIAD_AIR &&
                        is_ocean(Vehs[veh_id].x, Vehs[veh_id].y));
                 clear();
                 says(table_text(Order[i + 4].order[sea]));
@@ -583,8 +583,8 @@ expansion_gate:
             disable_menu_item(9, 0x9F2);
         } else {
             for (i = 0; i < 19; i++) {
-                sea = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA ||
-                      (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR &&
+                sea = get_triad(veh_id) == TRIAD_SEA ||
+                      (get_triad(veh_id) == TRIAD_AIR &&
                        is_ocean(Vehs[veh_id].x, Vehs[veh_id].y));
                 // A flag, not one || condition: the image falls from the
                 // farm test into the unavailable row (0x46196D) and defers the
@@ -637,7 +637,7 @@ expansion_gate:
                     }
                 }
             }
-            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA) {
+            if (get_triad(veh_id) == TRIAD_SEA) {
                 hide_menu_item(9, 0x9F8);
                 hide_menu_item(9, 0x9F9);
             } else {

@@ -682,7 +682,7 @@ void MultiWin::draw(int draw_type) {
     sprite4_.draw(this, 0, y);
     rect.left = 0;
     rect.top = y;
-    rect.right = dib_.bmiHeader.biWidth;
+    rect.right = pixel_width();
     rect.bottom = y + sprite4_.height();
     draw_time(&rect, draw_type);
 
@@ -690,7 +690,7 @@ void MultiWin::draw(int draw_type) {
     y += sprite4_.height();
     rect.left = 0;
     rect.top = y;
-    rect.right = dib_.bmiHeader.biWidth;
+    rect.right = pixel_width();
     const int row_bottom = y + 14;
     rect.bottom = row_bottom;
     sprite5_.draw(this, 0, y);
@@ -704,7 +704,7 @@ void MultiWin::draw(int draw_type) {
   // The no-player message rectangle is captured before the rows move y.
   RECT saved;
   saved.left = 0;
-  saved.right = dib_.bmiHeader.biWidth;
+  saved.right = pixel_width();
   saved.top = y;
   saved.bottom = y + sprite5_.height();
   if (!IsMultiplayerNet || panel_open_) {
@@ -726,7 +726,7 @@ void MultiWin::draw(int draw_type) {
       }
       rect.left = 0;
       rect.top = y;
-      rect.right = dib_.bmiHeader.biWidth;
+      rect.right = pixel_width();
       rect.bottom = y + sprite5_.height();
       draw_player(faction, row, &rect);
       y += sprite5_.height();

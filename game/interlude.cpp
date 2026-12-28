@@ -54,16 +54,16 @@ void Interlude::exec(char *section) {
     }
     RECT *const rect = &text_rect_;
     *rect = clip_rect();
-    const int inset_height = (rect->bottom - rect->top) / -6;
-    const int inset_width = (rect->right - rect->left) / -6;
+    const int inset_height = rect_height(rect) / -6;
+    const int inset_width = rect_width(rect) / -6;
     expand_rect(&text_rect_, inset_width, inset_height);
-    text_rect_.right += (rect->right - rect->left) / -3;
+    text_rect_.right += rect_width(rect) / -3;
     rect->left = min(rect->left, 25);
     if (!strcmp(section, "INTERLUDE21") || !strcmp(section, "INTERLUDE22")) {
         offset_rect(rect, 0, 50);
     }
-    const int height = write_strings_height(&captions_, rect->right - rect->left, 0);
-    const int offset = (rect->bottom - rect->top - height) / 2;
+    const int height = write_strings_height(&captions_, rect_width(rect), 0);
+    const int offset = (rect_height(rect) - height) / 2;
     offset_rect(&text_rect_, 0, offset);
     set_modal(0, NULL, NULL);
     close();
@@ -75,9 +75,9 @@ void Interlude::exec(char *section) {
 // symbol    ?on_redraw@Interlude@@UAEXXZ
 void Interlude::on_redraw() {
     Buffer *canvas = static_cast<Buffer *>(this);
-    const int width = art_.dib_.bmiHeader.biWidth;
+    const int width = art_.pixel_width();
     const int height = art_.dib_.bmiHeader.biHeight;
-    art_.copy(canvas, 0, 0, (dib_.bmiHeader.biWidth - width) / 2,
+    art_.copy(canvas, 0, 0, (pixel_width() - width) / 2,
               (height - dib_.bmiHeader.biHeight) / 2, width, -height);
     Buffer::write_strings(&captions_, text_rect_.left, text_rect_.top,
                            rect_width(&text_rect_), 0);

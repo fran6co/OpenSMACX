@@ -2761,24 +2761,24 @@ void Win::resize_event(int width, int height) {
         if (scroll_vert_ != 0) {
             scroll_vert_->move(outer_rect_.right - outer_rect_.left, 0);
             if (scroll_horz_ != 0) {
-                scroll_vert_->resize(scroll_vert_->dib_.bmiHeader.biWidth,
+                scroll_vert_->resize(scroll_vert_->pixel_width(),
                                  scroll_horz_->dib_.bmiHeader.biHeight -
                                      outer_rect_.top + outer_rect_.bottom,
                                  0);
             } else {
-                scroll_vert_->resize(scroll_vert_->dib_.bmiHeader.biWidth,
+                scroll_vert_->resize(scroll_vert_->pixel_width(),
                                  outer_rect_.bottom - outer_rect_.top, 0);
             }
         }
         if (scroll_horz_ != 0) {
             scroll_horz_->move(0, outer_rect_.bottom - outer_rect_.top);
             if (scroll_vert_ != 0) {
-                scroll_horz_->resize((outer_rect_.right - scroll_vert_->dib_.bmiHeader.biWidth) -
+                scroll_horz_->resize((outer_rect_.right - scroll_vert_->pixel_width()) -
                                    outer_rect_.left,
-                                   -scroll_horz_->dib_.bmiHeader.biHeight, 0);
+                                   scroll_horz_->pixel_height(), 0);
             } else {
                 scroll_horz_->resize(outer_rect_.right - outer_rect_.left,
-                                   -scroll_horz_->dib_.bmiHeader.biHeight, 0);
+                                   scroll_horz_->pixel_height(), 0);
             }
         }
     }
@@ -3883,11 +3883,11 @@ void __cdecl Win::flip(RECT *area) {
     }
 
     if (area == NULL) {
-        BitBlt(hdc, 0, 0, Win::frame_image_.dib_.bmiHeader.biWidth,
+        BitBlt(hdc, 0, 0, Win::frame_image_.pixel_width(),
                -Win::frame_image_.dib_.bmiHeader.biHeight, source, 0, 0, SRCCOPY);
     } else {
         BitBlt(hdc, area->left, area->top,
-               area->right - area->left, area->bottom - area->top,
+               rect_width(area), rect_height(area),
                source, area->left, area->top, SRCCOPY);
     }
 
@@ -4106,8 +4106,8 @@ int __stdcall Win::adjust_menus(HWND hwnd, LPARAM unused) {
 void Win::set_caption_height(int height) {
     if (iSomeFlag_ & 2) {
         caption_height_ = height;
-        int w = client_rect_.right - client_rect_.left;
-        int h = client_rect_.bottom - client_rect_.top;
+        int w = client_width();
+        int h = client_height();
         this->resize(w, h, 0);
     }
 }
@@ -4158,8 +4158,8 @@ void Win::set_border_thickness(int thickness) {
     if (iSomeFlag_ & 2) {
         border_thickness_ = thickness;
         this->resize(
-            client_rect_.right - client_rect_.left,
-            client_rect_.bottom - client_rect_.top,
+            client_width(),
+            client_height(),
             0);
     }
 }
@@ -4183,8 +4183,8 @@ void Win::set_border_thickness(int thickness) {
 void Win::set_bottom_border_thickness(int thickness) {
     if (iSomeFlag_ & 2) {
         bottom_border_thickness_ = thickness;
-        int width = client_rect_.right - client_rect_.left;
-        int height = client_rect_.bottom - client_rect_.top;
+        int width = client_width();
+        int height = client_height();
         this->resize(width, height, 0);
     }
 }
@@ -5336,12 +5336,12 @@ void Win::do_caption_buttons() {
 void Win::redo_caption_buttons() {
     // The Mac's order: the field is read in the expression (`slwi` is
     // `<< 1`) and copied into the button size after it.
-    int x = client_rect_.right - client_rect_.left - caption_height_ -
+    int x = client_width() - caption_height_ -
             (bevel_width_ << 1) - 2 - border_thickness_;
     int w = bevel_width_;
     if (close_button_ != 0) {
         close_button_->move(x, w);
-        x += -3 - close_button_->dib_.bmiHeader.biWidth;
+        x += -3 - close_button_->pixel_width();
     }
     if (zoom_button_ != 0) {
         zoom_button_->move(x, w);
@@ -5350,7 +5350,7 @@ void Win::redo_caption_buttons() {
         } else {
             zoom_button_->set_sprite(Win::maximize_icon_);
         }
-        x += -1 - zoom_button_->dib_.bmiHeader.biWidth;
+        x += -1 - zoom_button_->pixel_width();
     }
     if (minimize_button_ != 0) {
         minimize_button_->move(x, w);
@@ -5458,22 +5458,22 @@ void Win::set_rects() {
             bottomBar = this->border_thickness_;
         }
 
-        this->buffer1_->init(this->client_rect_.right - this->client_rect_.left, barH, 0, 0);
+        this->buffer1_->init(this->client_width(), barH, 0, 0);
         this->buffer1_->sync_to_palette(PaletteActive);
         this->buffer1_->fill(static_cast<unsigned char>(WinFillColour));
 
-        this->buffer4_->init(this->client_rect_.right - this->client_rect_.left, bottomBar, 0, 0);
+        this->buffer4_->init(this->client_width(), bottomBar, 0, 0);
         this->buffer4_->sync_to_palette(PaletteActive);
         this->buffer4_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->buffer3_->init(this->border_thickness_,
-                              (this->client_rect_.bottom - this->client_rect_.top) - bottomBar - barH,
+                              this->client_height() - bottomBar - barH,
                               0, 0);
         this->buffer3_->sync_to_palette(PaletteActive);
         this->buffer3_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->buffer2_->init(this->border_thickness_,
-                              (this->client_rect_.bottom - this->client_rect_.top) - bottomBar - barH,
+                              this->client_height() - bottomBar - barH,
                               0, 0);
         this->buffer2_->sync_to_palette(PaletteActive);
         this->buffer2_->fill(static_cast<unsigned char>(WinFillColour));
@@ -5819,7 +5819,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             offset_rect(&clip,
                         // Written out: through rect_width VC6 reassociates
                         // this as right - border - left (0x5F35AF).
-                        (this->client_rect_.right - this->client_rect_.left) - this->border_thickness_ - savedLeft,
+                        this->client_width() - this->border_thickness_ - savedLeft,
                         capHeight - savedTop);
         } else {
             clip = outer;
@@ -6676,9 +6676,9 @@ void Win::on_paint(RECT *area) {
             FillRect(hdc, area, brush);
         } else {
             frame = outer_rect_;
-            width = source->dib_.bmiHeader.biWidth;
+            width = source->pixel_width();
             // `biHeight` is stored negative for a top-down DIB.
-            height = -source->dib_.bmiHeader.biHeight;
+            height = source->pixel_height();
             x = (frame.right - frame.left - width) / 2;
             y = (frame.bottom - frame.top - height) / 2;
 
@@ -6770,10 +6770,10 @@ void Win::on_nc_paint(RECT * area, int flags) {
             }
             if (Win::back_buffer_ != 0) {
                 buffer4_->draw(Win::back_buffer_, WinFillColour, x - Win::view_origin_x_,
-                               (((client_rect_.bottom - client_rect_.top) - Win::view_origin_y_) - bottom_inset) + y, 1, 1);
+                               ((client_height() - Win::view_origin_y_) - bottom_inset) + y, 1, 1);
             } else {
                 buffer4_->draw(&Win::frame_image_, WinFillColour, x,
-                               ((client_rect_.bottom - client_rect_.top) - bottom_inset) + y, 1, 1);
+                               (client_height() - bottom_inset) + y, 1, 1);
             }
         }
         if (buffer3_ != 0 && (flags == -1 || flags == 3)) {
@@ -6788,11 +6788,11 @@ void Win::on_nc_paint(RECT * area, int flags) {
         if (buffer2_ != 0 && (flags == -1 || flags == 1)) {
             if (Win::back_buffer_ != 0) {
                 buffer2_->draw(Win::back_buffer_, WinFillColour,
-                               (((client_rect_.right - client_rect_.left) - border_thickness_) - Win::view_origin_x_) + x,
+                               ((client_width() - border_thickness_) - Win::view_origin_x_) + x,
                                (top_inset - Win::view_origin_y_) + y, 1, 1);
             } else {
                 buffer2_->draw(&Win::frame_image_, WinFillColour,
-                               ((client_rect_.right - client_rect_.left) - border_thickness_) + x,
+                               (client_width() - border_thickness_) + x,
                                top_inset + y, 1, 1);
             }
         }
@@ -6825,14 +6825,14 @@ int Win::on_nc_hittest(int x, int y) {
     if (x < corner_inset_ && y < corner_inset_) {
       return 0xd;
     }
-    if (x < corner_inset_ && y > client_rect_.bottom - client_rect_.top - corner_inset_) {
+    if (x < corner_inset_ && y > client_height() - corner_inset_) {
       return 0x10;
     }
-    if (x > client_rect_.right - client_rect_.left - corner_inset_ && y < corner_inset_) {
+    if (x > client_width() - corner_inset_ && y < corner_inset_) {
       return 0xe;
     }
-    if (x > client_rect_.right - client_rect_.left - corner_inset_ &&
-        y > client_rect_.bottom - client_rect_.top - corner_inset_) {
+    if (x > client_width() - corner_inset_ &&
+        y > client_height() - corner_inset_) {
       return 0x11;
     }
     if (x < corner_inset_) {
@@ -6841,10 +6841,10 @@ int Win::on_nc_hittest(int x, int y) {
     if (y < corner_inset_) {
       return 0xc;
     }
-    if (x > client_rect_.right - client_rect_.left - corner_inset_) {
+    if (x > client_width() - corner_inset_) {
       return 0xb;
     }
-    if (y > client_rect_.bottom - client_rect_.top - corner_inset_) {
+    if (y > client_height() - corner_inset_) {
       return 0xf;
     }
   }
@@ -7443,7 +7443,7 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
                         *y += window->client_rect_.top;
                         goto tail;
                     }
-                } else if (*y > window->client_rect_.bottom - window->client_rect_.top - threshold2) {
+                } else if (*y > window->client_height() - threshold2) {
                     unsigned char key = WinFillColour;
                     if (window->buffer4_->get_pixel(*x, (window->client_rect_.top - window->client_rect_.bottom) + *y + threshold2) == key) {
                         *x += window->client_rect_.left;

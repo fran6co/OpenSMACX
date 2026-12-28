@@ -542,19 +542,19 @@ void __cdecl enemy_strategy(int faction_id) {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 6) {
                 PlayersData[faction_id].enemy_naval_reactor_total += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
             }
-            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
+            if (get_triad(veh_id) == TRIAD_AIR) {
                 if (!VehPrototypes[Vehs[veh_id].proto_id].plan
-                    && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
+                    && !is_missile(veh_id)
                     && weap_val(Vehs[veh_id].proto_id, faction_id) >= PlayersData[faction_id].enemy_best_armor_value) {
                     PlayersData[faction_id].enemy_air_attackers++;
                 }
-                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
+                if (is_missile(veh_id)
                     && !planet_buster(veh_id)) {
                     PlayersData[faction_id].enemy_missiles++;
                 }
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
-                && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
+                && get_triad(veh_id) == TRIAD_SEA
                 && is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
                 && base_who(Vehs[veh_id].x, Vehs[veh_id].y) < 0
                 && ((Vehs[veh_id].faction_id == faction_id
@@ -573,7 +573,7 @@ void __cdecl enemy_strategy(int faction_id) {
         j = is_ocean(map_x, y);
         proto_id = Vehs[veh_id].proto_id;
         plan = VehPrototypes[proto_id].plan;
-        movement = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        movement = get_proto_triad(proto_id);
         PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
             // Two statements, as in the Mac twin, which reloads the byte after its store
@@ -610,7 +610,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[faction_id * 64 + k].obsolete_factions)
                             && VehPrototypes[faction_id * 64 + k].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[faction_id * 64 + k].chassis_id].triad
-                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
+                                == get_triad(veh_id)
                             && weap_val(other, faction_id) > weap_val(proto_id, faction_id)) {
                             obsolete = true;
                         }
@@ -624,7 +624,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
-                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
+                                == get_triad(veh_id)
                             // BUG(original): arm_val is given prototype ids. The current
                             // design is rated first (0x561BDB), then the alternative (0x561BEA).
                             && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
@@ -816,7 +816,7 @@ void __cdecl enemy_strategy(int faction_id) {
     if (transports > 1) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id) {
-                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
+                if (get_triad(veh_id) == TRIAD_SEA
                     && VehPrototypes[Vehs[veh_id].proto_id].plan == 7
                     && (Vehs[veh_id].proto_id == BSC_UNITY_FOIL
                         || PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id] >= 2)) {
@@ -2169,7 +2169,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     unsigned int has_soil_enricher = bit & BIT_SOIL_ENRICHER;
     unsigned int has_forest = bit & BIT_FOREST;
     BOOL is_special = (bit & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE))
-        || (((map_loc(x, y)->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO)
+        || (((bit2_at(x, y) & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO)
             && !code_at(x, y));  // landmark code zero, ie. the volcano's own tile
     int fungus_value = PlayersData[faction_id].tech_fungus_[RSC_NUTRIENTS]
         + PlayersData[faction_id].tech_fungus_[RSC_MINERALS]
@@ -2598,7 +2598,7 @@ The comment is now on its own line and carries no digits.
 int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_def, int base_id) {
     const int x_def = Vehs[veh_id_def].x;
     const int y_def = Vehs[veh_id_def].y;
-    const int triad_atk = Chassis[VehPrototypes[Vehs[veh_id_atk].proto_id].chassis_id].triad;
+    const int triad_atk = get_triad(veh_id_atk);
     const int plan_atk = VehPrototypes[Vehs[veh_id_atk].proto_id].plan;
     if (base_id < -1) {
         // Strictly below -1 asks for the lookup; -1 asserts there is no base here.
@@ -2731,10 +2731,10 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
 
     if (plan_atk == PLAN_AIR_SUPERIORITY) {
         const int proto_def = Vehs[veh_id_def].proto_id;
-        if (Chassis[VehPrototypes[proto_def].chassis_id].triad == TRIAD_AIR) {
+        if (get_proto_triad(proto_def) == TRIAD_AIR) {
             return odds;   // an interceptor doing its job
         }
-        if (!Weapon[VehPrototypes[proto_def].weapon_id].offense_rating) {
+        if (!get_proto_offense_rating(proto_def)) {
             return odds;   // nothing there to intercept anything
         }
         return odds / 2;
@@ -3342,7 +3342,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 return -3;
             }
         }
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile) {
+        if (is_missile(veh_id)) {
             int self_bit = 1 << faction_id;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit) && IsMultiplayerNet) {
                 return -3;
@@ -3525,7 +3525,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                                        && !(Bases[base_id].visibility & self_bit)))) {
                         continue;
                     }
-                    if (Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == TRIAD_AIR
+                    if (get_triad(i) == TRIAD_AIR
                         && base_id < 0) {
                         continue;
                     }
@@ -3707,7 +3707,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                                         STACK_ABILITY, ABL_CARRIER, -1, -1)
                         && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
                         && !stack_check(escort_id, STACK_PLAN, PLAN_AIR_SUPERIORITY, -1, -1)
-                        && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
+                        && ((get_triad(unit_id) == TRIAD_AIR
                              && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                             || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
                         int dist = cursor_dist(*veh_x, *veh_y, Vehs[unit_id].x, Vehs[unit_id].y);
@@ -3748,7 +3748,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 if (has_treaty(treaty_faction, Vehs[unit_id].faction_id, 7)) {
                     goto next_intercept_unit;
                 }
-                if (Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad != TRIAD_AIR) {
+                if (get_triad(unit_id) != TRIAD_AIR) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         && (Vehs[veh_id].state & 0x200)
                         && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
@@ -3893,10 +3893,10 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 i = stack_fix(veh_at(x, target_y));
                 if (i < 0 || Vehs[i].faction_id == faction_id
                     || !(has_treaty(faction_id, Vehs[i].faction_id, DTREATY_VENDETTA))
-                    || Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == TRIAD_AIR) {
+                    || get_triad(i) == TRIAD_AIR) {
                     continue;
                 }
-                unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+                unsigned char triad = get_triad(veh_id);
                 if (triad != TRIAD_AIR) {
                     if (!is_known(x, target_y, faction_id)) {
                         continue;
@@ -3909,7 +3909,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     }
                 }
                 int score = offense_proto(Vehs[i].proto_id, -1, 0);
-                if (Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == TRIAD_LAND) {
+                if (get_triad(i) == TRIAD_LAND) {
                     score *= 3;
                 }
                 if (is_ocean(x, target_y) && stack_check(i, STACK_PLAN, PLAN_TERRAFORMING, -1, -1)) {
@@ -5765,7 +5765,7 @@ garrison_home_base:
                 && base_who(tx, ty) < 0) {
                 for (other_id = stack_fix(veh_at(tx, ty)); other_id >= 0;
                      other_id = veh_down(other_id)) {
-                    if (Chassis[VehPrototypes[Vehs[other_id].proto_id].chassis_id].triad
+                    if (get_triad(other_id)
                         == TRIAD_SEA) {
                         break;
                     }
@@ -9157,7 +9157,7 @@ void __cdecl enemy_turn(int faction_id) {
                     }
                 }
             } else if (priority == 2) {
-                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
+                if (get_triad(veh_id)
                         != priority
                         || VehPrototypes[Vehs[veh_id].proto_id].plan == 4) {
                     continue;
@@ -9197,7 +9197,7 @@ void __cdecl enemy_turn(int faction_id) {
                         break;
                     }
                     if (Vehs[veh_id].order != ORDER_MOVE_TO
-                            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != 2) {
+                            && get_triad(veh_id) != 2) {
                         turns_spent++;
                     }
                     turns_spent++;

@@ -371,8 +371,8 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         Sprite *sprite = &WorldVehicleTiles[72 + sprite_idx * 8];
         sprite->draw(
             buffer, sprite->transparent_index(),
-            ((cell->right - cell->left) - 100) / 2 + cell->left,
-            ((cell->bottom - cell->top) - 0x4B) / 2 + cell->top);
+            (rect_width(cell) - 100) / 2 + cell->left,
+            (rect_height(cell) - 0x4B) / 2 + cell->top);
     }
 
     if (has_tech_failed) {
@@ -1939,14 +1939,14 @@ void DesignWin::draw_vehicle(int redraw) {
                 chassis_ok = 1;
             }
             if (Weapon[protoWeaponType_].offense_rating > 0
-                && Weapon[VehPrototypes[jj].weapon_id].offense_rating >= Weapon[protoWeaponType_].offense_rating) {
+                && get_proto_offense_rating(jj) >= Weapon[protoWeaponType_].offense_rating) {
                 weapon_ok = 1;                                // cmp [w].off, dl; jl skip
             }
             if (Armor[protoArmorType_].defense_rating > 0
-                && Armor[VehPrototypes[jj].armor_id].defense_rating >= Armor[protoArmorType_].defense_rating) {
+                && get_proto_defense_rating(jj) >= Armor[protoArmorType_].defense_rating) {
                 adv = 1;
             }
-            if (Chassis[protoChassisType_].triad == Chassis[VehPrototypes[jj].chassis_id].triad   // cmp dl(proto), bl(j)
+            if (Chassis[protoChassisType_].triad == get_proto_triad(jj)   // cmp dl(proto), bl(j)
                 && Chassis[VehPrototypes[jj].chassis_id].speed >= Chassis[protoChassisType_].speed) { // cmp al(j), dl; jb
                 chassis_ok = 1;
             }
@@ -2598,10 +2598,10 @@ void DesignWin::on_button_clicked(int button_id) {
                 continue;
             }
             signed char old_offense =
-                Weapon[VehPrototypes[protoID_].weapon_id].offense_rating;
+                get_proto_offense_rating(protoID_);
             if (old_offense) {
                 if (old_offense
-                    > Weapon[VehPrototypes[id].weapon_id].offense_rating) {
+                    > get_proto_offense_rating(id)) {
                     continue;
                 }
             } else if (VehPrototypes[protoID_].weapon_id
@@ -2609,14 +2609,14 @@ void DesignWin::on_button_clicked(int button_id) {
                 continue;
             }
             signed char new_defense =
-                Armor[VehPrototypes[id].armor_id].defense_rating;
+                get_proto_defense_rating(id);
             if (Armor[VehPrototypes[protoID_].armor_id].defense_rating
                 > new_defense) {
                 if (new_defense == 1) {
                     continue;
                 }
                 if (old_offense
-                    && Weapon[VehPrototypes[id].weapon_id].offense_rating
+                    && get_proto_offense_rating(id)
                        <= old_offense) {
                     continue;
                 }
@@ -4547,7 +4547,7 @@ void DesignWin::draw_stack() {
                 continue;
             }
             if (proto_id < 0x40) {
-                if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating < 0) {
+                if (get_proto_offense_rating(proto_id) < 0) {
                     continue;
                 }
                 if (proto_id == 0xF) {
@@ -4828,7 +4828,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
     // with half the real VehPrototype stride. The image uses 0x34 throughout.
     if (proto_id < 0 || !(VehPrototypes[proto_id].flags & 1) ||
         (proto_id < 64 &&
-         (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating < 0 ||
+         (get_proto_offense_rating(proto_id) < 0 ||
           proto_id == 15))) {
         proto_sort_2(factionID_);
         int row = 0;

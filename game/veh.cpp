@@ -2190,8 +2190,8 @@ void __cdecl consider_designs(int faction_id) {
                 && !(VehPrototypes[proto_id].obsolete_factions & (1 << faction_id))
                 && (proto_id >= MaxVehProtoFactionNum
                     || has_tech(VehPrototypes[proto_id].preq_tech, faction_id))
-                && !Chassis[VehPrototypes[proto_id].chassis_id].missile) {
-                if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating
+                && !is_proto_missile(proto_id)) {
+                if (get_proto_offense_rating(proto_id)
                     >= Weapon[weapon].offense_rating) {
                     break;
                 }
@@ -2217,7 +2217,7 @@ void __cdecl consider_designs(int faction_id) {
                 && !(VehPrototypes[proto_id].obsolete_factions & (1 << faction_id))
                 && (proto_id >= MaxVehProtoFactionNum
                     || has_tech(VehPrototypes[proto_id].preq_tech, faction_id))) {
-                if (Armor[VehPrototypes[proto_id].armor_id].defense_rating
+                if (get_proto_defense_rating(proto_id)
                     >= Armor[armor].defense_rating) {
                     break;
                 }

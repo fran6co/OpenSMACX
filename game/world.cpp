@@ -1036,7 +1036,7 @@ void __cdecl world_rivers() {
             int cur_x = x;
             int cur_y = y;
             int band = alt_at(x, y);
-            int contour = map_loc(x, y)->contour;
+            int contour = alt_detail_at(x, y);
             // Mac twin order: the walk counters first (steps, joined,
             // to_sea), then the loop-top group the PC build has rotated
             // ahead of the loop (path mark, parity, hill run).
@@ -1188,7 +1188,7 @@ void __cdecl world_rivers() {
                     if (band != old_band) {
                         hill_run = 0;
                     }
-                    int new_contour = map_loc(cur_x, cur_y)->contour;
+                    int new_contour = alt_detail_at(cur_x, cur_y);
                     if (new_contour > contour) {
                         new_contour = AltContour[band];
                         if (contour - 1 > new_contour) {

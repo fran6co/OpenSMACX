@@ -436,7 +436,7 @@ void EditGroup::on_redraw() {
     Win::callback_window_ = parent;
     static_cast<GraphicWin *>(parent)->copy(
         this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-        static_cast<int>(dib_.bmiHeader.biWidth),
+        static_cast<int>(pixel_width()),
         -static_cast<int>(dib_.bmiHeader.biHeight));
 
     const int base_left = static_cast<int>(Dialog::glyph_width_) +

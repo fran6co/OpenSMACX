@@ -591,7 +591,7 @@ Status: Complete
 BOOL __cdecl has_temple(int faction_id) {
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            unsigned int bit2 = map_loc(x, y)->visible[0];
+            unsigned int bit2 = bit2_at(x, y);
             if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_NEXUS)) == BIT2_NEXUS
                 && !(bit2 >> 24)
                 && faction_id == whose_territory(faction_id, x, y, NULL, false)

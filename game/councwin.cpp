@@ -404,8 +404,7 @@ void CouncWin::on_button_clicked(int button_id) {
             // Wait while any human vote is already cast.
             int faction;
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
-                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_
-                     & (1u << faction)) != 0 && leader_label_kind_[faction] != 0) return;
+                if ((is_human(faction)) != 0 && leader_label_kind_[faction] != 0) return;
             }
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (leader_label_kind_[faction] == 0
@@ -949,7 +948,7 @@ void CouncWin::on_redraw() {
 
     rect.left = 0x17;
     rect.top = 0;
-    rect.right = static_cast<int>(dib_.bmiHeader.biWidth) - 0x37;
+    rect.right = static_cast<int>(pixel_width()) - 0x37;
     rect.bottom = 1 - static_cast<int>(dib_.bmiHeader.biHeight);
     Buffer::box_sprite(&rect, &BoxKinds[9]);
     // The image insets only left, top and right here; bottom is untouched.
@@ -1625,16 +1624,16 @@ void CouncWin::init(int proposal, int faction_id) {
     say_label(495);
     CharUpperA(StringTemp);
     buttons_[1].init(StringTemp, 1, first->left, first->top,
-                     first->right - first->left,
-                     first->bottom - first->top,
+                     rect_width(first),
+                     rect_height(first),
                      &MainInterfaceGlobal, 0);
     if (!proposal_id_) {
         clear();
         say_label(507);
         CharUpperA(StringTemp);
         buttons_[4].init(StringTemp, 4, bottom_row->left, bottom_row->top,
-                         bottom_row->right - bottom_row->left,
-                         bottom_row->bottom - bottom_row->top,
+                         rect_width(bottom_row),
+                         rect_height(bottom_row),
                          &MainInterfaceGlobal, 0);
     } else {
         clear();
@@ -1657,16 +1656,16 @@ void CouncWin::init(int proposal, int faction_id) {
         say_label(495);
         CharUpperA(StringTemp);
         buttons_[1].init(StringTemp, 1, first->left, first->top,
-                         first->right - first->left,
-                         first->bottom - first->top,
+                         rect_width(first),
+                         rect_height(first),
                          &MainInterfaceGlobal, 0);
     }
     clear();
     say_label(101);
     CharUpperA(StringTemp);
     buttons_[5].init(StringTemp, 5, bottom_row->left, bottom_row->top,
-                     bottom_row->right - bottom_row->left,
-                     bottom_row->bottom - bottom_row->top,
+                     rect_width(bottom_row),
+                     rect_height(bottom_row),
                      &MainInterfaceGlobal, 0);
     buttons_[5].hide();
     for (i = 0; i < 6; i++) {

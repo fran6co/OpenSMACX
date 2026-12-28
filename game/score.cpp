@@ -576,7 +576,7 @@ void __cdecl rankings(int apply_ranks) {
                 }
                 int value = VehPrototypes[proto_id].cost * PlayersData[faction_id].proto_id_active[proto_id];
                 if (value) {
-                    int offense = Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
+                    int offense = get_proto_offense_rating(proto_id);
                     if (!offense) {
                         FactionRankingScores[faction_id] += value / 4;
                     } else if (offense < 0) {

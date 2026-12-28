@@ -1022,7 +1022,7 @@ void __cdecl ambience_veh(int vehicle) {
         } else if (!SoundFX.effect(0x5C).is_playing()) {
             SoundFX.play(0x5C);
         }
-    } else if (VehPrototypes[prototype].chassis_id == 0 && Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
+    } else if (VehPrototypes[prototype].chassis_id == 0 && get_proto_offense_rating(prototype) != 0) {
         if (Players[Vehs[vehicle].faction_id].rule_flags & 0x80) {
             if (prototype == 0x10 || prototype == 0x11 || prototype == 0x12) {
                 if (!SoundFX.effect(0x5D).is_playing()) SoundFX.play(0x5D);
@@ -1063,16 +1063,16 @@ void __cdecl ambience_veh(int vehicle) {
         if (!SoundFX.effect(0x4B).is_playing()) SoundFX.play(0x4B);
     } else if (prototype == 8) {
         if (!SoundFX.effect(0x38).is_playing()) SoundFX.play(0x38);
-    } else if (static_cast<signed char>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 1) {
+    } else if (static_cast<signed char>(get_proto_triad(prototype)) == 1) {
         if (!SoundFX.effect(0xC).is_playing()) SoundFX.play(0xC);
-    } else if (static_cast<signed char>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 2) {
+    } else if (static_cast<signed char>(get_proto_triad(prototype)) == 2) {
         if (!SoundFX.effect(0x12).is_playing()) SoundFX.play(0x12);
     } else if (VehPrototypes[prototype].plan == 0xC) {
         if (!SoundFX.effect(0x14).is_playing()) SoundFX.play(0x14);
     } else {
-        if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0 && Chassis[VehPrototypes[prototype].chassis_id].speed >= Weapon[VehPrototypes[prototype].weapon_id].offense_rating) {
+        if (get_proto_offense_rating(prototype) != 0 && Chassis[VehPrototypes[prototype].chassis_id].speed >= get_proto_offense_rating(prototype)) {
             if (!SoundFX.effect(0x1A).is_playing()) SoundFX.play(0x1A);
-        } else if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
+        } else if (get_proto_offense_rating(prototype) != 0) {
             if (!SoundFX.effect(7).is_playing()) SoundFX.play(7);
         } else {
             if (!SoundFX.effect(0x2E).is_playing()) SoundFX.play(0x2E);

@@ -1074,8 +1074,8 @@ void MainInterface::redraw_complete() {
     if ((GameDataStateStorage.fields_.game_state_ & 2) && (!IsMultiplayerNet
         || !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10) || GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_)
         && (ConsoleGlobal.field_23BE4_ || (IsMultiplayerNet
-            && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
-            && NetDaemonNet.primary_state_.trailing_words_[6] != 0))) {
+            && NetDaemonNet.factions_waiting_mask() != 0xFF
+            && NetDaemonNet.factions_waiting_mask() != 0))) {
         flic2_.decode_stored_frame();
         MainInterfaceEndTurnAnimation = 1;
     } else {
@@ -1085,8 +1085,8 @@ void MainInterface::redraw_complete() {
     }
     if (IsMultiplayerNet && (GameDataStateStorage.fields_.game_state_ & 2)
         && !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
-        && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
-        && (NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))) {
+        && NetDaemonNet.factions_waiting_mask() != 0xFF
+        && (NetDaemonNet.factions_waiting_mask() & (1u << ConsoleGlobal.faction_id_))) {
         clear(text);
         says(text, label_text(0x3FC / 4));
     } else {

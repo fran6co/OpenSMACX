@@ -862,7 +862,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     // Centre first, then an else-if chain, as in the Mac twin
     // (alt_get_ocean_detail 0x13C428 `cmpwi r6,0; bne`).
     if (point == 0) {
-        detail = map_loc(x, y)->contour;
+        detail = alt_detail_at(x, y);
     } else if (point & 1) {
         // An edge midpoint: this tile averaged with the one across that edge.
         int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
@@ -870,9 +870,9 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         // The pair sums in `detail` itself (ebx at 0x46226B-0x4622B7). A separate
         // `sum` local takes esi there instead, and VC6 then copies the shore
         // test into the centre arm, where the image jumps to 0x462498 (133 rows).
-        detail = range(map_loc(x, y)->contour, 0, 79);
+        detail = range(alt_detail_at(x, y), 0, 79);
         if (on_map(x_edge, y_edge)) {
-            detail += range(map_loc(x_edge, y_edge)->contour, 0, 79);
+            detail += range(alt_detail_at(x_edge, y_edge), 0, 79);
         }
         detail >>= 1;
     } else {
@@ -884,7 +884,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             int x_meet = wrap_map_x(x + CornerOffsetX[corner][i]);
             int y_meet = y + CornerOffsetY[corner][i];
             if (on_map(x_meet, y_meet)) {
-                detail += range(map_loc(x_meet, y_meet)->contour, 0, 79);
+                detail += range(alt_detail_at(x_meet, y_meet), 0, 79);
             }
         }
         detail >>= 2;
@@ -3928,7 +3928,7 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
         }
         IntersectRect(clip, &rect, &rect2_);
     }
-    if (clip->right - clip->left > 0 && clip->bottom - clip->top > 0) {
+    if (rect_width(clip) > 0 && rect_height(clip) > 0) {
         return 1;
     }
     return 0;
@@ -4608,7 +4608,7 @@ void MapWin::draw_map(int draw_type) {
         const int dest_x = max(dx, 0);
         const int dest_y = max(dy, 0);
         Buffer::copy(this, source_x, source_y, dest_x, dest_y,
-                     Buffer::dib_.bmiHeader.biWidth,
+                     Buffer::pixel_width(),
                      -Buffer::dib_.bmiHeader.biHeight);
         for (int corner = 0; corner < 4; ++corner) {
             TileCornerCopy[corner].x -= dx;
@@ -4627,10 +4627,10 @@ void MapWin::draw_map(int draw_type) {
             if (view_origin_x_ < old_x) {
                 make_rect(
                     &horizontal_pixels,
-                    Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                    Buffer::pixel_width() - ABS(dx), 0,
                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
                 GraphicWin::fill(
-                    Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                    Buffer::pixel_width() - ABS(dx), 0,
                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight, 0);
             } else {
                 make_rect(&horizontal_pixels, 0, 0,
@@ -4643,9 +4643,9 @@ void MapWin::draw_map(int draw_type) {
             // 46AA64: neg edi, then width - edi: the same |dx| form as the
             // branch above (the abs value is materialised, then subtracted).
             make_rect(&horizontal_pixels,
-                                     Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                                     Buffer::pixel_width() - ABS(dx), 0,
                                      ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
-            GraphicWin::fill(Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0, ABS(dx),
+            GraphicWin::fill(Buffer::pixel_width() - ABS(dx), 0, ABS(dx),
                              -Buffer::dib_.bmiHeader.biHeight, 0);
         } else {
             make_rect(&horizontal_pixels, 0, 0, dx,
@@ -4656,13 +4656,13 @@ void MapWin::draw_map(int draw_type) {
         if (dy < 0) {
             make_rect(&vertical_pixels, 0,
                                      -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
-                                     Buffer::dib_.bmiHeader.biWidth, ABS(dy));
+                                     Buffer::pixel_width(), ABS(dy));
             GraphicWin::fill(0, -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
-                             Buffer::dib_.bmiHeader.biWidth, ABS(dy), 0);
+                             Buffer::pixel_width(), ABS(dy), 0);
         } else {
             make_rect(&vertical_pixels, 0, 0,
-                                     Buffer::dib_.bmiHeader.biWidth, dy);
-            GraphicWin::fill(0, 0, Buffer::dib_.bmiHeader.biWidth, dy, 0);
+                                     Buffer::pixel_width(), dy);
+            GraphicWin::fill(0, 0, Buffer::pixel_width(), dy, 0);
         }
     }
 
@@ -5209,7 +5209,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                 case 2:
                     if (erase != 0) {
                         river_changed =
-                            map_loc(tile_x, tile_y)->bit & BIT_RIVERBED;
+                            bit_at(tile_x, tile_y) & BIT_RIVERBED;
                         bit_set(tile_x, tile_y, BIT_RIVERBED, 0);
                     } else {
                         river_changed =
@@ -5222,11 +5222,11 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     if (erase != 0) {
                         bit_set(tile_x, tile_y,
                                 BIT_RSC_BONUS | BIT_NUTRIENT_RSC, 0);
-                    } else if ((map_loc(tile_x, tile_y)->bit & BIT_RSC_BONUS) != 0) {
-                        if ((map_loc(tile_x, tile_y)->bit & BIT_ENERGY_RSC) != 0) {
+                    } else if ((bit_at(tile_x, tile_y) & BIT_RSC_BONUS) != 0) {
+                        if ((bit_at(tile_x, tile_y) & BIT_ENERGY_RSC) != 0) {
                             bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 0);
                             bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 1);
-                        } else if ((map_loc(tile_x, tile_y)->bit & BIT_MINERAL_RSC) != 0) {
+                        } else if ((bit_at(tile_x, tile_y) & BIT_MINERAL_RSC) != 0) {
                             bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 0);
                         } else {
                             bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 1);
@@ -5240,14 +5240,14 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 4:
                     if (erase != 0) {
-                        if ((map_loc(x, y)->bit & BIT_SUPPLY_POD) != 0 ||
+                        if ((bit_at(x, y) & BIT_SUPPLY_POD) != 0 ||
                             (map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) == 0)
                             changed = 1;
                         bit_set(x, y, BIT_SUPPLY_POD, 0);
                         bit_set(x, y, BIT_SUPPLY_REMOVE, 1);
                     } else {
-                        if ((map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) != 0 ||
-                            (map_loc(x, y)->bit & BIT_SUPPLY_POD) == 0)
+                        if ((bit_at(x, y) & BIT_SUPPLY_REMOVE) != 0 ||
+                            (bit_at(x, y) & BIT_SUPPLY_POD) == 0)
                             changed = 1;
                         bit_set(x, y, BIT_SUPPLY_POD, 1);
                         bit_set(x, y, BIT_SUPPLY_REMOVE | BIT_NUTRIENT_RSC |
@@ -5275,7 +5275,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 26:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
                                       BIT2_JUNGLE &&
                                   !is_ocean(x, y);
@@ -5291,12 +5291,12 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 27:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) ==
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 0);
                     } else {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) !=
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 1);
@@ -5305,7 +5305,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 28:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) ==
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 0);
@@ -5319,12 +5319,12 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 29:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) ==
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 0);
                     } else {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) !=
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 1);
@@ -5340,7 +5340,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                         Terraforming[MapEditorPaintId - 6].bit_incompatible;
                     if (is_ocean(x, y) == is_ocean(tile_x, tile_y)) {
                         if (erase != 0) {
-                            if ((map_loc(x, y)->bit & mask) != 0) changed = 1;
+                            if ((bit_at(x, y) & mask) != 0) changed = 1;
                             bit_set(x, y, mask, 0);
                         } else {
                             if ((map_loc(x, y)->bit & mask) == 0)
@@ -5498,7 +5498,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     // Eligibility uses the entry-selected unit, not the clicked tile's stack.
     // The original indexes its vehicle/prototype/chassis tables directly.
     if (ConsoleGlobal.cursor_active_ != 0 &&
-        Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad == TRIAD_AIR) {
+        get_triad(selected_vehicle) == TRIAD_AIR) {
         menu.add_item(0x6E, label_text(0xB18 / 4));
     }
     menu.add_item(2, label_text(0x8D4 / 4));
@@ -5589,10 +5589,9 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             if ((GameDataStateStorage.fields_.game_more_preferences_ &
                  MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
                 menu.add_item(0x69, label_text(0x8B8 / 4));
-                if (Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad ==
+                if (get_triad(selected_vehicle) ==
                         TRIAD_AIR &&
-                    Weapon[VehPrototypes[Vehs[selected_vehicle].proto_id].weapon_id]
-                            .offense_rating != 0) {
+                    get_offense_rating(selected_vehicle) != 0) {
                     menu.add_item(0x6A, label_text(0x8BC / 4));
                 }
             }
@@ -5677,7 +5676,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
                       NetDaemonNet.automated_lock_active_ != 0 ||
                       NetDaemonNet.primary_state_.leading_words_[2] != 0;
         net_mask = (1 << ConsoleGlobal.faction_id_) &
-                   NetDaemonNet.primary_state_.trailing_words_[6];
+                   NetDaemonNet.factions_waiting_mask();
         base_id = base_at(tile_x, tile_y);
         vehicle_id = veh_at(tile_x, tile_y);
         selected_vehicle = ConsoleGlobal.selected_vehicle_;
@@ -6575,7 +6574,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                             Vehs[vehicle].waypoint_count = 0;
                         }
                     }
-                    feedback_triad_ = Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad;
+                    feedback_triad_ = get_triad(vehicle);
 
                     // The original reloads both count and repeat each iteration, then
                     // pumps before reading the next segment's coordinates/count again.
@@ -6649,7 +6648,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
 
                 ConsoleGlobal.cover_window_.set_text_color(0x9f, 0x41, 1, 1);
                 ConsoleGlobal.cover_window_.set_font(find_font(12, 1), 0, 0, 0);
-                const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
+                const int width = ConsoleGlobal.pixel_width();
                 // The Mac writes the text x back into pixel_x (and keeps a
                 // separate y), which is the image's register plan.
                 pixel_x -=

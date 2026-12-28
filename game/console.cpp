@@ -1143,14 +1143,14 @@ void Console::on_post_redraw_nc_buffer(Buffer *buffer, int which) {
     if (which == 1) {
         Sprite *const handle = &sprite_b_;
         handle->draw(buffer, handle->transparent_index(),
-                     buffer->dib_.bmiHeader.biWidth - handle->width(),
+                     buffer->pixel_width() - handle->width(),
                      // stand-in: negated half-height first; the plain order loads
                      // the virtual-base pointer into eax instead of ecx.
                      -(sprite_b_.height() / 2) + track_height() + splitter_y1_ -
                          bottom_border(),
                      1, 1);
         handle->draw(buffer, handle->transparent_index(),
-                     buffer->dib_.bmiHeader.biWidth - handle->width(),
+                     buffer->pixel_width() - handle->width(),
                      track_height() - handle->height() / 2 + splitter_y2_ -
                          bottom_border(),
                      1, 1);
@@ -1357,10 +1357,10 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
 
     if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
         GraphicWin::update(0, ConsoleDragLineY,
-                           static_cast<int>(dib_.bmiHeader.biWidth), 1, NULL);
+                           static_cast<int>(pixel_width()), 1, NULL);
         GraphicWin::update(ConsoleDragLineX, 0, 1,
                            -static_cast<int>(dib_.bmiHeader.biHeight), NULL);
-        window_line_raw(static_cast<int>(dib_.bmiHeader.biWidth), line_y,
+        window_line_raw(static_cast<int>(pixel_width()), line_y,
                         0, line_y, 0, 1, 0);
         window_line_raw(line_x, -static_cast<int>(dib_.bmiHeader.biHeight),
                         line_x, 0, 0, 1, 0);
@@ -1945,7 +1945,7 @@ void Console::ready() {
         (Vehs[selected_vehicle_].state & 0x1000200) != 0x1000200 &&
         !(Vehs[selected_vehicle_].state & 0x4000) && base >= 0) {
         const short destination = Bases[base].auto_forward_slots[
-            Chassis[VehPrototypes[Vehs[selected_vehicle_].proto_id].chassis_id].triad];
+            get_triad(selected_vehicle_)];
         if (destination >= 0 && destination != base) {
             Vehs[selected_vehicle_].order = 24;
             Vehs[selected_vehicle_].waypoint_x[0] = Bases[destination].x;
@@ -1957,18 +1957,18 @@ void Console::ready() {
         !(Vehs[selected_vehicle_].state & 0x200)) {
         Vehs[selected_vehicle_].flags &= ~0x1000;
         const int prototype = Vehs[selected_vehicle_].proto_id;
-        switch (Chassis[VehPrototypes[prototype].chassis_id].triad) {
+        switch (get_proto_triad(prototype)) {
         case 0:
-            if (VehPrototypes[prototype].chassis_id == 0 && Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
+            if (VehPrototypes[prototype].chassis_id == 0 && get_proto_offense_rating(prototype) != 0) {
                 SoundFX.play(SoundInfantry, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
-            } else if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
+            } else if (get_proto_offense_rating(prototype) != 0) {
                 SoundFX.play(SoundMilitaryLand, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
                 SoundFX.play(SoundNonMilitaryLand, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         case 1:
-            if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
+            if (get_proto_offense_rating(prototype) != 0) {
                 SoundFX.play(SoundMilitaryShip, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
                 SoundFX.play(SoundShip, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
@@ -2379,7 +2379,7 @@ void Console::give_hints() {
         proto_id = Vehs[selected_vehicle_].proto_id;
         if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_LAND &&
             Chassis[VehPrototypes[proto_id].chassis_id].speed == 2 &&
-            Weapon[VehPrototypes[proto_id].weapon_id].offense_rating != 0 &&
+            get_proto_offense_rating(proto_id) != 0 &&
             tut_check(0x2000000) != 0) {
             ::clear();
             say_stats_3(StringTemp, Vehs[selected_vehicle_].proto_id);
@@ -4600,7 +4600,7 @@ void Console::use_time_bonus() {
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
-        ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
+        ((1u << faction_id_) & NetDaemonNet.factions_waiting_mask())) {
 // RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG67373 0x00517060
         veh_battle_msg("NOBONUSDONE", NULL);
         return;
@@ -4640,7 +4640,7 @@ void Console::veh_key(int key, int character, int command) {
     if (IsMultiplayerNet != 0 && character != 'a') {
         if (ConsoleControlTurnActive != 0) return;
         if (lock_flags != 0) return;
-        if ((NetDaemonNet.primary_state_.trailing_words_[6] &
+        if ((NetDaemonNet.factions_waiting_mask() &
              (1 << ConsoleGlobal.faction_id_)) != 0) return;
     }
 
@@ -4653,11 +4653,11 @@ void Console::veh_key(int key, int character, int command) {
         break;
     case 'b': {
         const int vehicle_id = selected_vehicle_;
-        const unsigned char triad = Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad;
+        const unsigned char triad = get_triad(vehicle_id);
         if (triad == TRIAD_AIR && VehPrototypes[Vehs[vehicle_id].proto_id].plan != 8 &&
-            Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating != 0) {
+            get_offense_rating(vehicle_id) != 0) {
             automate(vehicle_id, 10);
-        } else if (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating != 0 &&
+        } else if (get_offense_rating(vehicle_id) != 0 &&
                    triad != TRIAD_AIR) {
             oblit(vehicle_id);
         } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 9) {
@@ -4726,8 +4726,8 @@ void Console::veh_key(int key, int character, int command) {
     case 0x20055: upgrade(selected_vehicle_); break;
     case 0x30041: {
         const int vehicle_id = selected_vehicle_;
-        if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR &&
-            Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating != 0) {
+        if (get_triad(vehicle_id) == TRIAD_AIR &&
+            get_offense_rating(vehicle_id) != 0) {
             automate(vehicle_id, 12);
         } else {
             automate(vehicle_id, 3);
@@ -6389,8 +6389,8 @@ void Console::menu_proc(int command) {
         // priority 32 over tmp80a (sg r11: it needs +2 once patrol shares the
         // join). The Mac twin shows one arm (0xAD4AC), as CodeWarrior needs no
         // duplicate; the evidence is the allocation.
-        if (Chassis[VehPrototypes[Vehs[selected_vehicle_].proto_id].chassis_id].triad == TRIAD_AIR) {
-            if (Weapon[VehPrototypes[Vehs[selected_vehicle_].proto_id].weapon_id].offense_rating != 0) {
+        if (get_triad(selected_vehicle_) == TRIAD_AIR) {
+            if (get_offense_rating(selected_vehicle_) != 0) {
                 automate(selected_vehicle_, 0xC);
             } else {
                 automate(selected_vehicle_, 3);

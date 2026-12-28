@@ -327,7 +327,7 @@ void __cdecl social_set(int faction_id) {
         }
 
         if (IsMultiplayerNet == 0 &&
-            (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_id)) != 0) {
+            (is_human(faction_id)) != 0) {
             set_base(base_id);
             base_compute(1);
         }

@@ -858,9 +858,9 @@ void Console::hold(int veh_id, int waypoint_y) {
     const int y_coord = Vehs[veh_id].y;
     Map *tile = &MapTiles[MapLongitude * y_coord + (x_coord >> 1)];
     if (((tile->climate & ~0x1F) < 0x60
-         && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
+         && get_triad(veh_id) == TRIAD_LAND
          && base_who(x_coord, y_coord) < 0)
-        || (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+        || (get_triad(veh_id) == TRIAD_AIR
             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0
             && base_who(x_coord, y_coord) < 0 && (tile->bit & 0x40000) == 0)) {
         NetDaemonNet.unlock_veh();
@@ -1023,14 +1023,14 @@ void Console::disband(int veh_id) {
 
     int answer;
     if (Players[faction_id_].rule_flags & 0x80u) {
-        answer = popp(StringTemp, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
+        answer = popp(StringTemp, get_triad(veh_id) == 2
                 ? "alair_sm.pcx"
-                : Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1
+                : get_triad(veh_id) == 1
                     ? "navun_sm.pcx" : "alunit_sm.pcx", NULL);
     } else {
-        answer = popp(StringTemp, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
+        answer = popp(StringTemp, get_triad(veh_id) == 2
                 ? "air_sm.pcx"
-                : Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1
+                : get_triad(veh_id) == 1
                     ? "navun_sm.pcx" : "unit_sm.pcx", NULL);
     }
     if (!answer) {
@@ -1040,7 +1040,7 @@ void Console::disband(int veh_id) {
 
     if (base_id >= 0) {
         if ((Vehs[veh_id].proto_id >= 0x40 ||
-             (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0 &&
+             (get_offense_rating(veh_id) >= 0 &&
               Vehs[veh_id].proto_id != 15)) && answer != 2) {
             Bases[base_id].minerals_accumulated +=
                 cost_factor(Vehs[veh_id].faction_id, 1, -1) *
@@ -1102,7 +1102,7 @@ void Console::activate(int x, int y, int current_selection) {
     if (IsMultiplayerNet) {
         if (NetDaemonNet.lock_held_ ||
             NetDaemonNet.automated_lock_active_) return;
-        if (((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_)) &&
+        if (((NetDaemonNet.factions_waiting_mask() & (1u << ConsoleGlobal.faction_id_)) &&
              !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)) || ConsoleControlTurnActive) {
             vehicle = veh_at(x, y);
             if (stack_check(vehicle, 1, -1, -1, -1) == 1) {
@@ -1112,7 +1112,7 @@ void Console::activate(int x, int y, int current_selection) {
                 if (vehicle >= 0) selected_vehicle_ = vehicle;
             }
             if (vehicle >= 0) focus_vehicle_ = vehicle;
-            if ((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))
+            if ((NetDaemonNet.factions_waiting_mask() & (1u << ConsoleGlobal.faction_id_))
                 && veh_ready(vehicle)) {
                 NetMsgPrimary.pop("ALREADYDONE", 2000, 0, NULL);
             } else {
@@ -2412,7 +2412,7 @@ void Console::road_to(int veh_id, int cursor_mode) {
         veh_battle_msg("NEEDTERRAFORMERS", 0);
         return;
     }
-    if (Chassis[VehPrototypes[prototype_id].chassis_id].triad != TRIAD_LAND) {
+    if (get_proto_triad(prototype_id) != TRIAD_LAND) {
         veh_battle_msg("NOTINTRIAD", 0);
         return;
     }
@@ -2713,7 +2713,7 @@ void Console::use_ability(int vehicle_id) {
 void Console::automate(int veh_id, int order) {
     if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
         if ((order == 2 || order == 1) &&
-            (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND ||
+            (get_triad(veh_id) != TRIAD_LAND ||
              (MapTiles[(Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude].climate & ~0x1F) < 0x60)) {
             return;
         }
@@ -2727,10 +2727,10 @@ void Console::automate(int veh_id, int order) {
         }
     }
     if (order == 10) {
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR) {
+        if (get_triad(veh_id) != TRIAD_AIR) {
             return;
         }
-        if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0) {
+        if (get_offense_rating(veh_id) == 0) {
             return;
         }
         Vehs[veh_id].order = 0;
@@ -2931,7 +2931,7 @@ void Console::arty(int vehicle) {
     }
     Map *const tile = map_loc(Vehs[vehicle].x, Vehs[vehicle].y);
     if ((tile->climate & ~0x1F) < 0x60 &&
-        Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad != 1 &&
+        get_triad(vehicle) != 1 &&
         base_who(Vehs[vehicle].x, Vehs[vehicle].y) < 0) {
         veh_battle_msg("SEAARTY", NULL);
         return;
@@ -2961,10 +2961,10 @@ void Console::group(int vehicle_id) {
         }
         const int region = MapTiles[(Vehs[i].x >> 1) + Vehs[i].y * MapLongitude].region;
         if (region != destination_region) {
-            if (Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad != 2) {
+            if (get_triad(i) != 2) {
                 if ((region < 0x40) == (destination_region < 0x40) ||
-                    Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == 0) continue;
-                if (Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == 1) {
+                    get_triad(i) == 0) continue;
+                if (get_triad(i) == 1) {
                     const int destination = base_at(Vehs[vehicle_id].waypoint_x[0],
                                                     Vehs[vehicle_id].waypoint_y[0]);
                     const int source = base_at(Vehs[i].x, Vehs[i].y);
@@ -2991,7 +2991,7 @@ void Console::group(int vehicle_id) {
             if (vehicle.faction_id == ConsoleGlobal.faction_id_ && (vehicle.state & 0x08000000)) {
                 MapWinTable[slot]->dest_line(vehicle.x, vehicle.y, vehicle.waypoint_x[0], vehicle.waypoint_y[0],
                     vehicle.proto_id, vehicle.faction_id,
-                    Chassis[VehPrototypes[vehicle.proto_id].chassis_id].triad, 0, 2, 2, 0);
+                    get_proto_triad(vehicle.proto_id), 0, 2, 2, 0);
             }
         }
         on_update(); // Original slot 63 belongs to this Console, not the iterated MapWin.
@@ -4443,9 +4443,9 @@ void Console::custom_my_faction() {
     popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2B8 / 4]), Players[faction_idx].name_leader, 0x17);
     popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2BC / 4]), Players[faction_idx].formal_name_faction, 0x27);
     popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C0 / 4]), Players[faction_idx].noun_faction, 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C4 / 4]), Players[faction_idx].adj_name_faction, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C4 / 4]), get_adjective(faction_idx), 0x17);
     popup_edit(popup, StringTable.get(Labels.strings_ptr[0x78C / 4]), Players[faction_idx].title_leader, 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x790 / 4]), Players[faction_idx].adj_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x790 / 4]), get_adjective_leader(faction_idx), 0x17);
     popup_edit(popup, StringTable.get(Labels.strings_ptr[0x794 / 4]), name_buf, 0x17);
 
     if (popup.exec() < 0) {
@@ -6001,7 +6001,7 @@ void Console::editor_natural(int place) {
             // and control-flow spellings did not cut it (BACKEND 106.24-106.26).
             tile_y = *(volatile int *)&y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y)) {
-                const unsigned int bits = map_loc(tile_x, tile_y)->visible[0];
+                const unsigned int bits = bit2_at(tile_x, tile_y);
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
                     x = tile_x;
                     y = tile_y;

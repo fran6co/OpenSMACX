@@ -371,8 +371,8 @@ void FlatButton::on_redraw() {
   // a state variable defined from the field first is one web through the
   // test and takes ebx ahead of the sprite count.
   int state;
-  if (static_cast<int>(visual_state_) >= 0 && static_cast<int>(visual_state_) < 3) {
-    state = static_cast<int>(visual_state_);
+  if (visual_state() >= 0 && visual_state() < 3) {
+    state = visual_state();
   } else if (is_pressed_ == 0 && toggled_ == 0) {
     state = is_hovered_ != 0;
   } else {
@@ -380,7 +380,7 @@ void FlatButton::on_redraw() {
   }
 
   if (state_sprite_[state] != 0) {
-    state_sprite_[state]->draw(this, (dib_.bmiHeader.biWidth - state_sprite_[state]->width()) / 2,
+    state_sprite_[state]->draw(this, (pixel_width() - state_sprite_[state]->width()) / 2,
                             -((state_sprite_[state]->height() + dib_.bmiHeader.biHeight) / 2),
                             1, 1);
   } else if (border_styles_[state] != 0) {
@@ -390,7 +390,7 @@ void FlatButton::on_redraw() {
     config[12 + state]->draw(this, 0, 0, 1, 1);
     if (config[15 + state] != 0) {
       count = 2;
-      config[15 + state]->draw(this, dib_.bmiHeader.biWidth - config[15 + state]->width(),
+      config[15 + state]->draw(this, pixel_width() - config[15 + state]->width(),
                                0, 1, 1);
     }
     if (config[18 + state] != 0) {
@@ -401,7 +401,7 @@ void FlatButton::on_redraw() {
     }
     if (config[21 + state] != 0) {
       ++count;
-      config[21 + state]->draw(this, dib_.bmiHeader.biWidth - config[21 + state]->width(),
+      config[21 + state]->draw(this, pixel_width() - config[21 + state]->width(),
                                -(config[21 + state]->height() + dib_.bmiHeader.biHeight),
                                1, 1);
     }
@@ -413,7 +413,7 @@ void FlatButton::on_redraw() {
     }
     if (config[3 + state] != 0 && config[15 + state] != 0 && config[21 + state] != 0) {
       ++count;
-      tile(config[3 + state], 0, 0, dib_.bmiHeader.biWidth - config[3 + state]->width(),
+      tile(config[3 + state], 0, 0, pixel_width() - config[3 + state]->width(),
            config[15 + state]->height(), config[3 + state]->width(),
            -(config[21 + state]->height() + dib_.bmiHeader.biHeight
              + config[15 + state]->height()));
@@ -421,7 +421,7 @@ void FlatButton::on_redraw() {
     if (config[6 + state] != 0 && config[12 + state] != 0 && config[15 + state] != 0) {
       ++count;
       tile(config[6 + state], 0, 0, config[12 + state]->width(), 0,
-           dib_.bmiHeader.biWidth - config[15 + state]->width()
+           pixel_width() - config[15 + state]->width()
                - config[12 + state]->width(),
            config[6 + state]->height());
     }
@@ -429,14 +429,14 @@ void FlatButton::on_redraw() {
       ++count;
       tile(config[9 + state], 0, 0, config[18 + state]->width(),
            -(dib_.bmiHeader.biHeight + config[9 + state]->height()),
-           dib_.bmiHeader.biWidth - config[21 + state]->width()
+           pixel_width() - config[21 + state]->width()
                - config[18 + state]->width(),
            config[9 + state]->height());
     }
     if (config[24 + state] != 0 && count == 8) {
       tile(config[24 + state], 0, 0, config[3 + state]->width(),
            config[6 + state]->height(),
-           dib_.bmiHeader.biWidth - config[state]->width() - config[3 + state]->width(),
+           pixel_width() - config[state]->width() - config[3 + state]->width(),
            -(config[9 + state]->height() + dib_.bmiHeader.biHeight
              + config[6 + state]->height()));
     }

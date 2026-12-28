@@ -677,7 +677,7 @@ void RadioButton::on_redraw() {
     if (handled == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-            static_cast<int>(dib_.bmiHeader.biWidth),
+            static_cast<int>(pixel_width()),
             -static_cast<int>(dib_.bmiHeader.biHeight));
     }
     for (int position = 0; position < Dialog::item_list_.num(); ++position) {

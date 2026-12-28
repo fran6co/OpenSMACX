@@ -372,8 +372,8 @@ int MessageWin::init() {
     listBox_.set_dialog_text_color2(255, -1, 1, 1);
     listBox_.set_dialog_text_color3(255, -1, 1, 1);
     listBox_.Dialog::set_requested_columns(1);
-    listBox_.set_dialog_field_48((rect->bottom - rect->top) / 5);
-    listBox_.Dialog::set_glyph_width((rect->bottom - rect->top) / 4);
+    listBox_.set_dialog_field_48(rect_height(rect) / 5);
+    listBox_.Dialog::set_glyph_width(rect_height(rect) / 4);
     listBox_.draw_callback_ = &MessageWin::listbox_draw;
     listBox_.fill_callback_ = &MessageWin::listbox_fill;
     listBox_.set_write_callback(&MessageWin::listbox_write);

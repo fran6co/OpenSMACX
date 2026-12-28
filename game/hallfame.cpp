@@ -245,8 +245,8 @@ void FameWin::on_redraw() {
     set_clip(details);
     origin_x_ = details->left + 3;
     origin_y_ = details_rect_.top + 3;
-    window_width_ = details->right - details->left - 6;
-    window_height_ = details->bottom - details->top - 6;
+    window_width_ = rect_width(details) - 6;
+    window_height_ = rect_height(details) - 6;
 
     if ((record->award_flags & 1) != 0) {
       clear();
@@ -458,7 +458,7 @@ void FameWin::on_redraw() {
     HallOfFameRecord *entry = &HallOfFameRecords[faction * 5 - 5 + i];
     origin_x_ = cell->left;
     origin_y_ = cell_rect_.top + 3;
-    window_width_ = cell->right - cell->left;
+    window_width_ = rect_width(cell);
     if ((entry->present & 1) != 0) {
       if (i == static_cast<int>(selectedRecord_)) set_text_color(0x9B, -1, 1, 1);
       else set_text_color(0xE6, -1, 1, 1);
@@ -502,7 +502,7 @@ int FameWin::on_key_click(int, int code) {
 // symbol    ?on_left_click@FameWin@@UAEXHH@Z
 // kind      game
 void FameWin::on_left_click(int x, int y) {
-  if ((NetDaemonNet.primary_state_.trailing_words_[6] &
+  if ((NetDaemonNet.factions_waiting_mask() &
        (1u << ConsoleGlobal.faction_id_)) == 0 &&
       NetDaemonNet.automated_lock_active_ == 0 &&
       NetDaemonNet.primary_state_.leading_words_[2] == 0) {

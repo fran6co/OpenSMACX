@@ -201,7 +201,7 @@ void PlanWin::on_redraw() {
     // Each `this` -> Buffer conversion is written at its use: the image
     // re-derives it with a null test at every call (0x0048AF47, 0x0048B0A7),
     // and the patterned lines are the inlined draw_line member.
-    buffer_.copy(this, 0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
+    buffer_.copy(this, 0, 0, pixel_width(), pixel_height());
 
     // One base counter, one line counter and one pixel pair serve every
     // loop: the image keeps each in a single frame slot (base counter
@@ -316,8 +316,8 @@ void PlanWin::back_redraw() {
     view_flags_ = 0x84010002;
     GraphicWin::fill(0);
     draw_map(0);
-    Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
-                 -dib_.bmiHeader.biHeight);
+    Buffer::copy(&buffer_, 0, 0, pixel_width(),
+                 pixel_height());
 }
 
 static inline bool planwin_base_known_to_faction(const Base &base, int faction) {
@@ -545,8 +545,8 @@ void PlanWin::init(char *) {
     MapWin::init(3, 0);
     zoom_offset_ = -14;
 
-    buffer_.init(dib_.bmiHeader.biWidth,
-                 -dib_.bmiHeader.biHeight, 0, 0);
+    buffer_.init(pixel_width(),
+                 pixel_height(), 0, 0);
 }
 
 // Compiler-generated Win-branch capture adjustor from the genuine

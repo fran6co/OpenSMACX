@@ -1285,7 +1285,7 @@ Scroll *Popup::on_listbox_scroll_create() {
     const int top = rows * row_height
                     + MainInterfaceGlobal.scroll_frame_sprite(2).height()
                     + gap - 0xa;
-    const int left = this->Buffer::dib_.bmiHeader.biWidth - 0x2b;
+    const int left = this->Buffer::pixel_width() - 0x2b;
 
     scroll_.init(left, 0x15, 0x18, top, this, -1, 1);
     scroll_.hide();

@@ -284,7 +284,7 @@ int PullDown::add_separator(int id) {
     // Reuse the first free slot if there is one; the append is only where the
     // new item lands when the table had none.
     for (int i = 0; i < 64; ++i) {
-        if (items_[i].id == -1) {
+        if (item_id(i) == -1) {
             const int slot = new_count - 1;
             if (items_[slot].text != NULL) {
                 return 0xC;
@@ -669,7 +669,7 @@ int PullDown::show(int x, int y, int (*poll)()) {
         int width = width_ + 2 * (PullDownTextPadding + PullDownBorderPadding);
         int height = visible_count_ * font_line_advance(*PullDownDefaultFont)
                    + 2 * PullDownBorderPadding;
-        if (width != dib_.bmiHeader.biWidth || height != -dib_.bmiHeader.biHeight) {
+        if (width != pixel_width() || height != pixel_height()) {
             GraphicWin::resize(width, height, 0);
             selected_ = -1;
         }
@@ -714,7 +714,7 @@ int PullDown::show(int x, int y, int (*poll)()) {
     do_all_draws();
     if (selected_ != -1 && menu_ && !(items_[selected_].flags & 2)) {
         const int selected = selected_;
-        menu_->menu_event(selected < 64 ? items_[selected].id : -1);
+        menu_->menu_event(selected < 64 ? item_id(selected) : -1);
     }
     return selected_;
 }
@@ -1120,7 +1120,7 @@ Status: Complete
 */
 int PullDown::id_to_index(int id) {
     for (int index = 0; index < 64; ++index) {
-        const int slot_id = items_[index].id;
+        const int slot_id = item_id(index);
         if (slot_id == -1) {
             return -1;
         }

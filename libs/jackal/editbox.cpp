@@ -508,7 +508,7 @@ int EditBox::on_key_down(int key) {
         if (!(modifier_keys_ & 1)) selection_start_ = cursor_;
         char *p = &text_[cursor_];
         while (p > text_) {
-            int available = dib_.bmiHeader.biWidth;
+            int available = pixel_width();
             int width = Buffer::text_width(p);
             if (width >= available - text_inset_ * 2) break;
             --p;
@@ -604,14 +604,14 @@ int EditBox::text_fits() {
         for (char *p = masked; *p; ++p) *p = '*';
     }
     if (focus_flags_ & 2) {
-        int available = dib_.bmiHeader.biWidth;
+        int available = pixel_width();
         int width = Buffer::text_width(masked,
             cursor_ - first_visible_);
         if (width >= available - text_inset_ * 2) {
             return 0;
         }
     } else {
-        int available = dib_.bmiHeader.biWidth;
+        int available = pixel_width();
         int width = Buffer::text_width(text_ + first_visible_,
             cursor_ - first_visible_);
         if (width >= available - text_inset_ * 2) {

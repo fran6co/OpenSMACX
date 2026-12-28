@@ -3532,23 +3532,23 @@ void BasePop::on_redraw() {
             // The background: tile the popup's own picture when there is one
             // and the popup is drawing into itself, otherwise a flat fill.
             if (background_sprite_ != 0 && external_window_ == 0) {
-                tile(background_sprite_, 0, 0, 0, 0, dib_.bmiHeader.biWidth,
-                     -dib_.bmiHeader.biHeight);
+                tile(background_sprite_, 0, 0, 0, 0, pixel_width(),
+                     pixel_height());
             } else {
                 GraphicWin::fill(background_color_);
             }
         }
 
         if (external_window_ == 0 && center_sprite_ != 0 &&
-            center_sprite_->iSpriteWidth_ < dib_.bmiHeader.biWidth &&
-            center_sprite_->iSpriteHeight_ < -dib_.bmiHeader.biHeight) {
+            center_sprite_->iSpriteWidth_ < pixel_width() &&
+            center_sprite_->iSpriteHeight_ < pixel_height()) {
             // Centred on the surface, its height measured against the DIB's
             // top-down (negative) biHeight.
             center_sprite_->draw(
                 static_cast<Buffer *>(this), center_sprite_->cTransparentIndex_,
                 // The image divides this centring term signed (cdq/sub/sar
                 // at 0x00604BD9): field_21C8_ is an int.
-                (dib_.bmiHeader.biWidth - center_sprite_->iWidth_ -
+                (pixel_width() - center_sprite_->iWidth_ -
                  picture_width_) / 2 +
                     picture_width_,
                 -((center_sprite_->iHeight_ + dib_.bmiHeader.biHeight) / 2), 1, 1);

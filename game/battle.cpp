@@ -2317,12 +2317,12 @@ Return Value: n/a
 Status: MISMATCH.
 */
 void __cdecl promote(int veh_id) {
-    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile != 0) {
+    if (is_missile(veh_id) != 0) {
         return;
     }
 
     if (!(VehPrototypes[Vehs[veh_id].proto_id].plan < 8 ||
-          Armor[VehPrototypes[Vehs[veh_id].proto_id].armor_id].defense_rating > 1)) {
+          get_defense_rating(veh_id) > 1)) {
         return;
     }
     if (morale_veh(veh_id, 1, 0) >= 6) {
@@ -2353,7 +2353,7 @@ void __cdecl promote(int veh_id) {
     parse_says(1, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
 
     if (Vehs[veh_id].proto_id >= 0x40 ||
-        Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0) {
+        get_offense_rating(veh_id) >= 0) {
         parse_say(0, Morale[morale_veh(veh_id, 1, 0)].name, -1, -1);
         NetMsgPrimary.pop("MORALE", "batwon_sm.pcx");
         return;

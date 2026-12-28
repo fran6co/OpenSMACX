@@ -568,7 +568,7 @@ void GraphicWin::fill(int color) {
     Buffer *const surface = this;
     // The DIB's own dimensions: biHeight is stored negative (top-down), so
     // the vertical passes negate it back.
-    int width = static_cast<int>(dib_.bmiHeader.biWidth);
+    int width = static_cast<int>(pixel_width());
     int height = static_cast<int>(dib_.bmiHeader.biHeight);
     parent->Buffer::copy(
         surface, origin_x, origin_y, 0, 0, width, -height);
@@ -580,7 +580,7 @@ void GraphicWin::fill(int color) {
     // 0x005D5302 and 0x005D5308, so a blit that resized the surface is seen
     // by the remap. map_colors uses exclusive bounds, but the original caller
     // still subtracts one: its remap omits the final row and column.
-    width = static_cast<int>(dib_.bmiHeader.biWidth);
+    width = static_cast<int>(pixel_width());
     height = static_cast<int>(dib_.bmiHeader.biHeight);
     Buffer::map_colors(0, 0, width - 1, -1 - height, table);
     } else {
@@ -610,8 +610,8 @@ int GraphicWin::fill(RECT *area, int color) {
     const int origin_y = client_rect_.top + outer_rect_.top;
     Buffer *const surface = this;
     parent->Buffer::copy(surface, area->left + origin_x, area->top + origin_y,
-                         area->left, area->top, area->right - area->left,
-                         area->bottom - area->top);
+                         area->left, area->top, rect_width(area),
+                         rect_height(area));
 
     // Copy can invoke surface callbacks. Load the table and rectangle again
     // afterwards; neither the incoming bounds nor the table may be cached
@@ -787,8 +787,8 @@ void GraphicWin::update(int x, int y, int width, int height,
 // symbol    ?update@GraphicWin@@QAEHPAUtagRECT@@PAV1@@Z
 int GraphicWin::update(RECT *area, GraphicWin *source) {
     if (!area) area = &rect2_;
-    update(area->left, area->top, area->right - area->left,
-           area->bottom - area->top, source);
+    update(area->left, area->top, rect_width(area),
+           rect_height(area), source);
     return 0;
 }
 
@@ -1196,8 +1196,8 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
         if (client_width != 0 && height != 0) {
             client_height = height;
         } else {
-            client_width = dib_.bmiHeader.biWidth;
-            client_height = -dib_.bmiHeader.biHeight;
+            client_width = pixel_width();
+            client_height = pixel_height();
         }
         const unsigned int &window_flags = iFlags_;
         const int &thickness = ScrollBarThickness;
@@ -1365,7 +1365,7 @@ void GraphicWin::on_redraw_nc(RECT *area, int side) {
             }
             if (top_edge != 0 && top_right != 0 && top_left != 0) {
                 buffer1_->tile(top_edge, 0, 0, top_left->width(), 0,
-                             (client_rect_.right - client_rect_.left) -
+                             client_width() -
                                  top_right->width() - top_left->width(),
                              buffer1_->pixel_height());
             }
@@ -1583,7 +1583,7 @@ void GraphicWin::overlay_nonclient(RECT *area) {
         }
         if (top_right) {
             top_right->draw(this, top_right->cTransparentIndex_,
-                            dib_.bmiHeader.biWidth - top_right->iWidth_ + border_thickness_,
+                            pixel_width() - top_right->iWidth_ + border_thickness_,
                             -top_inset, 1, 1);
         }
         if (bottom_left) {
@@ -1593,7 +1593,7 @@ void GraphicWin::overlay_nonclient(RECT *area) {
         }
         if (bottom_right) {
             bottom_right->draw(this, bottom_right->cTransparentIndex_,
-                               dib_.bmiHeader.biWidth - bottom_right->iWidth_ + border_thickness_,
+                               pixel_width() - bottom_right->iWidth_ + border_thickness_,
                                bottom_inset - dib_.bmiHeader.biHeight - bottom_right->iHeight_, 1, 1);
         }
 
@@ -1603,7 +1603,7 @@ void GraphicWin::overlay_nonclient(RECT *area) {
             if (frame_top_) {
                 Buffer::tile(frame_top_, 0, 0,
                     frame_top_left_->iWidth_ - border_thickness_, -top_inset,
-                    client_rect_.right - client_rect_.left
+                    client_width()
                         - frame_top_right_->iWidth_ - frame_top_left_->iWidth_,
                     frame_top_->iHeight_);
             }
@@ -1611,27 +1611,27 @@ void GraphicWin::overlay_nonclient(RECT *area) {
                 Buffer::tile(frame_bottom_, 0, 0,
                     frame_bottom_left_->iWidth_ - border_thickness_,
                     bottom_inset - dib_.bmiHeader.biHeight - frame_bottom_->iHeight_,
-                    client_rect_.right - client_rect_.left
+                    client_width()
                         - frame_bottom_right_->iWidth_ - frame_bottom_left_->iWidth_,
                     frame_bottom_->iHeight_);
             }
             if (frame_left_) {
                 Buffer::tile(frame_left_, 0, 0, -border_thickness_,
                     frame_top_left_->iHeight_ - top_inset, frame_left_->iWidth_,
-                    client_rect_.bottom - client_rect_.top
+                    client_height()
                         - frame_bottom_left_->iHeight_ - frame_top_left_->iHeight_);
             }
             if (frame_right_) {
                 // The original uses the top-left height for this origin too.
                 Buffer::tile(frame_right_, 0, 0,
-                    dib_.bmiHeader.biWidth + border_thickness_ - frame_right_->iWidth_,
+                    pixel_width() + border_thickness_ - frame_right_->iWidth_,
                     frame_top_left_->iHeight_ - top_inset, frame_right_->iWidth_,
-                    client_rect_.bottom - client_rect_.top
+                    client_height()
                         - frame_bottom_right_->iHeight_ - frame_top_right_->iHeight_);
             }
         } else if (owned_buffer_) {
             owned_buffer_->copy_mask(this, 0, 0, 0, 0,
-                                    dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, 0x108);
+                                    pixel_width(), pixel_height(), 0x108);
         }
     }
     Buffer::set_clip(&saved);

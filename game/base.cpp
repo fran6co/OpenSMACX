@@ -2912,12 +2912,12 @@ assign_specialists:
         if (bits & BIT_FOREST) {
             damage--;
         }
-        if (has_fac(FAC_TREE_FARM, BaseIDCurrentSelected, 0)
-            && has_fac(FAC_HYBRID_FOREST, BaseIDCurrentSelected, 0)) {
+        if (has_fac_built(FAC_TREE_FARM)
+            && has_fac_built(FAC_HYBRID_FOREST)) {
             damage = 0;
         }
-        if (has_fac(FAC_TREE_FARM, BaseIDCurrentSelected, 0)
-            || has_fac(FAC_HYBRID_FOREST, BaseIDCurrentSelected, 0)) {
+        if (has_fac_built(FAC_TREE_FARM)
+            || has_fac_built(FAC_HYBRID_FOREST)) {
             damage /= 2;
         }
         BaseCurrent->eco_damage += damage;
@@ -3045,7 +3045,7 @@ void __cdecl base_support() {
                 BaseCurrentConvoyTo[Vehs[veh_id].order_auto_type] += convoyed;
             }
             // AI offensive strength tally; psi weapons count only on custom prototypes.
-            signed char offense = Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating;
+            signed char offense = get_offense_rating(veh_id);
             if (offense && (offense > 0 || Vehs[veh_id].proto_id >= MaxVehProtoFactionNum)) {
                 unsigned char tally_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (tally_plan != PLAN_RECONNAISANCE && tally_plan != PLAN_PLANET_BUSTER) {
@@ -3072,7 +3072,7 @@ void __cdecl base_support() {
                 // prototype 15, the Sea Lurk) is supported for free.
                 Map *tile;
                 if (Vehs[veh_id].proto_id >= MaxVehProtoFactionNum
-                    || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0
+                    || (get_offense_rating(veh_id) >= 0
                         && Vehs[veh_id].proto_id != 15)
                     || !((tile = map_loc(Vehs[veh_id].x, Vehs[veh_id].y))->bit & BIT_FUNGUS)
                     || (tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
@@ -3116,13 +3116,13 @@ void __cdecl base_support() {
             }
             // Pacifism: armed units away from home; air units (except interceptors)
             // count anywhere.
-            if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+            if (!get_offense_rating(veh_id)) {
                 continue;
             }
             if (base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0
                 || whose_territory(faction_id, Vehs[veh_id].x, Vehs[veh_id].y, NULL, false)
                     == faction_id) {
-                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
+                if (get_triad(veh_id) != TRIAD_AIR
                     || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY) {
                     continue;
                 }
@@ -3698,9 +3698,9 @@ void __cdecl base_psych() {
                         if (!has_abil(Vehs[veh].proto_id, ABL_POLICE_2X)
                             && !((Players[faction].rule_flags & RFLAG_WORMPOLICE)
                                 && Vehs[veh].proto_id < MaxVehProtoFactionNum
-                                && (Weapon[VehPrototypes[Vehs[veh].proto_id].weapon_id].offense_rating < 0
+                                && (get_offense_rating(veh) < 0
                                     || Vehs[veh].proto_id == BSC_SPORE_LAUNCHER)
-                                && Chassis[VehPrototypes[Vehs[veh].proto_id].chassis_id].triad == TRIAD_LAND)) {
+                                && get_triad(veh) == TRIAD_LAND)) {
                             if (pass) {
                                 goto apply;
                             }
@@ -3722,9 +3722,9 @@ void __cdecl base_psych() {
                         }
                         if ((Players[faction].rule_flags & RFLAG_WORMPOLICE)
                             && Vehs[veh].proto_id < MaxVehProtoFactionNum
-                            && (Weapon[VehPrototypes[Vehs[veh].proto_id].weapon_id].offense_rating < 0
+                            && (get_offense_rating(veh) < 0
                                 || Vehs[veh].proto_id == BSC_SPORE_LAUNCHER)
-                            && Chassis[VehPrototypes[Vehs[veh].proto_id].chassis_id].triad == TRIAD_LAND
+                            && get_triad(veh) == TRIAD_LAND
                             && BaseCurrent->drone_total) {
                             BaseCurrent->drone_total--;
                         }
@@ -5909,16 +5909,16 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
         if (VehPrototypes[other].category != VehPrototypes[proto_id].category) {
             continue;
         }
-        if (Chassis[VehPrototypes[other].chassis_id].triad
-            != Chassis[VehPrototypes[proto_id].chassis_id].triad) {
+        if (get_proto_triad(other)
+            != get_proto_triad(proto_id)) {
             continue;
         }
         if (PlayersData[faction_id].proto_id_active[other] == 0) {
             continue;
         }
-        signed char self_weapon = Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
+        signed char self_weapon = get_proto_offense_rating(proto_id);
         if (self_weapon != 0) {
-            if (self_weapon > Weapon[VehPrototypes[other].weapon_id].offense_rating) {
+            if (self_weapon > get_proto_offense_rating(other)) {
                 continue;
             }
         } else if (VehPrototypes[proto_id].weapon_id != VehPrototypes[other].weapon_id) {
@@ -5930,8 +5930,8 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
                              | ABL_DROP_POD | ABL_AMPHIBIOUS)) {
             continue;
         }
-        if (Armor[VehPrototypes[proto_id].armor_id].defense_rating
-            > Armor[VehPrototypes[other].armor_id].defense_rating) {
+        if (get_proto_defense_rating(proto_id)
+            > get_proto_defense_rating(other)) {
             continue;
         }
         if (Chassis[VehPrototypes[proto_id].chassis_id].speed

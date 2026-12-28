@@ -2353,8 +2353,8 @@ void SocialWin::init(int faction_id) {
             RECT *cell = &modelRects_[j + faction_id * 4];
             int id = j + faction_id * 4;
             static_cast<BaseButton *>(&flatButtons_[id])->init(StringTemp,
-                id, cell->left, cell->top, cell->right - cell->left,
-                cell->bottom - cell->top, this, 0);
+                id, cell->left, cell->top, rect_width(cell),
+                rect_height(cell), this, 0);
             FlatButton *button = &flatButtons_[id];
             button->hide();
             button->set_font(&font2_, 0, 0, 0);
@@ -2394,8 +2394,8 @@ void SocialWin::init(int faction_id) {
         RECT *cell = &tutRects2_[index];
         FlatButton *button = &flatButtons_[17 + index];
         static_cast<BaseButton *>(button)->init(StringTemp, index + 0x11,
-            cell->left, cell->top, cell->right - cell->left,
-            cell->bottom - cell->top, this, 0);
+            cell->left, cell->top, rect_width(cell),
+            rect_height(cell), this, 0);
         button->hide();
         button->set_font(&font2_, 0, 0, 0);
         button->redraw();

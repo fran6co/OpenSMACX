@@ -586,8 +586,8 @@ int Scroll::init(RECT *rect, Win *parent, int setting, int options) {
     // inline, and there are four of them here - four calls the image does not
     // make. The wrap it was protecting against is what the image's `sub` does
     // anyway.
-    return init(rect->left, rect->top, rect->right - rect->left,
-                rect->bottom - rect->top, parent, setting, options);
+    return init(rect->left, rect->top, rect_width(rect),
+                rect_height(rect), parent, setting, options);
 }
 
 /*
@@ -1226,7 +1226,7 @@ void Scroll::on_mouse_move(int x, int y) {
             last_step_time_ = timeGetTime();
         }
 
-        if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
+        if (pixel_width() > pixel_height()) {
             if (x > thumb_rect_.right && static_cast<int>(page_direction_) > 0) {
                 position_ += paging_;
                 if (position_ > range_maximum_) {
@@ -1287,7 +1287,7 @@ void Scroll::on_left_down(int x, int y) {
     if (win_parent_ == 0) {
         return;
     }
-    if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
+    if (pixel_width() > pixel_height()) {
         if (x < thumb_rect_.left) {
             page_direction_ = 0xffffffffU;
             last_step_time_ = 0;
@@ -1443,8 +1443,8 @@ int Scroll::on_key_click(int, int key) {
     }
 
     ListBoxGlobalDDC = 1;
-    const int width = dib_.bmiHeader.biWidth;
-    const int height = -dib_.bmiHeader.biHeight;
+    const int width = pixel_width();
+    const int height = pixel_height();
     if (width > height) {
         switch (key) {
         case VK_END:
@@ -1533,7 +1533,7 @@ void Scroll::on_redraw() {
 
     if (track_sprite_ != NULL) {
         Buffer::tile(track_sprite_, 0, 0, 0, 0,
-                     dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
+                     pixel_width(), pixel_height());
     }
 
     if (thumb_sprite_ != NULL) {
@@ -1769,7 +1769,7 @@ void Scroll::compute_thumb_rect(RECT *rect) {
     if (border_color_ != -1) {
         offset_rect(rect, 1, 1);
     }
-    const LONG extent = rect->right - rect->left;
+    const LONG extent = rect_width(rect);
     if (drag_position_ == -1) {
         // The Mac computes the adjustment in each arm (`subfic -1` and
         // `mulli -3; addi -1`); VC6 then keeps -1 in ebx.

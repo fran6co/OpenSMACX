@@ -819,8 +819,8 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
         x = Vehs[veh_id].x;
         y = Vehs[veh_id].y;
     }
-    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
-        && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
+    if (get_triad(veh_id) == TRIAD_AIR
+        && !is_missile(veh_id)
         && !rnd(4, "ACTIONDESTBOMB")) {
         if (faction_id == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687D44 0x00687D4F $SG64503 0x004CAA50
@@ -864,7 +864,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     veh_battle_msg("ARTYBOMBFAILED", 0);
                 }
-            } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+            } else if (get_triad(veh_id) == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG64527 0x004CAA50
                 veh_battle_msg("BOMBFAILED", 0);
@@ -872,7 +872,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
             goto finish_destroy;
         }
         {
-            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+            if (get_triad(veh_id) == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
                 veh_battle_msg("BOMBSUCCEEDED", 0);
             }
@@ -1490,7 +1490,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         if (on_map(x_radius, y_radius)) {
             int owner_radius = base_who(x_radius, y_radius);
             if (owner_radius > 0 && owner_radius != faction_id
-                && PlayersData[faction_id].diplo_treaties[owner_radius] & DTREATY_VENDETTA) {
+                && has_treaty(faction_id, owner_radius, DTREATY_VENDETTA)) {
                 mode = base_at(x_radius, y_radius);
                 if (mode >= 0
                     && (has_fac(FAC_AEROSPACE_COMPLEX, mode, 0)
@@ -1528,7 +1528,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         }
         int is_shown;
         if (is_seen && (faction_id == ConsoleGlobal.faction_id_
-                || (PlayersData[faction_id].diplo_treaties[ConsoleGlobal.faction_id_] & DTREATY_PACT
+                || (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT)
                     ? GameDataStateStorage.fields_.game_preferences_ & 0x8000
                     : GameDataStateStorage.fields_.game_preferences_ & 4))) {
             is_shown = true;
@@ -1553,7 +1553,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
                     score += 100;
                     if (owner_radius != faction_id) {
                         score += 1000;
-                        if (!(PlayersData[faction_id].diplo_treaties[owner_radius] & DTREATY_PACT)) {
+                        if (!has_treaty(faction_id, owner_radius, DTREATY_PACT)) {
                             score += 10000;
                         }
                     }
@@ -1612,7 +1612,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         int base_id = base_at(x, y);
         if (base_id >= 0) {
             if (faction_id != Bases[base_id].faction_id_current
-                && !(PlayersData[faction_id].diplo_treaties[Bases[base_id].faction_id_current] & DTREATY_PACT)) {
+                && !has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)) {
                 if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     veh_skip(veh_id);
                 }
@@ -1910,7 +1910,7 @@ int __cdecl valid_patrol(int veh_id, int x, int y) {
     if (!on_map(x, y)) {
         return false;
     }
-    unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+    unsigned char triad = get_triad(veh_id);
     if (triad == TRIAD_LAND) {
         if (region_at(x, y) != region_at(Vehs[veh_id].x, Vehs[veh_id].y)) {
             return false;

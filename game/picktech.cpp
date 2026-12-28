@@ -122,7 +122,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     page_state_ = 0;
     Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
-    page_width_ = rect->right - rect->left;
+    page_width_ = rect_width(rect);
     title_baseline_ = title_font_.line_advance();
     // Mac twin 0x1714CC and image 0x484D07 store page_x_ before page_pen_y_
     // (0x484D07, then 0x484D18 and page_bottom_ at 0x484D28); written in that
@@ -170,10 +170,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         // left/top and no pointer copy. Written that way, rect->top here repeats the value read
         // at 0x484D15, so the earlier `row_pitch_ + rect->top` takes the image's operand order
         // (`mov edx,eax; add edx,[ecx+4]`).
-        const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
+        const int wrapped_height = Buffer::wrap_height(text_buffer, rect_width(rect) - 4);
         page_pen_y_ = Buffer::wrap_cent(text_buffer, rect->left + 2,
-            (rect->bottom - rect->top - wrapped_height) / 2 + rect->top,
-            rect->right - rect->left - 4);
+            (rect_height(rect) - wrapped_height) / 2 + rect->top,
+            rect_width(rect) - 4);
     } else {
         page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,
                                       page_pen_y_, page_width_ - 6);

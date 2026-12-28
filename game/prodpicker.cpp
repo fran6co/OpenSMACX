@@ -734,7 +734,7 @@ void ProdPicker::on_right_click(int x, int y) {
     // Faction-designed prototypes (id >= 0x40) always offer the obsolete row.
     if (productionId >= 0
         && (productionId >= 0x40
-            || (Weapon[VehPrototypes[productionId].weapon_id].offense_rating >= 0
+            || (get_proto_offense_rating(productionId) >= 0
                 && productionId != 0x0F))) {
         menu.add_item(1, label_text(0xE40 / 4));
     }

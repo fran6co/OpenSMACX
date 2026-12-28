@@ -333,7 +333,7 @@ void WorldWin::on_redraw() {
         Buffer::release_hdc(1);
         buffer1_.copy(static_cast<Buffer *>(this), 0, 0,
                       map_pixel_width_, map_pixel_height_, 0, 0,
-                      Buffer::dib_.bmiHeader.biWidth,
+                      Buffer::pixel_width(),
                       -Buffer::dib_.bmiHeader.biHeight);
         map_origin_x_ = 0;
         map_origin_y_ = 0;
@@ -393,7 +393,7 @@ int WorldWin::pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y) 
     int negative_height;
 
     if (origin_x == 0 && map_origin_y_ == 0) {
-        width = Buffer::dib_.bmiHeader.biWidth;
+        width = Buffer::pixel_width();
         negative_height = -Buffer::dib_.bmiHeader.biHeight;
     } else {
         if (pixel_x < origin_x) {
@@ -404,7 +404,7 @@ int WorldWin::pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y) 
             return 1;
         }
 
-        const int view_width = mapWin_.GraphicWin::dib_.bmiHeader.biWidth;
+        const int view_width = mapWin_.GraphicWin::pixel_width();
         if (pixel_x >= view_width + origin_x) {
             return 1;
         }
@@ -534,14 +534,14 @@ void WorldWin::draw_box() {
         Buffer::hline(map_origin_x_, line_right - 1, line_bottom, 0xFF);
         Buffer::vline(line_right, line_top + 1, line_bottom, 0xFF);
         const int edge = map_origin_x_ != 0
-                             ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
+                             ? mapWin_.GraphicWin::pixel_width() +
                                    map_origin_x_ - 1
-                             : Buffer::dib_.bmiHeader.biWidth - 1;
+                             : Buffer::pixel_width() - 1;
         Buffer::hline(line_left + 1, edge, line_top, 0xFF);
         const int bottom_edge = map_origin_x_ != 0
-                                    ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
+                                    ? mapWin_.GraphicWin::pixel_width() +
                                           map_origin_x_ - 1
-                                    : Buffer::dib_.bmiHeader.biWidth - 1;
+                                    : Buffer::pixel_width() - 1;
         Buffer::hline(line_left, bottom_edge, line_bottom, 0xFF);
         Buffer::vline(line_left, line_top, line_bottom - 1, 0xFF);
         return;

@@ -790,7 +790,7 @@ player_found:
             || !NetDaemonNet.primary_state_.leading_words_[0])
         && NetDaemonNet.primary_state_.session_phase_ == 2) {
         if (!(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
-            && (NetDaemonNet.primary_state_.trailing_words_[6] & (1 << ConsoleGlobal.faction_id_))) {
+            && (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_))) {
             message_data(TurnDoneAll, 0, 0, 0, 0, 0);
         }
         if (ConsoleControlTurnActive) {
@@ -2210,7 +2210,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
     if (base_id >= 0) {
         const int base_faction = Bases[base_id].faction_id_current;
         if (base_faction != faction &&
-            (PlayersData[faction].diplo_treaties[base_faction] & 1U) == 0) {
+            has_treaty(faction, base_faction, 1U) == 0) {
             if (veh_who(x, y) < 0 || Bases[base_id].population_size <= 1) {
                 good_base = 1;
             }
@@ -2220,8 +2220,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
     if (planet_buster(veh_id) != 0) {
         const int fixed_vehicle = stack_fix(veh_at(x, y));
         if (fixed_vehicle >= 0 && Vehs[fixed_vehicle].faction_id != faction &&
-            (PlayersData[faction]
-                 .diplo_treaties[Vehs[fixed_vehicle].faction_id] & 1U) == 0) {
+            has_treaty(faction, Vehs[fixed_vehicle].faction_id, 1U) == 0) {
             good_base = 1;
         }
     }
@@ -2284,8 +2283,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                     if ((tile.bit & 3U) != 0) {
                         const int other_faction = tile.val2 & 0x0F;
                         if (other_faction < 8 && other_faction >= 0 && other_faction != ConsoleGlobal.faction_id_ &&
-                            (PlayersData[other_faction]
-                                 .diplo_treaties[ConsoleGlobal.faction_id_] & 0x10U) != 0 &&
+                            has_treaty(other_faction, ConsoleGlobal.faction_id_, 0x10U) != 0 &&
                             is_human(other_faction)) {
                             // The image keeps this walk in the veh_id
                             // parameter's frame slot ([ebp+8]).
@@ -4354,7 +4352,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             }
         }
         MultiWindow.draw(0);
-        log_say("From Client: DONE TURN", who, primary_state_.trailing_words_[6], 0);
+        log_say("From Client: DONE TURN", who, factions_waiting_mask(), 0);
         if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
             if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
                 break;
@@ -4442,10 +4440,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case NextTurn:
         my_srand(packet->timestamp_);
         turn_done_mask_ = 0xFF;
-        primary_state_.trailing_words_[6] = 0xFF;
+        factions_waiting_mask() = 0xFF;
         MultiWindow.draw(0);
         log_say("From Server: NEXT TURN", GameDataStateStorage.fields_.turn_current_num_,
-                primary_state_.trailing_words_[6], 0);
+                factions_waiting_mask(), 0);
         NetDaemonProgressInterval = 0;
         NetDaemonProgressLastTick = 0;
         if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {

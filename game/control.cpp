@@ -1380,7 +1380,7 @@ void __cdecl random_events(int mode) {
         if (!on_map(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)) {
             return;
         }
-        if ((map_loc(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)->visible[0]
+        if ((bit2_at(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)
              & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO) {
             return;
         }
@@ -1407,7 +1407,7 @@ void __cdecl random_events(int mode) {
             bit_set(x2, mode, (int)0x81E8887C, 0);
             synch_bit(x2, mode, ConsoleGlobal.faction_id_);
             rocky_set(x2, mode, ROCKINESS_ROCKY);
-            if ((map_loc(x2, mode)->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO) {
+            if ((bit2_at(x2, mode) & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO) {
                 for (v = GameDataStateStorage.fields_.vehicle_current_count_ - 1; v >= 0; v--) {
                     if (Vehs[v].x == x2 && Vehs[v].y == mode) {
                         veh_kill(v);
@@ -2395,7 +2395,7 @@ void __cdecl set_time_controls() {
             PlayersData[faction_id].time_bonus_count = next_bonus;
         }
 
-        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_id)) == 0) {
+        if ((is_human(faction_id)) == 0) {
             continue;
         }
 
@@ -3151,8 +3151,7 @@ int __cdecl end_of_game(int check_victory) {
                 int best_faction = ConsoleGlobal.faction_id_;
                 int best_score = -9999;
                 for (int faction_id = 1; faction_id < 8; ++faction_id) {
-                    if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ &
-                         (1u << faction_id)) != 0) {
+                    if ((is_alive(faction_id)) != 0) {
                         if ((GameDataStateStorage.fields_.game_state_ & EndgameScoreMode) != 0) {
                             compute_score(faction_id, &score, score_items, 1);
                         } else {
@@ -3603,7 +3602,7 @@ void __cdecl repair_phase(int faction_id) {
             } else {
                 int facility_id;
                 int project_id;
-                switch (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
+                switch (get_triad(veh_id)) {
                 case TRIAD_SEA:
                     facility_id = FAC_NAVAL_YARD;
                     project_id = SP_MARITIME_CONTROL_CENTER;
@@ -3636,7 +3635,7 @@ void __cdecl repair_phase(int faction_id) {
             }
         }
         BOOL has_repair_bay = false;
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
+        if (get_triad(veh_id) == TRIAD_LAND
             && veh_cargo(veh_id)
             && (Vehs[veh_id].order == ORDER_SENTRY_BOARD
                 || is_ocean(x, y))) {
@@ -3687,7 +3686,7 @@ void __cdecl repair_phase(int faction_id) {
         if (Vehs[veh_id].dmg_incurred <= min_damage && is_human(faction_id)
             && Vehs[veh_id].order == ORDER_SENTRY_BOARD
             && Vehs[veh_id].dmg_incurred != damage_before) {
-            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND
+            if (get_triad(veh_id) != TRIAD_LAND
                 || (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                 Vehs[veh_id].order = ORDER_NONE;
             }
@@ -5076,9 +5075,9 @@ void __cdecl net_control_turn() {
     for (;;) {
 // RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG70011 0x0052A2E0
         log_say("(Clearing turn semaphore)",
-                NetDaemonNet.primary_state_.trailing_words_[6],
+                NetDaemonNet.factions_waiting_mask(),
                 NetDaemonNet.turn_done_mask_, 0);
-        NetDaemonNet.primary_state_.trailing_words_[6] = 0;
+        NetDaemonNet.factions_waiting_mask() = 0;
         NetDaemonNet.turn_done_mask_ = 0;
         NetDaemonNet.primary_state_.trailing_words_[0] = 1;
         // The adjacent 0x93E968 store is distinct from the message count and

@@ -565,7 +565,7 @@ void BattleWin::on_status(int mode) {
     if (mode != 0) {
         MainInterfaceGlobal.set_clip(
             0, 0, MainInterfaceGlobal.right_frame_rect_.left,
-            -MainInterfaceGlobal.dib_.bmiHeader.biHeight);
+            MainInterfaceGlobal.pixel_height());
         MainInterfaceGlobal.restore_back(0);
         MainInterfaceGlobal.flat_button_[3].show(0);
         MainInterfaceGlobal.flat_button_[4].show(0);

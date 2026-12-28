@@ -160,8 +160,8 @@ void CheckButton::on_redraw() {
                       rectangle.left - rect2_.left,
                       rectangle.top - rect2_.top,
                       0, 0,
-                      dib_.bmiHeader.biWidth,
-                      -dib_.bmiHeader.biHeight);
+                      pixel_width(),
+                      pixel_height());
 
     if (checked_ == 0) {
         unchecked_sprite_->draw(this, unchecked_sprite_->transparent_index(), 0, 0);

@@ -179,7 +179,7 @@ int Sprite::extract(Buffer *buffer, int transparent, RECT *region, TexHeap *heap
         return 3;
     }
     return extract(buffer, transparent, region->left, region->top,
-                   region->right - region->left, region->bottom - region->top,
+                   rect_width(region), rect_height(region),
                    heap);
 }
 

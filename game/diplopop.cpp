@@ -233,7 +233,7 @@ void DiploPop::start(int faction_id) {
 
         clear();
         says("dip_");
-        if (ExpansionEnabled && (Players[faction_id].rule_flags & RFLAG_ALIEN)) {
+        if (is_alien_faction(faction_id)) {
             says("a_");
         } else {
             says(Players[faction_id].is_leader_female ? "f_" : "m_");

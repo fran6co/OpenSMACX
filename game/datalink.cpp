@@ -2042,7 +2042,7 @@ void Datalink::draw_unit() {
         say_colon();
         space();
         says("{");
-        if (Weapon[VehPrototypes[id].weapon_id].offense_rating < 0) {
+        if (get_proto_offense_rating(id) < 0) {
             say_label(0x310 / 4);
         } else {
             say_num(Weapon[VehPrototypes[id].weapon_id].offense_rating);
@@ -2063,7 +2063,7 @@ void Datalink::draw_unit() {
             say_colon();
             space();
             says("{");
-            if (Weapon[VehPrototypes[id].weapon_id].offense_rating < 0) {
+            if (get_proto_offense_rating(id) < 0) {
                 say_label(0x310 / 4);
             } else {
                 say_num(Weapon[VehPrototypes[id].weapon_id].offense_rating);
@@ -2077,7 +2077,7 @@ void Datalink::draw_unit() {
     say_colon();
     space();
     says("{");
-    if (Armor[VehPrototypes[id].armor_id].defense_rating < 0) {
+    if (get_proto_defense_rating(id) < 0) {
         say_label(0x310 / 4);
     } else {
         say_num(Armor[VehPrototypes[id].armor_id].defense_rating);

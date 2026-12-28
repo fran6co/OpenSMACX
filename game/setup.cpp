@@ -750,9 +750,9 @@ void __cdecl time_warp() {
             if (Vehs[veh_id].faction_id != faction_id) continue;
             if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING) continue;
             if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
-                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_SEA)
+                if (get_triad(veh_id) != TRIAD_SEA)
                     continue;
-            } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND) {
+            } else if (get_triad(veh_id) != TRIAD_LAND) {
                 continue;
             }
             // One store after the triad test: the two arm stores cross-jump to the
@@ -1291,7 +1291,7 @@ search:
                 candidate_x = wrap_map_x(x + RadiusOffsetX[offset]);
                 candidate_y = y + RadiusOffsetY[offset];
                 if (on_map(candidate_x, candidate_y)) {
-                    unsigned int landmark = map_loc(candidate_x, candidate_y)->visible[0];
+                    unsigned int landmark = bit2_at(candidate_x, candidate_y);
                     if (landmark && static_cast<int>(landmark & 0xff000000) > 0) {
                         isolation = ring;
                         ring = 99;

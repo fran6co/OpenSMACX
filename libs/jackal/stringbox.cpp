@@ -196,7 +196,7 @@ void StringBox::add_fixup() {
     }
 
     if (visible_rows_ > 0) {
-        int text_width = dib_.bmiHeader.biWidth;
+        int text_width = pixel_width();
         if ((scroll_.iSomeFlag_ & WinFlagVisible) != 0) {
             text_width -= scroll_.bar_thickness_;
         }
@@ -404,7 +404,7 @@ void StringBox::on_redraw() {
     clear_links();
     StringList &list = list_override_ != 0 ? *list_override_ : stringList_;
     fill(9);
-    int text_width = dib_.bmiHeader.biWidth;
+    int text_width = pixel_width();
     if ((scroll_.iSomeFlag_ & WinFlagVisible) != 0) {
         text_width -= scroll_.bar_thickness_;
     }
@@ -415,7 +415,7 @@ void StringBox::on_redraw() {
         write_strings(&list, 0, 0, text_width, 2);
         return;
     }
-    int remaining = -dib_.bmiHeader.biHeight;
+    int remaining = pixel_height();
     int index = 0;
     while (remaining > 0 && index++ < list.num()) {
         remaining -= wrap_height(

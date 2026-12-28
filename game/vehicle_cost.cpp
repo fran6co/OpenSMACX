@@ -383,7 +383,7 @@ void __cdecl proto_sort(int faction_id) {
                 key = 999999999;
             }
         } else {
-            key = (Chassis[VehPrototypes[proto_id].chassis_id].triad
+            key = (get_proto_triad(proto_id)
                    + VehPrototypes[proto_id].plan * 16) << 18;
             key += (32 - weap_val(proto_id, faction_id)) << 9;
             key += (8 - Chassis[VehPrototypes[proto_id].chassis_id].speed) << 6;
@@ -410,7 +410,7 @@ void __cdecl proto_sort_2(int faction_id) {
         ProtoSortIds[index] = prototype_id;
         if ((VehPrototypes[prototype_id].flags & PROTO_ACTIVE) != 0
             && (prototype_id >= MaxVehProtoFactionNum
-                || (Weapon[VehPrototypes[prototype_id].weapon_id].offense_rating >= 0
+                || (get_proto_offense_rating(prototype_id) >= 0
                     && prototype_id != 15
                     && has_tech(VehPrototypes[prototype_id].preq_tech, faction_id)))) {
             if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id)) {

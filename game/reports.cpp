@@ -3709,7 +3709,7 @@ void ReportWin::draw_projects() {
 
     int entries = -1;
     for (int project = 0; project < 64; ++project) {
-        if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) ++entries;
+        if (base_project(project) != -1) ++entries;
     }
     int base_id;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
@@ -3787,7 +3787,7 @@ void ReportWin::draw_projects() {
                         * SecretProjMapShapes[0].width()
                         / SecretProjMapShapes[0].height() + 7;
                     rect1_.top += 5;
-                    if (mode == 2) base_id = GameDataStateStorage.fields_.secret_project_.project_base[project];
+                    if (mode == 2) base_id = base_project(project);
                     // A destroyed project (-2) reads Bases[-2] as the image does.
                     Buffer::set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
                     Buffer::set_text_color3(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
@@ -4337,9 +4337,9 @@ void ReportWin::draw_security() {
         if ((VehPrototypes[id].flags & 1) == 0) continue;
         if (ReportIfGlobal.triad_filter_ < 4) {
             if (ReportIfGlobal.triad_filter_ < 3) {
-                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.triad_filter_) continue;
-                if (Weapon[VehPrototypes[id].weapon_id].offense_rating == 0) continue;
-            } else if (Weapon[VehPrototypes[id].weapon_id].offense_rating != 0) {
+                if (get_proto_triad(id) != ReportIfGlobal.triad_filter_) continue;
+                if (get_proto_offense_rating(id) == 0) continue;
+            } else if (get_proto_offense_rating(id) != 0) {
                 continue;
             }
         }
@@ -4365,9 +4365,9 @@ void ReportWin::draw_security() {
         if ((VehPrototypes[id].flags & 1) == 0) continue;
         if (ReportIfGlobal.triad_filter_ < 4) {
             if (ReportIfGlobal.triad_filter_ < 3) {
-                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.triad_filter_) continue;
-                if (Weapon[VehPrototypes[id].weapon_id].offense_rating == 0) continue;
-            } else if (Weapon[VehPrototypes[id].weapon_id].offense_rating != 0) {
+                if (get_proto_triad(id) != ReportIfGlobal.triad_filter_) continue;
+                if (get_proto_offense_rating(id) == 0) continue;
+            } else if (get_proto_offense_rating(id) != 0) {
                 continue;
             }
         }
@@ -6139,9 +6139,9 @@ void ReportIF::on_iface_button_clicked(int button) {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((triad_filter_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
-                     && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                     && get_proto_triad(proto_id) == triad_filter_
+                     && get_proto_offense_rating(proto_id))
+                    || (triad_filter_ == 3 && !get_proto_offense_rating(proto_id))
                     || triad_filter_ == 4) {
                     if (ReportWinGlobal.selected_prototypes_[row / 32] & (1 << (row % 32))) {
                         if (diplo_lock(100)) break;
@@ -6166,9 +6166,9 @@ void ReportIF::on_iface_button_clicked(int button) {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((triad_filter_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
-                     && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                     && get_proto_triad(proto_id) == triad_filter_
+                     && get_proto_offense_rating(proto_id))
+                    || (triad_filter_ == 3 && !get_proto_offense_rating(proto_id))
                     || triad_filter_ == 4) {
                     if (ReportWinGlobal.selected_prototypes_[row / 32] & (1 << (row % 32))) {
                         if (diplo_lock(100)) break;
@@ -6191,9 +6191,9 @@ void ReportIF::on_iface_button_clicked(int button) {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((triad_filter_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
-                     && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                     && get_proto_triad(proto_id) == triad_filter_
+                     && get_proto_offense_rating(proto_id))
+                    || (triad_filter_ == 3 && !get_proto_offense_rating(proto_id))
                     || triad_filter_ == 4) {
                     ReportWinGlobal.selected_prototypes_[row / 32] |= 1 << (row % 32);
                 }
@@ -7688,10 +7688,10 @@ void ReportIF::draw_security() {
             int prototype_id = report_prototype_id(row, report_faction_id_);
             if (!(VehPrototypes[prototype_id].flags & 1)) continue;
             if (filter < 3) {
-                if (Chassis[VehPrototypes[prototype_id].chassis_id].triad != filter) continue;
-                if (!Weapon[VehPrototypes[prototype_id].weapon_id].offense_rating) continue;
+                if (get_proto_triad(prototype_id) != filter) continue;
+                if (!get_proto_offense_rating(prototype_id)) continue;
             } else if (filter == 3) {
-                if (Weapon[VehPrototypes[prototype_id].weapon_id].offense_rating) continue;
+                if (get_proto_offense_rating(prototype_id)) continue;
             }
             if (PlayersData[report_faction_id_].proto_id_active[prototype_id] < 250)
                 active += PlayersData[report_faction_id_].proto_id_active[prototype_id];

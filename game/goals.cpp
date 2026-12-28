@@ -848,7 +848,7 @@ reroll:
         k = 0;
         const int region = region_at(x, y);
         int radius;
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
+        if (get_triad(veh_id) == TRIAD_LAND
             && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
             radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
         } else {
@@ -1121,7 +1121,7 @@ reroll:
         } else if (unit_id == BSC_BATTLE_OGRE_MK3) {
             Vehs[spawn_id].morale = 6;
         }
-        if (is_sea && Chassis[VehPrototypes[Vehs[spawn_id].proto_id].chassis_id].triad == TRIAD_LAND) {
+        if (is_sea && get_triad(spawn_id) == TRIAD_LAND) {
             sleep(spawn_id);
         }
         if (is_local) {
@@ -1420,7 +1420,7 @@ reroll:
     case 18: {
         if (is_sea) {
             if (rnd(4, "GOODY11")) goto reroll;
-        } else if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+        } else if (!get_offense_rating(veh_id)) {
             goto reroll;
         }
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;

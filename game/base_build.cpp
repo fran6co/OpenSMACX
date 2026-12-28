@@ -762,7 +762,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
         // The vehicle and prototype triads share [ebp-0x20]
         // (0x4F9570, 0x4F95AF).
-        unit_triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+        unit_triad = get_triad(veh_id);
         if (plan == 7 && veh_cargo(veh_id) < 2) {
             plan = 15;
         }
@@ -845,7 +845,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
             int v = veh_at(tile_x, tile_y);
             if (v >= 0 && Vehs[v].faction_id != own_faction
-                && (PlayersData[own_faction].diplo_treaties[Vehs[v].faction_id] & 0x30)) {
+                && has_treaty(own_faction, Vehs[v].faction_id, 0x30)) {
                 nearby_enemy_units += stack_check(v, 1, -1, -1, -1);
             }
         }

@@ -142,7 +142,7 @@ void PushButton::on_redraw() {
             if (top_right_corner_ != 0) {
                 ++draw_count;
                 top_right_corner_->draw(this, top_right_corner_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - top_right_corner_->width(), 0, 1, 1);
+                                 pixel_width() - top_right_corner_->width(), 0, 1, 1);
             }
             if (bottom_left_corner_ != 0) {
                 ++draw_count;
@@ -152,7 +152,7 @@ void PushButton::on_redraw() {
             if (bottom_right_corner_ != 0) {
                 ++draw_count;
                 bottom_right_corner_->draw(this, bottom_right_corner_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - bottom_right_corner_->width(),
+                                 pixel_width() - bottom_right_corner_->width(),
                                  -(bottom_right_corner_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
             if (left_edge_ != 0 && top_left_corner_ != 0 && bottom_left_corner_ != 0) {
@@ -163,7 +163,7 @@ void PushButton::on_redraw() {
             }
             if (right_edge_ != 0 && top_right_corner_ != 0 && bottom_right_corner_ != 0) {
                 ++draw_count;
-                tile(right_edge_, 0, 0, dib_.bmiHeader.biWidth - right_edge_->width(),
+                tile(right_edge_, 0, 0, pixel_width() - right_edge_->width(),
                      top_right_corner_->height(), right_edge_->width(),
                      -(bottom_right_corner_->height() + dib_.bmiHeader.biHeight
                        + top_right_corner_->height()));
@@ -171,19 +171,19 @@ void PushButton::on_redraw() {
             if (top_edge_ != 0 && top_left_corner_ != 0 && top_right_corner_ != 0) {
                 ++draw_count;
                 tile(top_edge_, 0, 0, top_left_corner_->width(), 0,
-                     dib_.bmiHeader.biWidth - top_right_corner_->width() - top_left_corner_->width(),
+                     pixel_width() - top_right_corner_->width() - top_left_corner_->width(),
                      top_edge_->height());
             }
             if (bottom_edge_ != 0 && bottom_left_corner_ != 0 && bottom_right_corner_ != 0) {
                 ++draw_count;
                 tile(bottom_edge_, 0, 0, bottom_left_corner_->width(),
                      -(dib_.bmiHeader.biHeight + bottom_edge_->height()),
-                     dib_.bmiHeader.biWidth - bottom_right_corner_->width() - bottom_left_corner_->width(),
+                     pixel_width() - bottom_right_corner_->width() - bottom_left_corner_->width(),
                      bottom_edge_->height());
             }
             if (center_piece_ != 0 && draw_count == 8) {
                 tile(center_piece_, 0, 0, right_edge_->width(), top_edge_->height(),
-                     dib_.bmiHeader.biWidth - left_edge_->width() - right_edge_->width(),
+                     pixel_width() - left_edge_->width() - right_edge_->width(),
                      -(dib_.bmiHeader.biHeight + bottom_edge_->height()
                        + top_edge_->height()));
             }
@@ -196,7 +196,7 @@ void PushButton::on_redraw() {
             if (pressed_top_right_ != 0) {
                 ++draw_count;
                 pressed_top_right_->draw(this, pressed_top_right_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - pressed_top_right_->width(), 0, 1, 1);
+                                 pixel_width() - pressed_top_right_->width(), 0, 1, 1);
             }
             if (pressed_bottom_left_ != 0) {
                 ++draw_count;
@@ -206,7 +206,7 @@ void PushButton::on_redraw() {
             if (pressed_bottom_right_ != 0) {
                 ++draw_count;
                 pressed_bottom_right_->draw(this, pressed_bottom_right_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - pressed_bottom_right_->width(),
+                                 pixel_width() - pressed_bottom_right_->width(),
                                  -(pressed_bottom_right_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
             if (pressed_left_edge_ != 0 && pressed_top_left_ != 0 && pressed_bottom_left_ != 0) {
@@ -217,7 +217,7 @@ void PushButton::on_redraw() {
             }
             if (pressed_right_edge_ != 0 && pressed_top_right_ != 0 && pressed_bottom_right_ != 0) {
                 ++draw_count;
-                tile(pressed_right_edge_, 0, 0, dib_.bmiHeader.biWidth - pressed_right_edge_->width(),
+                tile(pressed_right_edge_, 0, 0, pixel_width() - pressed_right_edge_->width(),
                      pressed_top_right_->height(), pressed_right_edge_->width(),
                      -(pressed_bottom_right_->height() + dib_.bmiHeader.biHeight
                        + pressed_top_right_->height()));
@@ -225,19 +225,19 @@ void PushButton::on_redraw() {
             if (pressed_top_edge_ != 0 && pressed_top_left_ != 0 && pressed_top_right_ != 0) {
                 ++draw_count;
                 tile(pressed_top_edge_, 0, 0, pressed_top_left_->width(), 0,
-                     dib_.bmiHeader.biWidth - pressed_top_right_->width() - pressed_top_left_->width(),
+                     pixel_width() - pressed_top_right_->width() - pressed_top_left_->width(),
                      pressed_top_edge_->height());
             }
             if (pressed_bottom_edge_ != 0 && pressed_bottom_left_ != 0 && pressed_bottom_right_ != 0) {
                 ++draw_count;
                 tile(pressed_bottom_edge_, 0, 0, pressed_bottom_left_->width(),
                      -(dib_.bmiHeader.biHeight + pressed_bottom_edge_->height()),
-                     dib_.bmiHeader.biWidth - pressed_bottom_right_->width() - pressed_bottom_left_->width(),
+                     pixel_width() - pressed_bottom_right_->width() - pressed_bottom_left_->width(),
                      pressed_bottom_edge_->height());
             }
             if (pressed_center_ != 0 && draw_count == 8) {
                 tile(pressed_center_, 0, 0, pressed_right_edge_->width(), pressed_top_edge_->height(),
-                     dib_.bmiHeader.biWidth - pressed_left_edge_->width() - pressed_right_edge_->width(),
+                     pixel_width() - pressed_left_edge_->width() - pressed_right_edge_->width(),
                      -(dib_.bmiHeader.biHeight + pressed_bottom_edge_->height()
                        + pressed_top_edge_->height()));
             }

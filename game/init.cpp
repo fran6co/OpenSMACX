@@ -4027,7 +4027,7 @@ int __cdecl desktop_init(int fresh) {
     // Both native stores survive: the virtual-base width read sits between
     // them, so VC6 cannot drop the first one.
     ConsoleGlobal.splitter_x1_ = 10;
-    ConsoleGlobal.splitter_x2_ = ConsoleGlobal.dib_.bmiHeader.biWidth - 10;
+    ConsoleGlobal.splitter_x2_ = ConsoleGlobal.pixel_width() - 10;
     ConsoleGlobal.splitter_x1_ = ConsoleGlobal.alpha_menu_.client_rect().right
         - ConsoleGlobal.alpha_menu_.client_rect().left + 10;
     if (IsMultiplayerNet) {

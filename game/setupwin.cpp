@@ -324,7 +324,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         ++row_count_;
     }
     int y = screen_height_ - menu_height;
-    int x = screen_width_ - buffer2_.dib_.bmiHeader.biWidth;
+    int x = screen_width_ - buffer2_.pixel_width();
     GraphicWin::init(x, y,
                      buffer2_.dib_.bmiHeader.biWidth, menu_height, 0x1000020,
                      opening_window_snapshot_);
@@ -509,7 +509,7 @@ void SetupWin::draw_item(int position, int selected) {
         }
 
         buffer2_.copy(this, 0, 0, row.left - 15, row.top - 31,
-                      buffer2_.dib_.bmiHeader.biWidth,
+                      buffer2_.pixel_width(),
                       buffer2_.pixel_height());
 
         expand_rect(&row, -4, -2);
@@ -540,11 +540,11 @@ void SetupWin::draw_item(int position, int selected) {
                                   overlay_y_[index], 1, 1);
                 } else {
                     overlay->copy(OpeningWindow, 0, 0, overlay_x_[index],
-                                  overlay_y_[index], overlay->dib_.bmiHeader.biWidth,
+                                  overlay_y_[index], overlay->pixel_width(),
                                   overlay->pixel_height());
                 }
                 OpeningWindow->soft_update(overlay_x_[index], overlay_y_[index],
-                                              overlay->dib_.bmiHeader.biWidth,
+                                              overlay->pixel_width(),
                                               overlay->pixel_height());
             }
         }
