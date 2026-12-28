@@ -643,14 +643,6 @@ done:
 }
 
 // RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61206 0x00479270
-static inline void format_time_bonus(int carets) {
-    clear();
-    space();
-    for (; carets > 0; --carets) {
-        says("^");
-    }
-}
-
 // MultiWin::draw_time_bonus_markers, original 0x00479270. Add the supplied
 // rectangle to the time-bonus hotspot and render its caret markers.
 // The source header now declares the measured original member on its genuine owner.
@@ -663,19 +655,13 @@ Purpose: Register the multiplayer time-bonus hotspot and draw its caret markers.
 Status: Coverage transcription - unclaimed body
 */
 void MultiWin::draw_time_bonus_markers(RECT *rect) {
-    const int top = rect->top;
-    const int height = rect->bottom - top;
-    const int left = rect->left;
-    const int width = rect->right - left;
-    spot_.add(3, 2, left, top, width, height);
-
-    const int time_bonus = PlayersData[ConsoleGlobal.faction_id_].time_bonus_count;
-    if (time_bonus >= 0) {
-        int carets = (time_bonus > 3) ? 3 : time_bonus;
-        if (carets != 0) {
-            format_time_bonus(carets);
-            Buffer::write_cent_l(StringTemp, rect);
-        }
+    spot_.add(3, 2, rect);
+    int carets = range(PlayersData[ConsoleGlobal.faction_id_].time_bonus_count, 0, 3);
+    if (carets) {
+        clear();
+        space();
+        for (int i = 0; i < carets; ++i) says("^");
+        write_cent_l(StringTemp, rect);
     }
 }
 
@@ -711,22 +697,7 @@ void MultiWin::draw(int draw_type) {
     rect.bottom = row_bottom;
     sprite5_.draw(this, 0, y);
     set_clip(&rect);
-    // WORKAROUND(noinline): the image calls the header inline here
-    // (0x0047947E), a site draw's /Ob2 budget refused; every other caller
-    // in the tree expands it. A non-const member pointer keeps the call.
-    int (Spot::*add_rect)(int, int, RECT *) = &Spot::add;
-    (spot_.*add_rect)(3, 2, &rect);
-
-    // The seed reads PlayerData +0x2054: the local faction's time bonus.
-    const int time_bonus = PlayersData[ConsoleGlobal.faction_id_].time_bonus_count;
-    int carets = time_bonus < 0 ? 0 : time_bonus > 3 ? 3 : time_bonus;
-    if (carets != 0) {
-      format_time_bonus(carets);
-      // WORKAROUND(noinline): the image calls 0x0047A720 out of line here and
-      // expands the same inline at the no-player label below.
-      int (MultiWin::*const write_centered)(LPSTR, RECT *) = &Buffer::write_cent_l;
-      (this->*write_centered)(StringTemp, &rect);
-    }
+    draw_time_bonus_markers(&rect);
     restore_clip();
     y = row_bottom;
   }
