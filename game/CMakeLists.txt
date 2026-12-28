@@ -27,7 +27,6 @@ set(GAME_SOURCES
     main.cpp
     console_menu_policy.cpp
     mapwin.cpp
-    mapwin_terrain.cpp
     messagewin.cpp
     monument.cpp
     multiwin.cpp
@@ -112,6 +111,8 @@ set(GAME_SOURCES
     # here because LINK takes from a library only the objects something asks for.
     StdAfx.cpp
     "${PROJECT_SOURCE_DIR}/libs/jackal/stdafx.cpp"
+    # A third object is known only from that count: an empty stand-in, not recovered.
+    "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/unidentified_object.cpp"
     # Invented filler for lost library code, not recovered source. LINK drops all
     # of it. Last, so that no game object's place depends on it.
     "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp")
@@ -121,6 +122,7 @@ set(GAME_SOURCES
 set(GAME_FRAMELESS_SOURCES
     node.cpp basepop.cpp rules_state.cpp StdAfx.cpp
     "${PROJECT_SOURCE_DIR}/libs/jackal/stdafx.cpp"
+    "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/unidentified_object.cpp"
     "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp")
 foreach(source IN LISTS GAME_SOURCES)
     if(source IN_LIST GAME_FRAMELESS_SOURCES)
@@ -142,7 +144,7 @@ set_property(SOURCE
     score.cpp tutor.cpp file_header.cpp veh.cpp goals.cpp orders.cpp battle.cpp stack.cpp enemy.cpp
     sounddevice.cpp fx.cpp sound.cpp netmsg.cpp reports.cpp console.cpp statwin.cpp credits.cpp
     radius.cpp game.cpp control.cpp setup.cpp social.cpp sort.cpp colortables.cpp game_calendar.cpp
-    icons.cpp interface.cpp map.cpp zoom.cpp map_grid.cpp mapwin.cpp mapwin_terrain.cpp cursors.cpp
+    icons.cpp interface.cpp map.cpp zoom.cpp map_grid.cpp mapwin.cpp cursors.cpp
     daemon.cpp prefwin.cpp newtechwin.cpp console_commands.cpp terraforming_actions.cpp world.cpp
     datalink.cpp deswin.cpp diplowin.cpp energy.cpp infowin.cpp messagewin.cpp netwin.cpp socwin.cpp
     vehdraw.cpp

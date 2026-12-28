@@ -16,7 +16,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${OPENSMACX_ORIGINAL_IMAGE} "${PROJECT_SOURCE_DIR}/game/IMAGE_PIN"
     "${PROJECT_SOURCE_DIR}/game/game.cpp" "${PROJECT_SOURCE_DIR}/game/mapwin.cpp"
     "${PROJECT_SOURCE_DIR}/game/interface_assets.cpp"
-    "${PROJECT_SOURCE_DIR}/game/mapwin_terrain.cpp"
     "${PROJECT_SOURCE_DIR}/game/map.cpp"
     "${PROJECT_SOURCE_DIR}/game/map_grid.cpp"
     "${PROJECT_SOURCE_DIR}/libs/uv/movie_media_decoder.cpp"

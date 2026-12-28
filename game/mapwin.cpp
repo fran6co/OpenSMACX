@@ -3210,10 +3210,21 @@ void MapWin::draw_bases(int tile_x, int tile_y, int pixel_x, int pixel_y,
               zoom_offset_, (view_flags_ >> 18) & 8);
 }
 
-// WORKAROUND(inline): image 0x00469237..0x469288 and 0x4692C3..0x469314 expand
-// gen_tile (0x00468C20) inline with a4 == 0 - the flags word loads before
-// the receiver conversion and the folded `on_map(x, y) && 0` leaves only the
-// out-of-line on_map call - but VC6 does not auto-inline the member here.
+// Draws a window's terrain polygon into the window itself. The Mac expands it in its
+// gen_tile; the image keeps one copy, which the scan in gen_radius calls.
+// ORIGINAL: 0x004712D0 mapwin_unk1 0x004712D0-0x00471316 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original4712D0..471316; retired seed git:5605e9af:src/recovered/units/004712d0.cpp records this identity and exact span, including its BYTE_EXACT obligation and historical ABI notes.", "Original conditional receiver conversion reads the GraphicWin virtual-base displacement and adds the Buffer subobject offset. C++ base conversion supplies the same null handling without manual vbtable arithmetic."], "reason": "This nine-argument cdecl adapter performs a nullable genuine MapWin-to-Buffer conversion before entering the common ten-argument renderer. Preserve its original mapwin_unk1 identity and historical seed obligation; gen_window_terrain describes the recovered source role."}
+// symbol    ?gen_window_terrain@@YAHPAVMapWin@@HHHHHHHH@Z
+inline int __cdecl gen_window_terrain(MapWin *window, int zoom, int faction,
+                                     int base_id, int flags, int x, int y,
+                                     int pixel_x, int pixel_y) {
+    return MapWin::gen_terrain_poly(window, window, zoom, faction, base_id, flags,
+                                    x, y, pixel_x, pixel_y);
+}
+
+// WORKAROUND(inline): gen_map's copy of gen_tile. gen_radius expands the member
+// itself. In gen_map the member expands too, but its on_map call (0x469E4E)
+// then expands as well, where the image calls it.
 static inline void gen_tile_expanded(MapWin *window, int x, int y, int viewer_faction, int draw_units) {
     int pixel_x;
     int pixel_y;
@@ -3233,58 +3244,6 @@ static inline void gen_tile_expanded(MapWin *window, int x, int y, int viewer_fa
         window->draw_vehicles(x, y, pixel_x, pixel_y - window->tile_center_dy_, viewer_faction);
         window->gen_overlays(x, y);
     }
-}
-
-// WORKAROUND(inline): a dead chain that folds to no code but spends the /Ob2
-// budget, so the last tile_in_view site stays a call (0x004696A6) as in the
-// image. Measured exact at 44..54 links (2026-11-25: 44..56, kept at 44); the member-pointer call it replaces
-// kept the call but added a vbtable receiver adjustment the image lacks.
-static inline int gen_radius_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    if (x == 23) x = 70;
-    if (x == 24) x = 73;
-    if (x == 25) x = 76;
-    if (x == 26) x = 79;
-    if (x == 27) x = 82;
-    if (x == 28) x = 85;
-    if (x == 29) x = 88;
-    if (x == 30) x = 91;
-    if (x == 31) x = 94;
-    if (x == 32) x = 97;
-    if (x == 33) x = 100;
-    if (x == 34) x = 103;
-    if (x == 35) x = 106;
-    if (x == 36) x = 109;
-    if (x == 37) x = 112;
-    if (x == 38) x = 115;
-    if (x == 39) x = 118;
-    if (x == 40) x = 121;
-    if (x == 41) x = 124;
-    if (x == 42) x = 127;
-    if (x == 43) x = 130;
-    return x;
 }
 
 // ORIGINAL: 0x004672C0 ?direct_dest_line@MapWin@@QAEXHHHHHHHH@Z 0x004672C0-0x0046742C BYTE_EXACT
@@ -3913,18 +3872,14 @@ Purpose: Render one map tile - terrain first, then vehicles and overlays.
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00462F00 0x004632D0 0x00466CA0 0x004688E0
-// Pixel outputs are separate locals and the flags word a local read
-// after tile_to_pixel; that spelling gives the image schedule.
 */
 void MapWin::gen_tile(int x, int y, int viewer_faction, int draw_units) {
     int pixel_x;
     int pixel_y;
     tile_to_pixel(x, y, &pixel_x, &pixel_y);
-    const int flags = view_flags_;
-    const int zoom = zoom_offset_;
-    gen_terrain_poly(this, this, zoom, viewer_faction, -1, flags,
-                     x, y, pixel_x, pixel_y);
-    if (on_map(x, y) && draw_units != 0) {
+    gen_window_terrain(this, zoom_offset_, viewer_faction, -1, view_flags_,
+                       x, y, pixel_x, pixel_y);
+    if (on_map(x, y) && draw_units) {
         draw_vehicles(x, y, pixel_x, pixel_y - tile_center_dy_, viewer_faction);
         gen_overlays(x, y);
     }
@@ -4010,6 +3965,14 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
     return 0;
 }
 
+// How far a scan row stops short of the full width of a radius: the rows above
+// the middle narrow to a point, those below keep it. The function is inferred:
+// the same expression is in all three radius scans, and gen_radius expands its
+// calls as the image does only when it is an inline. The name is ours.
+inline int row_inset(int row) {
+    return row <= 0 ? ABS(row) : (row & 1);
+}
+
 // Original468F90..469183: distinct from the five-argument tile renderer.
 // ORIGINAL: 0x00468F90 ?draw_vehicles@MapWin@@QAEXHHHH@Z 0x00468F90-0x00469183 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original468F90..469183; retired seed git:5605e9af:src/recovered/units/00468f90.cpp records this identity and exact span; the original vehicle scan caps extension at10, unlike terrain and overlay scans."], "reason": "The four-argument MapWin overload scans a clipped radius and calls the distinct five-argument tile renderer. It preserves the capped upward extension, asymmetric rows and live viewport/center reads."}
@@ -4031,7 +3994,7 @@ void MapWin::draw_vehicles(int x, int y, int radius, int faction) {
         // Not a symmetric diamond: negative rows narrow by distance,
         // positive rows by parity.
         int half_width =
-            extent - (row <= 0 ? ABS(row) : (row & 1));
+            extent - row_inset(row);
         const int tile_y = y + row;
         if (radius == 0) {
             half_width += 2;
@@ -4066,21 +4029,14 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
         if ((view_flags_ & 0x10000000U) == 0) {
             GraphicWin::fill(&clip, 0x41);
         }
-        {
-            const int column_x = x - 1;
-            const int tile_x = wrap_map_x(column_x);
-            const int tile_y = y - 3;
-            if (on_map(tile_x, tile_y)) {
-                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
-            }
+        int tile_x = wrap_map_x(x - 1);
+        const int tile_y = y - 3;
+        if (on_map(tile_x, tile_y)) {
+            gen_tile(tile_x, tile_y, faction, 0);
         }
-        {
-            const int column_x = x + 1;
-            const int tile_x = wrap_map_x(column_x);
-            const int tile_y = y - 3;
-            if (on_map(tile_x, tile_y)) {
-                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
-            }
+        tile_x = wrap_map_x(x + 1);
+        if (on_map(tile_x, tile_y)) {
+            gen_tile(tile_x, tile_y, faction, 0);
         }
     }
 
@@ -4090,30 +4046,24 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
     int ignored_x;
     pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
     pixel_to_tile(clip.right, clip.top, &ignored_x, &upper_right_y);
-    upper_left_y = upper_right_y < upper_left_y ? upper_right_y : upper_left_y;
+    if (upper_right_y < upper_left_y) {
+        upper_left_y = upper_right_y;
+    }
     while (upper_left_y < y - span) {
         span += 2;
     }
     span += 2;
     if (skip_terrain == 0) {
         for (row = -span; row <= span + 1; ++row) {
-            int half_width = span -
-                (row <= 0 ? ABS(row) : (row & 1));
+            int half_width = span - row_inset(row);
             if (radius == 0) {
                 half_width += 2;
             }
             const int tile_y = y + row;
             for (int column = -half_width; column <= half_width; column += 2) {
                 const int tile_x = wrap_map_x(x + column);
-                if (on_map(tile_x, tile_y)) {
-                    if (tile_in_view(tile_x, tile_y, 0)) {
-                        int pixel_x;
-                        int pixel_y;
-                        tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-                        gen_window_terrain(this, zoom_offset_, faction, -1,
-                                           view_flags_, tile_x, tile_y,
-                                           pixel_x, pixel_y);
-                    }
+                if (on_map(tile_x, tile_y) && tile_in_view(tile_x, tile_y, 0)) {
+                    gen_tile(tile_x, tile_y, faction, 0);
                 }
             }
         }
@@ -4123,24 +4073,16 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
     draw_base_names();
     if ((view_flags_ & 0x2000) != 0) {
         if (radius == 0) {
-            {
-                const int column_x = x - 1;
-                const int tile_x = wrap_map_x(column_x);
-                const int tile_y = y - 3;
-                if (on_map(tile_x, tile_y)) {
-                    gen_overlays(tile_x, tile_y);
-                }
+            int tile_x = wrap_map_x(x - 1);
+            const int tile_y = y - 3;
+            if (on_map(tile_x, tile_y)) {
+                gen_overlays(tile_x, tile_y);
             }
-            {
-                const int column_x = x + 1;
-                const int tile_x = wrap_map_x(column_x);
-                const int tile_y = y - 3;
-                if (on_map(tile_x, tile_y)) {
-                    gen_overlays(tile_x, tile_y);
-                }
+            tile_x = wrap_map_x(x + 1);
+            if (on_map(tile_x, tile_y)) {
+                gen_overlays(tile_x, tile_y);
             }
         }
-        gen_radius_budget_probe(0);  // WORKAROUND(inline): see gen_radius_budget_probe
         span = radius * 2 + 2;
         upper_left_y = 32000;
         pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
@@ -4149,13 +4091,10 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
         }
         span += 2;
         for (row = -span; row <= span + 1; ++row) {
-            const int half_width = span -
-                (row <= 0 ? ABS(row) : (row & 1));
+            const int half_width = span - row_inset(row);
             const int tile_y = y + row;
             for (int column = -half_width; column <= half_width; column += 2) {
                 const int tile_x = wrap_map_x(x + column);
-                // The image calls tile_in_view out of line here (0x4696A6): the
-                // original's /Ob2 budget was spent by now (see the probe above).
                 if (on_map(tile_x, tile_y) && tile_in_view(tile_x, tile_y, 0)) {
                     gen_overlays(tile_x, tile_y);
                 }

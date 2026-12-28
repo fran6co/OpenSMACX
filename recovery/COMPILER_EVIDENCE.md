@@ -934,8 +934,9 @@ never counted as recovered, and LINK drops all of them.
   exception handler, `calloc`, `InterlockedExchange` and four mmio functions.
   `movie_request.cpp` asks for that object; it cannot be in Caviar, whose objects
   load after the movie player's.
-With them LINK keeps the image's copy in all 19 groups (the 19th is libcmt's
-exception filter, frame.obj over ehvecdtr.obj), every import slot is right, and
+With them LINK keeps the image's copy in all 20 groups (the last is libcmt's
+exception filter, frame.obj over ehvecdtr.obj; it has no public name, so a search
+must add it by hand), every import slot is right, and
 99.49% of the file is equal (with the include orders below). The set belongs
 to the present candidate list: adding, removing or resizing a droppable function
 anywhere can change LINK's choices and call for a new set.
@@ -1107,9 +1108,15 @@ do not change. So two objects left nothing but their count; nothing in the image
 says what they were. `game/StdAfx.cpp` and
 `libs/jackal/stdafx.cpp` stand for them (user decision, 2026-12-24): a source that
 only builds a precompiled header, usual in Visual C++ projects, leaves such an
-object. The names and the split between game and Jackal are inferred. Loading such a header in stringstruct.cpp (/Yu) does not change
-its function order.
+object. The names and the split between game and Jackal are inferred. Loading
+such a header in stringstruct.cpp (/Yu) does not change its function order.
 
+Correction (2026-12-28): it is three. `gen_window_terrain` had a source file of its
+own, which made up one of the 126. It is an inline function of mapwin.cpp: as one
+`gen_tile` and `gen_radius` compile exactly without a budget stand-in, and it lands
+at its own address behind `on_map`. The Mac build's 59 `__sinit_<FILE>_CPP` names
+show no unit of ours that was two files, so the third object stays unidentified.
+`libs/uv/unrecovered/unidentified_object.cpp`, an empty source, supplies its count.
 The other header differences follow from what was changed after the link: the
 rewritten import directory (import and image-size fields), the larger .reloc,
 and two appended pieces that raise the section sizes of .text and .rdata. Those are a
