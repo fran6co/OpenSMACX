@@ -105,11 +105,6 @@ inline BufferSpecialText::~BufferSpecialText() {
 // RECOVERY_IMPORT: v1 __imp__Pie@36 GDI32.dll name:Pie
 // RECOVERY_IMPORT: v1 __imp__Ellipse@20 GDI32.dll name:Ellipse
 
-// THE ORIGINAL'S MIN, which evaluates both arguments twice. `write_cent_l`
-// calls `strlen` four times because it uses this twice, and that is not a
-// transcription artefact - it is what a macro does and what the image has.
-#define BUFFER_MIN(a, b) ((a) < (b) ? (a) : (b))
-
 // The `link_labels_` table's length, needed by the constructor as well as by
 // `init` and `close`, so it is declared ahead of all three.
 static const size_t OwnedAllocationCount = 20;
@@ -2729,10 +2724,10 @@ int Buffer::write_l(Font * font, char * text, int x, int y, int maxLen) {
     } else if (fonts->primary == 0 || fonts->primary->font_obj_ == 0) {
         result = 3;
     } else {
-        if (((int)strlen(text) < len ? (int)strlen(text) : len) < 0) {
+        if (min((int)strlen(text), len) < 0) {
             goto nothing_drawn;
         }
-        len = (int)strlen(text) < len ? (int)strlen(text) : len;
+        len = min((int)strlen(text), len);
         if (len == 0) {
             // Both length exits share one block in the original: the negative
             // case branches forward into the zero case's assignment.
@@ -4073,12 +4068,8 @@ int Buffer::write_l(LPSTR text, int x_coord, int y_coord, int len) {
     if (!fonts_[0] || !fonts_[0]->is_initialized()) {
         return 3;
     }
-    if ((static_cast<int>(strlen(text)) < len ? static_cast<int>(strlen(text)) : len) < 0) {
-        goto no_text;
-    }
-    len = static_cast<int>(strlen(text)) < len ? static_cast<int>(strlen(text)) : len;
+    len = max(0, min(static_cast<int>(strlen(text)), len));
     if (len == 0) {
-    no_text:
         return x_coord;
     }
     return write_multi_font_raw_l(text, x_coord, y_coord, len);
@@ -4155,10 +4146,10 @@ int Buffer::write_l(LPSTR text, RECT *rect, int len) {
     // LEVER: the clamped count is stored back into `len`, as in
     // write_cent_l(rect). With a separate `limit` local and the in-line
     // text_height() below, VC6 swaps text and the count between EBX and EBP.
-    if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
+    if (min(static_cast<int>(strlen(text)), len) < 0) {
         return 0;
     }
-    len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+    len = min(static_cast<int>(strlen(text)), len);
     if (len == 0) {
         return 0;
     }
@@ -4187,14 +4178,6 @@ Purpose: Draw at most `len` characters of a string horizontally centred in a
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC7C0 0x005DCAE0 0x006453E0
-// LEVER: PIN THE SHARED EXIT WITH A GOTO. The merged `||` guard that used to
-//   be here tail-merged the empty-draw return into the null-text epilogue at
-//   0x005DD02D, so our `je` jumped BACKWARDS - 39/76 (0.932). Splitting it
-//   and pinning a second copy of the block between the tests and `text_width`
-//   with a `goto fail:` from the `< 0` guard - the same lever that fixed
-//   `write_right_l` - puts our `jl 0x5dd08a` and the fall-through of
-//   `test esi,esi; jne 0x5dd094` on the image's own second epilogue:
-//   39/76 (0.932) -> 55/76 (0.980).
 // TRIED: the last 21 instructions, and the two shapes left are both worse.
 //   Computing the centring INLINE in the call argument,
 //   `x_coord + (width - drawn) / 2` instead of through the `centred` local,
@@ -4249,20 +4232,8 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
     // 0x005DD08A. Two separate `if (...) return x_coord;` statements make
     // VC6 emit that epilogue twice; a short-circuit `||` gives it one.
     int limit;
-    // ONE EXIT BLOCK, PINNED BETWEEN THE TEST AND THE WORK. The image's
-    // `jl 0x5dd08a` (the negative guard) and the fall-through of
-    // `test esi,esi; jne 0x5dd094` (the zero guard) both land on the SAME
-    // epilogue at 0x5dd08a, which sits AFTER both tests and BEFORE
-    // text_width. Written as one short-circuit `||` VC6 folds that block
-    // into the null-text epilogue at 0x5dd02d and jumps BACKWARDS to it
-    // (39/76); this `goto` holds a second copy of it where the image has it
-    // - the same lever that fixed `write_right_l`.
-    if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
-        goto fail;
-    }
-    limit = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+    limit = max(0, min(static_cast<int>(strlen(text)), len));
     if (limit == 0) {
-    fail:
         return x_coord;
     }
     // PLAIN INT ARITHMETIC, because that is what the image emits: `sub`,
@@ -4372,8 +4343,8 @@ int Buffer::write_cent_l(LPSTR text, RECT *rect, int len) {
     // FIVE STRLEN CALLS: the `MIN` macro used twice, plus the measurement.
     // The Mac clamps into `len` (0 when negative) and tests it once; VC6
     // threads the negative arm straight to the zero return.
-    len = BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0
-        ? 0 : BUFFER_MIN(static_cast<int>(strlen(text)), len);
+    len = min(static_cast<int>(strlen(text)), len) < 0
+        ? 0 : min(static_cast<int>(strlen(text)), len);
     if (len == 0) {
         return 0;
     }
@@ -4402,12 +4373,8 @@ int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
     if (fonts_[0] == 0 || fonts_[0]->font_obj_ == 0) {
         return 3;
     }
-    if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
-        goto no_text;
-    }
-    len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+    len = max(0, min(static_cast<int>(strlen(text)), len));
     if (len == 0) {
-    no_text:
         return x_coord;
     }
 
@@ -4428,11 +4395,11 @@ int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
 //        which agrees. Swapping
 //        the two names moves the offset from the third to the second stack
 //        slot, which is the whole of the semantic difference.
-// LEVER: BUFFER_MIN, WHICH EVALUATES BOTH ARGUMENTS. `int w = len; if
+// LEVER: min(), WHICH EVALUATES BOTH ARGUMENTS. `int w = len; if
 //        (strlen(text) < len) w = strlen(text);` holds `w` in a callee-saved
 //        register across the call and that is what pushes `this` out to ebp
 //        (12/71, `push ebp` against the image's `push ebx`). Spelled
-//        `BUFFER_MIN((int)strlen(text), len)` there is no local to keep
+//        `min((int)strlen(text), len)` there is no local to keep
 //        alive, the second `strlen` lands inside the macro's true arm exactly
 //        where the image has it, and `this` gets ebx back.
 // TRIED: nesting everything inside a single `if (font1_ && font_obj_)` block with one trailing `return a2` (matching Ghidra's shape more literally) instead of early returns - same MISMATCH #1 'push' vs 'mov' either way; the divergence is in the prologue's register push order (ebx/esi/edi count/order), not the branch structure. similarity ~0.61-0.63.
@@ -4465,21 +4432,8 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int field_width,
         return 3;
     }
 
-    // THE SHARED EXIT SITS BETWEEN THE TEST AND THE WORK. The image returns
-    // x_coord from ONE block at 0x005DD366 that both the negative-length
-    // guard (`jl`) and the zero-length guard (fall-through) reach, and the
-    // drawing code carries on after it. Spelled as two `return` statements
-    // VC6 emits two epilogues and the shared block dissolves (33/71); spelled
-    // as one `if (a || b)` it merges the block with the `text == 0` return
-    // above and the jumps turn round and point backwards (40/71). This label
-    // is what holds the block where the image has it - `fail` is not an
-    // error path, it is the ordinary "nothing to draw" exit.
-    if (BUFFER_MIN((int)strlen(text), len) < 0) {
-        goto fail;
-    }
-    len = BUFFER_MIN((int)strlen(text), len);
+    len = max(0, min(static_cast<int>(strlen(text)), len));
     if (len == 0) {
-    fail:
         return x_coord;
     }
 
@@ -4504,12 +4458,8 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int len) {
         return x_coord;
     }
     if ((fonts_[0] != 0) && (fonts_[0]->font_obj_ != 0)) {
-        if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
-            goto no_text;
-        }
-        len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+        len = max(0, min(static_cast<int>(strlen(text)), len));
         if (len == 0) {
-        no_text:
             return x_coord;
         }
 
@@ -4535,10 +4485,10 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
         if (fonts_[0] == 0 || fonts_[0]->font_obj_ == 0) {
             return 3;
         }
-        if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
+        if (min(static_cast<int>(strlen(text)), len) < 0) {
             return 0;
         }
-        len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+        len = min(static_cast<int>(strlen(text)), len);
         if (len == 0) {
             return 0;
         }

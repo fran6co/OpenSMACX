@@ -2043,7 +2043,7 @@ void __cdecl alien_fauna() {
                 const int veh_id = veh_init(9, 0, x, y);
                 if (veh_id >= 0) {
                     // min(): veh_cargo is evaluated twice when it is the smaller.
-                    cargo = cargo < veh_cargo(veh_id) ? cargo : veh_cargo(veh_id);
+                    cargo = min(cargo, veh_cargo(veh_id));
                     for (; cargo > 0; --cargo) {
                         int spawn_id;
                         if (rand() % 5 == 0 && ExpansionEnabled) {

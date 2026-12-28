@@ -102,8 +102,7 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
         if (PlayersData[faction_id].goals[i].x == x && PlayersData[faction_id].goals[i].y == y
             && PlayersData[faction_id].goals[i].type == type) {
             PlayersData[faction_id].goals[i].priority = static_cast<short>(
-                PlayersData[faction_id].goals[i].priority > priority
-                    ? PlayersData[faction_id].goals[i].priority : priority);
+                max(PlayersData[faction_id].goals[i].priority, priority));
             return;
         }
     }
@@ -170,8 +169,7 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
         if (PlayersData[faction_id].sites[i].x == x && PlayersData[faction_id].sites[i].y == y
             && PlayersData[faction_id].sites[i].type == type) {
             PlayersData[faction_id].sites[i].priority = static_cast<short>(
-                PlayersData[faction_id].sites[i].priority > priority
-                    ? PlayersData[faction_id].sites[i].priority : priority);
+                max(PlayersData[faction_id].sites[i].priority, priority));
             return;
         }
     }

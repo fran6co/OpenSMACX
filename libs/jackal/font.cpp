@@ -46,7 +46,6 @@ HDC Font::FontHDC = 0;
 int Font::FontInitCount = 0;
 
 
-#undef FONT_MIN
 
 
 // global
@@ -382,9 +381,9 @@ Purpose: Get the width for the input text with a maximum length.
 //   collapses six instructions into three. `jl` not `jbe`, because both
 //   operands are `int` there; a `size_t` comparison emits the unsigned branch.
 // LEVER: THE CLAMP IS SPELLED AS THE MACRO, and that is what closes the last
-//   20 of 48. `int len = FONT_MIN(static_cast<int>(max_len),
+//   20 of 48. `int len = min(static_cast<int>(max_len),
 //   static_cast<int>(strlen(input)));` with
-//   `#define FONT_MIN(a, b) ((a) < (b) ? (a) : (b))` in font.h went 28/48 ->
+//   `#define min(a, b) ((a) < (b) ? (a) : (b))` in font.h went 28/48 ->
 //   BYTE_EXACT 48/48 in one change (the macro is defined just above the
 //   class and #undef'd straight after, so it leaks nowhere). The
 //   `if (len >= strlen) len = strlen` spelling computes `len` BEFORE the
@@ -409,7 +408,6 @@ Return Value: Width otherwise zero on error
 Status: Complete
 */
 
-#define FONT_MIN(a, b) ((a) < (b) ? (a) : (b))
 int Font::width(LPSTR input, int max_len) {   // 006192F0
     if (!input) {
       return 0;
@@ -422,7 +420,7 @@ int Font::width(LPSTR input, int max_len) {   // 006192F0
     // branch. The clamp writes back into `max_len`: a modified parameter is
     // what makes /Ob2 copy the argument (`mov ebx, len` ahead of the null
     // test at the find_line_break_l site 0x00619476, 2026-11-22).
-    max_len = FONT_MIN(max_len,
+    max_len = min(max_len,
                        static_cast<int>(strlen(input)));
     SelectObject(FontHDC, font_obj_);
     SIZE size;

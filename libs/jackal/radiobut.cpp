@@ -585,7 +585,7 @@ int RadioButton::on_key_down(int key) {
     case 0x26:
     case 0x68:
         --selected_position_;
-        selected_position_ = selected_position_ <= 0 ? 0 : selected_position_;
+        selected_position_ = max(selected_position_, 0);
         break;
     case 0x28:
     case 0x62:

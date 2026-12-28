@@ -2532,9 +2532,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 space();
                 paren_on();
                 char turns[80];
-                itoa(PlayersData[faction].sanction_turns > PlayersData[partner].sanction_turns
-                          ? PlayersData[faction].sanction_turns
-                          : PlayersData[partner].sanction_turns,
+                itoa(max(PlayersData[faction].sanction_turns, PlayersData[partner].sanction_turns),
                       turns, 10);
                 says(turns);
                 paren_off();
@@ -5873,7 +5871,7 @@ void BaseWin::base_editor() {
     case 11:
         if (X_pop_ask_number("EDITBASEMINERALS", BaseCurrent->minerals_accumulated, pop_wait))
             return;
-        BaseCurrent->minerals_accumulated_2 = ParseNumTable[0] < 0 ? 0 : ParseNumTable[0];
+        BaseCurrent->minerals_accumulated_2 = max(0, ParseNumTable[0]);
         BaseCurrent->minerals_accumulated = BaseCurrent->minerals_accumulated_2;
         BaseCurrent->production_id_last = BaseCurrent->queue_production_id[0];
         redraw();
@@ -5881,7 +5879,7 @@ void BaseWin::base_editor() {
     case 12:
         if (X_pop_ask_number("EDITBASENUTRIENT", BaseCurrent->nutrients_accumulated, pop_wait))
             return;
-        BaseCurrent->nutrients_accumulated = ParseNumTable[0] < 0 ? 0 : ParseNumTable[0];
+        BaseCurrent->nutrients_accumulated = max(0, ParseNumTable[0]);
         redraw();
         break;
     case 13: {

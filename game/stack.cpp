@@ -1283,7 +1283,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
     }
     if (mode) {
         if (mode > 1 && base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
-            goto lift;
+            return veh_drop(veh_lift(veh_id), -2, -2);
         }
         stack_sort(veh_id);
     } else {
@@ -1311,7 +1311,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
     subject_is_air = (get_triad(veh_id) == TRIAD_AIR);
     cargo_left = veh_cargo(veh_id);
     carrier_left = has_abil(Vehs[veh_id].proto_id, ABL_CARRIER)
-        ? (veh_cargo(veh_id) < 1 ? 1 : veh_cargo(veh_id)) : 0;
+        ? max(1, veh_cargo(veh_id)) : 0;
     if (!faction_id) {
         cargo_left = 99;
     }
@@ -1404,7 +1404,6 @@ int __cdecl stack_veh(int veh_id, int mode) {
         }
     }
     if (mode) {
-lift:
         return veh_drop(veh_lift(veh_id), -2, -2);
     }
     return veh_cargo(veh_id) ? cargo_left : carrier_left;

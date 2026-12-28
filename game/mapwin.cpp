@@ -1120,10 +1120,8 @@ void MapWin::calculate_dimensions() {
         rows_below_ = rows_above_ + 1;
         margin_y_ = (pixel_height() - tile_pixel_height_ * rows_above_) / 2;
     }
-    odd_row_columns_ = odd_row_columns_ < MapLongitudeBounds / 2 ? odd_row_columns_
-                                                         : MapLongitudeBounds / 2;
-    even_row_columns_ = even_row_columns_ < MapLongitudeBounds / 2 ? even_row_columns_
-                                                         : MapLongitudeBounds / 2;
+    odd_row_columns_ = min(odd_row_columns_, MapLongitudeBounds / 2);
+    even_row_columns_ = min(even_row_columns_, MapLongitudeBounds / 2);
     view_origin_y_ = center_y_ - rows_above_;
     view_origin_y_ = range(view_origin_y_, -2, MapLatitudeBounds + (2 - rows_above_) * 2);
     view_origin_x_ = xrange(center_x_ - odd_row_columns_);
@@ -4607,8 +4605,8 @@ void MapWin::draw_map(int draw_type) {
         // dest_x is computed before dest_y (0x46A8E3 tests dx first).
         const int source_x = dx < 0 ? -dx : 0;
         const int source_y = dy < 0 ? -dy : 0;
-        const int dest_x = dx > 0 ? dx : 0;
-        const int dest_y = dy > 0 ? dy : 0;
+        const int dest_x = max(dx, 0);
+        const int dest_y = max(dy, 0);
         Buffer::copy(this, source_x, source_y, dest_x, dest_y,
                      Buffer::dib_.bmiHeader.biWidth,
                      -Buffer::dib_.bmiHeader.biHeight);

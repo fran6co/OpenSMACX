@@ -2204,11 +2204,11 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
                 const DWORD started = timeGetTime();
                 frame_buffer.draw(&Win::frame_image_, 9, area.left, animation_y, 1, 1);
 
-                left_outer.draw(&Win::frame_image_, frame_x[0], animation_y > frame_edge ? animation_y : frame_edge,
+                left_outer.draw(&Win::frame_image_, frame_x[0], max(animation_y, frame_edge),
                                 1, 1);
                 left_inner.draw(&Win::frame_image_, frame_x[1], animation_y, 1, 1);
                 right_inner.draw(&Win::frame_image_, frame_x[2], animation_y, 1, 1);
-                right_outer.draw(&Win::frame_image_, frame_x[3], animation_y > frame_edge ? animation_y : frame_edge,
+                right_outer.draw(&Win::frame_image_, frame_x[3], max(animation_y, frame_edge),
                                  1, 1);
 
                 Win::frame_image_.set_clip(&animation_strip);
@@ -2234,7 +2234,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
 
         window->Buffer::restore_clip();
         left_outer.draw(static_cast<Buffer *>(window), frame_x[0] - area.left,
-                        (animation_y > frame_edge ? animation_y : frame_edge) - area.top, 1, 1);
+                        max(animation_y, frame_edge) - area.top, 1, 1);
         left_inner.draw(static_cast<Buffer *>(window), frame_x[1] - area.left, 0, 1, 1);
         right_inner.draw(static_cast<Buffer *>(window), frame_x[2] - area.left, 0, 1, 1);
         if (animation_y <= frame_edge) animation_y = frame_edge;
@@ -2337,10 +2337,10 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
                                 window->Buffer::pixel_height());
             window_frame.draw(&Win::frame_image_, 9, area.left, frame_y, 1, 1);
 
-            left_outer.draw(&Win::frame_image_, frame_x[0], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
+            left_outer.draw(&Win::frame_image_, frame_x[0], max(frame_y, frame_edge), 1, 1);
             left_inner.draw(&Win::frame_image_, frame_x[1], frame_y, 1, 1);
             right_inner.draw(&Win::frame_image_, frame_x[2], frame_y, 1, 1);
-            right_outer.draw(&Win::frame_image_, frame_x[3], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
+            right_outer.draw(&Win::frame_image_, frame_x[3], max(frame_y, frame_edge), 1, 1);
 
             Win::frame_image_.set_clip(&animation_strip);
             interface_background.draw(&Win::frame_image_, 9,
@@ -2425,8 +2425,8 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         &screen_save, screen_save_area.left, screen_save_area.top, 0, 0,
         screen_save.pixel_width(), screen_save.pixel_height());
 
-    int edge_y = frame_edge > area.top ? frame_edge : area.top;
-    area.top = area.top + 0xD < edge_y ? area.top + 0xD : edge_y;
+    int edge_y = max(frame_edge, area.top);
+    area.top = min(area.top + 0xD, edge_y);
     PopupScrollVerticalFrameCount = (edge_y - area.top) / vertical_step;
     if (PopupScrollVerticalFrameCount > 1) {
         Win::frame_image_.set_clip(&area);
@@ -2438,7 +2438,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             for (int frame = 0; frame < vertical_step; ++frame) {
                 const DWORD started = timeGetTime();
                 right_edge.draw(&Win::frame_image_, right_edge.transparent_index(),
-                                edge_x, edge_y > area.top ? edge_y : area.top, 1, 1);
+                                edge_x, max(edge_y, area.top), 1, 1);
                 Win::frame_image_.set_clip(&vertical_strip);
                 interface_background.draw(&Win::frame_image_, 9,
                     MainInterfaceGlobal.outer_rect().left,
@@ -2605,7 +2605,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                                     screen_restore.pixel_width(),
                                     screen_restore.pixel_height());
                 window_frame.draw(&Win::frame_image_, 9, frame_x,
-                                  closing_y < frame_edge - 0xD ? closing_y : frame_edge - 0xD,
+                                  min(closing_y, frame_edge - 0xD),
                                   1, 1);
                 Win::frame_image_.set_clip(&vertical_strip);
                 interface_background.draw(&Win::frame_image_, 9,
@@ -2632,7 +2632,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     window->fill(9);
     window_frame.draw(static_cast<Buffer *>(window), 9,
                       frame_x - original_area.left,
-                      (closing_y > area.top ? closing_y : area.top) - original_area.top,
+                      max(closing_y, area.top) - original_area.top,
                       1, 1);
     window->Buffer::restore_clip();
     scroll->hide();

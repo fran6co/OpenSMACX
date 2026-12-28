@@ -526,11 +526,11 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                     start_x[j] + MapWinTable[j]->tile_pixel_width_,
                     start_y[j] + MapWinTable[j]->tile_pixel_height_ + MapWinTable[j]->tile_center_dy_);
                 set_rect(&area[j],
-                    start_x[j] < end_x[j] ? start_x[j] : end_x[j],
-                    start_y[j] < end_y[j] ? start_y[j] : end_y[j],
-                    (start_x[j] > end_x[j] ? start_x[j] : end_x[j]) +
+                    min(start_x[j], end_x[j]),
+                    min(start_y[j], end_y[j]),
+                    max(start_x[j], end_x[j]) +
                         MapWinTable[j]->tile_pixel_width_,
-                    (start_y[j] > end_y[j] ? start_y[j] : end_y[j]) +
+                    max(start_y[j], end_y[j]) +
                         scoot_view(*MapWinTable[j]).tile_pixel_height_ +  // WORKAROUND(inline): see scoot_view
                         MapWinTable[j]->tile_center_dy_);
                 UnionRect(&area[j], &tile_rect, &area[j]);
@@ -577,11 +577,11 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 increment[i].scale(1.0f / static_cast<float>(move_frames));
                 position[i] += increment[i];
                 set_rect(&area[i],
-                    start_x[i] < end_x[i] ? start_x[i] : end_x[i],
-                    start_y[i] < end_y[i] ? start_y[i] : end_y[i],
-                    (start_x[i] > end_x[i] ? start_x[i] : end_x[i]) +
+                    min(start_x[i], end_x[i]),
+                    min(start_y[i], end_y[i]),
+                    max(start_x[i], end_x[i]) +
                         MapWinTable[i]->tile_pixel_width_,
-                    (start_y[i] > end_y[i] ? start_y[i] : end_y[i]) +
+                    max(start_y[i], end_y[i]) +
                         MapWinTable[i]->tile_pixel_height_ +
                         MapWinTable[i]->tile_center_dy_);
                 MapWinTable[i]->compute_clip(next_x, next_y, 0, &end_clip);

@@ -497,7 +497,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
           int value;
         } after_tick;
         after_tick.bits = static_cast<unsigned int>(NetDaemonWaitTicks) - 500u;
-        NetDaemonWaitTicks = after_tick.value < 0 ? 0 : after_tick.value;
+        NetDaemonWaitTicks = max(0, after_tick.value);
       } else {
         const int council_time = CouncilScreen.vote_time_left_;
         is_waiting = council_time > 0 ? 1u : 0u;
@@ -508,7 +508,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         } after_tick;
         after_tick.bits = CouncilScreen.vote_time_left_ - 500u;
         CouncilScreen.vote_time_left_ = static_cast<unsigned int>(
-            after_tick.value < 0 ? 0 : after_tick.value);
+            max(0, after_tick.value));
       }
     } else {
       is_blinking = 1;
@@ -518,10 +518,10 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     }
   }
 
-  int signed_time = NetDaemonWaitTicks < 0 ? 0 : NetDaemonWaitTicks;
+  int signed_time = max(0, NetDaemonWaitTicks);
   if (council != 0) {
     const int council_time = CouncilScreen.vote_time_left_;
-    signed_time = council_time < 0 ? 0 : council_time;
+    signed_time = max(0, council_time);
   }
   countdown_ms = static_cast<unsigned int>(signed_time);
   total_seconds = (signed_time + 999) / 1000;

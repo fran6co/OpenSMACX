@@ -765,7 +765,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (plan == 7) {
             transports++;
-            transport_cap = transport_cap > veh_cargo(veh_id) ? transport_cap : veh_cargo(veh_id);
+            transport_cap = max(transport_cap, veh_cargo(veh_id));
         }
         if (planet_buster(veh_id)) {
             PlayersData[faction_id].planet_busters++;
@@ -6181,8 +6181,7 @@ seek_colony_site:
                     continue;
                 }
             } else {
-                int threshold = PlayersData[faction_id].region_best_site[region] > 8
-                    ? 8 : PlayersData[faction_id].region_best_site[region];
+                int threshold = min(8, PlayersData[faction_id].region_best_site[region]);
                 if (region_plan != 8 && threshold < 4) {
                     threshold = 4;
                 }
@@ -7476,9 +7475,7 @@ scout_outward:
                             raw_value = value;
                             if (home_base >= 0) {
                                 // max(0, 16 - dist): the macro evaluates the distance twice.
-                                value += (0 > 16 - cursor_dist(tx, ty, Bases[home_base].x, Bases[home_base].y))
-                                    ? 0
-                                    : 16 - cursor_dist(tx, ty, Bases[home_base].x, Bases[home_base].y);
+                                value += max(0, 16 - cursor_dist(tx, ty, Bases[home_base].x, Bases[home_base].y));
                             }
                             search.score = value * 256 / (cursor_dist(x, y, tx, ty) + 2);
                             if (search.score > ring_best) {
@@ -8340,7 +8337,7 @@ next_map_tile:;
         }
     }
 choose_tactical_move:
-    if (no_moves_or_policy) goto no_action;
+    if (no_moves_or_policy) return 0;
     // Unbased ocean region: flag an adjacent sea tile as a goal.
     if (!triad && plan != 8
         && !PlayersData[faction_id].region_total_bases[region]
@@ -8984,7 +8981,6 @@ finish_orders:
             Vehs[veh_id].order = 0;
         }
     }
-no_action:
     return 0;
 }
 

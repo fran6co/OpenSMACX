@@ -1135,7 +1135,7 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
         int model;
         if (offense == -1) model = 11;
         else if (offense == 99) model = 12;
-        else model = model_indices[offense >= 0 ? (offense > 25 ? 25 : offense) : 0];
+        else model = model_indices[offense >= 0 ? min(25, offense) : 0];
         if (model != -1) {
             CaviarData *definition = weapon == 12 ? &VoxReslaser : &VWCaviarModel[model];
             switch (chassis) {

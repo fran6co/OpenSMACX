@@ -2886,18 +2886,14 @@ int DesignWin::on_key_click(int character, int key) {
         // Spelled twice rather than through a local: the image keeps the
         // page-up start in edx, which a named temporary moves to eax.
         prototype_stack_start_ =
-            ((prototype_stack_start_ + ProtoSortCount - 9) % ProtoSortCount < 0)
-                ? 0
-                : (prototype_stack_start_ + ProtoSortCount - 9) % ProtoSortCount;
+            max(0, (prototype_stack_start_ + ProtoSortCount - 9) % ProtoSortCount);
         draw_stack();
         break;
     }
     case 0x22:
     case 0x63: {
         prototype_stack_start_ =
-            ((prototype_stack_start_ + ProtoSortCount + 9) % ProtoSortCount < 0)
-                ? 0
-                : (prototype_stack_start_ + ProtoSortCount + 9) % ProtoSortCount;
+            max(0, (prototype_stack_start_ + ProtoSortCount + 9) % ProtoSortCount);
         draw_stack();
         break;
     }
@@ -2908,7 +2904,7 @@ int DesignWin::on_key_click(int character, int key) {
         break;
     case 0x23:
     case 0x61: {
-        prototype_stack_start_ = (ProtoSortCount - 10 < 0) ? 0 : ProtoSortCount - 10;
+        prototype_stack_start_ = max(0, ProtoSortCount - 10);
         draw_stack();
         break;
     }

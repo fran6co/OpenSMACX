@@ -2001,7 +2001,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
     } else if ((bit & BIT_FUNGUS) && !assume_improved
                && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
         int planet = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET];
-        int planet_mod = (planet >= -3) ? ((planet > 0) ? 0 : planet) : -3;
+        int planet_mod = (planet >= -3) ? min(0, planet) : -3;
         crop = range(PlayersData[faction_id].tech_fungus_[RSC_NUTRIENTS] + planet_mod,
                      0, 99);
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id) && planet > 0) {
@@ -2192,7 +2192,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
                && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
         // Note there is no assume_improved suppressor here; crop_yield has one.
         int planet = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET];
-        int planet_mod = (planet >= -3) ? ((planet > 0) ? 0 : planet) : -3;
+        int planet_mod = (planet >= -3) ? min(0, planet) : -3;
         mineral = range(PlayersData[faction_id].tech_fungus_[RSC_MINERALS] + planet_mod,
                         0, 99);
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id) && planet > 1) {
@@ -2382,7 +2382,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
     } else if ((bit & BIT_FUNGUS)
                && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
         int planet = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET];
-        int planet_mod = (planet >= -3) ? ((planet > 0) ? 0 : planet) : -3;
+        int planet_mod = (planet >= -3) ? min(0, planet) : -3;
         energy = range(PlayersData[faction_id].tech_fungus_[RSC_ENERGY] + planet_mod,
                        0, 99);
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id)) {
@@ -2416,7 +2416,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
     } else {
         // Altitude levels above 2.
         int alt = tile->climate >> 5;
-        int solar = (alt - 2 < 0) ? 0 : alt - 2;
+        int solar = max(0, alt - 2);
         energy = ((bit & (BIT_SOLAR_TIDAL | BIT_ECH_MIRROR | BIT_THERMAL_BORE))
                   || assume_improved) ? solar : 0;
         if (bit & BIT_SOLAR_TIDAL) {
@@ -2649,8 +2649,7 @@ void __cdecl base_yield() {
                 && !has_project(SP_CLOUDBASE_ACADEMY, faction)) {
                 BaseCurrent->intake_2[i] = (BaseCurrent->intake_2[i] + 1) / 2;
             }
-            BaseCurrent->intake_2[i] = (BaseCurrent->population_size < BaseCurrent->intake_2[i])
-                ? BaseCurrent->population_size : BaseCurrent->intake_2[i];
+            BaseCurrent->intake_2[i] = min(BaseCurrent->population_size, BaseCurrent->intake_2[i]);
         } else {
             BaseCurrent->intake_2[i] = 0;
         }
@@ -2995,8 +2994,7 @@ void __cdecl base_support() {
     int free_support[9]; // units supported for free, by SUPPORT rating + 4
     for (int support = -4; support <= 3; support++) {
         if (support >= 3) {
-            free_support[support + 4] = (BaseCurrent->population_size > 4)
-                ? BaseCurrent->population_size : 4;
+            free_support[support + 4] = max(BaseCurrent->population_size, 4);
         } else if (support < -2) {
             free_support[support + 4] = 0;
         } else if (support == -2) {
@@ -4620,7 +4618,7 @@ void __cdecl base_terraform(int force_improve) {
         // The elevation bits are a named value: one more distinct candidate in
         // this block lifts rain over rocky (image: rain esi, rocky edi).
         int elevation = climate >> 5;
-        int height = elevation - 2 < 0 ? 0 : elevation - 2;
+        int height = max(0, elevation - 2);
         unsigned int items = sq->bit;
         unsigned int forest = items & BIT_FOREST;
         fungus = items & BIT_FUNGUS;
@@ -4747,7 +4745,7 @@ void __cdecl base_terraform(int force_improve) {
         unsigned int forest = items & BIT_FOREST;
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
         unsigned int worked = (1 << i) & BaseCurrent->resource_sqr_radius;
-        int height = elevation - 2 < 0 ? 0 : elevation - 2;
+        int height = max(0, elevation - 2);
         if (!worked && worked_improved == worked_rough && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
                 worked = 1;
@@ -8077,8 +8075,7 @@ void __cdecl base_ecology() {
     }
     int gated_spawns = 0;
     int created = 0;
-    for (i = 0; i < (PlayersData[faction].planet_ecology < 9
-                     ? PlayersData[faction].planet_ecology : 9); i++) {
+    for (i = 0; i < min(PlayersData[faction].planet_ecology, 9); i++) {
         int x = wrap_map_x(event_x + RadiusOffsetX[i]);
         int y = event_y + RadiusOffsetY[i];
         if (!on_map(x, y)) {

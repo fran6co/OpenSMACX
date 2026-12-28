@@ -3609,7 +3609,7 @@ void ReportWin::draw_ops() {
                 // UNSURE: max(drone_total, 0) is setl/dec/and: `< 0 ? 0 : x`.
                 for (int worker = 0; worker < BaseCurrent->population_size
                         - BaseCurrent->talent_total - BaseCurrent->specialist_total
-                        - (BaseCurrent->drone_total < 0 ? 0 : BaseCurrent->drone_total);
+                        - max(0, BaseCurrent->drone_total);
                      ++worker) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
@@ -3641,7 +3641,7 @@ void ReportWin::draw_ops() {
                 }
                 for (v_10 = 0; v_10 < BaseCurrent->population_size
                         - BaseCurrent->talent_total - BaseCurrent->specialist_total
-                        - (BaseCurrent->drone_total < 0 ? 0 : BaseCurrent->drone_total);
+                        - max(0, BaseCurrent->drone_total);
                      ++v_10) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
@@ -4597,7 +4597,7 @@ void ReportWin::draw_score() {
             if (ScenarioSave.objective_req_victory == 0) {
                 const int objectives = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
                 most = most_objectives(&leader, &pacts);
-                if (objectives >= (most < 0 ? 0 : most)) {
+                if (objectives >= max(0, most)) {
                     if (pacts) {
                         say_label(0x102C / 4);
                         outcome = 2;

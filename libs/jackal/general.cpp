@@ -518,9 +518,9 @@ void __cdecl RGB_to_HSV(const PALETTEENTRY *entry, HSV *out) {
         double r = entry->peRed / 256.0;
         double g = entry->peGreen / 256.0;
         double b = entry->peBlue / 256.0;
-        double vmax = (g > r) ? g : r;
-        vmax = (b > vmax) ? b : vmax;
-        double vmin = (g < r) ? g : r;
+        double vmax = max(g, r);
+        vmax = max(b, vmax);
+        double vmin = min(g, r);
         vmin = (b < vmax) ? b : vmin;
         out->v = vmax;
         double s = (vmax != 0.0) ? (vmax - vmin) / vmax : 0.0;

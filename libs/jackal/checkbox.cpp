@@ -673,7 +673,7 @@ int CheckBox::on_key_down(int key) {
     case 0x26:
     case 0x68:
         --focused_position_;
-        focused_position_ = focused_position_ > 0 ? focused_position_ : 0;
+        focused_position_ = max(focused_position_, 0);
         break;
     case 0x28:
     case 0x62: {

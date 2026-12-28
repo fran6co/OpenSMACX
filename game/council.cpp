@@ -380,7 +380,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         }
         if (faction != option) {
             if (flag && (has_treaty(faction, option, DTREATY_PACT)) == 0) {
-                score = score > 0 ? 0 : score;  // setg/dec/and
+                score = min(0, score);  // setg/dec/and
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & 1 << faction) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)) {
                 break;
@@ -388,7 +388,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             if (has_treaty(faction, option, 0x08000000u)) {
                 break;
             }
-            score = score > 0 ? 0 : score;  // setg/dec/and
+            score = min(0, score);  // setg/dec/and
         } else {
             if (score < 1) {
                 score = 1;

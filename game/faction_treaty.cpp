@@ -453,8 +453,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
     for (int region = 1; region < MaxRegionLandNum; region++) {
         for (int f = 1; f < MaxPlayerNum; f++) {
             int total_bases = PlayersData[f].region_total_bases[region];
-            region_top_base_count[f] = region_top_base_count[f] > total_bases
-                ? region_top_base_count[f] : total_bases;
+            region_top_base_count[f] = max(region_top_base_count[f], total_bases);
         }
     }
     for (int f = 1; f < MaxPlayerNum; f++) {
@@ -1960,7 +1959,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             && (GameDataStateStorage.fields_.game_rules_ & 0x1000)
             && PlayersData[i].ranking > PlayersData[faction_id].ranking
             && GameDataStateStorage.fields_.turn_current_num_ >= 200) {
-            score = score > 0 ? 0 : score;
+            score = min(0, score);
         }
         treaty_off(faction_id, i, 0x200);
         if (!has_treaty(faction_id, i, DTREATY_VENDETTA) || score >= 0) {

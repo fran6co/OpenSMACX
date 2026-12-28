@@ -108,7 +108,7 @@ int __cdecl drop_range(int faction_id) {
             return Rules.max_airdrop_sans_orb_insert;
         }
     }
-    return (MapLongitudeBounds <= MapLatitudeBounds) ? MapLatitudeBounds : MapLongitudeBounds;
+    return max(MapLongitudeBounds, MapLatitudeBounds);
 }
 
 /*
@@ -142,7 +142,7 @@ void __cdecl scan_airdrop_threats(int faction_id, int x, int y) {
     int threshold;
     if (has_tech(Rules.tech_orb_insert_sans_spc_elev, faction_id)
         || has_project(SP_SPACE_ELEVATOR, faction_id)) {
-        threshold = MapLongitudeBounds > MapLatitudeBounds ? MapLongitudeBounds : MapLatitudeBounds;
+        threshold = max(MapLongitudeBounds, MapLatitudeBounds);
     } else {
         threshold = Rules.max_airdrop_sans_orb_insert;
     }
@@ -2428,7 +2428,7 @@ static inline BOOL interceptor_ready(int veh_id, int faction_id, int x, int y) {
 // (`li r3,1` arm joining at the multiply); the image seeds 1 before the test.
 static inline int interceptor_score(int veh_id) {
     const signed char offense = get_proto_offense_rating(Vehs[veh_id].proto_id);
-    return veh_health(veh_id) * (offense < 1 ? 1 : offense);
+    return veh_health(veh_id) * max(1, offense);
 }
 
 // ORIGINAL: 0x00506650 ?interceptor@@YAHHHHH@Z 0x00506650-0x00506A53 BYTE_EXACT
@@ -3125,7 +3125,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             int att_odds = veh_health(veh_id) * att_strength;   // esi
             int def_odds = veh_health(def_id) * def_strength;   // edi
             // 0x5080FC: the minimum is tested once per divisor, not after each division
-            for (int div = 2; div < (att_odds < def_odds ? att_odds : def_odds); div++) {
+            for (int div = 2; div < min(att_odds, def_odds); div++) {
                 while (att_odds && def_odds && !(att_odds % div) && !(def_odds % div)) {
                     att_odds /= div;
                     def_odds /= div;
@@ -3879,7 +3879,7 @@ resolve_nerve_gas:
             // reloaded-member order of MATCHING_GUIDE's sum-order rule (sg 2026-12-10)
             {
                 bombard_boomed -= booty_count + kill_count;
-                bombard_boomed = bombard_boomed < 0 ? 0 : bombard_boomed;
+                bombard_boomed = max(0, bombard_boomed);
             }
             stack_id = stack_fix(veh_at(target_x, target_y));
             if (stack_id >= 0) {
@@ -3938,8 +3938,7 @@ resolve_nerve_gas:
                 Bases[base_id].population_size = pop - nerve_gas;   // byte
                 if (is_objective(base_id)) {
                     // 0x50AE52: byte compare, movsx only in the keep arm; unconditional store
-                    Bases[base_id].population_size = Bases[base_id].population_size < 1
-                                                         ? 1 : Bases[base_id].population_size;
+                    Bases[base_id].population_size = max(1, Bases[base_id].population_size);
                 }
                 // 0x50AE6C
                 if (Bases[base_id].population_size <= 0) {

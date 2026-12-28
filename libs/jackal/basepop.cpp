@@ -3614,9 +3614,7 @@ void BasePop::on_redraw() {
     BasePopLastRightEdge = right - picture_inset_x_ - picture_width_;
     // The floor is a max-style ternary: the image stores height first and
     // then the floor over it, reading picture_inset_y_ before the first store.
-    PopupLastDrawnBottom = height > picture_inset_y_ + own_bottom
-                             ? height
-                             : picture_inset_y_ + own_bottom;
+    PopupLastDrawnBottom = max(height, picture_inset_y_ + own_bottom);
 }
 
 /*

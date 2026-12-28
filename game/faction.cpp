@@ -2034,7 +2034,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     }
     if (ideology) {
         // One unconditional store after the clamp: a ternary.
-        DiploFriction = DiploFriction + 5 < 5 ? 5 : DiploFriction + 5;
+        DiploFriction = max(5, DiploFriction + 5);
     }
     if (ideology > 1 && !DiploFearScale) {
         DiploFriction += 5;
@@ -3495,7 +3495,7 @@ int __cdecl energy_trade(int faction, int other) {
         if (PlayersData[other].ranking > PlayersData[faction].ranking)
             surcharge = (surcharge - 10);
     }
-    surcharge = surcharge < 0 ? 0 : surcharge;
+    surcharge = max(0, surcharge);
     payment = ((10 - DiploReputation) * 10);
     if (payment < 20) payment = 20;
     if (!principal) {
@@ -5273,8 +5273,8 @@ void __cdecl make_gift(int giver, int receiver) {
 static inline int flat_vector_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
     int x_distance = abs(x_point_a - x_point_b);
     int y_distance = abs(y_point_a - y_point_b);
-    int largest = (x_distance > y_distance) ? x_distance : y_distance;
-    int smallest = (x_distance < y_distance) ? x_distance : y_distance;
+    int largest = max(x_distance, y_distance);
+    int smallest = min(x_distance, y_distance);
     return largest - ((((y_distance + x_distance) >> 1) - smallest + 1) >> 1);
 }
 
@@ -6222,16 +6222,9 @@ int __cdecl value_of_base(int base_id, int faction_id_req, int faction_id_res,
         }
     }
     int veh_id = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
-    int most_reserves = (PlayersData[faction_id_req].energy_reserves
-                         > PlayersData[faction_id_res].energy_reserves)
-        ? PlayersData[faction_id_req].energy_reserves
-        : PlayersData[faction_id_res].energy_reserves;
+    int most_reserves = max(PlayersData[faction_id_req].energy_reserves, PlayersData[faction_id_res].energy_reserves);
     int base_pop_factor;
-    if (Bases[base_id].population_size < 3) {
-        base_pop_factor = 3;
-    } else {
-        base_pop_factor = Bases[base_id].population_size;
-    }
+    base_pop_factor = max(3, Bases[base_id].population_size);
     int value = (most_reserves + 1000) / (dist_factor + 4) * base_pop_factor;
     if (value < 100) {
         value = 100;
@@ -9275,7 +9268,7 @@ if (communicate_late_offer_eligible != 0) {
         const int energy_limit = (DiploFearScale * 50);
         const int peer_energy = PlayersData[faction_id_with].energy_reserves;
         int communicate_late_energy_offer =
-            peer_energy >= energy_limit ? energy_limit : peer_energy;
+            min(peer_energy, energy_limit);
         communicate_late_energy_offer = communicate_round_down_multiple(
             communicate_late_energy_offer, 25);
         if (communicate_late_energy_offer != 0) {

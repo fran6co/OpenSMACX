@@ -681,8 +681,8 @@ int PullDown::show(int x, int y, int (*poll)()) {
     }
     selected_ = -1;
     if (win_parent_) {
-        x = x < 0 ? 0 : x;
-        y = y < 0 ? 0 : y;
+        x = max(0, x);
+        y = max(0, y);
         if (x + dib_.bmiHeader.biWidth > Win::screen_width_)
             x = Win::screen_width_ - dib_.bmiHeader.biWidth;
         if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
@@ -694,8 +694,8 @@ int PullDown::show(int x, int y, int (*poll)()) {
             x -= dib_.bmiHeader.biWidth;
         if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
             y += dib_.bmiHeader.biHeight;
-        x = x < 0 ? 0 : x;
-        y = y < 0 ? 0 : y;
+        x = max(0, x);
+        y = max(0, y);
     }
     PullDownState009B7B70 = 0;
     PullDownState009B7B74 = 0;
@@ -958,7 +958,8 @@ int PullDown::on_key_click(int key_input, int key) {
             *items_[index].mnemonic == toupper(key_input)) {
           selected_ = index;
           redraw();
-          goto release;
+          release_modal();
+          return 1;
         }
       }
     }
@@ -968,7 +969,6 @@ int PullDown::on_key_click(int key_input, int key) {
     return 0;
   }
   }
-release:
   release_modal();
   return 1;
 }

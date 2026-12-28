@@ -1871,8 +1871,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                         int other_offense = weap_strat(other_weapon, faction_id);
                         int other_armor = VehPrototypes[slot].armor_id;
                         int other_defense = arm_strat(other_armor, faction_id);
-                        int highest_plus = (other_offense > other_defense)
-                            ? other_offense : other_defense;
+                        int highest_plus = max(other_offense, other_defense);
                         int highest = highest_plus;
                         if (other_offense == other_defense) {
                             highest_plus++;
@@ -2607,7 +2606,7 @@ void __cdecl consider_designs(int faction_id) {
             if (defense >= offense - 1) {
                 break;
             }
-            const int step_armor = offense / 2 > defense + 1 ? offense / 2 : defense + 1;
+            const int step_armor = max(offense / 2, defense + 1);
             int better_armor = armor_budget(faction_id, step_armor);
             if (Armor[better_armor].defense_rating <= Armor[armor].defense_rating
                 || proto_cost(chassis, weapon, better_armor, ability, reactor)
@@ -2743,7 +2742,7 @@ void __cdecl consider_designs(int faction_id) {
                 && Armor[new_armor].defense_rating > Armor[armor].defense_rating) != 0) {
                 // Ternary, as in the Mac twin (0x110A78): the image compares with an
                 // immediate 5 (0x582FD4), not the register holding the default.
-                int margin = reactor * 2 - reactor / 2 < 5 ? 5 : reactor * 2 - reactor / 2;
+                int margin = max(5, reactor * 2 - reactor / 2);
                 if (proto_cost(chassis, weapon, new_armor, ability, reactor)
                     <= PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_growth
                        + margin) {

@@ -780,7 +780,7 @@ int Video::read_frame() {
     }
     unsigned int remaining = child_chunk_.cksize;
     while (remaining != 0) {
-      const unsigned int chunk = remaining > 0x10000 ? 0x10000 : remaining;
+      const unsigned int chunk = min(0x10000, remaining);
       const LONG bytes_read = mmioRead(media_file_,
           reinterpret_cast<HPSTR>(position), static_cast<LONG>(chunk));
       if (bytes_read == 0) {

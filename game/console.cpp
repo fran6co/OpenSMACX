@@ -4923,8 +4923,9 @@ int Console::on_key_click(int typed_char, int key_code) {
             MainInterfaceGlobal.clear_message();
         }
         if (NetMsgPrimary.is_active() || NetMsgSecondary.is_active()) {
-            // The image lays this block out last, falling into the epilogue.
-            goto close_messages;
+            NetMsgPrimary.close();
+            NetMsgSecondary.close();
+            return 1;
         }
     }
 
@@ -6177,11 +6178,6 @@ direction_keys:
         set_view(0);
     }
     cursor_key(typed_char, normalized, key_code);
-    return 1;
-
-close_messages:
-    NetMsgPrimary.close();
-    NetMsgSecondary.close();
     return 1;
 }
 

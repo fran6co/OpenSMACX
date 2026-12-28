@@ -1569,7 +1569,7 @@ void __fastcall MediaPixelFormat::build_clamp_tables(MediaRuntime *) {
   int output_index = 0;
   for (int red_input = -0xb1; red_input < 0x1b3;
        red_input += 2, ++output_index) {
-    int clamped = red_input < 0 ? 0 : (red_input > 0xff ? 0xff : red_input);
+    int clamped = red_input < 0 ? 0 : min(0xff, red_input);
     int sign_extension = clamped >> (-(int)red_bits + 8);
     int value = ((1 << (-(int)red_bits + 7)) + clamped) >>
                 (-(int)red_bits + 8);
@@ -1585,7 +1585,7 @@ void __fastcall MediaPixelFormat::build_clamp_tables(MediaRuntime *) {
   for (int green_input = -0x85; green_input < 0x187;
        green_input += 2, ++output_index) {
     int clamped = green_input < 0 ? 0 :
-                  (green_input > 0xff ? 0xff : green_input);
+                  min(0xff, green_input);
     int sign_extension = clamped >> (-(int)green_bits + 8);
     int value = ((1 << (-(int)green_bits + 7)) + clamped) >>
                 (-(int)green_bits + 8);
@@ -1601,7 +1601,7 @@ void __fastcall MediaPixelFormat::build_clamp_tables(MediaRuntime *) {
   for (int blue_input = -0xe1; blue_input < 0x1e3;
        blue_input += 2, ++output_index) {
     int clamped = blue_input < 0 ? 0 :
-                  (blue_input > 0xff ? 0xff : blue_input);
+                  min(0xff, blue_input);
     int sign_extension = clamped >> (-(int)blue_bits + 8);
     int value = ((1 << (-(int)blue_bits + 7)) + clamped) >>
                 (-(int)blue_bits + 8);

@@ -1466,7 +1466,7 @@ search:
         }
         if (faction == ConsoleGlobal.faction_id_) {
             // 5B23B6: get_noun's parse_set and field address, expanded.
-            parse_says(0, get_noun(conqueror < 0 ? 0 : conqueror), -1, -1);
+            parse_says(0, get_noun(max(0, conqueror)), -1, -1);
             if (IsMultiplayerNet) {
                 NetDaemonNet.hang_up();
                 NetDaemonNet.reset();

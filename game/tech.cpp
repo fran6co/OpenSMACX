@@ -341,7 +341,7 @@ int __cdecl tech_recurse(int tech_id, int base_lvl) {
     const int next_lvl = base_lvl + 1;
     int val1 = tech_recurse(Technology[tech_id].preq_tech[0], next_lvl);
     int val2 = tech_recurse(Technology[tech_id].preq_tech[1], next_lvl);
-    return (val1 > val2) ? val1 : val2;
+    return max(val1, val2);
 }
 // TRIED: (2026-09-03, after the has_tech fold discovery) `int preq_1 =
 //   Technology[tech_id].preq_tech[0]; int preq_2 = ...` locals in place of the
@@ -925,7 +925,7 @@ void __cdecl tech_effects(int faction_id) {
     // if values are below zero, cap at zero
     int *tech_fungus = PlayersData[faction_id].tech_fungus_;
     for (int n = 0; n < 4; n++) {
-        tech_fungus[n] = tech_fungus[n] > 0 ? tech_fungus[n] : 0;
+        tech_fungus[n] = max(tech_fungus[n], 0);
     }
     if (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::ECONOMY] > 2) {
         PlayersData[faction_id].tech_commerce_bonus++;
@@ -1017,7 +1017,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     if (PlayersData[faction_id].tech_id_researching == tech_id) {
         PlayersData[faction_id].tech_id_researching = -1;
     }
-    PlayersData[faction_id].tech_trade_source[tech_id] = faction_id_with > 0 ? faction_id_with : 0;
+    PlayersData[faction_id].tech_trade_source[tech_id] = max(faction_id_with, 0);
     int was_new = !GameDataStateStorage.fields_.game_tech_achieved_[tech_id];
     GameDataStateStorage.fields_.game_tech_achieved_[tech_id] |= 1 << faction_id;
     PlayersData[faction_id].tech_achieved++;

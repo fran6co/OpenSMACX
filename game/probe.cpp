@@ -198,7 +198,7 @@ int __cdecl corner_market(int faction_id) {
             }
         }
     }
-    return (cost < 1000) ? 1000 : cost;
+    return max(1000, cost);
 }
 
 /*

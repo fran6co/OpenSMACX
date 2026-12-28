@@ -1260,7 +1260,7 @@ void Sound::set_pan(int position) {
     // Written out rather than with std::min/std::max: <windows.h> defines min
     // and max as function-like macros, and VC6's STL spells the templates
     // _cpp_min/_cpp_max, so neither name is usable here.
-    const int pan = position < -0x40 ? -0x40 : (position > 0x3F ? 0x3F : position);
+    const int pan = position < -0x40 ? -0x40 : min(0x3F, position);
     pan_8_ = pan;
     if (device_) {
         device_->set_pan(pan);

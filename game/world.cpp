@@ -1599,7 +1599,7 @@ void __cdecl world_rainfall() {
                 if ((scratch & 0x40) && altitude_20 <= 5 && altitude_20 <= 4) {
                     pass2_count = 0;
                     cloud_count = 0;
-                    adjustment = adjustment < 0 ? 0 : adjustment;
+                    adjustment = max(0, adjustment);
                 }
                 if (altitude_20 > 3) {
                     if (++pass2_count > WorldBuilder.rainfall_coeff * MapCloudCover * 4 + 1
@@ -1854,10 +1854,10 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
             }
         }
         int rainfall = (radius_tile->climate >> 3) & 3;
-        rainfall_total += (rainfall < 0) ? 0 : rainfall;
+        rainfall_total += max(0, rainfall);
         Map *terrain_tile = site_tile(x_radius, y_radius);
         int elevation = terrain_tile->climate >> 5;
-        elevation = (elevation - 2 < 0) ? 0 : elevation - 2;
+        elevation = max(0, elevation - 2);
         if (rockiness == ROCKINESS_ROCKY
             || (terrain_tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO))
                 == BIT2_VOLCANO) {

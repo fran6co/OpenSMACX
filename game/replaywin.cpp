@@ -378,7 +378,7 @@ void ReplayWin::init() {
                         MapLongitudeBounds << 4) / 100 - 0x10;
     const int zoom_y = (((rect.bottom - rect.top) * 2) /
                         MapLatitudeBounds << 4) / 50 - 0x10;
-    const int zoom = zoom_x < zoom_y ? zoom_x : zoom_y;
+    const int zoom = min(zoom_x, zoom_y);
 
     clear(year_label_);
     // The initial title is "Replay"; the timer later prefixes the year with "Replay: ".

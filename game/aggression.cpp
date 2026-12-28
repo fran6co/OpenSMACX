@@ -164,7 +164,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
             // collapses to a memory operand (`test dl,al`) instead of the
             // image's temporary (`test al,dl`). BACKEND 104.4.
             int reputation = PlayersData[faction_id].global_reputation;
-            PlayersData[faction_id].global_reputation = reputation - 1 < 0 ? 0 : reputation - 1;
+            PlayersData[faction_id].global_reputation = max(0, reputation - 1);
             if (PlayersData[faction_id].diff_level && !treaty_active && !friction_flag) {
                 PlayersData[faction_id].integrity_blemishes++;
                 PlayersData[partner_id].diplo_betrayed[faction_id]++;
@@ -196,7 +196,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         if (has_treaty(faction_id, partner_id, 6)) {
             if (!has_treaty(faction_id, partner_id, 0x10000)) {
                 int reputation = PlayersData[faction_id].global_reputation;
-                PlayersData[faction_id].global_reputation = reputation - 1 < 0 ? 0 : reputation - 1;
+                PlayersData[faction_id].global_reputation = max(0, reputation - 1);
                 if ((great_satan(faction_id, 0)
                         || (PlayersData[faction_id].ranking >= 6
                             && PlayersData[partner_id].ranking <= 4))

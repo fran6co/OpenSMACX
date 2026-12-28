@@ -478,7 +478,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     int r = rand() % 3;
                     int half = Bases[base_id].population_size / 2;
                     Bases[base_id].population_size -= (half < r + 2 || r + 2 > 10)
-                        ? r + 2 : (half > 10 ? 10 : half);
+                        ? r + 2 : min(10, half);
                     set_fac(FAC_PRESSURE_DOME, base_id, 1);
                     int faction_id = Bases[base_id].faction_id_current;
                     // Neutral PlayerData flag; no semantic name is established.
@@ -486,8 +486,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     FloodedBaseCount[faction_id]++;
                     if (is_objective(base_id)) {
                         Bases[base_id].population_size = static_cast<signed char>(
-                            Bases[base_id].population_size < 1
-                                ? 1 : Bases[base_id].population_size);
+                            max(1, Bases[base_id].population_size));
                     }
                     if (Bases[base_id].population_size <= 0) {
                         if (PlayersData[faction_id].current_num_bases > 1 &&

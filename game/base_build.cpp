@@ -1181,13 +1181,11 @@ scan_base_radius:
             }
         }
         if (unit_triad == 2 && region_plan != 2) {
-            if ((PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].enemy_air_threat
-                     ? PlayersData[own_faction].enemy_air_attackers : PlayersData[own_faction].enemy_air_threat)
+            if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat)
                 > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
                 w /= 2;
             }
-            if ((PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].enemy_air_threat
-                     ? PlayersData[own_faction].enemy_air_attackers : PlayersData[own_faction].enemy_air_threat) * 2
+            if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat) * 2
                 > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
                 w /= 2;
             }
@@ -2033,7 +2031,7 @@ pick_prototype:
             proto_abilities |= VehPrototypes[id].ability_flags;
             int triad_speed = best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad];
             best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad]
-                = (triad_speed > speed_proto(id)) ? triad_speed : speed_proto(id);
+                = max(triad_speed, speed_proto(id));
         }
         int wv = weap_val(item_id, own_faction);
         int av = arm_val(item_id, own_faction);  // BUG(original): prototype id as armor id

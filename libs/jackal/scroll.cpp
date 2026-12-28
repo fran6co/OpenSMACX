@@ -1757,7 +1757,7 @@ storing 0xFFFFFFFF over them, faithfully mirroring the original's transient
 writes, so no suite can observe them. The clamp idioms are strictness-
 insensitive: `x < 0 ? 0U : x` equals `x < 1 ? 0U : x` and `x <= 0 ? 0U : x`
 everywhere (the only inputs where the branches differ select equal values),
-and likewise `a > b ? a : b` equals `a >= b ? a : b`. The early read_bits
+and likewise `max(a, b)` equals `max(a, b)`. The early read_bits
 offsets over the just-normalized rect scan bytes that were all zeroed two
 statements earlier, so off-by-small-constant offset mutants read the same
 zeros.

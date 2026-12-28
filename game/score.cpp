@@ -797,8 +797,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     }
 
     // Clamp written on the expression itself (sub; shl; sets; dec; and).
-    items[7] = ((500 - GameDataStateStorage.fields_.turn_current_num_) * 2 < 0)
-        ? 0 : (500 - GameDataStateStorage.fields_.turn_current_num_) * 2;
+    items[7] = max(0, (500 - GameDataStateStorage.fields_.turn_current_num_) * 2);
     if (!(GameDataStateStorage.fields_.game_rules_ & 2)) items[7] = 0;
     if ((GameDataStateStorage.fields_.game_state_ & 0x2000) && (GameDataStateStorage.fields_.game_rules_ & 2) && items[7]) {
         int matching_population = 0;
