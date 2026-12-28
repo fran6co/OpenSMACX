@@ -4192,23 +4192,20 @@ void __cdecl sat_expl_daemon(int context) {
     window->exp_anim();
 }
 
-// WORKAROUND(inline): dead /Ob2 budget stand-in (folds to no code). sat_attack's
-// eight ~Popup return sites have teardown depths 2,2,2,5,2,2,5,6 in the image
-// (EH unwind map). Two one-step probes after the NOKILLERS return reproduce
-// that distribution. The original spelling that spent this budget is unknown.
-static int sat_attack_budget_probe_a(int x)
-{
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    return x;
+// Every orbital defense pod of the faction is already deployed. Inferred: the
+// image expands the popup teardowns as it does only when this is a function.
+static inline int killers_all_deployed(int faction) {
+    return PlayersData[faction].sat_odp_deployed >= PlayersData[faction].satellites_[3];
 }
 
 // ORIGINAL: 0x004A0260 ?sat_attack@@YAXHHH@Z 0x004A0260-0x004A080C;0x00659447-0x00659580 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/004a0260.cpp", "source:src/faction.h", "image:complete original instructions and independent storage/lifecycle evidence"], "reason": "Recover satellite attack selection through a natural Popup lifetime, its owned picture and the genuine four-counter faction array, preserving original signed guards and network/local action ordering."}
 void __cdecl sat_attack(int attacker, int target, int kind) {
-    // The picture extent lives for the whole function: the image keeps its
-    // two slots apart from the base-count loop's has_fac temporaries.
-    int width, height;
+    int base;
+    int targets;
+    int attack_target;
+    int width;
+    int height;
     Popup popup;
     if (attacker == target) {
         return;
@@ -4222,26 +4219,20 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
                  "NOKILLERS", 0, "space_sm.pcx", 0);
         return;
     }
-    sat_attack_budget_probe_a(2); // WORKAROUND(inline): see above
-    sat_attack_budget_probe_a(2); // WORKAROUND(inline): see above
-    if (PlayersData[attacker].sat_odp_deployed
-        >= PlayersData[attacker].satellites_[3]) {
+    if (killers_all_deployed(attacker)) {
         if (attacker == ConsoleGlobal.faction_id_)
             popp(ScriptPopupFile,
                  "KILLERSDEPLOYED", 0, "space_sm.pcx", 0);
         return;
     }
-    int targets = 0;
-    for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
+    targets = 0;
+    for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
         if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) {
             ++targets;
         }
     }
-    // The negation of the admission test below: the image branches on each
-    // term (0x4A0485: cmp/jne, test/jne, jge, test/je) and never
-    // materializes a flag; the signed upper bound is the only guard on kind.
     if (!((kind == 4 && targets)
-          || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind])))
+          || (kind < 4 && PlayersData[target].satellites_[kind])))
         return;
     if (break_treaty(attacker, target, 7)) {
         return;
@@ -4249,24 +4240,22 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
     if (diplo_lock(100)) {
         return;
     }
-    int attack_target;
     if (PlayersData[attacker].satellites_[3]
         && PlayersData[attacker].sat_odp_deployed
             < PlayersData[attacker].satellites_[3]
         && ((kind == 4 && targets)
-            || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind]))) {
+            || (kind < 4 && PlayersData[target].satellites_[kind]))) {
         // attack_target stays uninitialized for the other kinds, as in the
         // original: it shares attacker's slot, so 0x4A0634 loads [ebp+8].
         if (kind == 4) {
             popup.start(PopupStartCaption, "WHICHGSP", -1, 0, 0x40, 0);
             LOAD_POPUP_PICTURE(popup, "satbat_sm.pcx", width, height);
-            for (int item_base = 0; item_base < GameDataStateStorage.fields_.base_current_count_; ++item_base) {
-                if (Bases[item_base].faction_id_current == target && has_fac(41, item_base, 0)) {
-                    popup.dialogs().item(Bases[item_base].name_string, item_base);
+            for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
+                if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) {
+                    popup.dialogs().item(Bases[base].name_string, base);
                 }
             }
-            attack_target = popup.exec(0, 0);
-            if (attack_target < 0) {
+            if ((attack_target = popup.exec(0, 0)) < 0) {
                 goto unlock;
             }
         }
@@ -6320,7 +6309,6 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A7000 0x004A8430 0x004A8440 0x004A7D12
 int __cdecl labs_write(GraphicWin *, int, int, RECT *, char *);
 void __cdecl scroll_normal();
-void __cdecl scroll_small();
 
 // ORIGINAL: 0x004A7000 ?draw_labs@ReportIf@@QAEXXZ 0x004A7000-0x004A842F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a7000.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/tech.h"], "reason": "Original panel identity and accesses identify ReportIf's laboratory renderer, using its lists and selection state, source-owned base rows and technology records; preserve the seed's row IDs and technology sentinel rather than substitute a different panel."}
