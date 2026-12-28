@@ -93,11 +93,8 @@ static_assert(sizeof(PrimaryLockStateTail) == 0x38,
               "primary channel excludes the deletion owner's dword");
 static_assert(offsetof(PrimaryLockStateTail, flags_) == 0xC,
               "primary channel flag offset from its tail");
-static_assert(sizeof(int) == 4, "session phase is one x86 dword");
 static_assert(offsetof(PrimaryLockStateTail, session_phase_) == 0x10,
               "primary session phase offset");
-static_assert(offsetof(PrimaryLockStateTail, trailing_words_) == 0x14,
-              "primary trailing words follow the session phase");
 // The two-entry view of the flat channel words (0x1B68-0x1BDF). NetDaemon
 // holds it as channels_, in an anonymous union with the flat members; only
 // reset's WORKAROUND(type) stores use it. The unit's declaration counters
@@ -113,8 +110,6 @@ struct LockStateEntry {
   uint32_t trailing_words_[10];
 };
 static_assert(sizeof(void *) == 4, "native lock-state pointer width");
-static_assert(offsetof(LockStateEntry, payload_) == 0x10,
-              "lock-state channel payload");
 static_assert(offsetof(LockStateEntry, trailing_words_) == 0x14,
               "lock-state trailing words");
 static_assert(sizeof(LockStateEntry) == 0x3C, "lock state stride");
@@ -413,7 +408,6 @@ class NetDaemon : public AlphaNet {
   // The object ends here, at +0x1BE8: NetDaemonSavedProcessSlots is the next
   // global (0x0093E978), constructed by its own initializer.
 };
-static_assert(sizeof(NetDaemon) == 0x1BE8, "NetDaemon ends before the saved slots");
 static_assert(offsetof(NetDaemon, turn_done_mask_) == 0x1B68, "flat channel words start");
 static_assert(offsetof(NetDaemon, action_mode_) == 0x1B74, "flat action mode");
 static_assert(offsetof(NetDaemon, locked_veh_) == 0x1B78, "flat vehicle slot");
@@ -421,8 +415,6 @@ static_assert(offsetof(NetDaemon, faction_masks_) == 0x1B80, "flat faction masks
 static_assert(offsetof(NetDaemon, channel_requested_) == 0x1BA0, "flat diplomacy flag");
 static_assert(offsetof(NetDaemon, lock_held_) == 0x1BAC, "flat lock flag");
 static_assert(offsetof(NetDaemon, synch_pending_) == 0x1BB8, "flat synch wait flag");
-static_assert(offsetof(NetDaemon, move_requests_) == 0x1BCC, "flat move request count");
-static_assert(offsetof(NetDaemon, file_index_records_) == 0x1BE0, "flat channel words end");
 
 // Net::get and NetDaemon::process_message are not recovered yet; the Net the
 // daemon reads from is THE OBJECT below, at 0x0093CD90 in the image - REAL

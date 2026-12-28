@@ -16,6 +16,8 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "alphanet.h"
+#include "netmessage.h"
 #include "spot.h"
 #include "flatbutton.h"
 #include "graphicwin.h"
@@ -25,40 +27,19 @@
 #include <cstddef>
 #include <cstring>
 
-// Fixed wire widths shared by lobby rows and faction records.
-static const int LobbyNameBytes = 0x18;
-static const int LobbyFormalNameBytes = 0x28;
-static const int LobbyAdjectiveBytes = 0x80;
 static const int LobbyRowCount = 8;
 
 // One original zero-filled .data object at 0x0090DB98. The second row begins
 // at 0x0090DD14; its seven-row suffix is the 0xA64-byte state payload.
 // The leading row's tail dword is the owner scanned via 0x0090DD10.
-struct NetWinLobbyRow {
-  int8_t prefix_;                   // +0, -1 marks an empty row
-  uint8_t ready_or_occupied_;       // +1
-  uint8_t field_2_;                 // +2
-  int8_t faction_or_color_;         // +3
-  int8_t field_4_;                  // +4
-  char leader_name_[LobbyNameBytes];         // +5
-  char formal_faction_name_[LobbyFormalNameBytes]; // +0x1D
-  char noun_faction_[LobbyNameBytes];        // +0x45
-  char adjective_faction_[LobbyAdjectiveBytes];   // +0x5D
-  char leader_title_[LobbyNameBytes];        // +0xDD
-  char adjective_leader_[LobbyAdjectiveBytes];    // +0xF5
-  uint8_t tail_[3];                // +0x175..+0x177
-  uint32_t owner_;                  // +178
+struct NetWinLobbyRow : NetPlayerData {
+  uint32_t owner_;                  // +0x178
 
-  // Empty-row stores; an inline boundary in the image (storage init,
-  // config_players, NetDaemon::on_player_added, send_lobby_row).
   void reset() {
     owner_ = 0;
-    prefix_ = -1;
-    ready_or_occupied_ = 0;
-    field_2_ = 0;
-    faction_or_color_ = -1;
-    field_4_ = 2;
+    clear();
   }
+  NetWinLobbyRow() { reset(); }
 };
 static_assert(sizeof(NetWinLobbyRow) == 0x17C, "lobby row stride");
 static_assert(offsetof(NetWinLobbyRow, leader_name_) == 5,
@@ -74,31 +55,14 @@ static_assert(offsetof(NetWinLobbyRow, leader_title_) == 0xDD,
 static_assert(offsetof(NetWinLobbyRow, adjective_leader_) == 0xF5,
               "lobby leader-adjective offset");
 static_assert(offsetof(NetWinLobbyRow, owner_) == 0x178, "lobby owner slot");
-// These owning objects retain the original wire/POD storage as their only
-// member. Their constructors reproduce the selected startup stores without
-// giving packet rows or stack snapshots implicit initialization.
 struct NetWinLobbyRowsStorage {
   NetWinLobbyRow rows_[LobbyRowCount];
-
-  NetWinLobbyRowsStorage() {
-    for (int row = 0; row < 8; ++row) {
-      rows_[row].reset();
-    }
-  }
 };
 static_assert(sizeof(NetWinLobbyRowsStorage) == 8 * sizeof(NetWinLobbyRow),
               "lobby global storage extent");
 static_assert(offsetof(NetWinLobbyRowsStorage, rows_) == 0,
               "lobby global storage base");
 extern NetWinLobbyRowsStorage NetWinLobbyRows; // 0x0090DB98
-
-// Message words of the lobby. The high bits route the message, so a word can
-// carry 0x4000 (all players) or 0x1000 (one player) as well.
-enum LobbyMessage {
-  LobbyRows = 0x0F04,
-  LobbyRow = 0x2F04,
-  LobbyPassword = 0x2F0E,
-};
 
 // The first 16 bytes are common to lobby button/picker packets. Session-block
 // senders with only an opcode and reserved tail keep their distinct schema.
@@ -120,21 +84,13 @@ static_assert(offsetof(NetWinLobbyPacketHeader, field_8_) == 0x08,
 static_assert(offsetof(NetWinLobbyPacketHeader, field_C_) == 0x0C,
               "NetWin packet field-c offset");
 
-// A row that starts out empty: the full packet's rows are built by an array
-// constructor (NetWin::exec calls the compiler's iterator for them).
-struct NetWinConstructedLobbyRow {
-  NetWinLobbyRow payload_;
-  NetWinConstructedLobbyRow() { payload_.reset(); }  // 0x00483820
-};
-static_assert(sizeof(NetWinConstructedLobbyRow) == 0x17C,
-              "constructed lobby row stride");
 struct NetWinLobbySinglePacket {
   NetWinLobbyPacketHeader header_;
   NetWinLobbyRow row_;
 };
 struct NetWinLobbyFullPacket {
   NetWinLobbyPacketHeader header_;
-  NetWinConstructedLobbyRow rows_[LobbyRowCount - 1];
+  NetWinLobbyRow rows_[LobbyRowCount - 1];
 };
 struct NetWinLobbyLeavePacket {
   NetWinLobbyPacketHeader header_;
@@ -291,12 +247,12 @@ struct NetWinFactionRecord {
   uint8_t color_;                   // +4
   uint8_t active_;                  // +5
   char filename_[0x18];             // +6, text section/file id
-  char leader_name_[LobbyNameBytes];          // +0x1E
-  char formal_faction_name_[LobbyFormalNameBytes];  // +0x36
-  char noun_faction_[LobbyNameBytes];         // +0x5E
-  char adjective_faction_[LobbyAdjectiveBytes];    // +0x76
-  char leader_title_[LobbyNameBytes];         // +0xF6
-  char adjective_leader_[LobbyAdjectiveBytes];     // +0x10E
+  char leader_name_[0x18];          // +0x1E
+  char formal_faction_name_[0x28];  // +0x36
+  char noun_faction_[0x18];         // +0x5E
+  char adjective_faction_[0x80];    // +0x76
+  char leader_title_[0x18];         // +0xF6
+  char adjective_leader_[0x80];     // +0x10E
   uint8_t leader_female_;           // +0x18E
 };
 struct NetWinFactionTable {

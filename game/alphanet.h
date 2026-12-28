@@ -36,48 +36,44 @@
  * AlphaNet-owned and end Net at +0x768, removing its unsupported tail pad.
  * These ownership interpretations remain subject to wider caller evidence.
  */
-// One complete player record, including the name before the process ID.
-// Name storage ends at the ID; the meanings/types of the trailing status
-// region are not yet established beyond the observed byte writes.
-//
-// The bytes from +0x24 are one nested record with its own constructor: both
-// array constructions in the image (AlphaNet's member array at 0x004E24BF and
-// the saved-slot initializer 0x0052DB40) walk a cursor at record +0x26 with
-// a count of eight, which VC6 produces for the nested record's inlined
-// constructor; five stores to members of the slot itself put the cursor at
-// +0x25.
-struct AlphaNetProcessState {
-  // The lookup functions sign-extend this identity byte.
-  // RECOVERY_MEMBER: v1 AlphaNetProcessState identity_ 0x0 0x004E2610
-  int8_t identity_;
-  // Provisional names (H13), from observed use; offsets are slot +0x25..+0x27.
-  // The 0x2F00 announcement (daemon 0x00537BDF) stores its payload +0x10 here.
-  uint8_t announced_value_;
-  // Same packet, payload +0x14; netwin copies it into PlayerData::diff_level.
-  uint8_t difficulty_level_;
-  // Constructed and reset to -1; no reader in the recovered source.
-  int8_t reset_marker_;
-  // Starts at original AlphaNet +0x794 (slot +0x28). process_message writes its first byte in
-  // the indexed player record; the remaining bytes stay untyped evidence.
-  // RECOVERY_MEMBER: v1 AlphaNetProcessState status_bytes_ 0x4 0x00534400
-  uint8_t status_bytes_[0x174];
+// One player's entry in the game setup. The lobby row and the network process
+// slot both hold it (fill_player__6NetWinFP10PlayerDatai in the Mac build).
+struct NetPlayerData {
+  // RECOVERY_MEMBER: v1 NetPlayerData identity_ 0x0 0x004E2610
+  int8_t identity_;                 // +0, -1 marks an empty entry
+  uint8_t ready_;                   // +1
+  uint8_t difficulty_;              // +2
+  int8_t faction_;                  // +3
+  // RECOVERY_MEMBER: v1 NetPlayerData status_ 0x4 0x00534400
+  uint8_t status_;                  // +4
+  char leader_name_[0x18];          // +5
+  char formal_faction_name_[0x28];  // +0x1D
+  char noun_faction_[0x18];         // +0x45
+  char adjective_faction_[0x80];    // +0x5D
+  char leader_title_[0x18];         // +0xDD
+  char adjective_leader_[0x80];     // +0xF5
+  uint8_t is_leader_female_;        // +0x175
 
-  AlphaNetProcessState() {
+  void clear() {
     identity_ = -1;
-    announced_value_ = 0;
-    difficulty_level_ = 0;
-    reset_marker_ = -1;
-    status_bytes_[0] = 2;
+    ready_ = 0;
+    difficulty_ = 0;
+    faction_ = -1;
+    status_ = 2;
   }
 };
 
+// One complete player record: the name, the process ID and the player's setup
+// entry.
 struct AlphaNetProcessSlot {
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot name_ 0x0 0x0052E160
   char name_[0x20];
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot pid_ 0x20 0x0052E160
   uint32_t pid_;
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot state_ 0x24 0x004E2490
-  AlphaNetProcessState state_;
+  NetPlayerData state_;
+
+  AlphaNetProcessSlot() { state_.clear(); }
 };
 static_assert(sizeof(AlphaNetProcessSlot) == 0x19C, "process slot stride");
 

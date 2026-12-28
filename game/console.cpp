@@ -40,6 +40,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682624 selects startup 0x50e980..0x50e996 and registers cleanup 0x50e9a0..0x50e9aa. Complete root decode proves the exclusive RET/JMP endpoints.", "The source-owned object ?ConsoleTimer@@3VTime@@A is selected by physical COFF constructor/destructor relocations; current emitted finalizer is identified by the adjacent symbol fact. Original receiver 0x939e88 belongs to this real global; preserve its class lifetime and registration.", "Buffer relative declaration order is PCX, interface array, middle, vehicle, special-text owner, Sprite, shared Buffer. Generated helpers are compiler output, not hand-authored address callbacks. Selected same-owner order does not establish full CRT order, dependency provider, linked preservation or runtime/game acceptance. Guarded cleanup is a separate unfinished obligation."], "reason": "Bind original fini operation to the genuine C++ lifetime of ?ConsoleTimer@@3VTime@@A; retain original behavior and remaining matching obligations."}
 // symbol    _$E118
 #include "stdafx.h"
+#include "netmessage.h"
 #include "fx.h"
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
@@ -126,6 +127,14 @@
 // RECOVERY_OBJECT: v3 0x0068A5C0 ?PopupThemeBevelLower@@3HA member ?IfaceColorTable@@3PAHA [8]
 // RECOVERY_OBJECT: v3 0x0068A5C4 0x0068A5C8 ?DiploKnownTechColor@@3HA 0x00443170 member ?IfaceColorTable@@3PAHA [9]
 int IfaceColorTable[10] = {0x62, 0xE7, 0xE8, 0xE9, 0x91, 0x94, 0x24, 0x1E, 0x56, 50};
+// What the console asks the host to pass on to all players.
+enum HostRequest {
+    RequestTimeBonus = 0x2306,
+    RequestNewLandmark = 0x2E01,
+    RequestKillLandmark = 0x2E02,
+    RequestRenameLandmark = 0x2E03,
+};
+
 // RECOVERY_OBJECT: v2 0x00939EDC 0x00939EE0 ?MapPanelDirtyMask@@3IA 0x0046FA20
 uint32_t MapPanelDirtyMask;
 
@@ -315,13 +324,12 @@ Console ConsoleGlobal;
 // CLOSED 2026-09-05: the artifact's last instruction - the image loads the
 // pointer into ESI after the pack and calls `esi` twice in the mouse branch -
 // falls to reaching the import as the DESIGNATOR in the keystroke branch
-// (`PostMessageCallback post = PostMessageA;`, no explicit address read) and
+// (a local `post = PostMessageA`, no explicit address read) and
 // BY NAME in the mouse branch. VC6 dllimports both into registers it can
 // reuse for the second pair, `mov esi, [0x669314]` landing after the mask
 // exactly where the image puts it. Reading the IAT slot as data
 // (`*(PostMessageAFn *)0x00669314`), which is every spelling the artifact
 // had, is what forced the load to schedule early. BYTE_EXACT 80 of 80.
-typedef int(__stdcall *PostMessageCallback)(HWND, UINT, WPARAM, LPARAM);
 
 void __cdecl auto_play_callback(int) {
     AutoPlayCounter = AutoPlayCounter + 1;
@@ -337,7 +345,7 @@ void __cdecl auto_play_callback(int) {
 
     if (random(0, 2) != 0) {
         int key = (signed char)random(0, 0xff);
-        PostMessageCallback post = PostMessageA;
+        int(__stdcall *post)(HWND, UINT, WPARAM, LPARAM) = PostMessageA;
         post(HandleMain, WM_KEYDOWN, key, 0);
         post(HandleMain, WM_KEYUP, key, 0);
         return;
@@ -4147,7 +4155,7 @@ void Console::chat(int target_faction) {
 
     char *message = ParseStrBuffer[0].str;
     if (message[0] == '!') {
-        message_chat(0x4e00, 0, message + 1);
+        message_chat(ChatAll, 0, message + 1);
         log_say("Sent CHAT ALL(1)", message, 0, 0, 0);
         return;
     }
@@ -4156,7 +4164,7 @@ void Console::chat(int target_faction) {
     // the broadcast arm first in the source; VC6 lays it out last.
     if (network.primary_state_.session_phase_ < 2
         || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & network.chat_recipient_mask_) == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
-        message_chat(0x4e00, 0, message);
+        message_chat(ChatAll, 0, message);
         log_say("Sent CHAT ALL(2)", message, 0, 0, 0);
     } else {
         for (int faction = 1; faction < 8; ++faction) {
@@ -4170,7 +4178,7 @@ void Console::chat(int target_faction) {
                        !(network.chat_recipient_mask_ & bit)) {
                 continue;
             }
-            message_chat(0x1e00, faction, message);
+            message_chat(ChatPlayer, faction, message);
             log_say("Sent CHAT", message, faction, 0, 0);
         }
     }
@@ -4275,7 +4283,7 @@ void Console::time_controls() {
         }
     }
 
-    message_data(0x4C02, 0, result, 0, 0, 0);
+    message_data(GameTimeControl, 0, result, 0, 0, 0);
 }
 
 // ORIGINAL: 0x00515EF0 ?toggle_patrol@Console@@QAEXXZ 0x00515EF0-0x00515F70 FILE BYTE_EXACT
@@ -4353,7 +4361,7 @@ void Console::name_landmark(int x, int y) {
         purge_spaces(ParseStrBuffer[0].str);
         if (!strlen(ParseStrBuffer[0].str)) return;
         if (IsMultiplayerNet) {
-            message_landmark(0x2e03, 0, ParseStrBuffer[0].str,
+            message_landmark(RequestRenameLandmark, 0, ParseStrBuffer[0].str,
                 MapLandmark[landmark].x, MapLandmark[landmark].y, 0, 0);
             return;
         }
@@ -4364,7 +4372,7 @@ void Console::name_landmark(int x, int y) {
         purge_spaces(ParseStrBuffer[0].str);
         if (!strlen(ParseStrBuffer[0].str)) return;
         if (IsMultiplayerNet) {
-            message_landmark(0x2e01, 0, ParseStrBuffer[0].str, x, y, 0, 0);
+            message_landmark(RequestNewLandmark, 0, ParseStrBuffer[0].str, x, y, 0, 0);
             return;
         }
         if (new_landmark(x, y, ParseStrBuffer[0].str) < 0) {
@@ -4409,7 +4417,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
         return;
     }
     if (IsMultiplayerNet != 0) {
-        message_data(0x2e02, 0, x_coord, y_coord, 0, 0);
+        message_data(RequestKillLandmark, 0, x_coord, y_coord, 0, 0);
         return;
     }
     kill_landmark(MapLandmark[landmark_id].x, MapLandmark[landmark_id].y);
@@ -4656,7 +4664,7 @@ void Console::end_my_turn() {
             if ((NetDaemonNet.factions_waiting_mask() & faction_bit) != 0 &&
                 NetDaemonNet.factions_waiting_mask() != 0xFF) {
                 veh_battle_msg("ATTEMPTTOCANCEL", nullptr);
-                message_data(0x2302, 0, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
+                message_data(TurnWithdraw, 0, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
                 return;
             }
         }
@@ -4821,7 +4829,7 @@ void Console::use_time_bonus() {
         veh_battle_msg("NOBONUSDONE", nullptr);
         return;
     }
-    message_data(0x2306, 0, 0, 0, 0, 0);
+    message_data(RequestTimeBonus, 0, 0, 0, 0, 0);
 }
 
 // RECOVERY_LITERAL: v1 0x0068AA7C 0x0068AA8B $SG67378 0x00517180
@@ -6088,7 +6096,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             break;
         }
         if ((NetDaemonNet.primary_state_.trailing_words_[3] & (1 << ConsoleGlobal.faction_id_)) != 0) {
-            message_data(0x4C01, 0, 0, 0, 0, 0);
+            message_data(GameUnpause, 0, 0, 0, 0, 0);
             MultiWindow.draw(0);
             break;
         }
@@ -6097,7 +6105,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             MultiWindow.draw(0);
             break;
         }
-        message_data(0x4C00, 0, 0, 0, 0, 0);
+        message_data(GamePause, 0, 0, 0, 0, 0);
         MultiWindow.draw(0);
         break;
     case 0x1B:
