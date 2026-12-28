@@ -159,8 +159,6 @@ int SubInterfaceSlots[30];
 // RECOVERY_OBJECT: v3 0x007AE818 ?BattleWinInitReceiver@@3PAVBattleWin@@A member ?SubInterfaceTable@@3PAPAVSubInterface@@A [10]
 SubInterface *SubInterfaceTable[InterfaceSlotCount];
 
-static inline void restore_back_strip(RECT *, int);
-
 // ORIGINAL: 0x004595C0 ?bung_momma@@YAXXZ 0x004595C0-0x0045967F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:818efd04347d6f83e98e66d75a443fb646d75aaa:src/unrecovered/004595c0.cpp", "Pinned4595C0..45967F font7CFEDC is MainInterface7AE820+216BC, its third Font; native title bounds and shared StringBox identify actual members.", "recovery/tasks/startup-desktop-owner-oct5.json", "recovery/tests/test_startup_actual_source.py", "source:src/maininterface.cpp: the sole startup helper initializes MainInterfaceGlobal.tertiary_font(), shared_string_box() and title_bounds() through the actual MainInterface/Console bases."], "reason": "Keep the shared MainInterface message-box setup beside its real MainInterface owner and owned resources; preserve the free __cdecl API and startup call. This current source correspondence does not prove a historical filename."}
 // kind      game
@@ -1040,22 +1038,25 @@ void MainInterface::stub1(int) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005D8000 0x005DA860
 
-// WORKAROUND(noinline): on_redraw, slide_show and slide_hide (this band) and
-// eight other units call 0x0045C290 out of line; as spelled here the body is
-// under VC6's per-callee auto-inline size cap and /Ob2 expands it into
-// on_redraw. The original spelling that is over the cap is not found.
-#pragma auto_inline(off)
 void MainInterface::restore_back(int reset_clip) {
     if (reset_clip != 0) {
         MainInterfaceGlobal.Buffer::restore_clip();
     }
-    restore_back_strip(&rect4_, 0);
-    restore_back_strip(MainInterfaceTileFlag != 0 ? &lower_animation_bounds_
-                                                  : &lower_frame_rect_, 1);
-    restore_back_strip(MainInterfaceTileFlag != 0 ? &rect1_ : &info_panel_frame_, 0);
-    restore_back_strip(&right_frame_rect_, 0);
+    RECT r;
+    r = rect4_;
+    expand_rect(&r, -1, -1);
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    r = MainInterfaceTileFlag ? lower_animation_bounds_ : lower_frame_rect_;
+    expand_rect(&r, -1, -1);
+    r.left -= 1;
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    r = MainInterfaceTileFlag ? rect1_ : info_panel_frame_;
+    expand_rect(&r, -1, -1);
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    r = right_frame_rect_;
+    expand_rect(&r, -1, -1);
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
 }
-#pragma auto_inline(on)
 
 // ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045c3a0.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
@@ -2147,16 +2148,6 @@ int MainInterface::on_dialog_item_back_draw(GraphicWin* canvas, int item_id, int
         }
     }
     return 0;
-}
-
-// The four frame strips share one inset tile helper; the lower strip
-// widens one pixel back to the left.
-static inline void restore_back_strip(RECT *rect, int widen) {
-    RECT r = *rect;
-    expand_rect(&r, -1, -1);
-    r.left -= widen;
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top,
-                                     r.right - r.left, r.bottom - r.top);
 }
 
 // ORIGINAL: 0x0045C940 ?on_group_clicked@MainInterface@@QAEXHHH@Z 0x0045C940-0x0045C978 FILE BYTE_EXACT
