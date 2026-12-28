@@ -223,24 +223,17 @@ Status: Coverage transcription - claim pending re-measurement
 */
 void __cdecl send_all_player_packets(int slot_id) {
     NetWinLobbyFullPacket packet;
-    NetWinLobbyRow *row = packet.rows_;
-    for (int slot = 7; slot != 0; --slot) {
-        row->reset();
-        ++row;
-    }
-    if (slot_id != -1 || NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-        packet.header_.set_opcode(0x0F04);
-        packet.header_.slot_ = -1;
-        packet.header_.field_8_ = 0;
-        memcpy(packet.rows_, &NetWinLobbyRows.rows_[1], sizeof(packet.rows_));
-        if (slot_id < 0) {
-            packet.header_.opcode_ |= 0x4000;
-            NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
-            return;
-        }
+    if (slot_id == -1 && !NetDaemonNet.primary_state_.leading_words_[0]) return;
+    packet.header_.opcode_ = LobbyRows;
+    packet.header_.slot_ = -1;
+    packet.header_.field_8_ = 0;
+    memcpy(packet.rows_, &NetWinLobbyRows.rows_[1], sizeof(packet.rows_));
+    if (slot_id < 0) {
+        packet.header_.opcode_ |= 0x4000;
+        NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
+    } else {
         packet.header_.opcode_ |= 0x1000;
-        NetDaemonNet.Net::send(
-            &packet, sizeof(packet), NetDaemonNet.process_slots_[slot_id].pid_, 1);
+        NetDaemonNet.Net::send(&packet, sizeof(packet), NetDaemonNet.process_slots_[slot_id].pid_, 1);
     }
 }
 
@@ -267,7 +260,7 @@ void __cdecl send_lobby_row(int faction_id, void *payload) {
     NetWinLobbySinglePacket packet;
     packet.row_.reset();
     if (faction_id >= 1 && payload != 0) {
-        packet.header_.set_opcode(0x2F04);
+        packet.header_.opcode_ = LobbyRow;
         packet.header_.slot_ = faction_id;
         packet.header_.field_8_ = 0;
         memcpy(&packet.row_, payload, sizeof(packet.row_));
@@ -491,7 +484,7 @@ void NetWin::on_button_clicked(int clicked_id) {
                         X_pop(ScriptPopupFile,
                                             "PASSWORDSNOTVALIDATED", 0);
                         NetWinLobbyLeavePacket packet;
-                        packet.header_.set_opcode(0x2F0E);
+                        packet.header_.opcode_ = LobbyPassword;
                         NetDaemonNet.Net::send(&packet, sizeof(packet),
                                                NetDaemonNet.host_player_id_, 1);
                         return;
@@ -505,21 +498,7 @@ void NetWin::on_button_clicked(int clicked_id) {
             NetWinLobbyRows.rows_[ready_slot].ready_or_occupied_ = 1;
         }
         // 47B5B6..47B639: send_all_player_packets(-1)'s body.
-        NetWinLobbyFullPacket packet;
-        NetWinLobbyRow *row_out = packet.rows_;
-        for (int count = 7; count != 0; --count) {
-            row_out->reset();
-            ++row_out;
-        }
-        if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-            return;
-        }
-        packet.header_.set_opcode(0x0F04);
-        packet.header_.slot_ = -1;
-        packet.header_.field_8_ = 0;
-        memcpy(packet.rows_, &NetWinLobbyRows.rows_[1], sizeof(packet.rows_));
-        packet.header_.opcode_ |= 0x4000;
-        NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
+        send_all_player_packets(-1);
     } else {
         memcpy(&row, &NetWinLobbyRows.rows_[local_slot], sizeof(row));
         row.ready_or_occupied_ = row.ready_or_occupied_ == 0;
@@ -1183,25 +1162,7 @@ void NetWin::pick_map() {
             }
         }
 
-        // Native 47DBF1: send_all_player_packets(-1) inline.
-        NetWinLobbyFullPacket assigned_packet;
-        for (int normalized_row = 0; normalized_row < 7; ++normalized_row) {
-            NetWinLobbyRow &row = assigned_packet.rows_[normalized_row];
-            row.owner_ = 0;
-            row.prefix_ = -1;
-            row.ready_or_occupied_ = 0;
-            row.field_2_ = 0;
-            row.faction_or_color_ = -1;
-            row.field_4_ = 2;
-        }
-        if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-            assigned_packet.header_.set_opcode(0x0F04);
-            assigned_packet.header_.slot_ = -1;
-            assigned_packet.header_.field_8_ = 0;
-            memcpy(assigned_packet.rows_, &NetWinLobbyRows.rows_[1], 0xA64);
-            assigned_packet.header_.opcode_ |= 0x4000;
-            NetDaemonNet.Net::send(&assigned_packet, sizeof(assigned_packet), 0, 1);
-        }
+        send_all_player_packets(-1);
     }
 
     NetWinSessionData.fields_.mode_ = static_cast<uint32_t>(pending_map_mode_);
@@ -1209,7 +1170,7 @@ void NetWin::pick_map() {
 
     NetWinLobbyLeavePacket leave_packet;
     if (loaded_game != 0) {
-        leave_packet.header_.set_opcode(0x2F0E);
+        leave_packet.header_.opcode_ = LobbyPassword;
         NetDaemonNet.Net::send(&leave_packet, sizeof(leave_packet),
                                NetDaemonNet.host_player_id_, 1);
     }
@@ -2949,7 +2910,7 @@ int NetWin::exec() {
     // 0x483820 callback. It runs after enable_join even on the no-send path;
     // process-global rows remain passive storage with no startup constructor.
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-        lobby_message.header_.set_opcode(0x0F04);
+        lobby_message.header_.opcode_ = LobbyRows;
         lobby_message.header_.slot_ = -1;
         lobby_message.header_.field_8_ = 0;
         // Preserve the original untouched header bytes +2..3 and +C..F.
@@ -3501,14 +3462,6 @@ Purpose: Construct a lobby row, not the GraphicWin base. Native4824C2
 Return Value: n/a
 Status: Complete
 */
-inline NetWinConstructedLobbyRow::NetWinConstructedLobbyRow() {
-    payload_.owner_ = 0;
-    payload_.prefix_ = -1;
-    payload_.ready_or_occupied_ = 0;
-    payload_.field_2_ = 0;
-    payload_.faction_or_color_ = -1;
-    payload_.field_4_ = 2;
-}
 
 // RECOVERY_GENERATED: v1 vtable 0x0066CCEC 0x0066CE54 ??_7NetWin@@6BWin@@@ 0x00481C50
 // RECOVERY_GENERATED: v1 vtable 0x0066CCE4 0x0066CCEC ??_7NetWin@@6BBuffer@@@ 0x00481C50

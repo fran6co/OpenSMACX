@@ -92,10 +92,17 @@ static_assert(offsetof(NetWinLobbyRowsStorage, rows_) == 0,
               "lobby global storage base");
 extern NetWinLobbyRowsStorage NetWinLobbyRows; // 0x0090DB98
 
+// Message words of the lobby. The high bits route the message, so a word can
+// carry 0x4000 (all players) or 0x1000 (one player) as well.
+enum LobbyMessage {
+  LobbyRows = 0x0F04,
+  LobbyRow = 0x2F04,
+  LobbyPassword = 0x2F0E,
+};
+
 // The first 16 bytes are common to lobby button/picker packets. Session-block
 // senders with only an opcode and reserved tail keep their distinct schema.
 struct NetWinLobbyPacketHeader {
-  void set_opcode(uint16_t value) { opcode_ = value; }
   // The 16-bit message word carries routing bits above the opcode, such as
   // 0x4000 (all players) and 0x1000 (one slot): 0x0F04 | 0x4000 == 0x4F04.
   uint16_t opcode_;
@@ -113,13 +120,21 @@ static_assert(offsetof(NetWinLobbyPacketHeader, field_8_) == 0x08,
 static_assert(offsetof(NetWinLobbyPacketHeader, field_C_) == 0x0C,
               "NetWin packet field-c offset");
 
+// A row that starts out empty: the full packet's rows are built by an array
+// constructor (NetWin::exec calls the compiler's iterator for them).
+struct NetWinConstructedLobbyRow {
+  NetWinLobbyRow payload_;
+  NetWinConstructedLobbyRow() { payload_.reset(); }  // 0x00483820
+};
+static_assert(sizeof(NetWinConstructedLobbyRow) == 0x17C,
+              "constructed lobby row stride");
 struct NetWinLobbySinglePacket {
   NetWinLobbyPacketHeader header_;
   NetWinLobbyRow row_;
 };
 struct NetWinLobbyFullPacket {
   NetWinLobbyPacketHeader header_;
-  NetWinLobbyRow rows_[LobbyRowCount - 1];
+  NetWinConstructedLobbyRow rows_[LobbyRowCount - 1];
 };
 struct NetWinLobbyLeavePacket {
   NetWinLobbyPacketHeader header_;
@@ -136,17 +151,6 @@ static_assert(offsetof(NetWinLobbyFullPacket, rows_) == 0x10,
 static_assert(sizeof(NetWinLobbyLeavePacket) == 0x20,
               "leave lobby packet size");
 
-// Only NetWin::exec constructs these stack-local rows. The passive wire/global
-// record above must not acquire this constructor or a dynamic initializer.
-// Composition names the observed payload, not an inferred class hierarchy.
-struct NetWinConstructedLobbyRow {
-  NetWinLobbyRow payload_;
-  NetWinConstructedLobbyRow();  // 0x00483820
-};
-static_assert(sizeof(NetWinConstructedLobbyRow) == 0x17C,
-              "constructed lobby row stride");
-static_assert(offsetof(NetWinConstructedLobbyRow, payload_) == 0,
-              "constructed lobby payload begins at receiver");
 // send_session2_packet copies this whole 0x168-byte block; the first dword
 // is the mode tested by the setup dialog.
 struct NetWinSessionBlock {
