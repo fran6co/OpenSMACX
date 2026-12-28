@@ -16,10 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <float.h>
-#include "text.h"
+#include "random.h"
 #include "popup.h"
 #include "technology.h"
 #include "tutwin.h"
@@ -43,9 +40,6 @@
 #include "map.h"
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <io.h>
 #include "log.h"  // log_say, which the net_* writers announce each move with
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "tutorial_script.h"
@@ -58,7 +52,7 @@
 #include "diplowin.h"
 #include "infowin.h"
 #include "reportif.h"
-#include "random.h"
+#include "text.h"
 #include "replaywin.h"
 #include "datalink.h"
 #include "faction_agenda.h"

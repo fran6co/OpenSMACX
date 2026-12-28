@@ -19,7 +19,7 @@
 #include "interlude.h"
 #include "popup.h"
 #include "basepop.h"
-#include "text.h"
+#include "alpha.h"
 #include "basewin.h"
 #include "buffer.h"
 #include "sprite.h"
@@ -30,14 +30,11 @@
 #include "veh.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "alpha.h"
+#include "text.h"
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "faction.h"
 #include "game.h"
 #include "interface_palette.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <io.h>
 #include "general.h" // range
 #include "flic.h"
 #include "log.h"
