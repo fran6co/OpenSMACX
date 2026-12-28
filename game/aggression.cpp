@@ -836,12 +836,11 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
 // ORIGINAL: 0x0050DD90 ?clock_wait@@YAXH@Z 0x0050DD90-0x0050DDBA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/0050dd90.cpp retained exact seed and original extent; preserved without copying historical claim", "Pinned PE import669368 resolves WINMM.dll timeGetTime; full disassembly50DD90..50DDBA captures import once, calls5FCBB0 then5FCA30 and uses unsigned jb elapsed compare"], "reason": "Home cooperative unsigned elapsed-time wait to timer integration; preserve import capture, redraw/non-input ordering, mandatory first iteration and modular DWORD subtraction, without fixed import address."}
 void __cdecl clock_wait(int milliseconds) {
-    DWORD (WINAPI *const read_clock)() = timeGetTime;
-    const DWORD started = read_clock();
+    const DWORD started = timeGetTime();
     do {
         do_all_draws();
         do_non_input();
-    } while (read_clock() - started < static_cast<DWORD>(milliseconds));
+    } while (timeGetTime() - started < static_cast<DWORD>(milliseconds));
 }
 
 /*
@@ -1054,20 +1053,8 @@ static inline BOOL __cdecl port_to_port_body(int base_id_src, int base_id_dst) {
             int region_src = region_at(x_radius, y_radius);
             if (region_src != last_region) { // reduce redundant checks especially sea bases
                 last_region = region_src;
-                // Inlined base_on_sea(base_id_dst, region_src): the image
-                // writes this out here rather than calling it.
-                int region_sea = region_src & RegionBounds;
-                if (region_sea < RegionBounds) {
-                    int x_dst = Bases[base_id_dst].x;
-                    int y_dst = Bases[base_id_dst].y;
-                    for (uint32_t j = 0; j < 8; j++) {
-                        int x_radius_dst = wrap_map_x(x_dst + VehMoveDeltaX[j]);
-                        int y_radius_dst = y_dst + VehMoveDeltaY[j];
-                        if (on_map(x_radius_dst, y_radius_dst) && is_ocean(x_radius_dst, y_radius_dst)
-                            && (region_at(x_radius_dst, y_radius_dst) & RegionBounds) == region_sea) {
-                            return true;
-                        }
-                    }
+                if (base_on_sea(base_id_dst, region_src)) {
+                    return true;
                 }
             }
         }
@@ -1145,16 +1132,7 @@ BOOL __cdecl transport_base(int base_id) {
     // is hand-inlined here: the image writes its whole loop body out at this
     // call site (bitmask() is the only call it keeps), rather than calling
     // 0x0050DE00.
-    int sea_coast_count = 0;
-    for (int i = 1; i < RegionBounds; i++) {
-        int offset;
-        int mask;
-        bitmask(region & RegionBounds, &offset, &mask);
-        if ((Continents[i].sea_coasts[offset] & mask) != 0) {
-            sea_coast_count++;
-        }
-    }
-    return sea_coast_count > 1;
+    return sea_coasts(region) > 1;
 }
 
 /*

@@ -2345,9 +2345,7 @@ static inline void announce_ascent() {
     }
     PlayersData[faction_for_flag_and_title].flags |= 0x2000;
 
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_for_flag_and_title].is_leader_female;
-    parse_says(0, Players[faction_for_flag_and_title].title_leader, -1, -1);
+    parse_says(0, get_title(faction_for_flag_and_title), -1, -1);
 
     const int faction_for_name = ConsoleGlobal.faction_id_;
     PluralityDefault = 0;
@@ -2992,9 +2990,7 @@ static const uint32_t PlayerConquestWin = 0x00040000u;
 static const uint32_t PlayerConquestLoss = 0x00020000u;
 
 static void parse_player_identity(int faction_id) {
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id].is_leader_female;
-    parse_says(0, Players[faction_id].title_leader, -1, -1);
+    parse_says(0, get_title(faction_id), -1, -1);
     parse_says(1, get_name(faction_id), -1, -1);
     parse_says(2, get_noun(faction_id), -1, -1);
 }

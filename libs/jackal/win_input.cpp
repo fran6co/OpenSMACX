@@ -46,41 +46,8 @@ void __cdecl flush_mouse();
 
 // ORIGINAL: 0x005FC700 ?wait_task@@YAXXZ 0x005FC700-0x005FC7E4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005fc700.cpp", "image:terranx_original.exe:0x005FC700", "Pinned5FC74A..757 and5FC83A..847 both poll0xF..0xF. Only high-range402 messages route ActiveNet.handle_sys_msg; null network consumes them. do_all_tasks continues until empty and calls do_net after final MsgStatus=0.", "Coordinator-owned core-pump-secret-owner-20261001 scope; preserved original seeds and historical obligations, no matching/runtime claim from binding"], "reason": "Recover the native message pump using SDK MSG/USER32, existing MsgStatus and ActiveNet storage. Preserve paint-first and low/high queue priority, helper order and dedicated network notification dispatch."}
-// TRIED: 260 vs 228 bytes; VC6's /O2 loop rotation duplicates the do_video/check_net/do_net top-of-loop block into a separate call sequence instead of the original's fall-through-then-jmp reuse of one copy. Tried both `for (;;)` and `do {} while(1)` for the poll loop; both rotate the same way.
 void __cdecl wait_task() {
-    MSG message;
-    // Paint dispatch owns a separate native message record.
-    MSG paint_message;
-    MsgStatus = 0;
-    do_video();
-    do_net();
-    check_net();
-    BOOL (WINAPI *peek_message)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-    BOOL (WINAPI *translate_message)(const MSG *) = TranslateMessage;
-    LRESULT (WINAPI *dispatch_message)(const MSG *) = DispatchMessageA;
-    MsgStatus = 1;
-    do {
-        do_video();
-        check_net();
-        do_net();
-    } while (peek_message(&paint_message, 0, WM_PAINT, WM_PAINT, PM_REMOVE) &&
-             (translate_message(&paint_message), dispatch_message(&paint_message), MsgStatus = 1, true));
-    MsgStatus = 0;
-    if (peek_message(&message, 0, 0, WM_USER, PM_REMOVE)) {
-        translate_message(&message);
-        dispatch_message(&message);
-        return;
-    }
-    if (peek_message(&message, 0, WM_USER, 0xFFFF, PM_REMOVE)) {
-        if (message.message == 0x402) {
-            if (ActiveNet != 0) {
-                ActiveNet->handle_sys_msg();
-            }
-        } else {
-            translate_message(&message);
-            dispatch_message(&message);
-        }
-    }
+    do_task();
 }
 
 // Native task pumps drain paint messages first, then poll ordinary messages
@@ -88,39 +55,26 @@ void __cdecl wait_task() {
 // consumed by its actual owner instead of being sent to a window procedure.
 // ORIGINAL: 0x005FC7F0 ?do_task@@YAHXZ 0x005FC7F0-0x005FC8E8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005fc7f0.cpp", "image:terranx_original.exe:0x005FC7F0", "Pinned5FC74A..757 and5FC83A..847 both poll0xF..0xF. Only high-range402 messages route ActiveNet.handle_sys_msg; null network consumes them. do_all_tasks continues until empty and calls do_net after final MsgStatus=0.", "Coordinator-owned core-pump-secret-owner-20261001 scope; preserved original seeds and historical obligations, no matching/runtime claim from binding"], "reason": "Recover the native message pump using SDK MSG/USER32, existing MsgStatus and ActiveNet storage. Preserve paint-first and low/high queue priority, helper order and dedicated network notification dispatch."}
-// TRIED: PeekMessageA/TranslateMessage/DispatchMessageA (loaded as plain function pointers from the IAT slots at 0x669358/0x66935c/ 0x669340, per the emitted globals) read into locals right after the first do_video/do_net/check_net() triple, matching the original's `mov esi,[...]` placement AFTER those three calls rather than before (moving it earlier cost the first 5 instructions). Best reached is 78.3% mnemonic similarity (#5 call vs push): the callee-register-save prologue still spills one extra value this body doesn't, not chased further. `handle_sys_msg` at 0x632db0 is a thiscall `Net` member with `this` read from 0x9be608 right before the call (`mov ecx,[0x9be608]`), not a bare cdecl call.
 int __cdecl do_task() {
     MSG message;
-    // Paint dispatch owns a separate native message record.
-    MSG paint_message;
     MsgStatus = 0;
     do_video();
     do_net();
     check_net();
-    BOOL (WINAPI *peek_message)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-    BOOL (WINAPI *translate_message)(const MSG *) = TranslateMessage;
-    LRESULT (WINAPI *dispatch_message)(const MSG *) = DispatchMessageA;
-    MsgStatus = 1;
-    do {
-        do_video();
-        check_net();
-        do_net();
-    } while (peek_message(&paint_message, 0, WM_PAINT, WM_PAINT, PM_REMOVE) &&
-             (translate_message(&paint_message), dispatch_message(&paint_message), MsgStatus = 1, true));
-    MsgStatus = 0;
-    if (peek_message(&message, 0, 0, WM_USER, PM_REMOVE)) {
-        translate_message(&message);
-        dispatch_message(&message);
+    do_all_draws();
+    if (PeekMessageA(&message, 0, 0, WM_USER, PM_REMOVE)) {
+        TranslateMessage(&message);
+        DispatchMessageA(&message);
         return 1;
     }
-    if (peek_message(&message, 0, WM_USER, 0xFFFF, PM_REMOVE)) {
+    if (PeekMessageA(&message, 0, WM_USER, 0xFFFF, PM_REMOVE)) {
         if (message.message == 0x402) {
             if (ActiveNet != 0) {
                 ActiveNet->handle_sys_msg();
             }
         } else {
-            translate_message(&message);
-            dispatch_message(&message);
+            TranslateMessage(&message);
+            DispatchMessageA(&message);
         }
         return 1;
     }
@@ -129,44 +83,9 @@ int __cdecl do_task() {
 
 // ORIGINAL: 0x005FC8F0 ?do_all_tasks@@YAXXZ 0x005FC8F0-0x005FC9DE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005fc8f0.cpp", "image:terranx_original.exe:0x005FC8F0", "Pinned5FC74A..757 and5FC83A..847 both poll0xF..0xF. Only high-range402 messages route ActiveNet.handle_sys_msg; null network consumes them. do_all_tasks continues until empty and calls do_net after final MsgStatus=0.", "Coordinator-owned core-pump-secret-owner-20261001 scope; preserved original seeds and historical obligations, no matching/runtime claim from binding"], "reason": "Recover the native message pump using SDK MSG/USER32, existing MsgStatus and ActiveNet storage. Preserve paint-first and low/high queue priority, helper order and dedicated network notification dispatch."}
-// TRIED: PeekMessageA/TranslateMessage/DispatchMessageA are resolved
 // TRIED: could not reproduce the original's frameless, purely
 void __cdecl do_all_tasks() {
-    MSG message;
-    // Native paint dispatch has its own MSG, separate from the ordinary queue.
-    MSG paint_message;
-    for (;;) {
-        MsgStatus = 0;
-        do_video();
-        do_net();
-        check_net();
-        BOOL (WINAPI *peek_message)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-        BOOL (WINAPI *translate_message)(const MSG *) = TranslateMessage;
-        LRESULT (WINAPI *dispatch_message)(const MSG *) = DispatchMessageA;
-        MsgStatus = 1;
-        do {
-            do_video();
-            check_net();
-            do_net();
-        } while (peek_message(&paint_message, 0, WM_PAINT, WM_PAINT, PM_REMOVE) &&
-                 (translate_message(&paint_message), dispatch_message(&paint_message), MsgStatus = 1, true));
-        MsgStatus = 0;
-        if (peek_message(&message, 0, 0, WM_USER, PM_REMOVE)) {
-            translate_message(&message);
-            dispatch_message(&message);
-            continue;
-        }
-        if (!peek_message(&message, 0, WM_USER, 0xFFFF, PM_REMOVE)) {
-            break;
-        }
-        if (message.message == 0x402) {
-            if (ActiveNet != 0) {
-                ActiveNet->handle_sys_msg();
-            }
-        } else {
-            translate_message(&message);
-            dispatch_message(&message);
-        }
+    while (do_task()) {
     }
     MsgStatus = 0;
     do_net();
@@ -420,15 +339,8 @@ int __cdecl pump_key_message() {
 // kind      game
 // symbol    ?pump_all_key_messages@@YAXXZ
 void __cdecl pump_all_key_messages() {
-    MSG message;
-    BOOL (WINAPI *translate_message)(const MSG *) = TranslateMessage;
-    BOOL (WINAPI *peek_message)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-    LRESULT (WINAPI *dispatch_message)(const MSG *) = DispatchMessageA;
-    do {
-        do_video();
-        check_net();
-    } while (peek_message(&message, nullptr, WM_KEYDOWN, WM_KEYLAST, PM_REMOVE) &&
-             (translate_message(&message), dispatch_message(&message), true));
+    while (pump_key_message()) {
+    }
     do_net();
 }
 
@@ -448,7 +360,6 @@ int __cdecl pump_mouse_move_message() {
 
 // ORIGINAL: 0x005FCDF0 sub_5fcdf0 0x005FCDF0-0x005FCEC0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005fcdf0.cpp"], "reason": "Recover the complete core message helper using SDK MSG/USER32, original queue ranges and callback ordering; preserve catalogue identity and historical seed obligation."}
-// TRIED: per-call reinterpret_cast<Proc*>(g) load (5 call sites) instead of caching Peek/Translate/Dispatch ptrs in registers once
 // symbol    ?pump_mouse_button_message@@YAHXZ
 int __cdecl pump_mouse_button_message() {
     MSG message;
@@ -474,16 +385,6 @@ int __cdecl pump_mouse_button_message() {
     return 1;
 }
 
-// ===== homed from src/unrecovered/005fcec0.cpp =====
-// The three USER32 entry points this pump caches, at the signatures the VC6
-// headers themselves declare - `void *` for the window handle, which the
-// older `PeekMessageFn` above spells, does not accept `&PeekMessageA`.
-typedef int(__stdcall *PeekMessageProc)(MSG *, HWND, unsigned int, unsigned int,
-                                       unsigned int);
-typedef int(__stdcall *TranslateMessageProc)(const MSG *);
-typedef LRESULT(__stdcall *DispatchMessageProc)(const MSG *);
-// Keep one typed imported-function pointer snapshot per API, in the same
-// capture order and location as the original entry-point slot reads.
 // ORIGINAL: 0x005FCEC0 sub_5fcec0 0x005FCEC0-0x005FCF8C FILE BYTE_EXACT
 // symbol    ?pump_mouse_messages@@YAXXZ
 // size      204 bytes
@@ -493,48 +394,9 @@ typedef LRESULT(__stdcall *DispatchMessageProc)(const MSG *);
 // flags     hidden;sp_ready;purged_ok
 // calls     0x0062D5B0 0x0062D5D0 0x00636300
 // indirect  0x005FCEF5 0x005FCF04 0x005FCF0B 0x005FCF2D 0x005FCF38 0x005FCF3F 0x005FCF63 0x005FCF72 0x005FCF79
-// NAMED from the body: the loop peeks the WM_MOUSEFIRST..WM_MOUSELAST range
-// and then, for a WM_LBUTTONDOWN or WM_RBUTTONDOWN, peeks the matching
-// WM_LBUTTONUP / WM_RBUTTONUP out of the queue before the next round - the
-// mouse-message pump, as `do_char` is the keystroke one at 0x005FCF90.
-//
-// VOID, not the scaffold's `int` + `return 0`: the image's epilogue sets no
-// eax after the do_net call, and an int return would have to zero it.
-//
-// Historical experiment below used the retired raw-IAT aliases. The current
-// source instead takes typed API addresses; load timing needs fresh evidence.
-// LEVER: the three USER32 entry points are read out of this module's own
-// import table - `*(TranslateMessageProc *) IatTranslateMessage` - which is
-// what makes VC6 hoist all three loads into the prologue, before the
-// do_video/check_net calls, exactly as the image does. Taking the imported
-// names as values (`= &PeekMessageA`) compiles the same instruction but VC6
-// then treats it as rematerialisable and sinks each load to its first use.
-// Slot addresses from tools/iat_names.py; the operands mask as relocations.
-//
-// TRIED: switch over msg.message (37/68), `&&`-chained guards (39/68),
-// `continue` in the second arm as well (39/68), else-if chain (40/68, and it
-// caches msg.message in eax where the image re-reads it). All of them still
-// merge the two translate/dispatch tails into one shared copy - 77
-// instructions against the image's 68, which emits the pair twice. The
-// declaration order is load-bearing instead: reverse of declaration, ebx =
-// translate, esi = peek, edi = dispatch, is what puts the prologue loads on
-// the image's own registers. 39 of 68, similarity 0.910, and the divergence
-// is that merge and nothing else.
 void __cdecl pump_mouse_messages() {
-    MSG msg;
-    // Cache the SDK entry points before the first loop callbacks.
-    BOOL (WINAPI *translate)(const MSG *) = TranslateMessage;
-    BOOL (WINAPI *peek)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-    LRESULT (WINAPI *dispatch)(const MSG *) = DispatchMessageA;
-    do {
-        do_video();
-        check_net();
-    } while (peek(&msg, 0, 0x200, 0x209, 1) &&
-             (translate(&msg), dispatch(&msg),
-              (msg.message == 0x201 && peek(&msg, msg.hwnd, 0x202, 0x202, 1))
-                  ? (translate(&msg), dispatch(&msg), true)
-                  : ((msg.message == 0x204 && peek(&msg, msg.hwnd, 0x205, 0x205, 1))
-                         ? (translate(&msg), dispatch(&msg), true) : true)));
+    while (pump_mouse_button_message()) {
+    }
     do_net();
 }
 
@@ -566,22 +428,9 @@ Purpose: Drain every pending WM_CHAR, pumping video and net between polls.
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 void __cdecl do_all_chars() {
-    MSG msg;  // the artifact spelled this `int msg[7]`; MSG is those 28 bytes
-
     MsgStatus = 4;
-
-
-    int has_message;
-    do {
-        do_video();
-        check_net();
-        has_message = PeekMessageA(&msg, 0, 0x102, 0x102, 1);
-        if (has_message) {
-            TranslateMessage(&msg);
-            DispatchMessageA(&msg);
-        }
-    } while (has_message);
-
+    while (do_char()) {
+    }
     MsgStatus = 0;
     do_net();
 }
@@ -607,19 +456,10 @@ int __cdecl do_mouse() {
 // ORIGINAL: 0x005FD0A0 ?do_all_mouse@@YAXXZ 0x005FD0A0-0x005FD115 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/005fd0a0.cpp", "image:terranx_original.exe:0x005FD0A0"], "reason": "Win input-pump owner uses SDK message dispatch and real pointer-owner storage; original control flow and seed establish this entry and extent."}
 void __cdecl do_all_mouse() {
-    MSG msg;
     MsgStatus = 8;
-    int has_message;
-    do {
-        do_video();
-        check_net();
-        has_message = PeekMessageA(&msg, 0, WM_MOUSEMOVE, WM_MBUTTONDBLCLK, PM_REMOVE);
-        if (has_message) {
-            TranslateMessage(&msg);
-            DispatchMessageA(&msg);
-            MsgStatus = 8;
-        }
-    } while (has_message);
+    while (do_mouse()) {
+        MsgStatus = 8;
+    }
     MsgStatus = 0;
     do_net();
 }
@@ -738,13 +578,8 @@ int __cdecl pump_sound_message() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005fd310.cpp"], "reason": "Recover the complete core message helper using SDK MSG/USER32, original queue ranges and callback ordering; preserve catalogue identity and historical seed obligation."}
 // symbol    ?pump_all_sound_messages@@YAXXZ
 void __cdecl pump_all_sound_messages() {
-    MSG message;
-    BOOL (WINAPI *translate_message)(const MSG *) = TranslateMessage;
-    BOOL (WINAPI *peek_message)(LPMSG, HWND, UINT, UINT, UINT) = PeekMessageA;
-    LRESULT (WINAPI *dispatch_message)(const MSG *) = DispatchMessageA;
-    do {
-    } while (peek_message(&message, nullptr, WM_USER + 1, WM_USER + 1, PM_REMOVE) &&
-             (translate_message(&message), dispatch_message(&message), check_net(), true));
+    while (pump_sound_message()) {
+    }
 }
 
 // Historical catalogue name: this entry only clears the message status.

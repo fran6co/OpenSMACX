@@ -2410,9 +2410,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     ++PlayersData[faction_id_with].global_reputation;
     diplomacy_caption(faction_id, faction_id_with);
 
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id_with].is_leader_female;
-    parse_says(0, Players[faction_id_with].title_leader, -1, -1);
+    parse_says(0, get_title(faction_id_with), -1, -1);
     parse_says(1, get_name(faction_id_with), -1, -1);
     parse_says(2, get_noun(faction_id_with), -1, -1);
     parse_says(3, get_pact(faction_id), -1, -1);
@@ -2458,15 +2456,11 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     ++PlayersData[faction_id_with].global_reputation;
     diplomacy_caption(faction_id, faction_id_with);
 
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id].is_leader_female;
-    parse_says(0, Players[faction_id].title_leader, -1, -1);
+    parse_says(0, get_title(faction_id), -1, -1);
     parse_says(1, get_name(faction_id), -1, -1);
     parse_says(2, get_noun(faction_id), -1, -1);
 
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id_with].is_leader_female;
-    parse_says(3, Players[faction_id_with].title_leader, -1, -1);
+    parse_says(3, get_title(faction_id_with), -1, -1);
     parse_says(4, get_name(faction_id_with), -1, -1);
     parse_says(5, get_noun(faction_id_with), -1, -1);
 
@@ -3333,21 +3327,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
         StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
     if (answer != 1) return 1;
 
-    const int debit = diplo_sub(0, cost);
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingENERGY, faction_id, other_faction_id, debit);
-        message_data(0x2447, 0, faction_id, debit, other_faction_id, cost);
-    } else {
-        if (faction_id != 0) {
-            PlayersData[faction_id].energy_reserves =
-                diplo_add(PlayersData[faction_id].energy_reserves, debit);
-        }
-        if (other_faction_id != 0) {
-            PlayersData[other_faction_id].energy_reserves =
-                diplo_add(PlayersData[other_faction_id].energy_reserves, cost);
-        }
-        ConsoleGlobal.update_data(1);
-    }
+    net_energy(faction_id, -cost, other_faction_id, cost, 0);
     const int purchased_tech = DiploTradeOfferTech1;
     net_tech(faction_id, purchased_tech, other_faction_id, 1);
 
@@ -5473,12 +5453,7 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
         }
     }
     if (!has_treaty(faction_id, against_id, DTREATY_TREATY)) {
-        PlayersData[against_id].diplo_friction[faction_id]
-            = range(PlayersData[against_id].diplo_friction[faction_id] + 1, 0, 20);
-        if (DiploFrictionFactionID == (uint32_t)against_id
-            && DiploFrictionFactionIDWith == (uint32_t)faction_id) {
-            DiploFriction++;
-        }
+        cause_friction(against_id, faction_id, 1);
         if (has_treaty(against_id, faction_id, 0x20) || DiploCanBetray
             || DiploAttackChance || DiploReputation > DiploFearScale + 3
             || (DiploPrevHostility && !DiploFearScale)) {
@@ -5589,12 +5564,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         demand = 0;
     }
     if (!DiploFearScale) {
-        PlayersData[other_faction_id].diplo_friction[faction_id]
-            = range(PlayersData[other_faction_id].diplo_friction[faction_id] + 2, 0, 20);
-        if (DiploFrictionFactionID == (uint32_t)other_faction_id
-            && DiploFrictionFactionIDWith == (uint32_t)faction_id) {
-            DiploFriction += 2;
-        }
+        cause_friction(other_faction_id, faction_id, 2);
     }
     diplomacy_caption(faction_id, other_faction_id);
     int did_action = 0;
@@ -5649,20 +5619,7 @@ offers:
         parse_says(1, get_name(faction_id), -1, -1);
         parse_num(0, demand);
         X_pops("EXTORTENERGY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-        int energy_debit = -demand;
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingENERGY, faction_id, other_faction_id, demand);
-            message_data(0x2447, 0, faction_id, demand, other_faction_id, energy_debit);
-            NetDaemonNet.await_diplo(0x447);
-        } else {
-            if (faction_id) {
-                PlayersData[faction_id].energy_reserves += demand;
-            }
-            if (other_faction_id) {
-                PlayersData[other_faction_id].energy_reserves += energy_debit;
-            }
-            ConsoleGlobal.update_data(1);
-        }
+        net_energy(faction_id, demand, other_faction_id, -demand, 1);
         ConsoleInfoWin.set_redraw_phase(0);
         ConsoleGlobal.update_data(0);
         did_action = 1;

@@ -4781,12 +4781,7 @@ void __cdecl draw_cursor() {
         for (int index = 0; index < (int)MapWinTableSlots; ++index) {
             MapWin *window = MapWinTable[index];
             if (window != 0 && (index == 0 || window->view_active_ != 0)) {
-                // MapWin::draw_cursor, expanded: the image inlines it here.
-                int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-                int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-                if (window->tile_in_view(x, y, 0)) {
-                    window->draw_radius(x, y, 0, 2);
-                }
+                window->draw_cursor();
             }
         }
     }
@@ -4896,29 +4891,9 @@ Status: Coverage transcription - claim pending re-measurement
 void __cdecl draw_tile_fixup(int x_coord, int y_coord, int wider_radius,
                              int draw_type) {
     if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
-        int const faction = ConsoleGlobal.faction_id_;
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
-                                faction);
-        }
+        draw_radius(x_coord, y_coord, (wider_radius != 0) + 1, ConsoleGlobal.faction_id_);
     } else {
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, 0, draw_type);
-        }
+        draw_tile(x_coord, y_coord, draw_type);
     }
 }
 
@@ -4946,43 +4921,13 @@ void __cdecl draw_tile_fixup(int x_coord, int y_coord, int second_x_coord,
                              int second_y_coord, int wider_radius,
                              int draw_type) {
     if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
-        int const faction = ConsoleGlobal.faction_id_;
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
-                                faction);
-        }
+        draw_radius(x_coord, y_coord, (wider_radius != 0) + 1, ConsoleGlobal.faction_id_);
         if (second_x_coord != -1) {
-            int const faction = ConsoleGlobal.faction_id_;
-            for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-                MapWin *const window = MapWinTable[slot];
-                if (window == 0) {
-                    continue;
-                }
-                if (slot != 0 && window->view_active_ == 0) {
-                    continue;
-                }
-                window->draw_radius(second_x_coord, second_y_coord,
-                                    (wider_radius != 0) + 1, faction);
-            }
+            draw_radius(second_x_coord, second_y_coord, (wider_radius != 0) + 1,
+                        ConsoleGlobal.faction_id_);
         }
     } else {
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, 0, draw_type);
-        }
+        draw_tile(x_coord, y_coord, draw_type);
     }
 }
 
@@ -7138,20 +7083,7 @@ void MapWin::invalidate_all_brightness() {
 // ORIGINAL: 0x0046FD20 ?UNK8@MapWin@@QAEXHHH@Z 0x0046FD20-0x0046FD83 FILE BYTE_EXACT
 // symbol    ?invalidate_terrain@MapWin@@QAEXHHH@Z
 void MapWin::invalidate_terrain(int x, int y, int radius) {
-    if (owned_ != 0) {
-        int i = 0;
-        const int count = RadiusRange[radius + 1];
-        if (count > 0) {
-            do {
-                const int index =
-                    RadiusOffsetY[i] * (MapLongitudeBounds >> 1) +
-                    (RadiusOffsetX[i] >> 1);
-                TerrainCacheEntry *entry = owned_ + index;
-                ++i;
-                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
-            } while (i < count);
-        }
-    }
+    invalidate_brightness(x, y, radius);
     clear_alt(x, y, radius);
 }
 

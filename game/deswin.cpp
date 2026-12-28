@@ -1475,15 +1475,7 @@ void DesignWin::draw_weapon(int redraw) {
         caviar_.add_object(&Vw00VoxelPart, 0);
         caviar_.set_scaling(0.15f);
     } else {
-        if (protoWeaponType_ == 0x15 && DesignAutoBuildActive == 0) {
-            vehdraw_construct_weapon(factionID_, -1, 0x15,
-                                     &caviar_);
-        } else {
-            vehdraw_construct_weapon(factionID_,
-                                     protoChassisType_,
-                                     protoWeaponType_,
-                                     &caviar_);
-        }
+        construct_weapon();
         if (Weapon[protoWeaponType_].mode < 3) {
             caviar_.set_scaling(0.15f);
         } else if (Weapon[protoWeaponType_].mode == 9) {
@@ -3783,11 +3775,7 @@ void DesignWin::construct_vehicle() {
     DesignAutoBuildActive = 0;
 
     construct_armor(0);
-    vehdraw_construct_reactor(ConsoleGlobal.faction_id_,
-                              protoChassisType_,
-                              protoWeaponType_,
-                              protoReactorType_,
-                              static_cast<int>(protoAbilityFlags_), &caviar_);
+    construct_reactor();
     vehdraw_construct_abil(protoAbilityFlags_, &caviar_,
                            factionID_);
 

@@ -5627,12 +5627,7 @@ void Console::editor_generate() {
     // MainInterface construction at 0x0045EF10 creates 42 FlatButtons at
     // +0xE00 with stride 0xB4C. Element 2 is the original 0x007B0CB8
     // receiver; its table selects Win::show and BaseButton::hide.
-    unsigned char flagByte = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
-    if ((flagByte & 0x80) != 0 && (flagByte & 0x40) != 0) {
-        MainInterfaceGlobal.flat_button_[2].show(0);
-        return;
-    }
-    MainInterfaceGlobal.flat_button_[2].hide();
+    update_editor_button();
 }
 
 // ORIGINAL: 0x004E10C0 ?editor_fast@Console@@QAEXXZ 0x004E10C0-0x004E118D FILE BYTE_EXACT

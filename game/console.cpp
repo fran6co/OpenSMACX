@@ -1530,21 +1530,7 @@ int Console::selecting(int tile_x, int tile_y) {
 int Console::selected() {
     const int selected_mode = static_cast<int>(cursor_mode_);
     if (selected_mode != 0) {
-        cursor_mode_ = 0;
-        for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
-                window->reset_cursor();
-                // Unlike cursor writeback, repaint state belongs to the
-                // live slot after the cursor callback (0x00510859).
-                const uint32_t flags = MapWinTable[slot]->view_flags_;
-                if ((flags & 0xc40000) != 0) {
-                    MapWinTable[slot]->view_flags_ = flags & 0xff3bffff;
-                    MapWinTable[slot]->draw_map(1);
-                }
-                do_non_input();
-            }
-        }
+        cursor_off();
     }
     return selected_mode;
 }

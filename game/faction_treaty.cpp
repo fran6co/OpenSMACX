@@ -1612,9 +1612,7 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
                          int treaty_bits) {
     uint32_t flags = PlayersData[faction_id].diplo_treaties[target_faction_id];
     if ((flags & 0x10) == 0 && (treaty_bits & flags) != 0) {
-        PluralityDefault = 0;
-        GenderDefault = Players[target_faction_id].is_leader_female;
-        parse_says(0, Players[target_faction_id].title_leader, -1, -1);
+        parse_says(0, get_title(target_faction_id), -1, -1);
 
         parse_says(1, get_name(target_faction_id), -1, -1);
 

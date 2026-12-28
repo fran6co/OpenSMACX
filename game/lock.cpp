@@ -516,20 +516,8 @@ failed:
         return 1;
     }
 
-    if (take_global && current_server() != 0 && global_held_ != 0) {
-        const uint32_t owner = global_owner_;
-        for (int index = 1; index < 8; ++index) {
-            if (static_cast<uint32_t>(index) == owner) {
-                continue;
-            }
-            for (int entry = 0; entry < 2; ++entry) {
-                if (records_[index].entries_[entry].flag & 1) {
-                    return 0;
-                }
-            }
-        }
-        global_held_ = 0;
-        message_data(0x1205, static_cast<int>(owner), 0, 0, 0, 0);
+    if (take_global) {
+        check_global();
     }
     return 0;
 }

@@ -2033,9 +2033,7 @@ void Win::nonscreen_to_client(RECT * rect) {
     }
     int localX = 0;
     int localY = 0;
-    screen_to_client(&localX, &localY);
-    localX += outer_rect_.left;
-    localY += outer_rect_.top;
+    screen_to_nonclient(&localX, &localY);
     rect->left = rect->left + localX;
     rect->right = rect->right + localX;
     rect->top = rect->top + localY;
@@ -4320,8 +4318,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
         return 1;
     }
 
-    Win::screen_width_ = GetSystemMetrics(SM_CXSCREEN);
-    Win::screen_height_ = GetSystemMetrics(SM_CYSCREEN);
+    DDInitRefreshScreenMetrics();
     // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG53026 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,

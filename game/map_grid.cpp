@@ -1434,14 +1434,7 @@ void __cdecl fungus_radius(int x, int y) {
     map_loc(x, y)->bit &= ~(BIT_MINE | BIT_SOLAR_TIDAL | BIT_FOREST
                             | BIT_CONDENSER | BIT_ECH_MIRROR
                             | BIT_THERMAL_BORE);
-    for (int i = 0; i < 21; i++) {
-        int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
-        int y_radius = y + RadiusOffsetY[i];
-        if (on_map(x_radius, y_radius)) {
-            Map *tile = map_loc(x_radius, y_radius);
-            tile->val2 &= 0x0F;
-        }
-    }
+    site_radius(x, y, 0);
 }
 /*
 Purpose: Search for the first landmark found within the radius range of the specified tile.

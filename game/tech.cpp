@@ -2095,9 +2095,7 @@ int __cdecl tech_selection(int faction) {
                 NetDaemonNet.net_tasks();
                 if (!announced) {
                     announced = true;
-                    PluralityDefault = 0;
-                    GenderDefault = Players[faction].is_leader_female;
-                    parse_says(0, Players[faction].title_leader, -1, -1);
+                    parse_says(0, get_title(faction), -1, -1);
                     parse_says(1, get_name(faction), -1, -1);
                     NetMsgPrimary.pop("PICKINGTECH", 0, 0, 0);
                 }

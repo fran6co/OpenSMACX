@@ -245,24 +245,8 @@ Status: Coverage transcription - unclaimed body
 */
 int __cdecl UV2Player::writer_redirect(LPSTR text, int x_coord, int y_coord,
                                        int row_count) {
-    UV2Player *const instance = UV2PlayerActive;
-    if (instance != 0) {
-        instance->buffer_.set_write_raw_callback(0);
-        int x = x_coord;
-        int index = 0;
-        if (row_count > 0) {
-            DWORD(WINAPI *const get_time)() = timeGetTime;
-            do {
-                const unsigned int started = get_time();
-                x = instance->buffer_.write_raw_l(text + index, x,
-                                                  y_coord, 1);
-                while (get_time() - started < instance->write_delay_) {
-                }
-                ++index;
-            } while (index < row_count);
-        }
-        instance->buffer_.set_write_raw_callback(&writer_redirect);
-        return x;
+    if (UV2PlayerActive != 0) {
+        return UV2PlayerActive->write_timed(text, x_coord, y_coord, row_count);
     }
     return 0;
 }

@@ -146,29 +146,7 @@ int StringList::load(LPSTR file_name, LPSTR section_id, int clear_existing,
             continue;
         }
 
-        int kind = 0;
-        LPSTR value = parse_buffer;
-        if (parse_buffer[0] == '^') {
-            if (parse_buffer[1] != '\0') {
-                if (parse_buffer[1] != '^') {
-                    kind = 1;
-                    value = &parse_buffer[1];
-                } else {
-                    if (parse_buffer[2] == '^') {
-                        kind = 2;
-                        value = &parse_buffer[3];
-                    } else {
-                        kind = 2;
-                        value = &parse_buffer[2];
-                    }
-                }
-            } else {
-                kind = 3;
-                value = &parse_buffer[1];
-            }
-        }
-
-        if ( add(value, 0, kind) != 0) {
+        if (add_special(parse_buffer)) {
             text.close();
             return 1;
         }

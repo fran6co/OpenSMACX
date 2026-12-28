@@ -754,9 +754,7 @@ void __cdecl action_staple(int base_id) {
             }
         } else {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            PluralityDefault = 0;
-            GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
-            parse_says(1, Players[Bases[base_id].faction_id_current].title_leader, -1, -1);
+            parse_says(1, get_title(Bases[base_id].faction_id_current), -1, -1);
             PluralityDefault = 0;
             GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
             parse_says(2, Players[Bases[base_id].faction_id_current].name_leader, -1, -1);
@@ -1820,15 +1818,11 @@ void __cdecl action_oblit(int veh_id, int base_id) {
     veh_id = base_former;
     parse_says(0, Bases[base_id].name_string, -1, -1);
 
-    PluralityDefault = 0;
-    GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
-    parse_says(1, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
+    parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
 
     parse_says(2, get_adjective(base_former), -1, -1);
 
-    PluralityDefault = 0;
-    GenderDefault = Players[veh_faction].is_leader_female;
-    parse_says(3, Players[veh_faction].title_leader, -1, -1);
+    parse_says(3, get_title(veh_faction), -1, -1);
 
     parse_says(4, get_name(veh_faction), -1, -1);
 
@@ -2250,10 +2244,8 @@ void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
     }
 
     const int faction = ConsoleGlobal.faction_id_;
-    const uint32_t entry = PlayersData[faction].flags;
-    if ((entry & 0x200) != 0
-        || (map_loc(x_coord, y_coord)->visibility & (1 << faction)) != 0
-        || (GameDataStateStorage.fields_.game_state_ & 0x80) != 0) {
+    if (is_known(x_coord, y_coord, faction)
+        || GameDataStateStorage.fields_.game_state_ & 0x80) {
         synch_bit(x_coord, y_coord, faction);
         draw_tile(x_coord, y_coord, 2);
     }
@@ -2335,19 +2327,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
             ConsoleGlobal.focus(x_spread, y_spread, focus_faction);
             focused_on_spread = true;
         }
-        // plant_fungus_and_redraw (0x004CE6B0), expanded here as in the image.
-        bit_set(x_spread, y_spread, BIT_FUNGUS, 1);
-        bit_set(x_spread, y_spread, 0x28805C, 0);
-        bit_set(x_spread, y_spread, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);
-        if ((map_loc(x_spread, y_spread)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
-            world_alt_set(x_spread, y_spread, 2, 0);
-        }
-        const int faction = ConsoleGlobal.faction_id_;
-        if (is_known(x_spread, y_spread, faction)
-            || GameDataStateStorage.fields_.game_state_ & 0x80) {
-            synch_bit(x_spread, y_spread, faction);
-            draw_tile(x_spread, y_spread, 2);
-        }
+        plant_fungus_and_redraw(x_spread, y_spread);
     }
     if ((map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
         veh_init(BSC_FUNGAL_TOWER, 0, x, y);
@@ -2531,15 +2511,11 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         double_cross(attacker, target, -1);
 
     if (attacker == ConsoleGlobal.faction_id_ || target == ConsoleGlobal.faction_id_) {
-        PluralityDefault = 0;
-        GenderDefault = Players[attacker].is_leader_female;
-        parse_says(0, Players[attacker].title_leader, -1, -1);
+        parse_says(0, get_title(attacker), -1, -1);
         parse_says(1, get_name(attacker), -1, -1);
         parse_says(2, get_noun(attacker), -1, -1);
 
-        PluralityDefault = 0;
-        GenderDefault = Players[target].is_leader_female;
-        parse_says(3, Players[target].title_leader, -1, -1);
+        parse_says(3, get_title(target), -1, -1);
         parse_says(4, get_name(target), -1, -1);
         parse_says(5, get_noun(target), -1, -1);
         if (type == 4) {

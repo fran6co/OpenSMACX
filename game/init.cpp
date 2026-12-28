@@ -2183,9 +2183,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl planetfall(int faction_id) {
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id].is_leader_female;
-    parse_says(2, Players[faction_id].title_leader, -1, -1);
+    parse_says(2, get_title(faction_id), -1, -1);
 
     parse_says(3, get_name(faction_id), -1, -1);
     parse_says(0, get_adjective(faction_id), -1, -1);
@@ -4182,16 +4180,15 @@ int __cdecl system_init() {
     LPSTR *labels = Labels.strings_ptr;
     clear();
     says(StringTable.get(labels[102]));
-    LPSTR (WINAPI *string_upper)(LPSTR) = CharUpperA;
     if (Language != 2) {
-        string_upper(StringTemp);
+        CharUpperA(StringTemp);
     }
     BasePop::set_def_cancel_text(StringTemp);
 
     // The OK caption, label 101: upper-cased whatever the language.
     clear();
     say_label(101);
-    string_upper(StringTemp);
+    CharUpperA(StringTemp);
     BasePop::set_def_ok_text(StringTemp);
 
     load_fixed_sprites();
@@ -4285,10 +4282,9 @@ Status: homed from src/unrecovered/0058f2f0.cpp on this pass; its pending
         156 bytes discounted as relocations.
 */
 int __cdecl game_init(int mode, int reload) {
-    DWORD (WINAPI *const time_get_time)() = timeGetTime;
     WorldClimateSkipTerrainClear = 1;
-    my_srand(time_get_time());
-    random_reseed(time_get_time());
+    my_srand(timeGetTime());
+    random_reseed(timeGetTime());
 
     if (mode == 0) {
         log_set_state(0);
@@ -4300,15 +4296,14 @@ int __cdecl game_init(int mode, int reload) {
         // The same two captions system_init builds, for the same two buttons.
         clear();
         say_label(102);
-        LPSTR (WINAPI *string_upper)(LPSTR) = CharUpperA;
         if (Language != 2) {
-            string_upper(StringTemp);
+            CharUpperA(StringTemp);
         }
         BasePop::set_def_cancel_text(StringTemp);
 
         clear();
         say_label(101);
-        string_upper(StringTemp);
+        CharUpperA(StringTemp);
         BasePop::set_def_ok_text(StringTemp);
     }
 

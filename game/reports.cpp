@@ -23,7 +23,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "game.h"  // say_year
-#include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
+#include "menu.h"
 #include "map.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "faction.h"  // Players
@@ -32,7 +32,7 @@
 #include "general.h" // swap for the original reversed-bound normalization
 #include "console.h"  // ConsoleGlobal.faction_id_ owns original939284
 #include "worldwin.h"
-#include "menu.h"
+#include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
 #include "win.h"
 #include "spritebox.h"
 #include "flatbutton.h"
@@ -5099,17 +5099,7 @@ void ReportIF::report(int report_id, int faction_id, int selection) {
         ReportWinGlobal.scroll_visible_ = 0;
     }
 
-    reset();
-    switch (report_category_) {
-    case 2: draw_labs(); break;
-    case 3: draw_energy(); break;
-    case 4: draw_ops(); break;
-    case 5: draw_projects(); break;
-    case 6: draw_sat(); break;
-    case 7: draw_security(); break;
-    case 8: draw_score(); break;
-    case IntelReportCategory: draw_intel(); break;
-    }
+    on_redraw();
     MainInterfaceGlobal.soft_update();
     ReportWinGlobal.redraw();
     if (ReportWinGlobal.rows_overflow_ != 0 && !report_scroll_blocked_) {

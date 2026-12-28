@@ -24,11 +24,11 @@
 
 #include "font.h"
 #include "infowin.h"
-#include "sprite.h"
+#include "texture.h"
 #include "buffer.h"
 #include "graphicwin.h"
 #include "palette.h"
-#include "texture.h"
+#include "sprite.h"
 #include "win.h"
 #include "caviar.h"
 #include "pushbutton.h"
@@ -3547,30 +3547,21 @@ VOX_Vect VehGunDeltaMount;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450de0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450de0 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?pcx_sprite_100x50@@YAHPAVSprite@@HH@Z
 int __cdecl pcx_sprite_100x50(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &PcxParseTemp1Surface;
-    buffer->change_color(0x107, 0x109);
-    buffer->change_color(0x106, 0x109);
-    return sprite->extract(buffer, 0x109, x, y, 100, 50, 0);
+    return pcx_sprite(sprite, x, y, 100, 50);
 }
 
 // ORIGINAL: 0x00450E30 sub_450e30 0x00450E30-0x00450E7D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e30.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e30 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?pcx_sprite_100x62@@YAHPAVSprite@@HH@Z
 int __cdecl pcx_sprite_100x62(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &PcxParseTemp1Surface;
-    buffer->change_color(0x107, 0x109);
-    buffer->change_color(0x106, 0x109);
-    return sprite->extract(buffer, 0x109, x, y, 0x64, 0x3e, 0);
+    return pcx_sprite(sprite, x, y, 100, 62);
 }
 
 // ORIGINAL: 0x00450E80 sub_450e80 0x00450E80-0x00450ECD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e80.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e80 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?pcx_sprite_100x75@@YAHPAVSprite@@HH@Z
 int __cdecl pcx_sprite_100x75(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &PcxParseTemp1Surface;
-    buffer->change_color(0x107, 0x109);
-    buffer->change_color(0x106, 0x109);
-    return sprite->extract(buffer, 0x109, x, y, 0x64, 0x4b, 0);
+    return pcx_sprite(sprite, x, y, 100, 75);
 }
 
 // ORIGINAL: 0x00450ED0 sub_450ed0 0x00450ED0-0x00450F21 BYTE_EXACT

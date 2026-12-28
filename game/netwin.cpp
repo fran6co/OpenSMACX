@@ -3362,21 +3362,7 @@ int NetWin::on_key_down(int key) {
             return editBox_.on_key_down(key);
         }
         release_modal();
-        if (faction_records_ != 0) {
-            free_if_set(faction_records_);
-            faction_records_ = 0;
-        }
-        if (faction_records_copy_ != 0) {
-            free_if_set(faction_records_copy_);
-            faction_records_copy_ = 0;
-        }
-        field_761C_ = 0xFFFFFFFF;
-        field_7620_ = 0xFFFFFFFF;
-        spot_.shutdown();
-        stringBox_.close();
-        editBox_.close();
-        checkBox_.close();
-        flatButton1_.close();
+        close();
         return 1;
     }
     NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());

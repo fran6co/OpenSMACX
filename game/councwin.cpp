@@ -768,9 +768,7 @@ void CouncWin::draw_leader(int factionID) {
     badgeRect.top = badgeRect.bottom - 0x14;
     if (leader_label_kind_[factionID] != 0) {
         if (IsMultiplayerNet == 0 ||
-            (arrived_mask_ & GameDataStateStorage.fields_.lock_masks_.alive_mask_ &
-             GameDataStateStorage.fields_.lock_masks_.human_mask_) ==
-                GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+            council_humans_present(arrived_mask_)) {
             Buffer::set_text_color(0x41, -1, 1, 1);
             clear();
             switch (static_cast<int>(leader_label_kind_[factionID])) {
