@@ -49,7 +49,7 @@
 #include "rectangle_operations.h"
 #include "pulldown.h"
 #include "reportwin.h"
-#include "prodpicker.h"
+#include "messagewin.h"
 #include "random.h"
 #include "technology.h"
 #include "alpha.h"
@@ -60,7 +60,7 @@
 #include "subinterface.h"
 #include "statuswin.h"
 #include <cstring>
-#include "messagewin.h"
+#include "prodpicker.h"
 #include <vfw.h>
 #include "datalink.h"
 #include "veh.h"
@@ -72,9 +72,6 @@
 #include "mapwin.h"
 #include "font_metrics.h"
 #include "win.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <math.h>
 #include "fx.h"
 #include "apopup.h"
 #include "tutwin.h"
@@ -85,9 +82,6 @@
 #include "interface_palette.h"
 #include "win_pointer.h"
 #include "council.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <malloc.h>
 #include "xpops.h"
 #include "interface_fonts.h"
 #include "base.h"

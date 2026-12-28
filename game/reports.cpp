@@ -23,7 +23,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "menu.h"
-#include "map.h"
+#include "help_link.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "faction.h"  // Players
 #include "interface_fonts.h"
@@ -40,9 +40,6 @@
 #include "spot.h"
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
 #include "maininterface.h"  // MainInterfaceGlobal - the set_modal owner
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <float.h>
 #include "pulldown.h"
 #include "technology.h"  // has_tech_call
 #include "strings.h"  // StringTable, StringTemp
@@ -53,7 +50,7 @@
 #include "log.h"
 #include "rectangle_operations.h"
 #include "text.h"
-#include "help_link.h"
+#include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "font_metrics.h"
 #include <math.h>
 #include <stddef.h>
@@ -61,7 +58,7 @@
 #include "infowin.h"
 #include "popup.h"
 #include "mapwin.h"
-#include "datalink.h"  // DatalinkMain - the research screen's host window
+#include "map.h"
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
 #include "alpha.h"  // Labels
@@ -1605,11 +1602,11 @@ void ReportWin::draw_labs() {
         top_edge = frame.bottom + 0xA;
         const int origin = DatalinkMain.entry_clip_rect().left;
         int box_left = DatalinkMain.entry_clip_rect().right;
-        labs_box_top_ = top_edge;
+        labs_box_.top = top_edge;
         box_left = (box_left - origin - 0xB0) / 2 + frame.left;
-        labs_box_left_ = box_left;
-        labs_box_right_ = box_left + 0xAA;
-        labs_box_bottom_ = labs_box_top_ + 0xF0;
+        labs_box_.left = box_left;
+        labs_box_.right = box_left + 0xAA;
+        labs_box_.bottom = labs_box_.top + 0xF0;
     } else {
         // 0x498C5A..0x498D1A
         host = this;
@@ -1618,32 +1615,12 @@ void ReportWin::draw_labs() {
         lab_width_ = 0xBE;
         lab_height_ = 0x28;
         lab_text_width_ = 0xBE;
-        frame.top = y;
-        frame.right = rect1_.right + x;
-        frame.bottom = y + 0x46;
+        make_rect(&frame, x, y, rect1_.right, 0x46);
         icon_x = x + 3;
-        // Header in left, top, right, bottom order (Mac twin 0x190D68-0x190D8C):
-        // `frame.right - 3` is formed after icon_y's eax piece, so it takes
-        // eax and the shared `icon_x + 0x43` keeps ebx unspilled (0x498C9F).
-        header.left = icon_x + 0x43;
         int icon_y = y + 3;
-        header.top = icon_y;
-        header.right = frame.right - 3;
-        bar.left = icon_x + 0x43;
-        bar.right = frame.right - 3;
-        bar.bottom = frame.bottom - 3;
-        const int box_top = frame.bottom + 0x1D
-            + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0);
-        labs_box_top_ = box_top;
-        labs_box_left_ = (rect1_.right - 0xBE) / 2 + x;
-        // Keep x live through the centering add at 0x498CED. The two
-        // literal edges follow frame.left at 0x498D03.
-        frame.left = x;
-        header.bottom = 0x2F;
-        bar.top = 0x31;
-        labs_box_right_ = labs_box_left_ + 0xBE;
-        // The bottom reuses box_top in EDI at 0x498CEF (r3 on Mac).
-        labs_box_bottom_ = box_top + 0xAE;
+        set_rect(&header, icon_x + 0x43, icon_y, frame.right - 3, 0x2F);
+        set_rect(&bar, icon_x + 0x43, header.bottom + 2, frame.right - 3, frame.bottom - 3);
+        make_rect(&labs_box_, (rect1_.right - lab_text_width_) / 2 + frame.left, frame.bottom + 0x1D + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0), lab_text_width_, 0xAE);
         energy_compute(faction, 0);
         v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
@@ -1861,7 +1838,7 @@ void ReportWin::draw_labs() {
                 - v_4;
         }
     }
-    lab_x_[1] = labs_box_left_;
+    lab_x_[1] = labs_box_.left;
     lab_y_[6] = (lab_height_ + 0x10) * 2
         - (lab_height_ + 0x10) / 2 + lab_y_[0];
 
@@ -1897,7 +1874,7 @@ void ReportWin::draw_labs() {
         if (one_prereq) {
             if (ids[1] + 1 != 0) {
                 // 0x49972B..0x499862
-                labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
+                labs_line(labs_box_.left, lab_y_[0], lab_x_[0],
                           lab_y_[0], lab_width_, lab_height_, 0);
                 clear();
                 say_tech(ids[1], 0);
@@ -1918,7 +1895,7 @@ void ReportWin::draw_labs() {
             }
         } else {
             // 0x499867..0x499ADD
-            labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
+            labs_line(labs_box_.left, lab_y_[0], lab_x_[0],
                       lab_y_[4], lab_width_, lab_height_, 0);
             clear();
             say_tech(ids[1], 0);
@@ -1938,7 +1915,7 @@ void ReportWin::draw_labs() {
             host->box_sprite(&box, &BoxKinds[3]);
 
             // Genuine original: the second line starts from lab_x_[1]
-            // (0x5950), the first from labs_box_left_; both hold the same value.
+            // (0x5950), the first from labs_box_.left; both hold the same value.
             labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
                       lab_y_[5], lab_width_, lab_height_, 0);
             clear();
@@ -2064,12 +2041,12 @@ void ReportWin::draw_labs() {
             // WORKAROUND(decl): the edge references keep bottom in EAX and
             // top in ECX until their sum at 0x49A087. The left edge then
             // replaces the temporary top in x before the rectangle is built.
-            int bottom = labs_box_bottom_;
+            int bottom = labs_box_.bottom;
             int &bottom_edge = bottom;
             int &top_edge = x;
-            top_edge = labs_box_top_;
+            top_edge = labs_box_.top;
             y = bottom_edge + top_edge;
-            x = labs_box_left_;
+            x = labs_box_.left;
             y = (y - labs_text_height_) / 2;
             make_rect(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
@@ -2492,8 +2469,8 @@ void ReportWin::on_button_passover(int button_id, int state) {
     expand_rect(&report_work_rect_, 3, 3);
 
     RECT marker;
-    int x = (int)labs_box_left_;
-    int center_y = (labs_box_bottom_ + labs_box_top_ - labs_text_height_) / 2 - 3;
+    int x = labs_box_.left;
+    int center_y = (labs_box_.bottom + labs_box_.top - labs_text_height_) / 2 - 3;
     make_rect(&marker, x, center_y, lab_text_width_, labs_text_height_ + 3);
     expand_rect(&marker, 3, 6);
     if (state != 0) {

@@ -113,18 +113,11 @@ class ReportWin : public GraphicWin {
 
   RECT rect1_;  // 0xA14, IDB `rect1`
   // Provisional name: draw_labs 0x00498B30 accumulates the text height and
-  // centres the block between labs_box_top_ and labs_box_bottom_
+  // centres the block between labs_box_.top and labs_box_.bottom
   int labs_text_height_;  // 0xA24
-  // Provisional name: draw_labs 0x00498B30 stores the box left edge (right
-  // edge = it + 0xAA / 0xBE)
-  unsigned int labs_box_left_;  // 0xA28
-  // Provisional name: draw_labs 0x00498B30 stores frame.bottom + 0xA (or +
-  // 0x1D)
-  int labs_box_top_;  // 0xA2C
-  // Provisional name: draw_labs 0x00498B30 stores labs_box_left_ + 0xAA / 0xBE
-  unsigned int labs_box_right_;  // 0xA30
-  // Provisional name: draw_labs 0x00498B30 stores labs_box_top_ + 0xF0 / 0xAE
-  int labs_box_bottom_;  // 0xA34
+  // Provisional name: the box that draw_labs 0x00498B30 centres under the
+  // frame, 0xAA or 0xBE wide
+  RECT labs_box_;  // 0xA28
   // Genuine members are constructed after GraphicWin, in declaration order.
   FlatButton flatButtons1_[7];  // 0xA38
   // The chart anchors written by draw_labs and consumed by labs_line and

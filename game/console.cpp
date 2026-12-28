@@ -61,7 +61,7 @@
 #include "reportif.h"
 #include "datalink.h"
 #include "net_class.h"
-#include "base.h"
+#include "councwin.h"  // CouncilScreen - turn_timer redraws it
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
 #include "basepop.h"
@@ -92,12 +92,9 @@
 #include "alpha.h"  // DefaultPrefs.ini - the toggles mirror the prefs into it
 #include "terraforming.h"  // Terraforming rules drive the scenario terrain picker
 #include "spritebox.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <mmsystem.h>
 #include "planwin.h"
 #include "reportwin.h"  // veh_turn observes the real report window's visibility
-#include "councwin.h"  // CouncilScreen - turn_timer redraws it
+#include "base.h"
 #include <cstdlib>
 #include <cstring>
 
