@@ -154,17 +154,6 @@ void __cdecl my_srand(int reseed) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: ?checksum_file@@YAEPAD@Z  at 0x00538FE0  (193 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 unsigned char __cdecl checksum_file(char *file_path) {
     Filemap fm;

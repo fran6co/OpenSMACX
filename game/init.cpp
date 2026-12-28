@@ -2275,17 +2275,6 @@ void __cdecl time_controls_dialog(Popup *popup) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: j_GraphicWin::close  at 0x00589550  (5 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 
 typedef int int32;

@@ -797,57 +797,6 @@ no_top:
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005EBD80
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005EC630
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ec630/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?init@Win@@QAEHPAURECT@@PADHPAVWin@@PAVMenu@@PAUBorderSizing@@@Z  at 0x005EC630  (72 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 int Win::init(RECT* bounds, char* caption, int flags, Win* parent, Menu* menu,
               BorderSizing* border) {
     if (bounds == 0) {
@@ -1233,58 +1182,6 @@ void Win::release_hdc() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005F1820
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005EC740
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ec740/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_cursor@Win@@QAEHPAVSprite@@HH@Z  at 0x005EC740  (51 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ===== homed from src/recovered/units/005ec740.cpp =====
 
 int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
     if (sprite != 0) {
@@ -1317,44 +1214,6 @@ int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005F1820
 // PRESERVED UNIT - measured NO_COMPILE.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005EC780
-// measured tier  NO_COMPILE
-// refusal        u005ec780.cpp(7) : error C2065: 'Win' : undeclared identifier u005ec780.cpp(7) : error C2059: syntax error : ',' u005ec780.cpp(9) : error C2653: 'Win' : is not
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ec780/unit.cpp
-// and score it with tools/agent_brief.py.
-// `update_cursor` is one of the `QAA`/`QAG` Win window-procedure family: the
-// mangled name reads as a non-static member, but the real ABI omits the
-// receiver entirely (see tools/recovery_symbols.py:is_nonstatic_member). The
-// scaffolding's class-member declaration therefore adds an implicit `this`
-// no real caller passes; a plain free `__cdecl` declaration with the same
-// two explicit parameters reproduces the direct call the original makes.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_cursor@Win@@QAEHPAUHCURSOR@@@Z  at 0x005EC780  (60 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// ===== homed from src/recovered/units/005ec780.cpp =====
 
 int Win::set_cursor(HCURSOR *name) {
     if (name != 0 && *name == 0) {
@@ -1528,57 +1387,6 @@ typedef int (__stdcall *KeyFn)(int);
 // calls     (none)
 // indirect  0x005EC983 0x005EC991
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005EC980
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ec980/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?get_rbutton_state@Win@@QAEHXZ  at 0x005EC980  (27 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 int Win::get_rbutton_state() {
     short r1 = GetAsyncKeyState(2);
     int mask = r1 >> 15;
@@ -1597,38 +1405,6 @@ int Win::get_rbutton_state() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005D4510 0x005D4680
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005EC9A0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ec9a0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_parent_dialog@Win@@QAEXPAVWin@@@Z  at 0x005EC9A0  (440 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// The Mac build's Win::set_parent_dialog calls PointerList<Win *>::add(this)
-// and seek_pos(0) on the dialog's list; both expand here.
 void Win::set_parent_dialog(Win *dialog) {
 
     if (iFlags_ & 0x200000) {
@@ -1746,58 +1522,6 @@ void Win::pass_dialog_focus() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005ECDC0
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005ECDC0
-// measured tier  MISMATCH
-// divergence     4
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ecdc0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?UNK2@Win@@QAEHH@Z  at 0x005ECDC0  (85 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 
 
 // TRIED: 4 of 38. Named and retyped from `UNK2(int)` - it walks
@@ -2375,57 +2099,6 @@ shared:
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005ED9C0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ed9c0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_redraw@Win@@QAEHXZ  at 0x005ED9C0  (5 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 int Win::on_redraw(int, int) {
     return 0;
 }
@@ -4430,57 +4103,6 @@ int __stdcall Win::adjust_menus(HWND hwnd, LPARAM unused) {
 // calls     (none)
 // indirect  0x005F05B6
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F0580
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f0580/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_caption_height@Win@@QAEXH@Z  at 0x005F0580  (61 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 void Win::set_caption_height(int height) {
     if (iSomeFlag_ & 2) {
         caption_height_ = height;
@@ -4532,37 +4154,6 @@ void Win::set_field_128(int value) {
 // calls     (none)
 // indirect  0x005F0606
 // PRESERVED UNIT - measured NO_COMPILE.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F05D0
-// measured tier  NO_COMPILE
-// refusal        u005f05d0.cpp(8) : error C2653: 'Win' : is not a class or namespace name u005f05d0.cpp(9) : error C2673: 'set_border_thickness' : global functions do not have '
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f05d0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_border_thickness@Win@@QAEXH@Z  at 0x005F05D0  (61 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 void Win::set_border_thickness(int thickness) {
     if (iSomeFlag_ & 2) {
         border_thickness_ = thickness;
@@ -6593,78 +6184,6 @@ void __cdecl Win::update() {
 
 // ORIGINAL 0x005F4D50 is a free stdcall HWND adapter. The original
 // reads its second stack argument only by popping it in ret 8.
-// Historical seed catalog (inactive): // prior-original: 0x005F4D50 sub_5f4d50 0x005F4D50-0x005F4D90 FILE historical-byte-exact
-// Historical seed catalog (inactive): // symbol    ?sub_5f4d50@@YGHHH@Z
-// Historical seed catalog (inactive): // size      64 bytes
-// Historical seed catalog (inactive): // prototype
-// Historical seed catalog (inactive): // callers   0   call targets   0
-// Historical seed catalog (inactive): // kind      game
-// Historical seed catalog (inactive): // flags     hidden;sp_ready;purged_ok
-// Historical seed catalog (inactive): // calls     (none)
-// Historical seed catalog (inactive): // indirect  0x005F4D58 0x005F4D6C 0x005F4D81
-// Historical seed catalog (inactive): // PRESERVED UNIT - measured historical-byte-exact.
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // Kept for COVERAGE. This directory IS on the ratchet: every file here
-// Historical seed catalog (inactive): // carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// Historical seed catalog (inactive): // it, and 336 of the 1,108 now carry a historical-byte-exact claim - better than a
-// Historical seed catalog (inactive): // quarter of the project's total. It is still in no build; the earlier
-// Historical seed catalog (inactive): // header said "on no ratchet", which stopped being true when the map
-// Historical seed catalog (inactive): // moved into src/ and was still being written into new files.
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // address        0x005F4D50
-// Historical seed catalog (inactive): // measured tier  historical-byte-exact
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // The WHOLE unit as measured, scaffolding included: for the units
-// Historical seed catalog (inactive): // that are byte-exact yet refuse extraction, the agent tuned the
-// Historical seed catalog (inactive): // emitted scaffolding and the body alone will not reproduce the
-// Historical seed catalog (inactive): // verdict. To resume, copy everything below back over
-// Historical seed catalog (inactive): //   build/byte-match/005f4d50/unit.cpp
-// Historical seed catalog (inactive): // and score it with tools/agent_brief.py.
-// Historical seed catalog (inactive): // GENERATED SKELETON - tools/emit_translation_unit.py
-// Historical seed catalog (inactive): // subject: sub_5f4d50  at 0x005F4D50  (64 bytes)
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// Historical seed catalog (inactive): // globals are bound to fixed addresses, because both are byte-visible
-// Historical seed catalog (inactive): // and both differ from the style src/ is written in.
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// Historical seed catalog (inactive): // only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// Historical seed catalog (inactive): // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// Historical seed catalog (inactive): // and declaring `int i` twice in one function (VC6 leaks for-scope).
-// Historical seed catalog (inactive): // static_cast/reinterpret_cast are fine and are the right spelling.
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): // SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// Historical seed catalog (inactive): // attempts to it. They are here rather than in a prompt so the next
-// Historical seed catalog (inactive): // agent does not rediscover them:
-// Historical seed catalog (inactive): //
-// Historical seed catalog (inactive): //  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-// Historical seed catalog (inactive): //    swapped; `if (x) {...}` gives `je`.
-// Historical seed catalog (inactive): //  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-// Historical seed catalog (inactive): //    two special cases branching FAR away, write them negated and
-// Historical seed catalog (inactive): //    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-// Historical seed catalog (inactive): //    sequential guard clauses, which inline each body instead.
-// Historical seed catalog (inactive): //  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-// Historical seed catalog (inactive): //    an indirect virtual call use the generated VCall shim below; for a
-// Historical seed catalog (inactive): //    thiscall function POINTER, take a member-function pointer of a
-// Historical seed catalog (inactive): //    dummy class instead of spelling the convention.
-// Historical seed catalog (inactive): //  * Loop form is visible: while / do-while / for lower differently,
-// Historical seed catalog (inactive): //    and so does counting up versus down.
-// Historical seed catalog (inactive): //  * If the original dedicates a callee-saved register to a constant
-// Historical seed catalog (inactive): //    across the whole body (an extra `push ebx`/`push edi` in the
-// Historical seed catalog (inactive): //    prologue), it had enough register pressure to do so. That is a
-// Historical seed catalog (inactive): //    hard case - the tool reports a similarity ratio so you can tell a
-// Historical seed catalog (inactive): //    near miss from a wrong body.
-// Historical seed catalog (inactive): address=0x005F4D50
-// Historical seed catalog (inactive): mode=file; state=implemented
-// Historical seed catalog (inactive): name=sub_5f4d50; symbol=?sub_5f4d50@@YGHHH@Z
-// Historical seed catalog (inactive): spans=((6245712, 6245776),)
-// Historical seed catalog (inactive): kind='game'; exclusion=''
-// Historical seed catalog (inactive): byte_exact=True; semantic=False
-// Historical seed catalog (inactive): recipe=verbatim
-// Historical seed catalog (inactive): levers=()
-// Historical seed catalog (inactive): ruled_out=()
-// Historical seed catalog (inactive): unrecoverable=()
-// Historical seed catalog (inactive): deferred=()
 // ORIGINAL: 0x005F4D50 sub_5f4d50 0x005F4D50-0x005F4D90 BYTE_EXACT
 // symbol    ?win_reparent_window@@YGHPAUHWND__@@H@Z
 int __stdcall win_reparent_window(HWND hwnd, int unused) {
@@ -6813,74 +6332,6 @@ void __cdecl recurse_zorder(Win * window) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005F4EC0
 // PRESERVED UNIT - measured NO_COMPILE.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F5020
-// measured tier  NO_COMPILE
-// refusal        u005f5020.cpp(29) : error C2653: 'Win' : is not a class or namespace name u005f5020.cpp(31) : error C2065: 'Win::root_count_' : undeclared identifier u005f5020.cpp(31
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f5020/unit.cpp
-// and score it with tools/agent_brief.py.
-// 0x005F5020  ?update_zorder@Win@@QAAXXZ  (96 bytes)
-//
-// `QAAXXZ`: public, __cdecl, void, no params - a STATIC member (no `this` is
-// ever read; every operand is one of the five fixed globals or the array at
-// Win::root_windows_). The stale on-disk scaffold had this as `fn_005f5020(Win* a1)`;
-// the fresh brief's contract head (`void __cdecl Win::update_zorder()`)
-// matches the disassembly, so that is what is defined here.
-//
-// The initial `mov eax, dword ptr [0x9b7b34]` (the loop bound) happens
-// BEFORE the `mov dword ptr [0x9b7b30], ebp` store in the original, even
-// though the store is unconditional and the load only feeds the guard below
-// it. Writing `Win::z_order_count_ = 0;` before reading the count reordered the two
-// (store first) under /O2; reading the count into a local FIRST, in source
-// order, reproduces the original ordering exactly. The do-while's own
-// continuation test re-reads `Win::root_count_` fresh each iteration (matching
-// the original's second `mov eax, [0x9b7b34]` at the bottom of the loop) -
-// only the ONE-TIME guard above the loop uses the cached local.
-//
-// The loop reads the globals directly (2026-11-20 par-6). The earlier
-// cached `target`/`arr` locals cost more: with them the copy inside
-// bring_parent_to_top reloads the target before the count after
-// recurse_zorder. The paragraph above describes the retired do-while with
-// the count cached in a local: the for-loop with the null test nested as
-// its own `if` (2026-11-20 par-6 r50) is the one spelling every expansion
-// accepts. It gives the same standalone bytes; with `&&` instead it is too
-// cheap (update_back_to_window then expands client_to_screen one level
-// deeper), and the do-while puts on_char's copy inside hide() 8 rows off
-// (the zero register). hide() and set_base_window call it as a result.
-//
-// Win::root_windows_ (the Win* array base) did NOT need the extern-array override
-// the general lever warns about: the given `static Win *const g = ...`
-// (cast at the point of use, not redeclared) already reproduces the
-// register-walked indexing here - the lever's "address itself does work"
-// failure mode did not reproduce for this walk. Recorded so the next agent
-// does not re-pay for testing it.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?update_zorder@Win@@QAAXXZ  at 0x005F5020  (96 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// show, the raises and update_back_to_window expand this; the copy of
-// bring_parent_to_top inside on_l_button_down calls it.
 void __cdecl Win::update_zorder() {
     Win::z_order_count_ = 0;
     for (int root = 0; root < Win::root_count_; ++root) {
@@ -6906,36 +6357,6 @@ void __cdecl Win::update_zorder() {
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F5080
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f5080/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?add_parent@Win@@QAAXPAUWin@@@Z  at 0x005F5080  (85 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 void __cdecl Win::add_parent(Win * window) {
     if (window == 0) return;
     int count = Win::root_count_;
@@ -6971,57 +6392,6 @@ void __cdecl Win::add_parent(Win * window) {
 // calls     (none)
 // indirect  0x005F5113
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F50E0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f50e0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?remove_parent@Win@@QAAXPAUWin@@@Z  at 0x005F50E0  (86 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 void __cdecl Win::remove_parent(Win* window) {
     if (this == 0) {
         return;
@@ -7083,57 +6453,6 @@ void __cdecl Win::bring_parent_to_top(Win * window) {
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F5200
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f5200/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?add_child@Win@@QAEXPAUWin@@@Z  at 0x005F5200  (104 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 void Win::add_child(Win* child) {
     if (child == 0) {
         return;
@@ -7250,57 +6569,6 @@ typedef long (__stdcall *SendMsgFn)(int, int, int, void*);
 // calls     (none)
 // indirect  0x005F5482 0x005F5498
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F5480
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f5480/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_window_pos_changed@Win@@QAEJPAUWINDOWPOS@@@Z  at 0x005F5480  (33 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 LRESULT Win::on_window_pos_changed(WINDOWPOS* pos) {
     this->set_rects();
     return DefWindowProcA(HandleMain, 0x47, 0,
@@ -7370,42 +6638,6 @@ void Win::on_size_nc(unsigned int, int, int) {
 // calls     0x005D9BE0 0x00644F3A
 // indirect  0x005F5510 0x005F5521 0x005F5566 0x005F5587 0x005F56B9 0x005F5707 0x005F574D 0x005F5798 0x005F579F 0x005F57C5 0x005F57E9
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F54E0
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f54e0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_paint@Win@@QAEXPAURECT@@@Z  at 0x005F54E0  (803 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-//
-// TRANSCRIBED 2026-08-28. `field_12C_` became `buffer5_` for this: the
-// image reads `dib_.bmiHeader.biWidth`/`.biHeight` (+0x80/+0x84) through it
-// and calls `copy_to_window` on it with `this` as the target.
-//
 // TRIED: the whole body, best measured 0 of 258 - the image INLINES both
 //            `Win::get_hdc` (0x005EC690, BYTE_EXACT out of line) at 0x005F54E0
 //            and `Win::release_hdc` (0x005EC6F0, also BYTE_EXACT) at
@@ -8837,38 +8069,6 @@ void __cdecl flip_active_bubble_text() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005EFD20 0x005F7320 0x00619280 0x00645DD0
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005F83D0
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005f83d0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_bubble_text@Win@@QAEXPADPAURECT@@@Z  at 0x005F83D0  (299 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-//
 // LEVER: the prefix width is an unnamed temporary (VC6 spills it), the loop
 // is a do/while on the caret, and the counter starts at zero.
 

@@ -2628,37 +2628,6 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
 // flags     frame;sp_ready;purged_ok
 // calls     0x005E3373 0x005E34A3 0x0061FC90
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0061C090
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0061c090/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@PAHHPAUVert@@@Z  at 0x0061C090  (1426 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 
 void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
@@ -2944,17 +2913,6 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_coast_flat  at 0x0061C630  (1310 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
                          unsigned char *remap, int count, Vert *uv) {
@@ -3219,17 +3177,6 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_coast_flat_quad  at 0x0061CB50  (1343 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 static int texture_sub61cb50_advance_edge(EdgeScan &edge) {
     if (--edge.counter == 0)
@@ -4607,37 +4554,6 @@ struct EdgeScanBuf {
 // flags     frame;sp_ready;purged_ok
 // calls     0x005E3373 0x005E34A3 0x0061FC90
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0061E540
-// measured tier  MISMATCH
-// divergence     2
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0061e540/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?draw_mask_dest@Texture@@QAEXPAUBuffer@@PAUVert@@PAEPAEHPAUVert@@@Z  at 0x0061E540  (1422 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 
 void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
@@ -5692,17 +5608,6 @@ int __cdecl step_edge(EdgeScan *edge) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_span  at 0x0061F800  (1158 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 // The reconstructed C++ interface uses EdgeScan pointers because each pinned
 // entry dereferences both argument addresses at the existing EdgeScan fields
@@ -6249,17 +6154,6 @@ int __cdecl step_edge_gouraud(EdgeScan *edge) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_span_gouraud  at 0x0061FE70  (654 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void __cdecl draw_span_gouraud(EdgeScan *left, EdgeScan *right) {
     int acc_y = left->accumA;
@@ -6483,17 +6377,6 @@ void __cdecl draw_span_gouraud(EdgeScan *left, EdgeScan *right) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: setup_edge_shaded  at 0x00620100  (340 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 int __cdecl setup_edge_shaded(EdgeScan *edge, int vertex_index) {
     int endpoint;
@@ -6556,17 +6439,6 @@ int __cdecl setup_edge_shaded(EdgeScan *edge, int vertex_index) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: step_edge_shaded  at 0x00620260  (120 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 int __cdecl step_edge_shaded(EdgeScan *edge) {
     edge->counter = static_cast<int>(
@@ -6615,17 +6487,6 @@ int __cdecl step_edge_shaded(EdgeScan *edge) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_span_coast  at 0x006202E0  (861 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void __cdecl draw_span_coast(EdgeScan *left, EdgeScan *right) {
     int acc_y = left->accumA;
@@ -6895,17 +6756,6 @@ void __cdecl draw_span_coast(EdgeScan *left, EdgeScan *right) {
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_span_coast_lookup  at 0x00620640  (976 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void __cdecl draw_span_coast_lookup(EdgeScan *left, EdgeScan *right) {
     int acc_y = left->accumA;
@@ -7244,17 +7094,6 @@ int __cdecl setup_edge_cached(EdgeScan *edge, int index, TextureStore *cache);
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_flat_cached  at 0x00620A10  (2196 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *uv,
                          TextureStore *cache) {
@@ -7728,17 +7567,6 @@ int __cdecl setup_edge_gouraud_cached(EdgeScan *edge, int index, TextureStore *c
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_trans_cached  at 0x006212B0  (1464 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int count,
                          Vert *uv, TextureStore *cache) {
@@ -8819,17 +8647,6 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_threshold_cached  at 0x00622810  (1438 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, int count,
                          Vert *uv, int threshold, TextureStore *cache) {

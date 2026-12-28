@@ -2628,66 +2628,6 @@ static int buffer_gouraud_fixed(int v) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DB450
 // PRESERVED UNIT - measured MNEMONIC_ONLY.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DB400
-// measured tier  MNEMONIC_ONLY
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005db400/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5db400  at 0x005DB400  (79 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// Redeclared: the scaffold's guess used `int8` and `CHAR`, neither of which
-// this unit's typedefs define (C2065 on both), and both stack arguments are
-// forwarded verbatim from this function's own `int` parameters - no
-// `add esp` follows the call, so the callee (declared __stdcall) cleans its
-// own two dwords, matching what is forwarded here.
-// `ecx+0x52c` is read with no stack access at entry, so the receiver is a
-// real `this`: this is a `__thiscall` member. `ret 0xc` cleans exactly
-// three explicit stack arguments.
 
 int Buffer::write_vertical(Font *font, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2816,58 +2756,6 @@ nothing_drawn:
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DCF40
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DB660
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005db660/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?write_l@Buffer@@QAEHPAVFont@@PADPAURECT@@H@Z  at 0x005DB660  (84 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 
 int Buffer::write_l(Font *font, char *text, RECT *bounds, int max_length) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2915,58 +2803,6 @@ int Buffer::write_cent_l(Font * font, char * text, int x_coord, int y_coord,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DD130
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DB720
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005db720/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?write_cent_l@Buffer@@QAEHPAVFont@@PADPAURECT@@H@Z  at 0x005DB720  (84 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 
 int Buffer::write_cent_l(Font *font, char *text, RECT *area, int len) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -3121,37 +2957,6 @@ int Buffer::write_right_l(Font *font, char *text, RECT *area, int len) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DD530
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DB990
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005db990/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?wrap@Buffer@@QAEHPAVFont@@PADPAURECT@@@Z  at 0x005DB990  (79 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 int Buffer::wrap(Font *font_override, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -3261,58 +3066,6 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDAB0
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DBC00
-// measured tier  MISMATCH
-// divergence     0
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005dbc00/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?wrap_cent@Buffer@@QAEHPAVFont@@PADPAURECT@@@Z  at 0x005DBC00  (79 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 
 int Buffer::wrap_cent(Font *font_override, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -3489,87 +3242,6 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DC2D0
-// measured tier  MISMATCH
-// divergence     5
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005dc2d0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?get_special@@YAHPADPAH@Z  at 0x005DC2D0  (60 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// Mangled `PADPAH` decodes plainly to (char*, int*); the scaffold's opaque
-// `struct int8` forward-decl is IDA's guess, not the mangled ground truth.
-//
-// NEAR MISS, not byte-exact. Ruled out, all confirmed by direct
-// recompilation across all four measured flag sets:
-//   - Loop shape: `do { c = *p; if (special) break; ++p; } while (--n);`
-//     (fused decrement-and-test) reproduces the ORIGINAL's single
-//     dec/jne-tail loop with no rotation. The moment `--n` is written as
-//     its own statement before a separate `while (n != 0)`, the backend
-//     rotates the loop and duplicates the character reload plus an extra
-//     `jmp` - a 059-vs-052-byte, one-`jmp` difference that persists
-//     through `break`, `goto label`, and a plain nested `if`, so it is
-//     the fused-decrement spelling that matters, not the exit mechanism.
-//   - Return-value merge: the original does a REDUNDANT round trip -
-//     `mov [ebp+8], eax` after the loop, then a SHARED `mov eax,[ebp+8]`
-//     at the join with the early (`n==0`) exit, which already had the
-//     right value in eax and needed no reload. Every source form that
-//     reproduces this (reassigning the scan pointer back into `a1`,
-//     into a fresh `result` local, single vs. two `return` statements)
-//     brings back the loop rotation above - the two byte-costs appear
-//     ONLY together, never the round trip alone, across all four flag
-//     sets. Whatever produces the plain non-rotated loop keeps the
-//     pointer in eax across the join with no stack traffic (52-57 bytes,
-//     8 short of the original's 60).
-//   - Register choice tracks the same pair: the clean 52-byte shape picks
-//     esi to hold `a2`; the original spends ebx. Never isolated the
-//     source shape that flips it independent of the above.
-// Best reached: MISMATCH, 59/60 bytes, one edit (an inserted `jmp` from
-// the rotation), mnemonic similarity 0.833.
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special(char *text, int *remaining) {
@@ -3612,78 +3284,6 @@ char *__cdecl get_special(char *text, int *remaining) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DC310
-// measured tier  MISMATCH
-// divergence     2
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005dc310/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?get_special_link@@YAHPADPAH@Z  at 0x005DC310  (65 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// `struct int8;` above is the scaffolding's own placeholder type (no
-// `int8` typedef is in scope in this unit, so `int8*` could not have
-// compiled) - the catalogue's `int8` means plain `char` (see the note
-// other units in this pass carry), so the parameter is spelled `char *`
-// directly instead of redeclaring the missing typedef.
-//
-// RULED OUT, not reached: the original keeps a1's stack home ([ebp+8])
-// live as a second copy of the cursor - `mov [ebp+8], eax` on the
-// loop-exhausted/found path, `mov eax, [ebp+8]` at the single shared
-// return - and dedicates a callee-saved `ebx` to `a2` for the whole
-// body (`push ebx` in the prologue, matching the note above), while
-// comparing through `cl`. None of the four measured flag sets
-// reproduce both the register dedication AND a non-rotated
-// `dec edx; jne` tail at once from any spelling tried here: forcing the
-// stack round-trip (splitting the cursor into its own local reassigned
-// back to `a1` at the end) gets the round-trip under /O1 but also
-// rotates the loop (peels the first read, adds a `jmp` back into the
-// middle) - not present in the original - which scores WORSE
-// (mnemonic_similarity 0.8438 vs 0.8814 below). This is the better of
-// the two: same loop shape as the original, just without the spill.
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special_link(char *text, int *remaining) {
@@ -5279,17 +4879,6 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
 // calls     0x005DC410 0x005DD3B0 0x006453E0
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: ?wrap_right@Buffer@@QAEHPADH@Z  at 0x005DDC90  (257 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
 
 int Buffer::wrap_right(char *text, RECT *area) {
     if (text != 0 && area != 0) {
@@ -5370,58 +4959,6 @@ static inline double pie_radius(int amount, int total, float half_width,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDDE0
 // PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DDDA0
-// measured tier  MISMATCH
-// divergence     9
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005ddda0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?wrap_height_flying@Buffer@@QAEHPADH@Z  at 0x005DDDA0  (50 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
 
 int Buffer::wrap_height_flying(char *text, int wrap_width) {
     int value = field_10_;
@@ -5682,94 +5219,6 @@ int Buffer::wrap_flying_flush() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DE320
 // PRESERVED UNIT - measured MNEMONIC_ONLY.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DE2E0
-// measured tier  MNEMONIC_ONLY
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005de2e0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5de2e0  at 0x005DE2E0  (58 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// The scaffold's guess (`LPCSTR lpString`) names an undeclared type and does
-// not compile (C2065). `sub_5de320` is reached with a plain stack int (the
-// pushed value is `eax` loaded straight from a stack dword, never treated as
-// a pointer), so it is redeclared here with that arity/type instead.
-// ---- fixed globals this body references ----
-// The const-pointer spelling reproduces the original's
-// encoding including the address; `extern T *g` does not.
-// `mov dword ptr [ecx + 0x18], eax` with no stack access for the receiver:
-// ecx is `this`, so this is a __thiscall member, not the free __stdcall the
-// scaffold guessed. The comparison is over the object's code rather than a
-// symbol lookup, so the class is free to be introduced here.
-// NEAR MISS, not byte-exact: MNEMONIC_ONLY, 57 of 58 bytes. Every mnemonic
-// and the `ret 0x10` pop count already match, in order; the residual is pure
-// register allocation, not a wrong operation. The original stores a2, a3 AND
-// a4 all through EDX (`mov dword ptr [addr], edx`, 6 bytes each), reloading
-// it fresh before each store, and keeps a1 in EAX alone for the trailing
-// `push`/call - ECX is dead the instant the `this`-store finishes.
-//
-// This body's compile instead treats the position of each store, not its
-// identity: whichever real store sits SECOND in program order gets hoisted
-// to a load at the very top of the function into EDX; whichever sits FIRST
-// gets ECX (recycling the just-freed `this` register); whichever sits THIRD
-// gets EAX, which folds to the short `A3 moffs32` form (5 bytes) instead of
-// the general 6-byte ModRM the original has there - the whole 58-vs-57 gap.
-// Confirmed positional, not value-linked: swapping which of a2/a3/a4 occupy
-// which of the three statement slots (7 source permutations tried,
-// including grouping the two zero-stores first, pre-loading `a1` into a
-// named local ahead of everything else, and giving `this`'s field a real
-// class member instead of a pointer cast) always reproduces the identical
-// ECX/EDX/EAX-short pattern, just relabelled - so the extra ECX use is a
-// property of the STATEMENT SHAPE (three pass-through stores plus a
-// terminal call), not of which source spelling names which value. Ruled
-// out rather than found: this reads as the same class of backend scheduling
-// artifact called out for `lea`/`push` ordering elsewhere, extended to
-// register selection, and is left for whoever can compare against a build
-// that pins VC6's register allocator directly.
 
 int Buffer::wrap_cent_flying(char *text, int x, int y, int width) {
     field_18_ = 0;
@@ -5850,27 +5299,6 @@ int Buffer::wrap_cent_flying(char *text) {
 // calls     0x005DD020 0x006453E0
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: sub_5de4d0  at 0x005DE4D0  (176 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// `char`, NOT `signed char`. They are distinct MSVC types and mangle
-// differently - D against C - and the catalogue's `int8` means the first:
-// counted over every catalogued mangled name, `PAD` appears 508 times and
-// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `signed char` keeps its C meaning below; neither
-// catalogue ever uses it.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// ---- fixed globals this body references ----
-// The const-pointer spelling reproduces the original's
-// encoding including the address; `extern T *g` does not.
 
 int Buffer::wrap_cent_flying_flush() {
     if (BufferStringWork[0] != 0) {
@@ -9780,27 +9208,6 @@ inline void Buffer::select_text_slot(int requested) {
 // calls     0x005DCAE0 0x006453E0
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: sub_5e3690  at 0x005E3690  (154 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// `char`, NOT `signed char`. They are distinct MSVC types and mangle
-// differently - D against C - and the catalogue's `int8` means the first:
-// counted over every catalogued mangled name, `PAD` appears 508 times and
-// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `signed char` keeps its C meaning below; neither
-// catalogue ever uses it.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// `strlen` above is the fast intrinsic MSVC recognises by name and inlines
-// under /O2; the original calls out to it. Reach the real symbol through an
-// untyped nullary alias and a function-pointer cast.
 
 inline int Buffer::write_multi_font_raw(char *text, int x, int y) {
     if (text == 0) {
@@ -9870,61 +9277,6 @@ inline int Buffer::write_cent(char *text, int x, int y, int width) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x006453E0
 // PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005E3770
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005e3770/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5e3770  at 0x005E3770  (57 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, NULL, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// ---- fixed globals this body references ----
-// The const-pointer spelling reproduces the original's
-// encoding including the address; `extern T *g` does not.
 
 inline char *Buffer::find_line_break(char *text, int width) {
     if (text == 0) {
