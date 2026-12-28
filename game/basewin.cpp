@@ -550,36 +550,14 @@ static inline void leave_base_view(BaseWin &window) {
 
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/00409200.cpp", "source:src/basewin.h", "image:0x409200"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
-// WORKAROUND(inline): dead /Ob2 budget probes for queue_click (fold away),
-// calibrated against the image's `proto = entry & 0xFFFF` spelling of the
-// case-5 template loop (0x409F3B: entry copied through eax). The original's
-// inline sites and caller size here are not identified; three probes and the
-// filler stand in for them. Measured (vc6trace inline tests, w1 r17):
-// - the first two return sites decide ~Scroll from their pass-2 room, which
-//   the image needs >= 94 at the first (expanded, 0x409306) and <= 93 at the
-//   second (called, 0x4093EF); with no inline site between them the second
-//   room is the first's minus 3, so the first must land on 94..96;
-// - each free inline call site after a return site takes ~9 from that site's
-//   room (whatever the callee's body); a statement anywhere adds ~1 to every
-//   early room and ~11 to the closing teardown's depth-4 rooms
-//   (??_DDialogs/??_DStringList, image: called);
-// - with this spelling: 2 probes give rooms 97/94 (both expanded, 80 EH
-//   states), 3 probes 88/90 (both called, 75), 3 probes + 6..8 statements
-//   94..96 (EH tree exact, but the closing teardown expands ??_DDialogs
-//   and ??_DStringList); a charged probe (9 ifs) in place of the third
-//   lowers the closing rooms back: exact at (9 ifs, 6 statements),
-//   (10, 7), (11, 8); one small + (4 ifs, 6) or (5, 8); none without the
-//   filler. Each cell is a knife edge on both axes.
-// The arm content is also a value-number-count stand-in (BACKEND 65.1).
-static inline int queue_click_budget_probe(int x) { if (x == 0) x = 1; return x; }
-static inline int queue_click_budget_big(int x) {
-    if (x == 0) x = 1; if (x == 2) x = 3; if (x == 4) x = 5; if (x == 6) x = 7; if (x == 8) x = 9;
-    if (x == 10) x = 11; if (x == 12) x = 13; if (x == 14) x = 15; if (x == 16) x = 17;
-    return x;
+// Whether a queue row is below the last item. The image needs one small inline
+// after the first return of queue_click; which one is inferred, the name is ours.
+static inline int slot_empty(int position) {
+    return position > BaseCurrent->queue_size;
 }
+
 void BaseWin::queue_click(int row, int x, int y, int right) {
     PopMenu menu;
-    if (0) {} if (0) {} if (0) {} if (0) {} if (0) {} if (0) {}  // WORKAROUND(inline): caller-size filler
     const int faction = BaseCurrent->faction_id_current;
     if (row > 1) {
         const int position = row - FirstQueueRow;
@@ -594,7 +572,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             }
         } else if (!prodPicker_.is_visible()) {
-            const BOOL empty = position > BaseCurrent->queue_size;
+            const BOOL empty = slot_empty(position);
             if (!empty) {
                 const int entry = BaseCurrent->queue_production_id[position];
                 if (entry >= 0) parse_says(0, VehPrototypes[entry].veh_name, -1, -1);
@@ -603,13 +581,9 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             MainInterfaceGlobal.client_to_screen(&x, &y);
             clear();
             says("QUEUE");
-            char number[80];
-            itoa(empty ? 2 : 1, number, 10);
-            queue_click_budget_probe(1000);  // WORKAROUND(inline)
-            queue_click_budget_probe(1001);  // WORKAROUND(inline)
-            queue_click_budget_big(1002);  // WORKAROUND(inline)
-            strcat(StringTemp, number);
-            int choice = popm(StringTemp, x + 2, y, 0) + 1;
+            say_num(empty ? 2 : 1);
+            int choice = popm(StringTemp, x + 2, y, 0);
+            choice++;
             // QUEUE2 (empty slot) has no "remove item" entry.
             if (empty && choice > 1) ++choice;
             switch (choice) {
@@ -624,14 +598,16 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 }
                 break;
             case 2:
-                if (!prodPicker_.is_visible()
-                    && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
+                if (!prodPicker_.is_visible()) {
+                    if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
+                }
                 delete_queue(position);
                 if (!prodPicker_.is_visible()) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 break;
             case 3:
-                if (!prodPicker_.is_visible()
-                    && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
+                if (!prodPicker_.is_visible()) {
+                    if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
+                }
                 if (X_pop("DELETEQUEUE", 0)) {
                     BaseCurrent->queue_size = 0;
                     draw_queue(1);
@@ -646,14 +622,14 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 const int picked = menu.exec(x, y, pop_expire);
                 focus();
                 if (picked < 0 || (GameDataStateStorage.fields_.game_state_ & 0x800)) break;
-                char *name = PlayersData[faction].saved_queue_name[picked];
-                if (X_pop_ask("TEMPNAME", 23, name, 0, 0)) break;
-                if (!X_pop("OVERWRITETEMPLATE", 0)) break;
-                strcpy(name, ParseStrBuffer[0].str);
+                if (X_pop_ask("TEMPNAME", 23, PlayersData[faction].saved_queue_name[picked], 0, 0) || !X_pop("OVERWRITETEMPLATE", 0)) break;
+                strcpy(PlayersData[faction].saved_queue_name[picked], ParseStrBuffer[0].str);
                 PlayersData[faction].saved_queue_size[picked] = BaseCurrent->queue_size;
                 for (i = 0; i < 10; ++i) {
                     int entry = BaseCurrent->queue_production_id[i];
-                    if (entry >= 0) entry += VehPrototypes[entry].category << 16;
+                    if (entry >= 0) {
+                        entry += VehPrototypes[entry].category << 16;
+                    }
                     PlayersData[faction].saved_queue_items[picked][i] = entry;
                 }
                 synch_template(faction);
