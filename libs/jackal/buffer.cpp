@@ -1692,15 +1692,11 @@ int Buffer::copy(Buffer *buffer, RECT *rect) {
 // how buffer.h already describes this family.
 int Buffer::copy(Buffer *destination, int src_x, int src_y, int src_w,
                  int src_h, int dest_x, int dest_y, int dest_w, int dest_h) {
-    if (destination == 0) {
-        return 0x10;
-    }
+    if (!destination) return 0x10;
     HDC destination_dc = destination->get_hdc();
-    if (destination_dc == 0) {
-        return 7;
-    }
+    if (!destination_dc) return 7;
     HDC source_dc = get_hdc();
-    if (source_dc == 0) {
+    if (!source_dc) {
         destination->release_hdc(1);
         return 7;
     }
@@ -1719,49 +1715,12 @@ int Buffer::copy(Buffer *destination, int src_x, int src_y, int src_w,
 // ORIGINAL: 0x005D98F0 sub_5d98f0 0x005D98F0-0x005D9BD7 FILE BYTE_EXACT
 // symbol    ?copy_scaled@Buffer@@QAEHPAV1@PAUtagRECT@@1@Z
 // TRIED: plain extern "C" __stdcall(a1,a2,a3) per IDA's guess - landed as Buffer::sub_5d98f0(Buffer *srcBuf, RECT *srcRect, RECT *destRect) __thiscall instead: `this`(edi) drives the same HDC-acquire/refcount pattern as srcBuf, and only srcRect/ destRect are null-checked (srcBuf is checked separately, non-fatally). slot001 is plain VCall (no push, this in ecx); slot017/026 are COM-style (this explicitly pushed as arg 0) despite reusing the same ecx register - frame differs from #3 on, not pursued further given the size of this function.
-// WORKAROUND(inline): copy_scaled 0x005D98F0 calls source->release_hdc(1) at
-// 0x005D9BAD out of line although the identical failure-path call at
-// 0x005D9A17 expands; spelling the eight rectangle extents through this
-// inline helper spends the /Ob2 budget the image spent before that call
-// (MISMATCH 237/262 -> BYTE_EXACT). The original header helper, if any, is
-// unknown; descriptive name.
-static inline void buffer_rect_extent(const RECT *rect, int *left, int *top,
-                                      int *width, int *height) {
-    *height = rect->bottom - rect->top;
-    *width = rect->right - rect->left;
-    *top = rect->top;
-    *left = rect->left;
-}
-
-int Buffer::copy_scaled(Buffer *source, RECT *source_rect, RECT *destination_rect) {
+int Buffer::copy_scaled(Buffer *destination, RECT *source_rect, RECT *destination_rect) {
     if (source_rect == 0 || destination_rect == 0) return 3;
-    int destination_height, destination_width, destination_top, destination_left;
-    int source_height, source_width, source_top, source_left;
-    buffer_rect_extent(destination_rect, &destination_left, &destination_top,
-                       &destination_width, &destination_height);
-    buffer_rect_extent(source_rect, &source_left, &source_top,
-                       &source_width, &source_height);
-    // These native failure arms deliberately retain the failed acquisition's
-    // count; adding a balancing release would change original behavior.
-    if (source != 0) {
-        HDC source_dc = source->get_hdc();
-        if (source_dc != 0) {
-            HDC destination_dc = get_hdc();
-            if (destination_dc == 0) {
-                source->release_hdc(1);
-            } else {
-                sync_to_palette(PaletteActive);
-                source->sync_to_palette(PaletteActive);
-                // Native005D9B91 pushes the receiver DC as source;005D9BA2 pushes
-                // the source object's DC as destination. Preserve this native reversal.
-                StretchBlt(source_dc, destination_left, destination_top,
-                           destination_width, destination_height, destination_dc,
-                           source_left, source_top, source_width, source_height, SRCCOPY);
-                source->release_hdc(1);
-                release_hdc(1);
-            }
-        }
-    }
+    copy(destination, source_rect->left, source_rect->top,
+         rect_width(source_rect), rect_height(source_rect),
+         destination_rect->left, destination_rect->top,
+         rect_width(destination_rect), rect_height(destination_rect));
     return 8;
 }
 
@@ -1846,17 +1805,10 @@ int Buffer::copy_scaled_to_window(Win *target, RECT *destination_rect,
     int screen_x = 0, screen_y = 0;
     target->client_to_screen(&screen_x, &screen_y);
     offset_rect(&destination, screen_x, screen_y);
-    int source_left, source_top, source_width, source_height;
-    // WORKAROUND(inline): the same rectangle-extent helper as copy_scaled;
-    // its expansion spends the /Ob2 budget that keeps sync_to_palette's
-    // nested get_hdc out of line at 0x005DA1C3 (MISMATCH 119/346 ->
-    // BYTE_EXACT, frame and register choice included).
-    buffer_rect_extent(source_rect, &source_left, &source_top, &source_width,
-                       &source_height);
     StretchBlt(screen_dc, destination.left, destination.top,
-               destination.right - destination.left,
-               destination.bottom - destination.top, source_dc,
-               source_left, source_top, source_width, source_height, SRCCOPY);
+               rect_width(&destination), rect_height(&destination), source_dc,
+               source_rect->left, source_rect->top,
+               rect_width(source_rect), rect_height(source_rect), SRCCOPY);
     ValidateRect(HandleMain, &destination);
     // Normal arm differs from the empty-intersection arm: screen release first.
     Win::release_hdc();
