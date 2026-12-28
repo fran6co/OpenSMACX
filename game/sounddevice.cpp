@@ -20,9 +20,7 @@
 #include "wave_device.h"
 #include "wave.h"
 #include "basepop.h"
-#include "soundx_wave_device_abi.h"
 #include "sound.h"
-#include "soundx_device_abi.h"
 #include "dialog.h"
 
 // The sound-device constructor family calls the CRT even for its four-byte clear.
@@ -30,8 +28,8 @@
 // init_sound() directly calls these concrete init methods. Each body invokes
 // wrapper slots 0/1 and delegate slot 3 through their observed interfaces.
 
-// DLL-owned provider dispatch is contained in SoundXDeviceAbi; the game
-// wrappers below keep their original null guards and result handling.
+// The DLL's objects have the same virtual tables as the wrappers below (24, 26
+// and 42 entries), so each wrapper forwards to the same interface.
 
 // Disassembly at 0x004C4D70 enters with ECX as the receiver, has no stack
 // argument reads, and returns ESI in EAX. The original class name is absent;
@@ -142,7 +140,7 @@ Return Value: the factory's answer, 0xC with a device already wrapped, or
 Status: Complete
 */
 int Wave_Device::create_device(unsigned long device_flags) {
-    void **const device_slot = &device_14_;
+    void **const device_slot = reinterpret_cast<void **>(&device_14_);
     if (!device_14_) {
         // Original 0x0090DB34 is ordinal 5 in the loader's export array.
         SoundXWaveDeviceCreateProc const factory =
@@ -210,8 +208,8 @@ int Wave_Device::init(void *group_id, unsigned long flags) {
     if (staged) {
         return staged;
     }
-    void *device = device_14_;
-    const int result = static_cast<WaveDeviceProviderCallView *>(device)->init(group_id, flags);
+    SoundDeviceBase *device = device_14_;
+    const int result = device->init(group_id, flags);
     if (result) {
         delete_device();
         return result;
@@ -248,7 +246,7 @@ Status: Complete
 */
 int Wave_Device::release() {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->release();
+        device_14_->release();
         if (device_14_) {
             SoundXWaveDeviceDeleteProc const hook =
                 SoundXOrdinal6WaveDeviceDelete();
@@ -276,9 +274,9 @@ Return Value: n/a
 Status: Complete
 */
 void Wave_Device::suspend() {
-    void *device = device_14_;
+    SoundDeviceBase *device = device_14_;
     if (device) {
-        static_cast<WaveDeviceProviderCallView *>(device)->suspend();
+        device->suspend();
     }
 }
 
@@ -296,9 +294,9 @@ Return Value: n/a
 Status: Complete
 */
 void Wave_Device::restart() {
-    void *device = device_14_;
+    SoundDeviceBase *device = device_14_;
     if (device) {
-        static_cast<WaveDeviceProviderCallView *>(device)->restart();
+        device->restart();
     }
 }
 
@@ -317,7 +315,7 @@ Status: Complete
 */
 void Wave_Device::update_sound() {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->update_sound();
+        device_14_->update_sound();
     }
 }
 
@@ -337,7 +335,7 @@ Status: Complete
 */
 int Wave_Device::get_ndevices() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_ndevices();
+        return device_14_->get_ndevices();
     }
     return 0;
 }
@@ -359,7 +357,7 @@ Status: Complete
 */
 int Wave_Device::set_hwnd(void *hwnd) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_hwnd(static_cast<HWND>(hwnd));
+        return static_cast<Wave_Device *>(device_14_)->set_hwnd(hwnd);
     }
     return 0x13;
 }
@@ -380,7 +378,7 @@ Status: Complete
 */
 int Wave_Device::get_hw_mem_size() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_hw_mem_size();
+        return static_cast<Wave_Device *>(device_14_)->get_hw_mem_size();
     }
     return 0;
 }
@@ -468,7 +466,7 @@ int Wave_Device::select(unsigned long device_index) {
             sound = sound->get_next();
         }
     }
-    static_cast<WaveDeviceProviderCallView *>(device_14_)->select(device_index);
+    device_14_->select(device_index);
     while (resume_tail) {
         Sound *const replay = resume_tail;
         resume_tail = resume_tail->get_prev();
@@ -502,7 +500,7 @@ Status: Complete
 */
 int Wave_Device::get_description(unsigned long device_index, char *description, unsigned long capacity) {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->get_description(device_index, description, capacity);
+        device_14_->get_description(device_index, description, capacity);
     }
     // THE IMAGE RETURNS 0 ON BOTH PATHS - its `xor eax, eax` sits AFTER the
     // branch rejoins, not in the no-device arm, so the forwarded call's value
@@ -527,7 +525,7 @@ Status: Complete
 */
 void Wave_Device::set_rate(unsigned int rate) {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->set_rate(rate);
+        device_14_->set_rate(rate);
     }
 }
 
@@ -547,7 +545,7 @@ Status: Complete
 */
 int Wave_Device::get_rate() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_rate();
+        return device_14_->get_rate();
     }
     return 0;
 }
@@ -568,7 +566,7 @@ Status: Complete
 */
 void Wave_Device::set_volume(unsigned int volume) {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->set_volume(volume);
+        device_14_->set_volume(volume);
     }
 }
 
@@ -622,7 +620,7 @@ Status: Complete
 */
 IDirectSound *Wave_Device::get_ds() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_ds();
+        return static_cast<Wave_Device *>(device_14_)->get_ds();
     }
     return 0;
 }
@@ -681,7 +679,7 @@ Status: Complete
 */
 int Wave_Device::enable() {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->enable();
+        static_cast<Wave_Device *>(device_14_)->enable();
     }
     return 0;
 }
@@ -703,7 +701,7 @@ Status: Complete
 */
 int Wave_Device::disable() {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->disable();
+        static_cast<Wave_Device *>(device_14_)->disable();
     }
     return 0;
 }
@@ -724,7 +722,7 @@ Status: Complete
 */
 int Wave_Device::is_disabled() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->is_disabled();
+        return static_cast<Wave_Device *>(device_14_)->is_disabled();
     }
     return 1;
 }
@@ -746,7 +744,7 @@ Status: Complete
 */
 int Wave_Device::start_raw_dump(char *path) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->start_raw_dump(path);
+        return static_cast<Wave_Device *>(device_14_)->start_raw_dump(path);
     }
     return 3;
 }
@@ -767,7 +765,7 @@ Status: Complete
 */
 int Wave_Device::stop_raw_dump() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->stop_raw_dump();
+        return static_cast<Wave_Device *>(device_14_)->stop_raw_dump();
     }
     return 3;
 }
@@ -1178,7 +1176,7 @@ Status: Complete
 */
 bool Wave_Device::is_eax() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->is_eax();
+        return static_cast<Wave_Device *>(device_14_)->is_eax();
     }
     return false;
 }
@@ -1200,7 +1198,7 @@ Status: Complete
 */
 int Wave_Device::set_eax(EAX_REVERB_PROPERTIES *properties) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_eax(properties);
+        return static_cast<Wave_Device *>(device_14_)->set_eax(properties);
     }
     return 0x14;
 }
@@ -1222,7 +1220,7 @@ Status: Complete
 */
 int Wave_Device::set_eax(unsigned long properties) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_eax(properties);
+        return static_cast<Wave_Device *>(device_14_)->set_eax(properties);
     }
     return 0x14;
 }
@@ -1244,7 +1242,7 @@ Status: Complete
 */
 int Wave_Device::set_eax_mix(float mix) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_eax_mix(mix);
+        return static_cast<Wave_Device *>(device_14_)->set_eax_mix(mix);
     }
     return 0x14;
 }
@@ -1266,7 +1264,7 @@ Status: Complete
 */
 bool Wave_Device::is_3d() {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->is_3d();
+        return static_cast<Wave_Device *>(device_14_)->is_3d();
     }
     return false;
 }
@@ -1288,7 +1286,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_position(float x, float y, float z) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_listener_position(x, y, z);
+        return static_cast<Wave_Device *>(device_14_)->set_listener_position(x, y, z);
     }
     return 0x14;
 }
@@ -1310,7 +1308,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_position(float *x, float *y, float *z) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_listener_position(x, y, z);
+        return static_cast<Wave_Device *>(device_14_)->get_listener_position(x, y, z);
     }
     return 0x14;
 }
@@ -1332,7 +1330,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_xpos(float x) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_listener_xpos(x);
+        return static_cast<Wave_Device *>(device_14_)->set_listener_xpos(x);
     }
     return 0x14;
 }
@@ -1354,7 +1352,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_xpos(float *x) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_listener_xpos(x);
+        return static_cast<Wave_Device *>(device_14_)->get_listener_xpos(x);
     }
     return 0x14;
 }
@@ -1376,7 +1374,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_ypos(float y) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_listener_ypos(y);
+        return static_cast<Wave_Device *>(device_14_)->set_listener_ypos(y);
     }
     return 0x14;
 }
@@ -1398,7 +1396,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_ypos(float *y) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_listener_ypos(y);
+        return static_cast<Wave_Device *>(device_14_)->get_listener_ypos(y);
     }
     return 0x14;
 }
@@ -1420,7 +1418,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_zpos(float z) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->set_listener_zpos(z);
+        return static_cast<Wave_Device *>(device_14_)->set_listener_zpos(z);
     }
     return 0x14;
 }
@@ -1442,7 +1440,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_zpos(float *z) {
     if (device_14_) {
-        return static_cast<WaveDeviceProviderCallView *>(device_14_)->get_listener_zpos(z);
+        return static_cast<Wave_Device *>(device_14_)->get_listener_zpos(z);
     }
     return 0x14;
 }
@@ -1505,7 +1503,7 @@ int Midi_Device::create_device(unsigned long flags) {
     // The image takes `&device_14_` into eax first (0x004C56D3 `lea eax,
     // [ecx + 0x14]`), then loads the field for the test - the wrapped device
     // is opened INTO this slot, so the address outlives the null check.
-    void **slot = &device_14_;
+    void **slot = reinterpret_cast<void **>(&device_14_);
     if (device_14_ == 0) {
         SoundXMidiDeviceCreateProc const open = SoundXOrdinal7MidiDeviceCreate();
         if (open != 0) {
@@ -1582,7 +1580,7 @@ int Midi_Device::init(void *window, unsigned long backends) {
     if (result != 0) {
         return result;
     }
-    int result2 = SoundXDeviceAbi::init_device(device_14_, window, backends);
+    int result2 = device_14_->init(window, backends);
     if (result2 != 0) {
         delete_device();
         device_14_ = nullptr;
@@ -1837,9 +1835,9 @@ Return Value: n/a
 Status: Complete
 */
 int Midi_Device::enable() {
-    void *device = device_14_;
+    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
     if (device) {
-        SoundXDeviceAbi::enable_device(device);
+        device->enable();
     }
     // RETURNS 0, WHICH IS WHY THE IMAGE CANNOT TAIL-JUMP: it `call`s the
     // slot and then `xor eax, eax`, discarding the callee's answer. Declared
@@ -1862,9 +1860,9 @@ Return Value: n/a
 Status: Complete
 */
 int Midi_Device::disable() {
-    void *device = device_14_;
+    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
     if (device) {
-        SoundXDeviceAbi::disable_device(device);
+        device->disable();
     }
     // RETURNS 0, WHICH IS WHY THE IMAGE CANNOT TAIL-JUMP: it `call`s the
     // slot and then `xor eax, eax`, discarding the callee's answer. Declared
@@ -1887,12 +1885,12 @@ Return Value: the device's answer, or 1 when none is wrapped
 Status: Complete
 */
 int Midi_Device::is_disabled() {
-    void *device = device_14_;
+    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
     // THE DEVICE PATH FIRST AND THE DEFAULT LAST, which is the opposite of
     // what a guard clause writes: the image does `je` FORWARD to the
     // `mov eax, 1` and falls through into the call.
     if (device) {
-        return SoundXDeviceAbi::is_disabled(device);
+        return device->is_disabled();
     }
     return 1;
 }
@@ -1932,7 +1930,7 @@ Wave_In_Device::~Wave_In_Device() {
 // ORIGINAL: 0x004C59A0 ?create_device@Wave_In_Device@@QAEHK@Z 0x004C59A0-0x004C59D7 BYTE_EXACT
 // symbol    ?create_device@Wave_In_Device@@UAEHK@Z
 int Wave_In_Device::create_device(unsigned long flags) {
-    void **slot = &device_14_;
+    void **slot = reinterpret_cast<void **>(&device_14_);
     if (device_14_ == 0) {
         SoundXWaveInDeviceCreateProc const open = SoundXOrdinal9WaveInDeviceCreate();
         if (open != 0) {
@@ -1977,7 +1975,7 @@ int Wave_In_Device::init(void *window, unsigned long backends) {
     if (result != 0) {
         return result;
     }
-    int result2 = SoundXDeviceAbi::init_device(device_14_, window, backends);
+    int result2 = device_14_->init(window, backends);
     if (result2 != 0) {
         delete_device();
         return result2;
@@ -2017,9 +2015,9 @@ int Wave_In_Device::release() {
 // calls     (none)
 // indirect  0x004C5A90
 int Wave_In_Device::set_codec(unsigned long codec) {
-    void *const delegate = device_14_;
+    Wave_In_Device *const delegate = static_cast<Wave_In_Device *>(device_14_);
     if (delegate != 0) {
-        return SoundXDeviceAbi::set_codec(delegate, codec);
+        return delegate->set_codec(codec);
     }
     return 0x13;
 }
@@ -2045,9 +2043,9 @@ int Wave_In_Device::set_codec(unsigned long codec) {
 // calls     (none)
 // indirect  0x004C5AB0
 int Wave_In_Device::set_vxw_key(signed char *key) {
-    void *const delegate = device_14_;
+    Wave_In_Device *const delegate = static_cast<Wave_In_Device *>(device_14_);
     if (delegate != 0) {
-        return SoundXDeviceAbi::set_vxw_key(delegate, key);
+        return delegate->set_vxw_key(key);
     }
     return 0x13;
 }
@@ -2234,9 +2232,9 @@ Return Value: 0, always
 Status: Complete
 */
 int Wave_In_Device::start_record() {
-    void *device = device_14_;
+    Wave_In_Device *device = static_cast<Wave_In_Device *>(device_14_);
     if (device) {
-        SoundXDeviceAbi::start_recording(device);
+        device->start_record();
     }
     return 0;
 }
@@ -2257,9 +2255,9 @@ Return Value: 0, always
 Status: Complete
 */
 int Wave_In_Device::end_record() {
-    void *device = device_14_;
+    Wave_In_Device *device = static_cast<Wave_In_Device *>(device_14_);
     if (device) {
-        SoundXDeviceAbi::stop_recording(device);
+        device->end_record();
     }
     return 0;
 }

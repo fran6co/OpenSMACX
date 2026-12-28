@@ -360,11 +360,11 @@ int __cdecl load_sound_dll() {
         }
 
         unsigned int version = get_sound_version();
-        if ((version & 0xff00) != 0x100) {
+        if ((version & 0xff00) != (SoundHeaderVersion << 8)) {
             sound_version_warning(SoundVersionGameDllWarning,
                                   SoundVersionWarningCaption);
         }
-        if (sound_header_version() != 1) {
+        if (sound_header_version() != SoundHeaderVersion) {
             sound_version_warning(SoundVersionJackalGameWarning,
                                   SoundVersionWarningCaption);
         }

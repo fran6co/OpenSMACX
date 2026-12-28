@@ -52,8 +52,8 @@
 #include "pulldown.h"
 #include "prodpicker.h"
 #include "fx.h"
-#include "technology.h"
 #include "random.h"
+#include "technology.h"
 #include "alpha.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move

@@ -35,7 +35,7 @@ VIEW_FILES = {
         "caviar_projection", "caviar_projection_state", "caviar_render_types")},
     **{f"libs/jackal/{name}.h": f"src/{name}.h" for name in (
         "apopup", "caviar", "crt_random", "general", "header_io", "labels", "multidebug", "name_table",
-        "popup", "rectangle_operations", "sound", "sounddevice", "soundx_device_abi", "stdafx",
+        "popup", "rectangle_operations", "sound", "sounddevice", "stdafx",
         "string_table", "strings", "table_storage", "time", "vector", "voice", "wave", "wave_device")}}
 SEARCHED_FIRST = "cmake/vc6-include", "game"
 

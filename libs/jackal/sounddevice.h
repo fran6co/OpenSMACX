@@ -16,7 +16,41 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #pragma once
-#include "soundx_device_abi.h"
+
+// The version of the sound headers. The game compares its own value with
+// jackal's and with the one that sound.dll reports.
+static const int SoundHeaderVersion = 1;
+
+// The environments of EAX 1.0, for Wave_Device::set_eax.
+enum {
+    EAX_ENVIRONMENT_GENERIC,
+    EAX_ENVIRONMENT_PADDEDCELL,
+    EAX_ENVIRONMENT_ROOM,
+    EAX_ENVIRONMENT_BATHROOM,
+    EAX_ENVIRONMENT_LIVINGROOM,
+    EAX_ENVIRONMENT_STONEROOM,
+    EAX_ENVIRONMENT_AUDITORIUM,
+    EAX_ENVIRONMENT_CONCERTHALL,
+    EAX_ENVIRONMENT_CAVE,
+    EAX_ENVIRONMENT_ARENA,
+    EAX_ENVIRONMENT_HANGAR,
+    EAX_ENVIRONMENT_CARPETEDHALLWAY,
+    EAX_ENVIRONMENT_HALLWAY,
+    EAX_ENVIRONMENT_STONECORRIDOR,
+    EAX_ENVIRONMENT_ALLEY,
+    EAX_ENVIRONMENT_FOREST,
+    EAX_ENVIRONMENT_CITY,
+    EAX_ENVIRONMENT_MOUNTAINS,
+    EAX_ENVIRONMENT_QUARRY,
+    EAX_ENVIRONMENT_PLAIN,
+    EAX_ENVIRONMENT_PARKINGLOT,
+    EAX_ENVIRONMENT_SEWERPIPE,
+    EAX_ENVIRONMENT_UNDERWATER,
+    EAX_ENVIRONMENT_DRUGGED,
+    EAX_ENVIRONMENT_DIZZY,
+    EAX_ENVIRONMENT_PSYCHOTIC,
+    EAX_ENVIRONMENT_COUNT,
+};
 
  /*
   * Sound device classes
@@ -69,9 +103,9 @@ class SoundDeviceBase {
   uint32_t volume_8_;
   uint32_t field_C_;
   uint32_t field_10_;
-  // Opaque DLL-owned provider. Its observed call ABI does not establish that
-  // it inherits the game's SoundDeviceBase wrapper or shares its field layout.
-  void *device_14_;
+  // The DLL's own object. Its virtual table has the same slots as the wrapper
+  // that holds it.
+  SoundDeviceBase *device_14_;
   uint32_t field_18_;
   uint32_t field_1C_;
 };
@@ -151,9 +185,9 @@ extern Midi_Device MidiOutput;
 extern Wave_In_Device InputWaveDevice;
 
 inline int SoundDeviceBase::release() {
-    void *const device = device_14_;
+    SoundDeviceBase *const device = device_14_;
     if (device) {
-        SoundXDeviceAbi::release_device(device);
+        device->release();
     }
     return 0;
 }

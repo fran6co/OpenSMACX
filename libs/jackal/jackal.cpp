@@ -29,6 +29,7 @@
 #include "font.h"
 #include "basepop.h"
 #include "filewin.h"
+#include "sounddevice.h"
 #include "sprite.h"
 #include "cursor.h"
 #include "time.h"
@@ -64,7 +65,7 @@ Return Value: 1
 Status: Complete
 */
 int __cdecl sound_header_version() {
-    return 1;
+    return SoundHeaderVersion;
 }
 
 // ---------------------------------------------------------------------------
