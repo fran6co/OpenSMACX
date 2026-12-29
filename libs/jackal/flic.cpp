@@ -936,13 +936,10 @@ void Flic::decode_chunk(DataChunk *chunk) {
     // inside `end` and again into the local lets the allocator merge
     // the loads (one `mov ebx,[edi]`) without giving CSE a shared
     // subexpression to hoist.
-    // The two switches spell each skip cluster as `goto` INTO a
-    // labeled default arm. That is the only shape measured that keeps
-    // the image's WIDE dispatch span [4,0x12] with SIX handler slots -
-    // slot0 = slot5 = the shared skip body, zero stubs - and the index
-    // table [0,5,5,1,5,5,5,0,0,2,5,3,4,5,0] byte-for-byte; every
-    // break/duplicate-default spelling collapses to the narrow
-    // [7,0x10] four-slot fold. Arm order 7, 0xF, 0xD, 0x10 is the
+    // The image keeps a table entry of its own for the chunk types that are
+    // named but skipped (4, 0xb, 0xc, 0x12). An empty statement in that arm
+    // gives it; without one VC6 drops the four cases. Perhaps the original
+    // had a debug message there. Arm order 7, 0xF, 0xD, 0x10 is the
     // image's body order. Both black arms share make_rect's recovered
     // origin/dimensions operation. The full mapped contribution includes
     // 541 code bytes, three alignment bytes and 80 bytes of jump-table data.
@@ -985,9 +982,8 @@ void Flic::decode_chunk(DataChunk *chunk) {
         case 0xb:
         case 0xc:
         case 0x12:
-            goto skip;
+            ;  // known, but not supported
         default:
-skip:
             fseek(file_, size - 6, SEEK_CUR);
             break;
         }
@@ -1010,9 +1006,8 @@ skip:
         case 0xb:
         case 0xc:
         case 0x12:
-            goto skip2;
+            ;  // known, but not supported
         default:
-skip2:
             fseek(file_, size - 6, SEEK_CUR);
             break;
         }
