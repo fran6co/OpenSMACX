@@ -957,14 +957,6 @@ int NetDaemonTransferResetWord = -1;
 // ORIGINAL: 0x0052ED40 ?send_files@NetDaemon@@QAEHXZ 0x0052ED40-0x0052F517;0x0065E0B0-0x0065E0C2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned52ED40..52F517 and cold65E0B0..65E0C2; retained git:06163ca7db005f89326ea0681a26af574b6ae2c3:src/unrecovered/0052ed40.cpp.", "Coupled F05..F0F receiver recovery and Net group methods are reviewed together under netdaemon-player-lifecycle-recovery; native protocol anomalies remain explicit."], "reason": "Recover the complete file-transfer producer on the genuine daemon, player, group and file-map owners; packet intervals retain the native protocol rather than fixed executable aliases."}
 // TRIED: automatic `Filemap fm;` local (real ctor/dtor, matching the draw_facilities Font precedent) for the compiler-generated SEH frame; retyped the scaffold's `_mkdir`/`sub_634280` externs (declared nullary) to the params the call sites need; IAT slots identified by matching Ghidra's WinAPI names to arg count/order: 0x669110 GetModuleFileNameA, 0x6690e4 GetCurrentDirectoryA, 0x669114 SetCurrentDirectoryA, 0x6690e0 FindFirstFileA, 0x669118 FindNextFileA, 0x66911c FindClose, 0x669130 GetFileSize, 0x669330 GetAsyncKeyState. Ghidra's local_50/uStack_4c/local_48 naming for the FILD operand looked offset from the real ebp deltas (same SEH-prolog quirk seen on other functions this batch); traced the real bytes instead and the fild reduces to plain (double)GetFileSize()*ratio. Not chased to byte-exact given size (2025 bytes, largest in batch).
-// Every lobby slot's transfer status has reached the given level.
-static inline int netdaemon_slots_reached(NetDaemon *daemon, unsigned char level) {
-    for (int slot = 0; slot < NetDaemonNet.player_count_; ++slot) {
-        if (daemon->process_slots_[slot + 1].state_.status_ < level) return 0;
-    }
-    return 1;
-}
-
 // Native 0x52F315/0x52F364 call CRT memcpy (0x645930) for both chunks.
 int NetDaemon::send_files() {
     NetDaemonFileControlPacket control;
@@ -1067,10 +1059,18 @@ int NetDaemon::send_files() {
         send_message(reinterpret_cast<char *>(&control), 0x20, 0);
         FindClose(find_handle);
 
-        do {
+        int ready = 0;
+        while (!ready) {
             do_draw();
             receive();
-        } while (!netdaemon_slots_reached(this, 1));
+            ready = 1;
+            for (int slot = 0; slot < NetDaemonNet.player_count_; ++slot) {
+                if (process_slots_[slot + 1].state_.status_ < 1) {
+                    ready = 0;
+                    break;
+                }
+            }
+        }
 
         int ready_count = 0;
         for (int i = 0; i < file_count; ++i)
@@ -1147,11 +1147,18 @@ int NetDaemon::send_files() {
         }
         if (send_buffer != 0) free(send_buffer);
 
-        while (1) {
+        ready = 0;
+        while (!ready) {
             if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0) break;
             receive();
             do_draw();
-            if (netdaemon_slots_reached(this, 2)) break;
+            ready = 1;
+            for (int slot = 0; slot < NetDaemonNet.player_count_; ++slot) {
+                if (process_slots_[slot + 1].state_.status_ < 2) {
+                    ready = 0;
+                    break;
+                }
+            }
         }
         control.opcode = FilePhase;
         control.state = 3;

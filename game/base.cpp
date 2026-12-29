@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "crt_random_inline.h"
 #include "worldwin.h"
-#include "planwin.h"
+#include "infowin.h"
 #include "datalink.h"
 #include "alphamovie.h"
 #include "faction.h"
@@ -35,7 +35,7 @@
 #include "buffer.h"
 #include "font.h"
 #include "font_queue.h"
-#include "infowin.h"
+#include "planwin.h"
 #include "maininterface.h"
 #include "mapwin.h"
 #include "general.h"
@@ -1785,13 +1785,6 @@ int __cdecl worm_mod(int base_id, int faction_id) {
 
 
 
-static inline int farm_stack_top(int veh_id) {
-    while (Vehs[veh_id].prev_veh_id_stack >= 0) {
-        veh_id = Vehs[veh_id].prev_veh_id_stack;
-    }
-    return veh_id;
-}
-
 // Requires the original game's valid faction, base, tile and vehicle indices
 // and well-formed vehicle chains. Keep the entry coordinates/faction separate
 // from the later BaseCurrent reload used to select nearby competing bases.
@@ -1832,7 +1825,7 @@ void __cdecl farm_compute() {
             if (stack_check(veh_id, 9, 3, -1, -1)) {
                 FarmStatus[position] |= 8;
             }
-            veh_id = farm_stack_top(veh_id);
+            veh_id = veh_top(veh_id);
             for (; veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
                 int owner = Vehs[veh_id].faction_id;
                 if (owner >= 0 && owner != faction && veh_visible(veh_id, faction)
@@ -3889,17 +3882,6 @@ int __cdecl base_rank(int faction_id, int rank_position) {
 // faction efficiency adjustment, Network Backbone research credits and the final
 // energy-production special case. Historical byte and restoration obligations
 // remain attached to the complete original span.
-// Recovery name: candidate specialist yields at least the old one's
-// ops/psych/research bonuses.
-static inline BOOL citizen_covers(int candidate, int specialist) {
-    for (int k = 0; k < 3; k++) {
-        if (Citizen[candidate].bonus[k] < Citizen[specialist].bonus[k]) {
-            return FALSE;
-        }
-    }
-    return TRUE;
-}
-
 // ORIGINAL: 0x004EB560 ?base_energy@@YAXXZ 0x004EB560-0x004EC3A6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004eb560.cpp", "image:0x004EB560-0x004EC3A6 ranks the selected base and publishes seven commerce pairs at 0x0090EA10/0x0090E964; its commerce base doubles when 0x009A6628 is below 0x009A6624", "source:src/base.h", "source:src/faction.h"], "reason": "Recover the selected-base energy pass through typed Base, PlayerData, Player, Citizen, secret-project and shared-ledger owners, including trade, upkeep, specialist, facility, research-efficiency and final production stages. This source mapping makes no exactness claim; preserve historical claims and seed findings as restoration obligations."}
 // kind      game
@@ -4027,7 +4009,14 @@ void __cdecl base_energy() {
             for (int candidate = 0; candidate < 7; candidate++) {
                 if (has_tech(Citizen[candidate].preq_tech, faction)
                     && !has_tech(Citizen[candidate].obsol_tech, faction)) {
-                    if (citizen_covers(candidate, specialist)) {
+                    int covers = 1;
+                    for (int k = 0; k < 3; k++) {
+                        if (Citizen[candidate].bonus[k] < Citizen[specialist].bonus[k]) {
+                            covers = 0;
+                            break;
+                        }
+                    }
+                    if (covers) {
                         specialist = candidate;
                         set_specialist(citizen, specialist);
                         break;
