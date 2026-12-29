@@ -981,14 +981,12 @@ void __cdecl read_faction(Player *player, int toggle) {
         says(text_item());
         for (int j = 0; j < MaxSocialCatNum; j++) {
             if (!Language) {
-                if (!stricmp(StringTemp, StringTable.get(SocialCategories[j].type))) {
-                    goto found_category;
+                if (stricmp(StringTemp, StringTable.get(SocialCategories[j].type))) {
+                    continue;
                 }
-            } else if (!strnicmp(StringTemp, StringTable.get(SocialCategories[j].type), 4)) {
-                goto found_category;
+            } else if (strnicmp(StringTemp, StringTable.get(SocialCategories[j].type), 4)) {
+                continue;
             }
-            continue;
-        found_category:
             ideology[0] = j;
             break;
         }
