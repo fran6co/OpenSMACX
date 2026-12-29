@@ -316,7 +316,6 @@ Sprite PopupSprite7;  // 0x006A7220
 // symbol    ?sprite_draw_func@@YAXPAVSprite@@PAVGraphicWin@@HHH@Z
 void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner,
                               int unused, int x, int y) {
-    (void)unused;
     x -= 5;
     y -= 6;
     Buffer *buffer = owner ? static_cast<Buffer *>(owner) : 0;
@@ -886,7 +885,6 @@ int __cdecl POP2(const char *label, const char *picture, int base_id) {
 // POP3 returns zero (xor eax,eax at 0x405902 before the epilogue).
 int __cdecl POP3(const char *section, const char *unused, int recipient,
                  int x, int y) {
-    (void)unused;
     Popup popup;
     popup.start(section);
 

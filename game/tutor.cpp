@@ -68,11 +68,6 @@ inline TutWin::~TutWin() {}
 // RECOVERY_OBJECT: v2 0x008C6E68 0x008CC240 ?TutorialWindow@@3VTutWin@@A 0x00458420
 TutWin TutorialWindow;
 
-// Defined beside tut_win below: its callers (tour6, tour1) precede it in
-// address order, and defined after them it still expands at every site.
-static int tut_callout(TutWin &tutorial, Win &coordinates, RECT &rect,
-                       const char *label);
-
 // ORIGINAL: 0x004BA5F0 ?tut_check@@YAHH@Z 0x004BA5F0-0x004BA64E FILE BYTE_EXACT
 // LEVER: test/push the flag word as a named `extern int`, not a const-address pointer - the pointer spelling lets VC6 prove no alias with the table read, cache it in eax and push/pop esi; a real global may alias, so it reloads and `|=` lowers to load/or/store. Transferred from 0x004BA650, then MEASURED here.
 // size      94 bytes
@@ -268,9 +263,6 @@ int __stdcall rect_center(RECT *rect, int *x, int *y) {
     *y = center_y;
     return center_y;
 }
-// WORKAROUND(noinline): tour1/tour5/tour7 call do_base/do_iface/do_soc/do_des
-// out of line (and BaseWin::zoom calls do_base); /Ob2 expands them here.
-#pragma auto_inline(off)
 
 /*
 Purpose: Centre the rectangle, convert it through the base window, and
@@ -295,11 +287,9 @@ Verification note: the original writes the y centre over its own first
          from that point. A local is equivalent and is what is used here.
 */
 int TutWin::do_base(RECT *rect, const char *text, int flag) {
-    // rect_center (0x004BA830, no image callers) expanded.
     int x;
     int y;
-    rect_center(rect, &x, &y);
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(rect, &x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
@@ -326,11 +316,9 @@ Verification note: the original writes the y centre over its own first
          from that point. A local is equivalent and is what is used here.
 */
 int TutWin::do_iface(RECT *rect, const char *text, int flag) {
-    // rect_center (0x004BA830, no image callers) expanded.
     int x;
     int y;
-    rect_center(rect, &x, &y);
-    MainInterfaceGlobal.client_to_screen(&x, &y);
+    iface_rect(rect, &x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
@@ -357,11 +345,9 @@ Verification note: the original writes the y centre over its own first
          from that point. A local is equivalent and is what is used here.
 */
 int TutWin::do_soc(RECT *rect, const char *text, int flag) {
-    // rect_center (0x004BA830, no image callers) expanded.
     int x;
     int y;
-    rect_center(rect, &x, &y);
-    TutWinSocWindow.client_to_screen(&x, &y);
+    soc_rect(rect, &x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
@@ -388,14 +374,11 @@ Verification note: the original writes the y centre over its own first
          from that point. A local is equivalent and is what is used here.
 */
 int TutWin::do_des(RECT *rect, const char *text, int flag) {
-    // rect_center (0x004BA830, no image callers) expanded.
     int x;
     int y;
-    rect_center(rect, &x, &y);
-    TutWinDesWindow.client_to_screen(&x, &y);
+    des_rect(rect, &x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
-#pragma auto_inline(on)
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004BAA70 ?tour6@TutWin@@QAEXXZ 0x004BAA70-0x004BAF12 FILE BYTE_EXACT
@@ -416,30 +399,24 @@ void TutWin::tour6() {
     int x;
     int y;
     // DRONETOUR1/5 pass the unconverted client left edge + 5 as x.
-    x = TutWinBaseWindow.population_rect_.left + rect_width(&TutWinBaseWindow.population_rect_) / 2;
-    y = TutWinBaseWindow.population_rect_.top + rect_height(&TutWinBaseWindow.population_rect_) / 2;
-    MainInterfaceGlobal.client_to_screen(&x, &y);
+    iface_rect(&TutWinBaseWindow.population_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "DRONETOUR1", TutWinBaseWindow.population_rect_.left + 5, y, 0, 2, -1, -1)) return;
-    if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.garrison_rect_, "DRONETOUR2")) return;
-    if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.rect12_, "DRONETOUR3")) return;
-    if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.flash_rect_a_, "DRONETOUR4")) return;
-    x = TutWinBaseWindow.population_rect_.left + rect_width(&TutWinBaseWindow.population_rect_) / 2;
-    y = TutWinBaseWindow.population_rect_.top + rect_height(&TutWinBaseWindow.population_rect_) / 2;
-    MainInterfaceGlobal.client_to_screen(&x, &y);
+    if (!do_iface(&TutWinBaseWindow.garrison_rect_, "DRONETOUR2", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.rect12_, "DRONETOUR3", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.flash_rect_a_, "DRONETOUR4", 2)) return;
+    iface_rect(&TutWinBaseWindow.population_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "DRONETOUR5", TutWinBaseWindow.population_rect_.left + 5, y, 0, 2, -1, -1)) return;
 
     TutWinBaseWindow.draw_energy_alloc(2);
     if (!TutWinBaseWindow.flatButtons_[17].is_visible()) {
-        x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-        y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-        TutWinBaseWindow.client_to_screen(&x, &y);
+        base_rect(&TutWinBaseWindow.expenses_help_rects_[5], &x, &y);
         if (!tut_win(MapWinTable[0], "DRONETOUR6", x, y, 0, 2, -1, -1)) return;
     } else {
-        if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect13_, "DRONETOUR6")) return;
+        if (!do_base(&TutWinBaseWindow.rect13_, "DRONETOUR6", 2)) return;
     }
     TutWinBaseWindow.draw_expenses(1);
     TutWinBaseWindow.draw_farm(2);
-    if (tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect11_, "TOUR1PSYCHBUTTON")) {
+    if (do_base(&TutWinBaseWindow.rect11_, "TOUR1PSYCHBUTTON", 2)) {
         TutWinBaseWindow.draw_farm(1);
     }
 }
@@ -471,95 +448,18 @@ void TutWin::tour7() {
         TutWinDesWindow.exec(ConsoleGlobal.faction_id_, -2);
     }
 
-    {
-        int x;
-        int y;
-        des_rect(&TutWinDesWindow.component_panel_rects_[
-            DesignWin::component_panel_chassis], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURCHAS", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.component_panel_rects_[
-            DesignWin::component_panel_weapon], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURWEAP", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.component_panel_rects_[
-            DesignWin::component_panel_armor], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURARM", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.component_panel_rects_[
-            DesignWin::component_panel_reactor], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURREACTOR", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.component_panel_rects_[
-            DesignWin::component_panel_special_one], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURABILITY", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.vehicle_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURCOST", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.stats_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURSTATS", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        iface_rect(&TutWinDesWindow.stack_panel_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURBAR", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        iface_rect(&TutWinDesWindow.stack_button_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURARROWS", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        iface_rect(&TutWinDesWindow.caption_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURPRESETS", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.lower_panel_rows_[DesignWin::lower_panel_done], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURDONE", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
-    {
-        int y;
-        int x;
-        des_rect(&TutWinDesWindow.apply_rect_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "DESTOURAPPLY", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
-    }
+    if (!do_des(&TutWinDesWindow.component_panel_rects_[DesignWin::component_panel_chassis], "DESTOURCHAS", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.component_panel_rects_[DesignWin::component_panel_weapon], "DESTOURWEAP", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.component_panel_rects_[DesignWin::component_panel_armor], "DESTOURARM", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.component_panel_rects_[DesignWin::component_panel_reactor], "DESTOURREACTOR", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.component_panel_rects_[DesignWin::component_panel_special_one], "DESTOURABILITY", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.vehicle_rect_, "DESTOURCOST", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.stats_rect_, "DESTOURSTATS", 2)) goto tour7_cleanup;
+    if (!do_iface(&TutWinDesWindow.stack_panel_rect_, "DESTOURBAR", 2)) goto tour7_cleanup;
+    if (!do_iface(&TutWinDesWindow.stack_button_rect_, "DESTOURARROWS", 2)) goto tour7_cleanup;
+    if (!do_iface(&TutWinDesWindow.caption_rect_, "DESTOURPRESETS", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.lower_panel_rows_[DesignWin::lower_panel_done], "DESTOURDONE", 2)) goto tour7_cleanup;
+    if (!do_des(&TutWinDesWindow.apply_rect_, "DESTOURAPPLY", 2)) goto tour7_cleanup;
     if (!do_des(&TutWinDesWindow.lower_panel_rows_[DesignWin::lower_panel_rename],
                 "DESTOURRENAME", 2))
         goto tour7_cleanup;
@@ -592,87 +492,23 @@ void TutWin::tour5() {
         TutWinSocWindow.show(0);
     }
 
-    {
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.categoryHeaders_[1], &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURMAIN", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.tooltipFactionPower_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURFACTION", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinSocWindow.tooltipEffects_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOUROVERVIEW", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.tutRect1_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOUREFFECTS", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
+    if (!do_soc(&TutWinSocWindow.categoryHeaders_[1], "SOCTOURMAIN", 2)) goto tour5_cleanup;
+    if (!do_soc(&TutWinSocWindow.tooltipFactionPower_, "SOCTOURFACTION", 2)) goto tour5_cleanup;
+    if (!do_iface(&TutWinSocWindow.tooltipEffects_, "SOCTOUROVERVIEW", 2)) goto tour5_cleanup;
+    if (!do_soc(&TutWinSocWindow.tutRect1_, "SOCTOUREFFECTS", 2)) goto tour5_cleanup;
     for (i = 0; i < 10; ++i) {
         clear();
         says("SOCTOUR");
         say_num(i);
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.tutRects2_[i], &x, &y);
-        if (tut_win(MapWinTable[0],
-                    StringTemp, x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
+        if (!do_soc(&TutWinSocWindow.tutRects2_[i], StringTemp, 2)) goto tour5_cleanup;
     }
 
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinSocWindow.tooltipEconomy_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURECON", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinSocWindow.tooltipPsych_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURPSYCH", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinSocWindow.tooltipLabs_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURLABS", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinSocWindow.tutRect14_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURINFO", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.tutRect11_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURCANCEL", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
-    {
-        int x;
-        int y;
-        soc_rect(&TutWinSocWindow.tutRect12_, &x, &y);
-        if (tut_win(MapWinTable[0],
-        "SOCTOURRESET", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
-    }
+    if (!do_iface(&TutWinSocWindow.tooltipEconomy_, "SOCTOURECON", 2)) goto tour5_cleanup;
+    if (!do_iface(&TutWinSocWindow.tooltipPsych_, "SOCTOURPSYCH", 2)) goto tour5_cleanup;
+    if (!do_iface(&TutWinSocWindow.tooltipLabs_, "SOCTOURLABS", 2)) goto tour5_cleanup;
+    if (!do_iface(&TutWinSocWindow.tutRect14_, "SOCTOURINFO", 2)) goto tour5_cleanup;
+    if (!do_soc(&TutWinSocWindow.tutRect11_, "SOCTOURCANCEL", 2)) goto tour5_cleanup;
+    if (!do_soc(&TutWinSocWindow.tutRect12_, "SOCTOURRESET", 2)) goto tour5_cleanup;
     do_soc(&TutWinSocWindow.tutRect13_, "SOCTOUROK", 2);
 
 tour5_cleanup:
@@ -707,166 +543,63 @@ void TutWin::tour1() {
     int x;
     int y;
 
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect8_, "TOUR1GOVERNOR")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect14_, "TOUR1EXPLORE")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect15_, "TOUR1DISCOVER")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect18_, "TOUR1BUILD")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect19_, "TOUR1CONQUER")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect8_, "TOUR1GOVERNOR2")) return;
-    if (!tut_callout(*this, TutWinBaseWindow, TutWinBaseWindow.rect16_, "TOUR1ADVANCED")) return;
+    if (!do_base(&TutWinBaseWindow.rect8_, "TOUR1GOVERNOR", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect14_, "TOUR1EXPLORE", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect15_, "TOUR1DISCOVER", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect18_, "TOUR1BUILD", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect19_, "TOUR1CONQUER", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect8_, "TOUR1GOVERNOR2", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect16_, "TOUR1ADVANCED", 2)) return;
 
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.info_title_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1CAPTION", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect5_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1ECO", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_iface(&TutWinBaseWindow.info_title_rect_, "TOUR1CAPTION", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect5_, "TOUR1ECO", 2)) return;
 
-    x = TutWinBaseWindow.population_rect_.left +
-        rect_width(&TutWinBaseWindow.population_rect_) / 2;
-    y = TutWinBaseWindow.population_rect_.top +
-        rect_height(&TutWinBaseWindow.population_rect_) / 2;
-    MainInterfaceGlobal.client_to_screen(&x, &y);
+    iface_rect(&TutWinBaseWindow.population_rect_, &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1POP", x, y, 0, 2, -1, -1) == 0) return;
     if (tut_win(MapWinTable[0], "TOUR1POP2", x, y, 0, 2, -1, -1) == 0) return;
 
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.rect12_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1STAPLE", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.queue_help_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1PRODUCTION", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.queue_content_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1QUEUE", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.flash_rect_a_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1CHANGE", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.flash_rect_b_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1HURRY", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.garrison_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1GARRISON", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        iface_rect(&TutWinBaseWindow.supported_content_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1SUPPORTED", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect2_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1FACILITIES", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.commerce_report_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1COMMERCE", x, y, 0, 2, -1, -1) == 0) return;
-    }
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.nutrient_content_rect_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1NUTRIENTS", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_iface(&TutWinBaseWindow.rect12_, "TOUR1STAPLE", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.queue_help_rect_, "TOUR1PRODUCTION", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.queue_content_rect_, "TOUR1QUEUE", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.flash_rect_a_, "TOUR1CHANGE", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.flash_rect_b_, "TOUR1HURRY", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.garrison_rect_, "TOUR1GARRISON", 2)) return;
+    if (!do_iface(&TutWinBaseWindow.supported_content_rect_, "TOUR1SUPPORTED", 2)) return;
+    if (!do_base(&TutWinBaseWindow.rect2_, "TOUR1FACILITIES", 2)) return;
+    if (!do_base(&TutWinBaseWindow.commerce_report_rect_, "TOUR1COMMERCE", 2)) return;
+    if (!do_base(&TutWinBaseWindow.nutrient_content_rect_, "TOUR1NUTRIENTS", 2)) return;
 
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect1_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1AREA", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_base(&TutWinBaseWindow.rect1_, "TOUR1AREA", 2)) return;
     TutWinBaseWindow.draw_expenses(2);
-    x = TutWinBaseWindow.expenses_help_rects_[1].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[1]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[1].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[1]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[1], &x, &y);
     parse_num(0, Rules.nutrient_req_citizen);
     if (tut_win(MapWinTable[0], "TOUR1NUT", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[2].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[2]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[2].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[2]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[2], &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1MIN", x, y, 0, 2, -1, -1) == 0) return;
 
-    x = TutWinBaseWindow.expenses_help_rects_[0].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[0]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[0].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[0]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[0], &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1ENERGY", x, y, 0, 2, -1, -1) == 0) return;
     TutWinBaseWindow.draw_energy_alloc(2);
 
     if (!TutWinBaseWindow.flatButtons_[17].is_visible()) {
-        x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-        y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-        TutWinBaseWindow.client_to_screen(&x, &y);
+        base_rect(&TutWinBaseWindow.expenses_help_rects_[5], &x, &y);
         if (tut_win(MapWinTable[0], "TOUR1ALLOC", x, y, 0, 2, -1, -1) == 0) return;
     } else {
-        {
-            int x;
-            int y;
-            base_rect(&TutWinBaseWindow.rect13_, &x, &y);
-            if (tut_win(MapWinTable[0], "TOUR1ALLOC2", x, y, 0, 2, -1, -1) == 0) return;
-        }
+        if (!do_base(&TutWinBaseWindow.rect13_, "TOUR1ALLOC2", 2)) return;
     }
-    x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[5], &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1ECON", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[3].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[3]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[3].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[3]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[3], &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1PSYCH", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[4].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[4]) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[4].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[4]) / 2;
-    TutWinBaseWindow.client_to_screen(&x, &y);
+    base_rect(&TutWinBaseWindow.expenses_help_rects_[4], &x, &y);
     if (tut_win(MapWinTable[0], "TOUR1LABS", x, y, 0, 2, -1, -1) == 0) return;
     TutWinBaseWindow.draw_expenses(1);
     TutWinBaseWindow.draw_farm(3);
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect9_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1SUPPORTBUTTON", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_base(&TutWinBaseWindow.rect9_, "TOUR1SUPPORTBUTTON", 2)) return;
     TutWinBaseWindow.draw_farm(2);
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect11_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1PSYCHBUTTON", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_base(&TutWinBaseWindow.rect11_, "TOUR1PSYCHBUTTON", 2)) return;
     TutWinBaseWindow.draw_farm(4);
-    {
-        int x;
-        int y;
-        base_rect(&TutWinBaseWindow.rect10_, &x, &y);
-        if (tut_win(MapWinTable[0], "TOUR1RESOURCEBUTTON", x, y, 0, 2, -1, -1) == 0) return;
-    }
+    if (!do_base(&TutWinBaseWindow.rect10_, "TOUR1RESOURCEBUTTON", 2)) return;
 
     if (do_iface(&TutWinBaseWindow.previous_button_rect_, "TOUR1PREV", 2) == 0) return;
     if (do_iface(&TutWinBaseWindow.next_button_rect_, "TOUR1NEXT", 2) == 0) return;
@@ -901,7 +634,6 @@ void TutWin::tour1() {
 
 // WORKAROUND(noinline): tour1/tour5/tour7 (this band) call these four
 // centring helpers out of line at every site; /Ob2 expands them here.
-#pragma auto_inline(off)
 /*
 Purpose: Centre the rectangle on both axes and convert the result to screen
          coordinates through the iface window.
@@ -926,7 +658,8 @@ Verification note: client_to_screen is entered on the FIXED window at 0x007AE820
          TutWin receiver is not read by this body at all.
 */
 void TutWin::iface_rect(RECT *rect, int *x, int *y) {
-    rect_center(rect, x, y);
+    *x = rect->left + rect_width(rect) / 2;
+    *y = rect->top + rect_height(rect) / 2;
     MainInterfaceGlobal.client_to_screen(x, y);
 }
 
@@ -948,7 +681,8 @@ Verification note: client_to_screen is entered on the FIXED window at 0x006A7628
          TutWin receiver is not read by this body at all.
 */
 void TutWin::base_rect(RECT *rect, int *x, int *y) {
-    rect_center(rect, x, y);
+    *x = rect->left + rect_width(rect) / 2;
+    *y = rect->top + rect_height(rect) / 2;
     TutWinBaseWindow.client_to_screen(x, y);
 }
 
@@ -970,7 +704,8 @@ Verification note: client_to_screen is entered on the FIXED window at 0x008A6270
          TutWin receiver is not read by this body at all.
 */
 void TutWin::soc_rect(RECT *rect, int *x, int *y) {
-    rect_center(rect, x, y);
+    *x = rect->left + rect_width(rect) / 2;
+    *y = rect->top + rect_height(rect) / 2;
     TutWinSocWindow.client_to_screen(x, y);
 }
 
@@ -992,7 +727,8 @@ Verification note: client_to_screen is entered on the FIXED window at 0x0071F2B0
          TutWin receiver is not read by this body at all.
 */
 void TutWin::des_rect(RECT *rect, int *x, int *y) {
-    rect_center(rect, x, y);
+    *x = rect->left + rect_width(rect) / 2;
+    *y = rect->top + rect_height(rect) / 2;
     TutWinDesWindow.client_to_screen(x, y);
 }
 
@@ -1004,16 +740,6 @@ void TutWin::des_rect(RECT *rect, int *x, int *y) {
  * the same for all four.
  */
 
-#pragma auto_inline(on)
-// WORKAROUND(inline): tour expands iface_rect at all ten callouts
-// (0x004BD395.. pairs a centring with a direct client_to_screen call) while
-// tour1/5/6/7 and do_iface call 0x004BC5A0 out of line. VC6 has no noinline,
-// so the out-of-line definition stays under auto_inline(off) and tour uses
-// this expanded twin of the same body.
-static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
-    rect_center(rect, x, y);
-    MainInterfaceGlobal.client_to_screen(x, y);
-}
 
 // ORIGINAL: 0x004BC6E0 ?tour@TutWin@@QAEXXZ 0x004BC6E0-0x004BDCBE FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/004bc6e0.cpp", "image:0x004bc6e0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
@@ -1084,7 +810,6 @@ void TutWin::tour() {
     int best_dir;
     int start;
     int pass;
-    int cursor_y;
     int direction;
 
     if (tour_running_ != 0) {
@@ -1121,7 +846,8 @@ void TutWin::tour() {
     // The Mac build rereads the cursor in this loop and for TERRAFORMER.
     for (direction = 0; direction < 8; direction++) {
         index = (direction + start) % 8;
-        x = wrap_map_x(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaX[index]);
+        int tx = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaX[index];
+        x = wrap_map_x(tx);
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[index];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
@@ -1227,7 +953,8 @@ void TutWin::tour() {
     }
     for (pass = 0; pass < 2; pass++) {
         for (index = 1; index < 21; index++) {
-            x = xrange(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + RadiusOffsetX[index]);
+            int tx = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + RadiusOffsetX[index];
+            x = wrap_map_x(tx);
             y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + RadiusOffsetY[index];
             // Mac twin calls on_map here (tour 0x1E00F4); byte-identical to the
             // written-out bounds test.
@@ -1237,8 +964,7 @@ void TutWin::tour() {
             if (!MapWinTable[0]->tile_in_view(x, y, 2)) {
                 continue;
             }
-            if (!(PlayersData[ConsoleGlobal.faction_id_].flags & RFLAG_FREEPROTO)
-                && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))
+            if (!is_known(x, y, ConsoleGlobal.faction_id_)
                 && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
                 continue;
             }
@@ -1259,8 +985,7 @@ void TutWin::tour() {
             }
             if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                 // land fungus, preferring a tile that is not rocky
-                if (fungus_y >= 0 && fungus_y < MapLatitudeBounds && fungus_x >= 0
-                    && fungus_x < MapLongitudeBounds && (map_loc(x, y)->val3 & ~0x3F) >= 0x80) {
+                if (on_map(fungus_x, fungus_y) && rocky_at(x, y) >= 2) {
                     continue;
                 }
                 fungus_x = x;
@@ -1270,29 +995,22 @@ void TutWin::tour() {
             int special_tile = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & BIT_MONOLITH)) ? 1 : 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = bit_at(x, y);
-            elevated = bit_at(x, y) & 0x80;
-            if (bits & BIT_FUNGUS) {
-                fungus = 1;
-                if ((map_loc(x, y)->climate & ~0x1F) >= 0x40) {
-                    goto checked_fungus;
-                }
-            }
-            fungus = 0;
-        checked_fungus:
+            elevated = bits & 0x80;
+            fungus = (bits & BIT_FUNGUS) && altitude_at(x, y) >= 0x40;
             higher = 0;
             lower = 0;
             for (int dir = 0; dir < 8; dir++) {
-                int x_adj = wrap_x_in_place(x + VehMoveDeltaX[dir]);
-                int y_adj = VehMoveDeltaY[dir] + y;
-                if ((y_adj < 0 || y_adj >= MapLatitudeBounds || x_adj < 0
-                    || x_adj >= MapLongitudeBounds) != 0) {
+                int tx = x + VehMoveDeltaX[dir];
+                int x_adj = wrap_map_x(tx);
+                int y_adj = y + VehMoveDeltaY[dir];
+                if (!on_map(x_adj, y_adj)) {
                     continue;
                 }
-                int altitude_adj = map_loc(x_adj, y_adj)->climate & ~0x1F;
+                int altitude_adj = altitude_at(x_adj, y_adj);
                 if (altitude_adj < 0x60) {
                     continue;
                 }
-                if (altitude_adj > (map_loc(x, y)->climate & ~0x1F)) {
+                if (altitude_adj > altitude_at(x, y)) {
                     if (!dir || dir >= 6) {
                         higher = 1;
                     }
@@ -1300,7 +1018,7 @@ void TutWin::tour() {
                         lower = 1;
                     }
                 }
-                if (altitude_adj < (map_loc(x, y)->climate & ~0x1F)) {
+                if (altitude_adj < altitude_at(x, y)) {
                     if (!dir || dir >= 6) {
                         lower = 1;
                     }
@@ -1311,21 +1029,20 @@ void TutWin::tour() {
             }
             int score = (higher && !lower) - (fungus + special_tile) * 3 - elevated + (8 - lower) * 2;
             if (!special_tile) {
-                int rocks = map_loc(x, y)->val3 & ~0x3F;
-                if (!rocks) {
+                if (!rocky_at(x, y)) {
                     if (score > flat_score) {
                         flat_score = score;
                         flat_x = x;
                         flat_y = y;
                     }
-                } else if (rocks == 0x40) {
+                } else if (rocky_at(x, y) == 1) {
                     score = yield + score * 8;
                     if (score > one_rock_score && (!pass || one_rock_x < 0)) {
                         one_rock_score = score;
                         one_rock_x = x;
                         one_rock_y = y;
                     }
-                } else if (rocks == 0x80 && score > two_rock_score) {
+                } else if (rocky_at(x, y) == 2 && score > two_rock_score) {
                     two_rock_score = score;
                     two_rock_x = x;
                     two_rock_y = y;
@@ -1334,7 +1051,7 @@ void TutWin::tour() {
             int level = alt_at(x, y);
             if (level == 3) {
                 score = yield + ((((4 - lower) * 2 - fungus - special_tile) * 2 - higher) - elevated) * 8;
-                if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
+                if (rocky_at(x, y) > 1) {
                     score = 0;
                 }
                 if (score > alt_score) {
@@ -1355,14 +1072,7 @@ void TutWin::tour() {
             // The tile is map_loc(x, y) at each read, not a `Map *tile` local: the image keeps
             // the tile pointer in the home of the earlier map_loc temporaries ([ebp-0x10],
             // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
-            int rough = fungus + special_tile;
-            int ridge;
-            if (higher && !lower) {
-                ridge = 1;
-            } else {
-                ridge = 0;
-            }
-            score = ridge - rough * 3 - (rocky_at(x, y)) - elevated
+            score = (higher && !lower) - (fungus + special_tile) * 3 - rocky_at(x, y) - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;
@@ -1501,7 +1211,7 @@ tour_menu:
     if (!ConsoleGlobal.alpha_menu_.is_visible()) {
         ConsoleGlobal.alpha_menu_.show();
     }
-    tour_iface_rect(&MainInterfaceGlobal.menu_button_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.menu_button_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURMENU", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
@@ -1509,40 +1219,40 @@ tour_menu:
     if (!MultiWindow.panel_open()) {
         MultiWindow.show();
     }
-    tour_iface_rect(&MainInterfaceGlobal.multiplayer_button_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.multiplayer_button_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURCOMMLINK", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
     MultiWindow.hide();
-    tour_iface_rect(&MainInterfaceGlobal.status_left_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.status_left_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURUNITSINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.status_right_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.status_right_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURTERRAININFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.status_hit_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.status_hit_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURSTACKINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.message_bounds_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.message_bounds_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURMESSAGEINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.scroll_up_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.scroll_up_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURBUTTONMESSAGE", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.scroll_down_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.scroll_down_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURBUTTONINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.tutorial_bounds_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.tutorial_bounds_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURWORLDINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    tour_iface_rect(&MainInterfaceGlobal.date_rect_, &x, &y);
+    iface_rect(&MainInterfaceGlobal.date_rect_, &x, &y);
     if (!tut_win(MapWinTable[0], "TOURDATEINFO", x, y, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
@@ -1974,14 +1684,3 @@ int TutWin::tut_map(const char *text, int x_coord, int y_coord, int pixel_x,
                    forwarded_6, arrow_pixel_x, arrow_pixel_y);
 }
 
-// The old callout helpers all transform a panel rectangle into screen
-// coordinates, then host the popup in MapWin's virtual GraphicWin base.
-// Keeping the transformation receiver explicit preserves which window owns
-// each rectangle while using the declared virtual-base conversion.
-static int tut_callout(TutWin &tutorial, Win &coordinates, RECT &rect,
-                       const char *label) {
-    int x = rect.left + (rect.right - rect.left) / 2;
-    int y = rect.top + (rect.bottom - rect.top) / 2;
-    coordinates.client_to_screen(&x, &y);
-    return tutorial.tut_win(MapWinTable[0], label, x, y, 0, 2, -1, -1);
-}
