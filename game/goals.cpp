@@ -16,7 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "popup.h"
+#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "basepop.h"
 #include "text.h"
 #include "caviar.h"
@@ -45,7 +45,7 @@
 #include "alpha.h"
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
-#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
+#include "popup.h"
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console

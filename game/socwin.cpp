@@ -31,11 +31,11 @@
 #include "rectangle_operations.h"
 #include "subinterface.h"
 #include "strings.h"
-#include "text.h"
+#include "base.h"
 #include "font_metrics.h"
 #include "netdaemon.h"
 #include "faction.h"
-#include "base.h"
+#include "text.h"
 #include "technology.h"
 #include "lock.h"
 #include "alpha.h"
@@ -2304,16 +2304,14 @@ void SocialWin::init(int faction_id) {
             (&flatButtons_[id])->init(StringTemp,
                 id, cell->left, cell->top, rect_width(cell),
                 rect_height(cell), this, 0);
-            FlatButton *button = &flatButtons_[id];
-            button->hide();
-            button->set_font(&font2_, 0, 0, 0);
-            button->redraw();
+            flatButtons_[id].hide();
+            flatButtons_[id].set_font(&font2_);
             // label_text: the image loads the label (0x4B347A) into edx, the
             // round-robin register of an anonymous temporary, not label_get's
             // named local (eax).
-            button->set_bubble_text(
+            flatButtons_[id].set_bubble_text(
                 label_text(828));
-            buttonGroups_[faction_id].add(button);
+            buttonGroups_[faction_id].add(&flatButtons_[id]);
         }
         // 0x4B34AF: the selected button id is the model plus row * 4. A named
         // local, so the sum is a candidate: the image computes it in eax, not
@@ -2341,19 +2339,17 @@ void SocialWin::init(int faction_id) {
         }
         CharUpperA(StringTemp);
         RECT *cell = &tutRects2_[index];
-        FlatButton *button = &flatButtons_[17 + index];
-        button->init(StringTemp, index + 0x11,
+        flatButtons_[17 + index].init(StringTemp, index + 0x11,
             cell->left, cell->top, rect_width(cell),
             rect_height(cell), this, 0);
-        button->hide();
-        button->set_font(&font2_, 0, 0, 0);
-        button->redraw();
+        flatButtons_[17 + index].hide();
+        flatButtons_[17 + index].set_font(&font2_);
         // label_text: the label is an anonymous temporary (a round-robin
         // pick), as at 0xCF0 above; with label_get's named local the pointer
         // is one pick behind and 0x4B362F loads Labels into eax, not ecx.
-        button->set_bubble_text(
+        flatButtons_[17 + index].set_bubble_text(
             label_text(829 + index));
-        buttonGroup_.add(button);
+        buttonGroup_.add(&flatButtons_[17 + index]);
     }
 
     {
@@ -2362,7 +2358,6 @@ void SocialWin::init(int faction_id) {
         if (Language != 2) {
             CharUpperA(StringTemp);
         }
-        FlatButton *button = &flatButtons_[16];
         // WORKAROUND(decl): the panel buttons below (27, 28 and the six header
         // toggles) are placed through BaseButton's RECT overload, whose reads
         // go through its parameter and so leave the `this` alias group. The
@@ -2374,12 +2369,11 @@ void SocialWin::init(int faction_id) {
         // wrote out is not evidenced (every single site measures the same).
         // Two toggles now use the five-argument form (BACKEND 175) and the
         // lock reads go through a local pointer to keep the count in range.
-        button->init(StringTemp, 0x10,
+        flatButtons_[16].init(StringTemp, 0x10,
             tutRect11_.left, tutRect11_.top, tutRect11_.right - tutRect11_.left,
             tutRect11_.bottom - tutRect11_.top, this, 0);
-        button->hide();
-        button->set_font(&font2_, 0, 0, 0);
-        button->redraw();
+        flatButtons_[16].hide();
+        flatButtons_[16].set_font(&font2_);
     }
 
     // Initialize SocialWin flat buttons 27 and 28 from their separate labels.
@@ -2387,14 +2381,11 @@ void SocialWin::init(int faction_id) {
         clear();
         say_label(317);
         CharUpperA(StringTemp);
-        FlatButton *button = &flatButtons_[27];
-        BaseButton *base_button = button;
-        base_button->init(StringTemp, 0x1B,
+        flatButtons_[27].init(StringTemp, 0x1B,
             &tutRect12_, this, 0);
-        base_button->hide();
-        button->set_font(&font2_, 0, 0, 0);
-        base_button->redraw();
-        base_button->set_bubble_text(
+        flatButtons_[27].hide();
+        flatButtons_[27].set_font(&font2_);
+        flatButtons_[27].set_bubble_text(
             StringTable.get(Labels.strings_ptr[845]));
     }
 
@@ -2402,13 +2393,10 @@ void SocialWin::init(int faction_id) {
         clear();
         strcat(StringTemp, StringTable.get(Labels.strings_ptr[101]));
         CharUpperA(StringTemp);
-        FlatButton *button = &flatButtons_[28];
-        BaseButton *base_button = button;
-        base_button->init(StringTemp, 0x1C,
+        flatButtons_[28].init(StringTemp, 0x1C,
             &tutRect13_, this, 0);
-        base_button->hide();
-        button->set_font(&font2_, 0, 0, 0);
-        base_button->redraw();
+        flatButtons_[28].hide();
+        flatButtons_[28].set_font(&font2_);
     }
 
     // Each lock links its own sprite pointers to the two lock sprites.
@@ -2452,12 +2440,11 @@ void SocialWin::init(int faction_id) {
     // Header toggles, flat buttons 29..34, written out one by one in the
     // image (no loop). Even toggles borrow arrows 0..2, odd ones 3..5.
     {
-        FlatButton *toggle = &flatButtons_[29];
-        toggle->init(0, 0x1d, &tutRects1_[3], &MainInterfaceGlobal, 0);
-        toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
+        flatButtons_[29].init(0, 0x1d, &tutRects1_[3], &MainInterfaceGlobal, 0);
+        flatButtons_[29].hide();
+        flatButtons_[29].set_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
-        toggle->set_bubble_text(
+        flatButtons_[29].set_bubble_text(
             StringTable.get(Labels.strings_ptr[841]));
     }
     {
@@ -2472,7 +2459,7 @@ void SocialWin::init(int faction_id) {
             tutRects1_[4].right - tutRects1_[4].left, tutRects1_[4].bottom - tutRects1_[4].top,
             &MainInterfaceGlobal, 0);
         toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
+        toggle->set_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[841]));
@@ -2489,7 +2476,7 @@ void SocialWin::init(int faction_id) {
             tutRects1_[5].right - tutRects1_[5].left, tutRects1_[5].bottom - tutRects1_[5].top,
             &MainInterfaceGlobal, 0);
         toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
+        toggle->set_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
         toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[842]));
@@ -2498,7 +2485,7 @@ void SocialWin::init(int faction_id) {
         FlatButton *toggle = &flatButtons_[32];
         toggle->init(0, 0x20, &tutRects1_[6], &MainInterfaceGlobal, 0);
         toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
+        toggle->set_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[842]));
@@ -2507,7 +2494,7 @@ void SocialWin::init(int faction_id) {
         FlatButton *toggle = &flatButtons_[33];
         toggle->init(0, 0x21, &tutRects1_[7], &MainInterfaceGlobal, 0);
         toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
+        toggle->set_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
         toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[843]));
@@ -2516,7 +2503,7 @@ void SocialWin::init(int faction_id) {
         FlatButton *toggle = &flatButtons_[34];
         toggle->init(0, 0x22, &tutRects1_[8], &MainInterfaceGlobal, 0);
         toggle->hide();
-        toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
+        toggle->set_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[843]));

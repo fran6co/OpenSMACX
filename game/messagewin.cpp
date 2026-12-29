@@ -23,8 +23,6 @@
 // symbol    _$E113
 // WORKAROUND(decl): see listbox.h; MessageWin::init writes ListBox state directly.
 #define LISTBOX_FRIEND_MESSAGEWIN
-#define DIALOG_LAYOUT_SETTERS   // stand-in: Dialog::set_glyph_width (dialog.h)
-#define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_requested_columns/6C (dialog.h)
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "messagewin.h"

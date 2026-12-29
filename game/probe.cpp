@@ -29,11 +29,11 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
-#include "dialogs.h"
+#include "faction.h"
 #include "base.h"
 #include "console.h"
 #include "basepop.h"
-#include "faction.h"
+#include "dialogs.h"
 #include "map.h"
 #include "probe.h"
 
@@ -51,13 +51,13 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "sprite.h"
 #include "apopup.h"
 
-#include "veh.h"
+#include "base_port.h"
 #include "game.h"
 #include "general.h"
 #include "technology.h"
 
 #include "alpha.h"
-#include "base_port.h"
+#include "veh.h"
 
 #include <cstdlib>
 #include <cstring>

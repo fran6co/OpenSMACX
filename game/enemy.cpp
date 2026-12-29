@@ -4,7 +4,7 @@
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
 #include <direct.h>
-#include "log.h"
+#include "alpha.h"
 
 enum CombatMoveWeight {
     DefensiveSupportWeight = 4,
@@ -34,9 +34,9 @@ enum CombatMoveWeight {
 #include "probe.h"
 #include "path.h"
 #include "technology.h"
-#include "alpha.h"
-#include "council.h"
+#include "log.h"
 #include "map.h"
+#include "council.h"
 #include "terraforming.h"
 #include "enemy.h"
 #include "veh.h"

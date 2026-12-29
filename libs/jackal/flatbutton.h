@@ -62,32 +62,58 @@ class FlatButton : public BaseButton {
   void set_report_page_state(int state) {
     visual_state_ = (unsigned int)state;
   }
-  // Scroll60569A..6056A6 and6057A1..6057AD write the borrowed arrow
-  // sprites to +AD4/+AD8/+ADC, the same run consumed by on_redraw.
-  // These are not AutoSound's unrelated +28/+2C/+30 settings.
-  void set_scroll_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
+  // Scroll60569A..6056A6 and ReportIF write the borrowed sprites at
+  // +AD4/+AD8/+ADC, the run consumed by on_redraw.
+  void set_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
     state_sprite_[0] = normal;
     state_sprite_[1] = hover;
     state_sprite_[2] = pressed;
   }
-  // ReportIF and Scroll both use this real borrowed-sprite run.
-  void set_report_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
-    state_sprite_[0] = normal;
-    state_sprite_[1] = hover;
-    state_sprite_[2] = pressed;
+  // The nine groups of borrowed sprites around the button face.
+  void set_left_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[0] = normal;
+    config[1] = hover;
+    config[2] = pressed;
   }
-  void set_slice_icons(Sprite *left_normal, Sprite *left_hover, Sprite *left_pressed,
-                       Sprite *middle_normal, Sprite *middle_hover, Sprite *middle_pressed,
-                       Sprite *right_normal, Sprite *right_hover, Sprite *right_pressed) {
-    config[12] = left_normal;
-    config[13] = left_hover;
-    config[14] = left_pressed;
-    config[6] = middle_normal;
-    config[7] = middle_hover;
-    config[8] = middle_pressed;
-    config[15] = right_normal;
-    config[16] = right_hover;
-    config[17] = right_pressed;
+  void set_right_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[3] = normal;
+    config[4] = hover;
+    config[5] = pressed;
+  }
+  void set_top_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[6] = normal;
+    config[7] = hover;
+    config[8] = pressed;
+  }
+  void set_bottom_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[9] = normal;
+    config[10] = hover;
+    config[11] = pressed;
+  }
+  void set_top_left_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[12] = normal;
+    config[13] = hover;
+    config[14] = pressed;
+  }
+  void set_top_right_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[15] = normal;
+    config[16] = hover;
+    config[17] = pressed;
+  }
+  void set_bottom_left_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[18] = normal;
+    config[19] = hover;
+    config[20] = pressed;
+  }
+  void set_bottom_right_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[21] = normal;
+    config[22] = hover;
+    config[23] = pressed;
+  }
+  void set_center_tiles(Sprite *normal, Sprite *hover, Sprite *pressed) {
+    config[24] = normal;
+    config[25] = hover;
+    config[26] = pressed;
   }
   void set_border_styles(BoxSpriteParams *normal, BoxSpriteParams *hover,
                          BoxSpriteParams *pressed) {

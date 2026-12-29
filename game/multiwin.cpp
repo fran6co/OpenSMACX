@@ -964,7 +964,7 @@ void MultiWin::init() {
                            sprites1_[0].width(), sprites1_[0].height(),
                            this, 0);
         flat_button2_.hide();
-        flat_button2_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
+        flat_button2_.set_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A28E: the colours are stored this-relative, not through
         // set_slice_colours' receiver register.
         flat_button2_.state_text_color_[0] = 0x65;
@@ -980,7 +980,7 @@ void MultiWin::init() {
                            sprites1_[0].width(), sprites1_[0].height(),
                            this, 0);
         flat_button1_.hide();
-        flat_button1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
+        flat_button1_.set_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A34E: stored this-relative, as for flat_button2_.
         flat_button1_.state_text_color_[0] = 0x65;
         flat_button1_.state_text_color_[1] = 0x41;

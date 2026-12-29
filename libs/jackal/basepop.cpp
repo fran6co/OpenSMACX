@@ -1624,12 +1624,8 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 //        is the image's, unbounded.
 //
 // LEVER: (2026-09-06, the win-handoff wave) three of the four HANDOFFs on
-//        this marker landed and neither of the two that could have moved this
-//        score did. BorderSizing is now the real 12-byte struct in win.h and
-//        apply_button_config / apply_button_bevel name FlatButton::config[27]
-//        and BaseButton's public colour/bevel run instead of walking the
-//        object address - the score held at instruction 0 through both. The
-//        stringstruct move DID: seek_pos and next_entry are MEASURED inline in
+//        this marker landed. BorderSizing is now the real 12-byte struct in
+//        win.h. The stringstruct move DID: seek_pos and next_entry are MEASURED inline in
 //        stringstruct.h now, exec inlines both, and this body went 18/1139 ->
 //        22/1139 (1021 -> 1059 compiled) with call_diff 37 -> 39 of 42.
 // RESIDUAL: MISMATCH 29 of 1139 at /c /O2 /Gy /GR- /GX (2026-09-06, was 22),
@@ -1645,70 +1641,12 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 //        compiled instructions against the image's 1139, the 60 missing being
 //        the ONE call call_diff still counts - the abs inside the inlined
 //        seek_pos, which is a stringstruct.h question (the HANDOFF above).
-// TRIED: apply_button_config / apply_button_bevel as out-of-line definitions
-//        in basepop.cpp - call_diff went to 43 calls against the image's 42,
-//        the three sites the image has inline became real calls. In-class
-//        definitions (what ships) took it to 37 against 42. Both spellings
-//        measured MISMATCH at instruction 0 for the reason above, so the
-//        in-class form wins on call fidelity alone.
 */
 // FlatButton's constructor installs primary table 0x00669754; its slot 1
 // targets Win::show at 0x005ED9D0. The calls at 0x00602F9A, 0x00603331 and
 // 0x00603677 dispatch through that inherited virtual member with argument 0.
 // The same table's slot 62 (+0xF8) targets GraphicWin::redraw at 0x005D5A70;
 // the button setup invokes that inherited virtual member after set_font.
-// Preserve virtual dispatch through the real FlatButton/BaseButton/Win chain.
-// The OK button keeps its receiver across all six stores. The item
-// loop reloads the receiver and Cancel uses direct member stores.
-// WORKAROUND(decl): separate values keep EAX for each load and store
-// while ECX holds the show receiver at 0x602F54..0x602F9A.
-inline void BasePop::apply_button_bevel() {
-  FlatButton *button = &flat_button1_;
-  const unsigned int color = button_color_;
-  button->color_ = color;
-  const unsigned int bevel_upper = button_bevel_upper_;
-  button->bevel_upper_ = bevel_upper;
-  const unsigned int bevel_lower = button_bevel_lower_;
-  button->bevel_lower_ = bevel_lower;
-  const unsigned int bevel_thickness = button_bevel_thickness_;
-  button->bevel_thickness_ = bevel_thickness;
-  const unsigned int field_A94 = button_frame_color_;
-  button->frame_color_ = field_A94;
-  const unsigned int field_A98 = button_frame_color_alt_;
-  button->frame_color_alt_ = field_A98;
-}
-
-// WORKAROUND(volatile): the three button paths at 0x602D6B, 0x6030E1 and
-// 0x603430 read each sprite group in pressed, hover, normal order. Keep the
-// loads together and let the item loop fetch its button anew for each group.
-static inline void basepop_set_tiles(FlatButton *button, int group,
-                                     Sprite *const volatile *tiles,
-                                     bool normal_first = false) {
-    Sprite *pressed = tiles[group * 3 + 2];
-    Sprite *hover = tiles[group * 3 + 1];
-    Sprite *normal = tiles[group * 3];
-    // WORKAROUND(inline): only the even item groups store normal first
-    // (0x6030F5, 0x603141, 0x60318D, 0x6031D9 and 0x603225).
-    if (normal_first) {
-        button->config[group * 3] = normal;
-        button->config[group * 3 + 1] = hover;
-    } else {
-        button->config[group * 3 + 1] = hover;
-        button->config[group * 3] = normal;
-    }
-    button->config[group * 3 + 2] = pressed;
-}
-
-// WORKAROUND(decl): each button site loads its receiver once for both the
-// Buffer::set_font call and the virtual redraw (0x00603237 keeps the
-// item_buttons_ entry in ebp across both), the expansion of a button helper
-// FlatButton's header does not declare yet.
-static inline void basepop_button_font(FlatButton *button, Font *font1,
-                                       Font *font2, Font *font3) {
-    button->set_font(font1, font2, font3, 0);
-    button->redraw();
-}
-
 static inline int init_popup_window(GraphicWin *window, int width, int height,
                                     LPSTR caption, int style, Win *parent, BorderSizing *border) {
     return window->GraphicWin::init(0, 0, width, height, caption, style, parent, 0, border);
@@ -1956,24 +1894,30 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 flat_button1_.init(ok_text_, -1, x, y,
                                    button_width_,
                                    button_height_, this, row_style);
-                basepop_set_tiles(&flat_button1_, 0, default_block_);
-                basepop_set_tiles(&flat_button1_, 1, default_block_);
-                basepop_set_tiles(&flat_button1_, 2, default_block_);
-                basepop_set_tiles(&flat_button1_, 3, default_block_);
-                basepop_set_tiles(&flat_button1_, 4, default_block_);
-                basepop_set_tiles(&flat_button1_, 5, default_block_);
-                basepop_set_tiles(&flat_button1_, 6, default_block_);
-                basepop_set_tiles(&flat_button1_, 7, default_block_);
-                basepop_set_tiles(&flat_button1_, 8, default_block_);
-                basepop_button_font(&flat_button1_, button_font1_, button_font2_, button_font3_);
+                flat_button1_.set_left_tiles(default_block_[0], default_block_[1], default_block_[2]);
+                flat_button1_.set_right_tiles(default_block_[3], default_block_[4], default_block_[5]);
+                flat_button1_.set_top_tiles(default_block_[6], default_block_[7], default_block_[8]);
+                flat_button1_.set_bottom_tiles(default_block_[9], default_block_[10], default_block_[11]);
+                flat_button1_.set_top_left_tiles(default_block_[12], default_block_[13], default_block_[14]);
+                flat_button1_.set_top_right_tiles(default_block_[15], default_block_[16], default_block_[17]);
+                flat_button1_.set_bottom_left_tiles(default_block_[18], default_block_[19], default_block_[20]);
+                flat_button1_.set_bottom_right_tiles(default_block_[21], default_block_[22], default_block_[23]);
+                flat_button1_.set_center_tiles(default_block_[24], default_block_[25], default_block_[26]);
+                flat_button1_.set_font(button_font1_, button_font2_, button_font3_);
                 flat_button1_.set_text_color(button_color_a_, button_color_b_,
                                              button_color_c_, button_color_d_);
                 flat_button1_.set_text_color2(button_color_2a_, button_color_2b_,
                                               button_color_2c_, button_color_2d_);
                 flat_button1_.set_text_color3(button_color_3a_, button_color_3b_,
                                               button_color_3c_, button_color_3d_);
-                apply_button_bevel();
-                flat_button1_.show(0);
+                FlatButton *button = &flat_button1_;
+                button->set_button_color(button_color_);
+                button->set_bevel_upper(button_bevel_upper_);
+                button->set_bevel_lower(button_bevel_lower_);
+                button->set_bevel_thickness(button_bevel_thickness_);
+                button->set_frame_color(button_frame_color_);
+                button->set_frame_color_alt(button_frame_color_alt_);
+                button->show(0);
             }
 
             // THE ITEM ROWS ALWAYS RESTART FROM THE ORIGIN.
@@ -1991,16 +1935,16 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     item_ids_.next_text(),
                     index + 1, x, y, button_width_,
                     button_height_, this, row_style);
-                basepop_set_tiles(item_buttons_[index], 0, default_block_, true);
-                basepop_set_tiles(item_buttons_[index], 1, default_block_);
-                basepop_set_tiles(item_buttons_[index], 2, default_block_, true);
-                basepop_set_tiles(item_buttons_[index], 3, default_block_);
-                basepop_set_tiles(item_buttons_[index], 4, default_block_, true);
-                basepop_set_tiles(item_buttons_[index], 5, default_block_);
-                basepop_set_tiles(item_buttons_[index], 6, default_block_, true);
-                basepop_set_tiles(item_buttons_[index], 7, default_block_);
-                basepop_set_tiles(item_buttons_[index], 8, default_block_, true);
-                basepop_button_font(item_buttons_[index], button_font1_,
+                item_buttons_[index]->set_left_tiles(default_block_[0], default_block_[1], default_block_[2]);
+                item_buttons_[index]->set_right_tiles(default_block_[3], default_block_[4], default_block_[5]);
+                item_buttons_[index]->set_top_tiles(default_block_[6], default_block_[7], default_block_[8]);
+                item_buttons_[index]->set_bottom_tiles(default_block_[9], default_block_[10], default_block_[11]);
+                item_buttons_[index]->set_top_left_tiles(default_block_[12], default_block_[13], default_block_[14]);
+                item_buttons_[index]->set_top_right_tiles(default_block_[15], default_block_[16], default_block_[17]);
+                item_buttons_[index]->set_bottom_left_tiles(default_block_[18], default_block_[19], default_block_[20]);
+                item_buttons_[index]->set_bottom_right_tiles(default_block_[21], default_block_[22], default_block_[23]);
+                item_buttons_[index]->set_center_tiles(default_block_[24], default_block_[25], default_block_[26]);
+                item_buttons_[index]->set_font(button_font1_,
                                     button_font2_, button_font3_);
                 item_buttons_[index]->set_text_color(button_color_a_, button_color_b_,
                                                      button_color_c_, button_color_d_);
@@ -2008,12 +1952,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                                       button_color_2c_, button_color_2d_);
                 item_buttons_[index]->set_text_color3(button_color_3a_, button_color_3b_,
                                                       button_color_3c_, button_color_3d_);
-                item_buttons_[index]->color_ = button_color_;
-                item_buttons_[index]->bevel_upper_ = button_bevel_upper_;
-                item_buttons_[index]->bevel_lower_ = button_bevel_lower_;
-                item_buttons_[index]->bevel_thickness_ = button_bevel_thickness_;
-                item_buttons_[index]->frame_color_ = button_frame_color_;
-                item_buttons_[index]->frame_color_alt_ = button_frame_color_alt_;
+                item_buttons_[index]->set_button_color(button_color_);
+                item_buttons_[index]->set_bevel_upper(button_bevel_upper_);
+                item_buttons_[index]->set_bevel_lower(button_bevel_lower_);
+                item_buttons_[index]->set_bevel_thickness(button_bevel_thickness_);
+                item_buttons_[index]->set_frame_color(button_frame_color_);
+                item_buttons_[index]->set_frame_color_alt(button_frame_color_alt_);
                 item_buttons_[index]->show(0);
                 x += button_step();
             }
@@ -2043,38 +1987,29 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 flat_button2_.init(cancel_text_, -2, x, y,
                                    button_width_,
                                    button_height_, this, row_style);
-                basepop_set_tiles(&flat_button2_, 0, default_block_);
-                basepop_set_tiles(&flat_button2_, 1, default_block_);
-                basepop_set_tiles(&flat_button2_, 2, default_block_);
-                basepop_set_tiles(&flat_button2_, 3, default_block_);
-                basepop_set_tiles(&flat_button2_, 4, default_block_);
-                basepop_set_tiles(&flat_button2_, 5, default_block_);
-                basepop_set_tiles(&flat_button2_, 6, default_block_);
-                basepop_set_tiles(&flat_button2_, 7, default_block_);
-                basepop_set_tiles(&flat_button2_, 8, default_block_);
-                // WORKAROUND(decl): keep the step separate so X reloads in
-                // ECX between the final two tile writes at 0x603568.
-                const int &step = button_step();
-                x -= step;
-                basepop_button_font(&flat_button2_, button_font1_, button_font2_, button_font3_);
+                flat_button2_.set_left_tiles(default_block_[0], default_block_[1], default_block_[2]);
+                flat_button2_.set_right_tiles(default_block_[3], default_block_[4], default_block_[5]);
+                flat_button2_.set_top_tiles(default_block_[6], default_block_[7], default_block_[8]);
+                flat_button2_.set_bottom_tiles(default_block_[9], default_block_[10], default_block_[11]);
+                flat_button2_.set_top_left_tiles(default_block_[12], default_block_[13], default_block_[14]);
+                flat_button2_.set_top_right_tiles(default_block_[15], default_block_[16], default_block_[17]);
+                flat_button2_.set_bottom_left_tiles(default_block_[18], default_block_[19], default_block_[20]);
+                flat_button2_.set_bottom_right_tiles(default_block_[21], default_block_[22], default_block_[23]);
+                flat_button2_.set_center_tiles(default_block_[24], default_block_[25], default_block_[26]);
+                x -= button_step();
+                flat_button2_.set_font(button_font1_, button_font2_, button_font3_);
                 flat_button2_.set_text_color(button_color_a_, button_color_b_,
                                              button_color_c_, button_color_d_);
                 flat_button2_.set_text_color2(button_color_2a_, button_color_2b_,
                                               button_color_2c_, button_color_2d_);
                 flat_button2_.set_text_color3(button_color_3a_, button_color_3b_,
                                               button_color_3c_, button_color_3d_);
-                // WORKAROUND(decl): the pointer reference lets VC6 push
-                // show(0)'s argument at 0x603629 before alternating loads
-                // and stores for the six Cancel button fields.
-                BasePop *button_owner;
-                BasePop *&popup = button_owner;
-                popup = this;
-                popup->flat_button2_.color_ = button_color_;
-                popup->flat_button2_.bevel_upper_ = button_bevel_upper_;
-                popup->flat_button2_.bevel_lower_ = button_bevel_lower_;
-                popup->flat_button2_.bevel_thickness_ = button_bevel_thickness_;
-                popup->flat_button2_.frame_color_ = button_frame_color_;
-                popup->flat_button2_.frame_color_alt_ = button_frame_color_alt_;
+                flat_button2_.set_button_color(button_color_);
+                flat_button2_.set_bevel_upper(button_bevel_upper_);
+                flat_button2_.set_bevel_lower(button_bevel_lower_);
+                flat_button2_.set_bevel_thickness(button_bevel_thickness_);
+                flat_button2_.set_frame_color(button_frame_color_);
+                flat_button2_.set_frame_color_alt(button_frame_color_alt_);
                 flat_button2_.show(0);
             }
         }

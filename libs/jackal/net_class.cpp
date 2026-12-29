@@ -79,9 +79,8 @@
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
 
 // WORKAROUND(decl): per-unit guard for Dialog::set_requested_columns (dialog.h); session_picker_dialog leaves its dead receiver lea (0x0063158C).
-#define DIALOG_LAYOUT_SETTERS2
 #include "stdafx.h"
-#include <process.h>
+#include "strings.h"
 #include "font.h"
 #include <cstring>
 #include <mmsystem.h>
@@ -95,7 +94,7 @@
 #include "wave_device.h"
 #include "sounddevice.h"
 #include "general.h"  // mem_get, for the lobby's address and session buffers
-#include "strings.h"
+#include <process.h>
 #include "jackal_game.h"
 #include "net_session_picker.h"  // the session picker window sub_631050 owns
 

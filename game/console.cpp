@@ -52,7 +52,7 @@
 // RECOVERY_IMPORT: v1 __imp__SetCursorPos@8 USER32.dll name:SetCursorPos
 #include "prefwin.h"  // Console owns preference-window calls.
 #include "interlude.h"  // interlude is declared by its owner.
-#include "alphamovie.h"
+#include "infowin.h"
 
 // Console constructor-installed Win branch: capture4, resize13, mouse17, update63.
 // Table start is observed in the original constructor; full extent remains unknown.
@@ -65,11 +65,11 @@
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
 #include "basepop.h"
-#include "worldwin.h"
+#include "spritebox.h"
 #include "netmessage.h"
 #include "technology.h"  // has_tech - editor_tech and the tech orders gate on it
 #include "map.h"
-#include "infowin.h"
+#include "alphamovie.h"
 #include "maininterface.h"
 #include "statuswin.h"
 #include "random.h"  // random - the editor's randomizer and the AI orders
@@ -92,7 +92,7 @@
 #include "tutwin.h"  // TutorialWindow - survey2 raises the map tutorial on it
 #include "alpha.h"  // DefaultPrefs.ini - the toggles mirror the prefs into it
 #include "terraforming.h"  // Terraforming rules drive the scenario terrain picker
-#include "spritebox.h"
+#include "worldwin.h"
 #include "planwin.h"
 #include "reportwin.h"  // veh_turn observes the real report window's visibility
 #include "base.h"

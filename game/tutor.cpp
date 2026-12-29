@@ -29,7 +29,7 @@
 #include "map.h"
 #include "interface_palette.h"
 #include "alpha.h"      // Labels and the typed tutorial-label table
-#include "veh.h"      // the recovered vehicle painter
+#include "tutwin.h"
 #include "maininterface.h"
 #include "socialwin.h"
 #include "designwin.h"
@@ -43,7 +43,7 @@
 #include "tutorial_script.h"
 #include "basewin.h"
 #include "strings.h"  // StringTemp and the tutorial's decimal label suffixes
-#include "tutwin.h"
+#include "veh.h"      // the recovered vehicle painter
 #include "base.h"
 #include "general.h"
 #include "worldwin.h"

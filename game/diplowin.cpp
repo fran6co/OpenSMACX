@@ -1727,7 +1727,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
           rect_width(&button_rects_[button_index]),
           rect_height(&button_rects_[button_index]),
           this, 0);
-      flatButtons_[button_index].set_font_redraw(find_font(0x0E, 1));
+      flatButtons_[button_index].set_font(find_font(0x0E, 1));
       flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);
       flatButtons_[button_index].hide();
       // BoxKinds begins at 0x0078D528 with 0x28-byte elements;

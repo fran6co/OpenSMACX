@@ -407,9 +407,7 @@ void ReplayWin::init() {
     flat_button_.set_border_styles(&BoxKinds[27],
                                     &BoxKinds[29],
                                     &BoxKinds[29]);
-    FlatButton *button = &flat_button_;
-    button->set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-    button->redraw();
+    flat_button_.set_font(MainInterfaceGlobal.primary_font());
     map_win_.show(0);
     map_win_.view_flags_ |= 0x2000000;
 

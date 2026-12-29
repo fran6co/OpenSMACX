@@ -21,40 +21,40 @@
 // kind      game
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #include "stdafx.h"
-#include "ambience.h"
+#include "rectangle_operations.h"
 #include "popup_fonts.h"
 #include "stringstruct.h"
 #include "font.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
+#include "graphicwin.h"
 // The list and window headers come first: VC6 emits the inline copies in the
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
 #include <shellapi.h>
 #include "menu.h"
-#include "diplopop.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
-#include "rectangle_operations.h"
+#include "interface_sounds.h"
+#include "ambience.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "popup.h"
 #include "text.h"
-#include "basebutton.h"
 #include "sprite.h"
-#include "graphicwin.h"
-#include "veh.h"
 #include "buffer.h"
+#include "console.h"
+#include "scroll.h"
 #include "sprite.h"
+#include "basebutton.h"
 #include "alpha.h"
 #include "lock.h"
-#include "scroll.h"
+#include "veh.h"
 #include "map.h"
 #include <vfw.h>
 #include "game.h"
 #include "palette.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
-#include "console.h"
-#include "interface_sounds.h"
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
+#include "diplopop.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
@@ -510,27 +510,17 @@ void Popup::on_redraw() {
 // symbol    ?calculate_dimensions@Popup@@UAEHXZ
 // TRIED: Ghidra's decompile reads `*(int*)(self+0x21d0)+8` / `+4` as plain pointer ARITHMETIC on the vbtable slot; the raw disasm (`mov edx,[eax+8]` after `mov eax,[esi+ 0x21d0]`) shows it is a SECOND dereference - vb8/vb4 are themselves loaded from that address, not offset by it. Fixed three sites (0x222c/0x21fc, the 0x2284/0x2210/ 0x2218/0x2214/0x2204 cluster, and 0x2268) that were silently wrong single-indirection before this. Compiles and diverges at #8 (an early `mov`-vs-`cmp` reorder in the `field_0xa14==&DAT_00733990 && DAT_009b7b1c==0x320` guard); not chased further given the function's size.
 int Popup::calculate_dimensions() {
-    // WORKAROUND(decl): local-counter tie (MATCHING_GUIDE 3.4), window 19..120+ (fe-exact for
-    // every K tested from 19 up, a threshold rather than a mod-32 window; top, 1/4 and 1/2
-    // positions alike). The sprite width product prints the image's
-    // `mov eax,[sprite+0x18]; mov ecx,[0x30e0]; imul eax,[0x3104]` only with K >= 19 dead
-    // defs (fe 10 -> 0); the original's extra locals are unknown.
-    int lc0 = 0, lc1 = 0, lc2 = 0, lc3 = 0, lc4 = 0, lc5 = 0, lc6 = 0, lc7 = 0, lc8 = 0, lc9 = 0,
-        lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0, lc17 = 0, lc18 = 0,
-        lc19 = 0, lc20 = 0, lc21 = 0, lc22 = 0, lc23 = 0, lc24 = 0, lc25 = 0, lc26 = 0, lc27 = 0,
-        lc28 = 0;
     if (caller_sprite_ != NULL) {
         if (external_window_ == &DiplomacyPopup
             && screen_width_ == 800) {
-            if (dialogs_.kind_ != 8 && dialogs_.get_num_items() > 5) {
+            if (dialog_kind() != 8 && dialogs_.get_num_items() > 5) {
                 caller_sprite_ = NULL;
             }
         } else {
             const int width = caller_sprite_->width()
                 * picture_scale_ / picture_divisor_
                 + padding_;
-            int extra_width = dialogs_.laid_out_width_;
-            if (extra_width == 0) extra_width = dialogs_.requested_width_;
+            int extra_width = dialogs_.laid_out_width();
             extra_width += width;
             if (PopupModalActive != 0) {
                 extra_width = 700;
@@ -539,7 +529,7 @@ int Popup::calculate_dimensions() {
             } else if (extra_width >= screen_width_ - 0x16E) {
                 extra_width = screen_width_ - 0x16E;
             }
-            dialogs_.requested_width_ = extra_width;
+            set_requested_width(extra_width);
         }
     }
 
@@ -553,8 +543,8 @@ int Popup::calculate_dimensions() {
         && (mode == 0 || mode == 5)) {
         mode = 6;
     }
-    auto_hide_value_ += mode * 10000;
-    if (TurnRedrawPending != 0 || mode == 6) popup_flags_ |= 0x200000;
+    set_auto_hide_value(auto_hide_value_ + mode * 10000);
+    if (TurnRedrawPending != 0 || mode == 6) set_popup_flags(popup_flags_ | 0x200000);
 
     // Tier i of the a/b colour slots takes the table's pair 2i, 2i+1.
     if (external_window_ == &DiplomacyPopup) {
@@ -571,51 +561,51 @@ int Popup::calculate_dimensions() {
 
     if (mode == 1000) return BasePop::calculate_dimensions();
 
-    dialogs_.frame_width_ = 0;
-    dialogs_.margin_ = 0;
-    if (mode != 5) dialogs_.fixed_item_height_ = 0x13;
-    dialogs_.cell_spacing_ = 3;
+    set_frame_width(0);
+    set_margin(0);
+    if (mode != 5) set_fixed_item_height(0x13);
+    set_cell_spacing(3);
     button_height_ = 0x14;
     if (mode != 5) {
-        if (dialogs_.kind_ == 1) {
-            dialogs_.glyph_width_ = 0x1B;
+        if (dialog_kind() == 1) {
+            set_glyph_width(0x1B);
         } else {
-            dialogs_.glyph_width_ = 3;
+            set_glyph_width(3);
         }
     }
 
     if (owned_text_ != NULL) {
-        default_margin_top_ = 0x26;
+        set_default_margin_top(0x26);
     } else {
-        default_margin_top_ = 0x12;
+        set_default_margin_top(0x12);
     }
     const bool interface_visible = MainInterfaceGlobal.is_visible() != 0;
     if (!interface_visible || (mode != 0 && mode != 5)) {
-        default_margin_left_ = 10;
-        default_margin_right_ = 0xC;
-        default_margin_bottom_ = 0x12;
+        set_default_margin_left(10);
+        set_default_margin_right(0xC);
+        set_default_margin_bottom(0x12);
         fallback_parent_window_ = NULL;
         if (mode == 6 || mode == 2) {
-            default_margin_left_ = 0x13;
-            default_margin_right_ = 0x15;
+            set_default_margin_left(0x13);
+            set_default_margin_right(0x15);
             default_margin_top_ += 9;
         }
     } else {
-        default_margin_left_ = 0x21;
-        default_margin_right_ = 0x43;
-        default_margin_bottom_ = screen_width_ == 800 ? 0x1E : 0x32;
+        set_default_margin_left(0x21);
+        set_default_margin_right(0x43);
+        set_default_margin_bottom(screen_width_ == 800 ? 0x1E : 0x32);
         fallback_parent_window_ = &ConsoleGlobal;
     }
 
-    default_button_gap_ = 9;
-    popup_style_ = 0x10000C0;
+    set_default_button_gap(9);
+    set_popup_style(0x10000C0);
     dialogs_.iFlags_ = 0x40;
     if (mode == 6) {
         popup_style_ &= 0xFFFFFFBF;
         dialogs_.iFlags_ &= 0xFFFFFFBF;
     }
-    default_padding_ = 0;
-    default_button_gap_ = 4;
+    set_default_padding(0);
+    set_default_button_gap(4);
 
     const int result = BasePop::calculate_dimensions();
     if (result != 0) return result;

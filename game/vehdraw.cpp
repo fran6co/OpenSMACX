@@ -17,7 +17,7 @@
  */
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-#include "designwin.h"
+#include "mapwin.h"
 #include "game.h"
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
@@ -25,7 +25,7 @@
 #include "vector.h"
 #include "caviar.h"
 #include "map.h"
-#include "mapwin.h"
+#include "designwin.h"
 #include "console.h"
 #include "interface_palette.h"
 #include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.

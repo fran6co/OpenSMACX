@@ -1194,8 +1194,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                              button_width_, 0x14, this, 0);
 
         for (int buttonIndex = 0; buttonIndex < 8; ++buttonIndex) {
-            flatButtons_[buttonIndex].set_font(&font4_, 0, 0, 0);
-            flatButtons_[buttonIndex].redraw();
+            flatButtons_[buttonIndex].set_font(&font4_);
             flatButtons_[buttonIndex].set_text_color(0x41, -1, 1, 1);
             flatButtons_[buttonIndex].redraw();
         }

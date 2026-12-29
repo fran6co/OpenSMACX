@@ -20,7 +20,7 @@
 // boundary is inferred from the image (it follows the message/synch run and
 // ends at the path TU's initializer); the original file name is unknown.
 #include "stdafx.h"
-#include "sprite.h"
+#include "interlude.h"
 #include "vehicle_text.h"
 #include "popup.h"
 #include "basepop.h"
@@ -32,7 +32,7 @@
 #include "win.h"
 #include "veh.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "sprite.h"
 #include "base.h"
 #include "faction.h"
 #include "game.h"
@@ -64,7 +64,7 @@
 #include "maininterface.h"
 #include "wave.h"
 
-#include "interlude.h"
+#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.

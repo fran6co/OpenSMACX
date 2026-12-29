@@ -41,7 +41,7 @@
 #include "wave.h"
 #include "selectpartwin.h"
 #include "font_metrics.h"
-#include "alpha.h"      // Labels - the label-id block on_left_click reads
+#include "text.h"       // the design preset labels are read from its script
 #include "faction.h"
 #include "interface_palette.h"
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
@@ -53,7 +53,7 @@
 #include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
 #include "interface_fonts.h"
 #include "technology.h"
-#include "text.h"       // the design preset labels are read from its script
+#include "alpha.h"      // Labels - the label-id block on_left_click reads
 
 #include "general.h"
 #include "veh.h"
@@ -4033,14 +4033,13 @@ int DesignWin::init() {
         flatButtons_[i].set_text_color(0x41, -1, 1, 1);
         flatButtons_[i].set_border_styles(&BoxKinds[27],
             &BoxKinds[29], &BoxKinds[29]);
-        flatButtons_[i].set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-        flatButtons_[i].redraw();
+        flatButtons_[i].set_font(MainInterfaceGlobal.primary_font());
     }
-    flatButtons_[23].set_scroll_icons(&MainInterfaceGlobal.sprites12_[0],
+    flatButtons_[23].set_icons(&MainInterfaceGlobal.sprites12_[0],
         &MainInterfaceGlobal.sprites12_[1], &MainInterfaceGlobal.sprites12_[2]);
     flatButtons_[23].redraw();
     flatButtons_[23].repeat_interval_ = 100;
-    flatButtons_[24].set_scroll_icons(&MainInterfaceGlobal.sprites12_[3],
+    flatButtons_[24].set_icons(&MainInterfaceGlobal.sprites12_[3],
         &MainInterfaceGlobal.sprites12_[4], &MainInterfaceGlobal.sprites12_[5]);
     flatButtons_[24].redraw();
     flatButtons_[24].repeat_interval_ = 100;

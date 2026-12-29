@@ -241,27 +241,13 @@ class Dialog {
   unsigned int fixed_item_height_;  // 0x48, provisional: -1 = item height from sprites/text (CheckBox layout)
   int requested_columns_;  // 0x4C, provisional: CheckBox layout copies it to column_count_ and divides the width by it
   int max_rows_;  // 0x50, provisional: SpriteBox layout: row_count_ = min(items, it)
-#ifdef DIALOG_LAYOUT_SETTERS
-  // WORKAROUND(decl): per-unit guard. The image leaves a dead
-  // `lea reg,[ebp+reg-base]` of the Dialog virtual base right after its
-  // +0x34 and +0x50 stores in design_workshop (0x584000, 0x584054) but not
-  // after +0x48 (0x584039): inline setters (guide 3.2). Names unknown.
   void set_glyph_width(unsigned int value) { glyph_width_ = value; }
   void set_max_rows(unsigned int value) { max_rows_ = value; }
-#endif
-#ifdef DIALOG_LAYOUT_SETTERS3
-  // WORKAROUND(decl): per-unit guard. Datalink::init leaves the dead
-  // `lea eax,[eax+esi+0xF628]` of listBox_'s Dialog virtual base right
-  // after its +0x44 store (0x00429BBA) but not after +0xB4. Name unknown.
   void set_cell_spacing(unsigned int value) { cell_spacing_ = value; }
-#endif
-#ifdef DIALOG_LAYOUT_SETTERS2
-  // WORKAROUND(decl): per-unit guard. MessageWin::init leaves the same dead
-  // `lea reg,[reg+esi+0x64]` after its +0x6C and +0x4C stores (0x471E27,
-  // 0x471EA9) but not after +0x38/+0x3C/+0x48/+0xB4. Names unknown.
+  void set_margin(int value) { margin_ = value; }
+  void set_fixed_item_height(unsigned int value) { fixed_item_height_ = value; }
   void set_requested_columns(int value) { requested_columns_ = value; }
   void set_edit_fill_color(unsigned int value) { edit_fill_color_ = value; }
-#endif
   // Grid dimensions: +0x54 is the signed column count and +0x58 the signed
   // row count. The pinned control handlers compare these with signed branches
   // (for example CheckBox 0x60F93B and SpriteBox 0x6114C2); producers store
@@ -314,6 +300,7 @@ class Dialog {
   // Provisional name: ListBox::draw_item 0x0060B530 draws this many nested
   // frame boxes; EditGroup::attach copies it to EditBox
   unsigned int frame_width_;
+  void set_frame_width(unsigned int value) { frame_width_ = value; }
  protected:
   // Provisional name: CheckBox/RadioButton::draw_item dot-box the focused item
   // in this colour unless -1

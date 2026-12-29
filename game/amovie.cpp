@@ -19,7 +19,7 @@
 #include "interface_palette.h"
 #include "alphamovie.h"
 #include "win.h"
-#include "general.h"  // filefind_get
+#include "mapwin.h"  // MainInterfaceGlobal, the owner passed to GraphicWin::init
 #include "graphicwin.h"
 
 // VC6 emits the inline movie destructor after the MCI member and before
@@ -32,7 +32,7 @@ inline AlphaMovie::~AlphaMovie() {
 }
 
 #include "uv2player.h"  // amovie_project's player
-#include "mapwin.h"  // MainInterfaceGlobal, the owner passed to GraphicWin::init
+#include "general.h"  // filefind_get
 #include "console.h"  // flush_input
 #include "alpha.h"  // prefs_get
 #include "text.h"

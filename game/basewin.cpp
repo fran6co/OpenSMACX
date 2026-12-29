@@ -39,8 +39,9 @@
 // stand-in: see ~Dialogs in dialogs.h. base_editor's closing teardown expands
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #include "stdafx.h"
-#include "sprite.h"
-#include "reportif.h"
+#include "xpops.h"
+#include "interlude.h"
+#include "apopup.h"
 #include "log.h"
 #include "worldwin.h"
 #include "wave.h"
@@ -50,7 +51,6 @@
 #include "pulldown.h"
 #include "reportwin.h"
 #include "messagewin.h"
-#include "random.h"
 #include "technology.h"
 #include "alpha.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
@@ -63,26 +63,27 @@
 #include "prodpicker.h"
 #include <vfw.h>
 #include "datalink.h"
+#include "mapwin.h"
 #include "veh.h"
-#include "interlude.h"
 #include "netdaemon.h"
 #include "wave_device.h"
-#include "infowin.h"
-#include "console.h"
-#include "mapwin.h"
 #include "font_metrics.h"
+#include "sprite.h"
+#include "infowin.h"
 #include "win.h"
 #include "fx.h"
-#include "apopup.h"
+#include "reportif.h"
 #include "tutwin.h"
 #include "strings.h"
+#include "random.h"
 #include "lock.h"
 #include "text.h"
 #include "rectangle_operations.h"
 #include "interface_palette.h"
 #include "win_pointer.h"
 #include "council.h"
-#include "xpops.h"
+#include "console.h"
+#include "interface_sounds.h"
 #include "interface_fonts.h"
 #include "base.h"
 
@@ -5931,7 +5932,6 @@ Purpose: Switch BaseWin panel visibility and audio state for an interface
 */
 
 // WORKAROUND(decl): Earlier sound names change VC6 register allocation in pop_click.
-#include "interface_sounds.h"
 
 // ORIGINAL: 0x0041DAD0 ?on_status@BaseWin@@QAEXH@Z 0x0041DAD0-0x0041DC7F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041dad0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
@@ -6867,7 +6867,7 @@ void BaseWin::init() {
     *prev = r;
     flatButtons_[2].init(0, 2, prev->left, prev->top,
         rect_width(prev), rect_height(prev), &MainInterfaceGlobal, 0);
-    flatButtons_[2].set_report_icons(&sprites8_[6], &sprites8_[7], &sprites8_[8]);
+    flatButtons_[2].set_icons(&sprites8_[6], &sprites8_[7], &sprites8_[8]);
     flatButtons_[2].set_bubble_text(StringTemp);
     clear();
     say_label(65);
@@ -6877,7 +6877,7 @@ void BaseWin::init() {
     *next = r;
     flatButtons_[3].init(0, 3, next->left, next->top,
         rect_width(next), rect_height(next), &MainInterfaceGlobal, 0);
-    flatButtons_[3].set_report_icons(&sprites8_[9], &sprites8_[10], &sprites8_[11]);
+    flatButtons_[3].set_icons(&sprites8_[9], &sprites8_[10], &sprites8_[11]);
     flatButtons_[3].set_field_A14(1);
     flatButtons_[3].set_bubble_text(StringTemp);
     clear();
@@ -6922,9 +6922,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect14_, 30, 7, 142, 27);
     flatButtons_[4].init(StringTemp, 4, &rect14_, this, 0);
-    flatButtons_[4].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
-        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
-        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
+    flatButtons_[4].set_top_left_tiles(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15]);
+    flatButtons_[4].set_top_tiles(&IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16]);
+    flatButtons_[4].set_top_right_tiles(&IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[4].state_text_color_[0] = TextColourTable[62];
     flatButtons_[4].state_text_color_[1] = TextColourTable[63];
     flatButtons_[4].state_text_color_[2] = TextColourTable[64];
@@ -6934,9 +6934,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect15_, 144, 7, 256, 27);
     flatButtons_[5].init(StringTemp, 5, &rect15_, this, 0);
-    flatButtons_[5].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
-        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
-        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
+    flatButtons_[5].set_top_left_tiles(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15]);
+    flatButtons_[5].set_top_tiles(&IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16]);
+    flatButtons_[5].set_top_right_tiles(&IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[5].state_text_color_[0] = TextColourTable[62];
     flatButtons_[5].state_text_color_[1] = TextColourTable[63];
     flatButtons_[5].state_text_color_[2] = TextColourTable[64];
@@ -6946,7 +6946,7 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect16_, 258, 7, 258 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[18].init(0, 18, &rect16_, this, 0);
-    flatButtons_[18].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
+    flatButtons_[18].set_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[18].set_bubble_text(StringTemp);
     flatButtons_[18].state_text_color_[0] = TextColourTable[65];
     flatButtons_[18].state_text_color_[1] = TextColourTable[66];
@@ -6956,9 +6956,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect8_, 280, 7, 446, 27);
     flatButtons_[8].init(StringTemp, 8, &rect8_, this, 0);
-    flatButtons_[8].set_slice_icons(&IfaceBasewinGraphics[0], &IfaceBasewinGraphics[3], &IfaceBasewinGraphics[6],
-        &IfaceBasewinGraphics[1], &IfaceBasewinGraphics[4], &IfaceBasewinGraphics[7],
-        &IfaceBasewinGraphics[2], &IfaceBasewinGraphics[5], &IfaceBasewinGraphics[8]);
+    flatButtons_[8].set_top_left_tiles(&IfaceBasewinGraphics[0], &IfaceBasewinGraphics[3], &IfaceBasewinGraphics[6]);
+    flatButtons_[8].set_top_tiles(&IfaceBasewinGraphics[1], &IfaceBasewinGraphics[4], &IfaceBasewinGraphics[7]);
+    flatButtons_[8].set_top_right_tiles(&IfaceBasewinGraphics[2], &IfaceBasewinGraphics[5], &IfaceBasewinGraphics[8]);
     flatButtons_[8].state_text_color_[0] = TextColourTable[65];
     flatButtons_[8].state_text_color_[1] = TextColourTable[66];
     flatButtons_[8].state_text_color_[2] = TextColourTable[67];
@@ -6968,7 +6968,7 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect17_, 448, 7, 448 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[19].init(0, 19, &rect17_, this, 0);
-    flatButtons_[19].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
+    flatButtons_[19].set_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[19].set_bubble_text(StringTemp);
     flatButtons_[19].state_text_color_[0] = TextColourTable[65];
     flatButtons_[19].state_text_color_[1] = TextColourTable[66];
@@ -6978,9 +6978,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect18_, 470, 7, 582, 27);
     flatButtons_[6].init(StringTemp, 6, &rect18_, this, 0);
-    flatButtons_[6].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
-        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
-        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
+    flatButtons_[6].set_top_left_tiles(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15]);
+    flatButtons_[6].set_top_tiles(&IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16]);
+    flatButtons_[6].set_top_right_tiles(&IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[6].state_text_color_[0] = TextColourTable[62];
     flatButtons_[6].state_text_color_[1] = TextColourTable[63];
     flatButtons_[6].state_text_color_[2] = TextColourTable[64];
@@ -6990,9 +6990,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect19_, 584, 7, 696, 27);
     flatButtons_[7].init(StringTemp, 7, &rect19_, this, 0);
-    flatButtons_[7].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
-        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
-        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
+    flatButtons_[7].set_top_left_tiles(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15]);
+    flatButtons_[7].set_top_tiles(&IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16]);
+    flatButtons_[7].set_top_right_tiles(&IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[7].state_text_color_[0] = TextColourTable[62];
     flatButtons_[7].state_text_color_[1] = TextColourTable[63];
     flatButtons_[7].state_text_color_[2] = TextColourTable[64];
@@ -7001,13 +7001,13 @@ void BaseWin::init() {
     say_label(662);
     CharUpperA(StringTemp);
     flatButtons_[16].init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
-    flatButtons_[16].set_report_icons(&sprites8_[12], &sprites8_[13], &sprites8_[14]);
+    flatButtons_[16].set_icons(&sprites8_[12], &sprites8_[13], &sprites8_[14]);
     flatButtons_[16].set_bubble_text(StringTemp);
     clear();
     say_label(662);
     CharUpperA(StringTemp);
     flatButton_.init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
-    flatButton_.set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
+    flatButton_.set_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flatButton_.set_bubble_text(StringTemp);
     clear();
     say_label(846);
@@ -7020,7 +7020,7 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect13_, 169, 263, 169 + sprites8_[3].width(), 263 + sprites8_[3].height());
     flatButtons_[17].init(0, 17, &rect13_, this, 0);
-        flatButtons_[17].set_report_icons(&sprites8_[3], &sprites8_[4], &sprites8_[5]);
+        flatButtons_[17].set_icons(&sprites8_[3], &sprites8_[4], &sprites8_[5]);
         flatButtons_[17].set_bubble_text(StringTemp);
     }
     // Includes untouched controls14/15 and control17 on expanded displays.
@@ -7028,11 +7028,11 @@ void BaseWin::init() {
     // with the second when a derived painter has stateful behavior.
     for (index = 0; index < 22; ++index) {
         flatButtons_[index].hide();
-        flatButtons_[index].set_font_redraw(&font1_);
+        flatButtons_[index].set_font(&font1_);
         flatButtons_[index].redraw();
     }
     flatButton_.hide();
-    flatButton_.set_font_redraw(&font1_);
+    flatButton_.set_font(&font1_);
     flatButton_.redraw();
 }
 

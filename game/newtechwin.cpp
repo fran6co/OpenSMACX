@@ -454,20 +454,18 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     // reference bound before the call is formed ahead of it. The rect goes
     // through the RECT overload (its reads stay out of the `this` alias group).
     flatButtons_[0].init(label_text(101), -1, &ok_button_rect_, this, 0);
-    FlatButton &ok_button = flatButtons_[0];
-    ok_button.set_border_styles(&BoxKinds[27], &BoxKinds[28],
+    flatButtons_[0].set_border_styles(&BoxKinds[27], &BoxKinds[28],
                                 &BoxKinds[29]);
-    ok_button.set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-    ok_button.redraw();
-    ok_button.redraw();
+    flatButtons_[0].set_font(MainInterfaceGlobal.primary_font());
+    flatButtons_[0].redraw();
 
     buttonGroup_.init(0, 0);
     flatButtons_[1].init(0, 1, &prev_button_rect_, this, 0);
-    flatButtons_[1].set_report_icons(&tech_sprites_[0],
+    flatButtons_[1].set_icons(&tech_sprites_[0],
         &tech_sprites_[1], &tech_sprites_[2]);
     flatButtons_[1].redraw();
     flatButtons_[2].init(0, 2, &next_button_rect_, this, 0);
-    flatButtons_[2].set_report_icons(&tech_sprites_[3],
+    flatButtons_[2].set_icons(&tech_sprites_[3],
         &tech_sprites_[4], &tech_sprites_[5]);
     flatButtons_[2].redraw();
     buttonGroup_.add(&flatButtons_[1]);

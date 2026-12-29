@@ -101,8 +101,7 @@ int QuayleWin::init() {
   button->set_border_styles(&BoxKinds[47],
                                     &BoxKinds[46],
                                     &BoxKinds[45]);
-  button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-  button->redraw();
+  button->set_font(&TutWinBaseWindow.font1_);
   button->hide();
 
   clear();
@@ -114,8 +113,7 @@ int QuayleWin::init() {
   button->set_border_styles(&BoxKinds[47],
                                  &BoxKinds[46],
                                  &BoxKinds[45]);
-  button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-  button->redraw();
+  button->set_font(&TutWinBaseWindow.font1_);
   button->hide();
   fill(0);
   return 0;

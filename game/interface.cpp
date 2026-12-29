@@ -515,14 +515,13 @@ int MainInterface::init(int) {
     flat_button_[2].hide();
     for (k = 0; k < 3; k++) {
         button_group_[0].add(&flat_button_[k]);
-        flat_button_[k].set_font(&font1_, 0, 0, 0);
-        flat_button_[k].redraw();
+        flat_button_[k].set_font(&font1_);
         flat_button_[k].redraw();
     }
     button_group_[0].set(1, 1);
     flat_button_[3].init(label_text(624), 1003, &menu_button_rect_, this, 0);
-    flat_button_[3].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
-    flat_button_[3].set_font_redraw(&font1_);
+    flat_button_[3].set_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
+    flat_button_[3].set_font(&font1_);
     flat_button_[3].set_text_color(64, -1, 1, 1);
     flat_button_[3].state_text_color_[0] = 101;
     flat_button_[3].state_text_color_[1] = 65;
@@ -531,8 +530,8 @@ int MainInterface::init(int) {
     flat_button_[3].set_bubble_text(label_text(783));
     flat_button_[4].init(label_text(527), 1004, &multiplayer_button_rect_,
                          this, 0);
-    flat_button_[4].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
-    flat_button_[4].set_font_redraw(&font1_);
+    flat_button_[4].set_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
+    flat_button_[4].set_font(&font1_);
     flat_button_[4].set_text_color(64, -1, 1, 1);
     flat_button_[4].state_text_color_[0] = 101;
     flat_button_[4].state_text_color_[1] = 65;
@@ -541,10 +540,10 @@ int MainInterface::init(int) {
     flat_button_[4].set_bubble_text(label_text(784));
     flat_button_[6].init(0, 1006, &rect2_, this, 0);
     flat_button_[6].set_bubble_text(label_text(306));
-    flat_button_[6].set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
+    flat_button_[6].set_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flat_button_[7].init(0, 1007, &rect3_, this, 0);
     flat_button_[7].set_bubble_text(label_text(968));
-    flat_button_[7].set_report_icons(&sprites7_[3], &sprites7_[4], &sprites7_[5]);
+    flat_button_[7].set_icons(&sprites7_[3], &sprites7_[4], &sprites7_[5]);
     for (k = 6; k < 8; k++) {
         button_group_[1].add(&flat_button_[k]);
         flat_button_[k].redraw();
@@ -552,15 +551,15 @@ int MainInterface::init(int) {
     button_group_[1].set(1006, 1);
     flat_button_[8].init(0, 1008, &stack_button_rect_, this, 0);
     flat_button_[8].hide();
-    flat_button_[8].set_report_icons(&sprites12_[0], &sprites12_[1], &sprites12_[2]);
+    flat_button_[8].set_icons(&sprites12_[0], &sprites12_[1], &sprites12_[2]);
     flat_button_[9].init(0, 1009, &adjacent_panel_left_rect_,
                          this, 0);
     flat_button_[9].hide();
-    flat_button_[9].set_report_icons(&sprites12_[0], &sprites12_[1], &sprites12_[2]);
+    flat_button_[9].set_icons(&sprites12_[0], &sprites12_[1], &sprites12_[2]);
     flat_button_[10].init(0, 1010, &adjacent_panel_right_rect_,
                           this, 0);
     flat_button_[10].hide();
-    flat_button_[10].set_report_icons(&sprites12_[3], &sprites12_[4], &sprites12_[5]);
+    flat_button_[10].set_icons(&sprites12_[3], &sprites12_[4], &sprites12_[5]);
     // Editor buttons 11..35: five rows per column, stepping r down a row and
     // back up to the next column. The image rebases k to k - 11
     // (cmp k - 11 + 11 < 36).
@@ -606,7 +605,7 @@ int MainInterface::init(int) {
         flat_button_[k].init(0, k + 1000, &editor_button_rects_[k - 11],
                              this, 0);
         flat_button_[k].hide();
-        flat_button_[k].set_report_icons(&sprites9_[(k - 11) * 3], &sprites9_[(k - 11) * 3 + 1], &sprites9_[(k - 11) * 3 + 2]);
+        flat_button_[k].set_icons(&sprites9_[(k - 11) * 3], &sprites9_[(k - 11) * 3 + 1], &sprites9_[(k - 11) * 3 + 2]);
         if (k >= 17 && k <= 31) {
             // Mac witness: tool is set inside the terraform arm (k - 0x11).
             tool = k - 17;
@@ -662,7 +661,7 @@ int MainInterface::init(int) {
             flat_button_[k].init(0, k + 1000, &brush_button_rects_[k - 36],
                                  this, 0);
             flat_button_[k].hide();
-            flat_button_[k].set_report_icons(&sprites10_[(k - 36) * 3], &sprites10_[(k - 36) * 3 + 1], &sprites10_[(k - 36) * 3 + 2]);
+            flat_button_[k].set_icons(&sprites10_[(k - 36) * 3], &sprites10_[(k - 36) * 3 + 1], &sprites10_[(k - 36) * 3 + 2]);
             flat_button_[k].set_bubble_text(StringTable.get(Labels.strings_ptr[985 + k - 36]));
             button_group_[3].add(&flat_button_[k]);
         }

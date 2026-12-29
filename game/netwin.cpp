@@ -3009,7 +3009,7 @@ int NetWin::exec() {
     flatButton1_.init(button_text, 10, setup_rects_[34].left, setup_rects_[34].top,
                       setup_rects_[34].right - setup_rects_[34].left, setup_rects_[34].bottom - setup_rects_[34].top,
                       this, 0);
-    flatButton1_.set_font_redraw(find_font(0xE, 1));
+    flatButton1_.set_font(find_font(0xE, 1));
     flatButton1_.set_text_color(0x41, -1, 1, 1);
 
     clear();
@@ -3020,7 +3020,7 @@ int NetWin::exec() {
     flatButton2_.init(StringTemp, -2, setup_rects_[35].left, setup_rects_[35].top,
                       setup_rects_[35].right - setup_rects_[35].left, setup_rects_[35].bottom - setup_rects_[35].top,
                       this, 0);
-    flatButton2_.set_font_redraw(find_font(0xE, 1));
+    flatButton2_.set_font(find_font(0xE, 1));
     flatButton2_.set_text_color(0x41, -1, 1, 1);
 
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {

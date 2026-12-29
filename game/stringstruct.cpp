@@ -12,7 +12,10 @@
 #include "classlist_constructor.h"
 #include "net_lists.h"
 #include "graphicwin.h"
-#include "spritebox.h"
+#include "sprite_list.h"
+// WORKAROUND(decl): not used here. The amount of code before the instantiations
+// decides where VC6 places HeapNew's deleting destructor among them.
+#include "string_table.h"
 #include "stringstruct_inline.h"
 
 // ORIGINAL: 0x00402C20 ??_GStringStructEntry@@UAEPAXI@Z 0x00402C20-0x00402C62 FILE BYTE_EXACT

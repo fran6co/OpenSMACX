@@ -120,11 +120,10 @@ int FameWin::init() {
     say_label(974 + award);
     flatButtons2_[award].init(0, award + 0x8AE, award * window_width_ + origin_x_,
                 origin_y_, 0x4F, 0x4F, this, 0);
-    flatButtons2_[award].set_report_icons(&sprites_[award][1], &sprites_[award][0],
+    flatButtons2_[award].set_icons(&sprites_[award][1], &sprites_[award][0],
                             &sprites_[award][0]);
     flatButtons2_[award].set_bubble_text(StringTemp);
-    flatButtons2_[award].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-    flatButtons2_[award].redraw();
+    flatButtons2_[award].set_font(&TutWinBaseWindow.font1_);
     flatButtons2_[award].redraw();
     flatButtons2_[award].hide();
   }
@@ -152,12 +151,11 @@ int FameWin::init() {
                   origin_y_, 0x46, 0x46);
     button.init(0, faction, cell_rect_.left, cell_rect_.top, cell_rect_.right - cell_rect_.left,
                 cell_rect_.bottom - cell_rect_.top, this, 0);
-    button.set_report_icons(&FactionsImagesTable[faction].report_logo[1],
+    button.set_icons(&FactionsImagesTable[faction].report_logo[1],
                             &FactionsImagesTable[faction].report_logo[0],
                             &FactionsImagesTable[faction].report_logo[0]);
     button.set_bubble_text(StringTemp);
-    button.set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-    button.redraw();
+    button.set_font(&TutWinBaseWindow.font1_);
     button.redraw();
     button.hide();
     buttonGroup_.add(&button);
@@ -168,14 +166,12 @@ int FameWin::init() {
   make_rect(&cell_rect_,
                 frame_rect_.left + 0x22A, frame_rect_.top + 0x22C, 0xCE, 0x16);
   {
-    FlatButton &button = flatButton3_;
-    button.init(StringTemp, 0x7B8, cell_rect_.left, cell_rect_.top,
+    flatButton3_.init(StringTemp, 0x7B8, cell_rect_.left, cell_rect_.top,
                       cell_rect_.right - cell_rect_.left, cell_rect_.bottom - cell_rect_.top, this, 0);
-    button.set_border_styles(&BoxKinds[47], &BoxKinds[46],
+    flatButton3_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
                                    &BoxKinds[45]);
-    button.set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-    button.redraw();
-    button.hide();
+    flatButton3_.set_font(&TutWinBaseWindow.font1_);
+    flatButton3_.hide();
   }
   fill(0);
   return 0;

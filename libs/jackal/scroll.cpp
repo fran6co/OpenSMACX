@@ -514,7 +514,7 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         if (result != 0) {
             return result;
         }
-        flat_button_left_.set_scroll_icons(first_icons[0], first_icons[1],
+        flat_button_left_.set_icons(first_icons[0], first_icons[1],
                                            first_icons[2]);
         flat_button_left_.set_button_color(color_);
         flat_button_left_.set_bevel_thickness(bevel_thickness_);
@@ -540,7 +540,7 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         if (result != 0) {
             return result;
         }
-        flat_button_right_.set_scroll_icons(second_icons[0], second_icons[1],
+        flat_button_right_.set_icons(second_icons[0], second_icons[1],
                                             second_icons[2]);
         flat_button_right_.set_button_color(color_);
         flat_button_right_.set_bevel_thickness(bevel_thickness_);

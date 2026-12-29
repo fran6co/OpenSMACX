@@ -1658,8 +1658,7 @@ void CouncWin::init(int proposal, int faction_id) {
     buttons_[5].hide();
     for (i = 0; i < 6; i++) {
         buttons_[i].hide();
-        buttons_[i].set_font(&font1_, NULL, NULL, NULL);
-        buttons_[i].redraw();
+        buttons_[i].set_font(&font1_);
     }
 
     TurnRedrawPending = 1;

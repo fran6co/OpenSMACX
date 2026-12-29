@@ -44,7 +44,6 @@
 #include "interface_palette.h"
 #include "gamma.h"
 #include "prefwin_geometry.h"
-#include "main.h"
 #include "mapwin.h"
 #include "palette.h"
 #include "popup.h"
@@ -692,8 +691,7 @@ void PrefWin::init() {
                       PrefsCategoryTop,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window() /* 0x8578D8 */, 0); // 48D9FD
-  button->set_font(&TutWinBaseWindow.font1_ /* 0x6E84B4 */, 0, 0, 0); // 48DA10
-  button->redraw();              // ? 48DA19 virtual slot +0xF8 // 48DA19
+  button->set_font(&TutWinBaseWindow.font1_ /* 0x6E84B4 */);
 
   clear();                                          // 48DA24
   say_label(751);   /* 0xBBC */           // 48DA41
@@ -701,7 +699,7 @@ void PrefWin::init() {
                       PrefsCategoryTop + 0x16,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window(), 0);                // 48DA79
-  advPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  advPrefButton_.set_font(&TutWinBaseWindow.font1_);
 
   clear();                                          // 48DAA8
   say_label(752);   /* 0xBC0 */           // 48DAC5
@@ -709,7 +707,7 @@ void PrefWin::init() {
                        PrefsCategoryTop + 0x2C,
                        PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                        preference_window(), 0);               // 48DAFD
-  warnPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  warnPrefButton_.set_font(&TutWinBaseWindow.font1_);
 
   clear();                                          // 48DB2C
   say_label(753);   /* 0xBC4 */           // 48DB49
@@ -717,7 +715,7 @@ void PrefWin::init() {
                        PrefsCategoryTop + 0x42,
                        PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                        preference_window(), 0);               // 48DB81
-  autoPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  autoPrefButton_.set_font(&TutWinBaseWindow.font1_);
 
   clear();                                          // 48DBB0
   say_label(754);   /* 0xBC8 */           // 48DBCD
@@ -725,7 +723,7 @@ void PrefWin::init() {
                            PrefsCategoryTop + 0x58,
                            PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                            preference_window(), 0);           // 48DC05
-  audioVisPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  audioVisPrefButton_.set_font(&TutWinBaseWindow.font1_);
 
   clear();                                          // 48DC34
   say_label(1077);  /* 0x10D4 */          // 48DC51
@@ -733,7 +731,7 @@ void PrefWin::init() {
                       PrefsCategoryTop + 0x6E,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window(), 0);                // 48DC89
-  mapPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  mapPrefButton_.set_font(&TutWinBaseWindow.font1_);
 
   clear();                                          // 48DCB8
   say_label(1078);  /* 0x10D8 */          // 48DCD5
@@ -741,7 +739,7 @@ void PrefWin::init() {
                     PrefsCategoryTop + 0x9A,
                     PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                     preference_window(), 0);                  // 48DD10
-  gammaButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  gammaButton_.set_font(&TutWinBaseWindow.font1_);
 
   PrefWinButtonGroup.init(0x5D, 0);                           // 48DD42
   PrefWinButtonGroup.add(&bscPrefButton_);   // edi still = this+0xA60  48DD4D
@@ -1197,10 +1195,10 @@ void PrefWin::init() {
   volumeMusicToggle_.init(StringTable.get(Labels.strings_ptr[1086]), 0x58, PreferenceSoundLabelOriginX,
       PrefSoundLabelTop - PrefWinNarrowDisplayVerticalOffset + 0x42,
       PrefWinToggleWidth, PrefWinToggleHeight, preference_window(), 0);
-  volumeMainToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
-  volumeVoiceToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
-  volumeSFXToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
-  volumeMusicToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
+  volumeMainToggle_.set_font(&TutWinBaseWindow.font1_);
+  volumeVoiceToggle_.set_font(&TutWinBaseWindow.font1_);
+  volumeSFXToggle_.set_font(&TutWinBaseWindow.font1_);
+  volumeMusicToggle_.set_font(&TutWinBaseWindow.font1_);
   // Stores at 0x48F771: main, voice, sfx, music (+0x15820,+0x16EB8,+0x1636C,+0x17A04).
   volumeMainToggle_.toggled_ = 0;
   volumeVoiceToggle_.toggled_ = 0;
@@ -1225,9 +1223,9 @@ void PrefWin::init() {
   cancelButton_.init(StringTemp, 0x5B, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x17,
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
-  restoreDefaultButton_.set_font_redraw(&TutWinBaseWindow.font1_);
-  okButton_.set_font_redraw(&TutWinBaseWindow.font1_);
-  cancelButton_.set_font_redraw(&TutWinBaseWindow.font1_);
+  restoreDefaultButton_.set_font(&TutWinBaseWindow.font1_);
+  okButton_.set_font(&TutWinBaseWindow.font1_);
+  cancelButton_.set_font(&TutWinBaseWindow.font1_);
   // Stores at 0x48F956: restore, ok, cancel (+0x1909C,+0x1A734,+0x19BE8).
   restoreDefaultButton_.toggled_ = 0;
   okButton_.toggled_ = 0;

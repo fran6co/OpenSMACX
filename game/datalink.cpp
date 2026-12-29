@@ -1,4 +1,3 @@
-#define DIALOG_LAYOUT_SETTERS3  // stand-in: see set_cell_spacing in dialog.h
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -30,7 +29,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "council.h"  // source-owned Proposal table and its original eleven-entry bound
-#include "subinterface.h"
+#include "menu.h"
 #include "datalink.h"
 #include "interface_fonts.h"
 #include "game.h"  // shared state-window owner
@@ -38,17 +37,17 @@
 // original places at +0xA14 by casting a hand-computed address, so the type
 // must be complete.
 #include "worldwin.h"
-#include "menu.h"
+#include "subinterface.h"
 #include "maininterface.h"
 #include "win.h"
 #include "spritebox.h"
 #include "reportwin.h"
 #include "strings.h"
 #include "popup.h"
-#include "veh.h"
+#include "faction.h"
 #include "base.h"
 #include "text.h"
-#include "faction.h"
+#include "veh.h"
 #include "alpha.h"
 #include "reportif.h"
 #include "technology.h"
@@ -585,9 +584,8 @@ void Datalink::init() {
         topic_buttons_[i].set_border_styles(&BoxKinds[27],
                                              &BoxKinds[28],
                                              &BoxKinds[29]);
-        topic_buttons_[i].Buffer::set_font(
-            &auxiliary_font4_, 0, 0, 0);
-        topic_buttons_[i].redraw();
+        topic_buttons_[i].set_font(
+            &auxiliary_font4_);
         topic_buttons_[i].hide();
         buttonGroup_.add(&topic_buttons_[i]);
     }
@@ -602,9 +600,8 @@ void Datalink::init() {
                             topic_button_bounds_[17].right - topic_button_bounds_[17].left,
                             topic_button_bounds_[17].bottom - topic_button_bounds_[17].top,
                             this, 0);
-    button->Buffer::set_font(
-        &auxiliary_font4_, 0, 0, 0);
-    button->redraw();
+    button->set_font(
+        &auxiliary_font4_);
     button->hide();
 
     clear();
@@ -617,9 +614,8 @@ void Datalink::init() {
                             topic_button_bounds_[16].right - topic_button_bounds_[16].left,
                             topic_button_bounds_[16].bottom - topic_button_bounds_[16].top,
                             this, 0);
-    button->Buffer::set_font(
-        &auxiliary_font4_, 0, 0, 0);
-    button->redraw();
+    button->set_font(
+        &auxiliary_font4_);
     button->hide();
 
     // [H] 0x00429E26/0x00429EC2/0x00429F65: each StringBox rect is a whole

@@ -172,7 +172,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
 
     PushButton *ok = &pushButton1_;
     ok->init(BasePopDefaultOkText, -1, &rect4_, this, 0);
-    ok->set_font_redraw(&font_);
+    ok->set_font(&font_);
     ok->set_text_color(0, -1, 1, 1);
     pushButton1_.color_ = 0xF8;
     pushButton1_.set_bevel_upper(7);
@@ -188,7 +188,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
 
     PushButton *cancel = &pushButton2_;
     cancel->init(BasePopDefaultCancelText, -2, &rect5_, this, 0);
-    cancel->set_font_redraw(&font_);
+    cancel->set_font(&font_);
     cancel->set_text_color(0, -1, 1, 1);
     pushButton2_.color_ = 0xF8;
     pushButton2_.set_bevel_upper(7);

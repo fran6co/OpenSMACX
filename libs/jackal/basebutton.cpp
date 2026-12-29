@@ -190,8 +190,7 @@ int BaseButton::init_with_font(Font *font, char *name, int id, int x, int y,
         (int)(font_height * 7u) / 4,
         parent, style_flag);
     if (result != 0) return result;
-    set_font(font, 0, 0, 0);
-    redraw();
+    set_font(font);
     return 0;
 }
 

@@ -23,7 +23,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "rectangle_operations.h"
-#include "datalink.h"  // DatalinkMain - the research screen's host window
+#include "interface_fonts.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "faction.h"  // Players
 #include "spritebox.h"
@@ -31,25 +31,24 @@
 #include "general.h" // swap for the original reversed-bound normalization
 #include "console.h"  // ConsoleGlobal.faction_id_ owns original939284
 #include "infowin.h"
-#include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
+#include "stringstruct.h"
 #include "win.h"
-#include "flatbutton.h"
-#include "interface_fonts.h"
-#include "sprite.h"
 #include "map.h"
+#include "datalink.h"  // DatalinkMain - the research screen's host window
+#include "sprite.h"
+#include "flatbutton.h"
 #include "spot.h"
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
-#include "maininterface.h"  // MainInterfaceGlobal - the set_modal owner
 #include "pulldown.h"
-#include "technology.h"  // has_tech_call
+#include "alpha.h"  // Labels
 #include "strings.h"  // StringTable, StringTemp
 #include "veh.h"
-#include "menu.h"
-#include "stringstruct.h"
+#include "text.h"
+#include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
 #include "netdaemon.h"
 #include "log.h"
 #include "font.h"
-#include "text.h"
+#include "menu.h"
 #include "help_link.h"
 #include "font_metrics.h"
 #include <math.h>
@@ -61,7 +60,7 @@
 #include "buttongroup.h"
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
-#include "alpha.h"  // Labels
+#include "technology.h"  // has_tech_call
 #include "council.h"
 #include <vfw.h>
 
@@ -1879,8 +1878,7 @@ void ReportWin::draw_labs() {
                 FlatButton *button = &flatButtons1_[1];
                 button->init(StringTemp, 0x379, lab_x_[0],
                              lab_y_[0], lab_width_, lab_height_, host, 0);
-                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-                button->redraw();
+                button->set_font(&TutWinBaseWindow.font1_);
                 if (has_tech(ids[1], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
@@ -1900,8 +1898,7 @@ void ReportWin::draw_labs() {
             FlatButton *button = &flatButtons1_[1];
             button->init(StringTemp, 0x379, lab_x_[0],
                          lab_y_[4], lab_width_, lab_height_, host, 0);
-            button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-            button->redraw();
+            button->set_font(&TutWinBaseWindow.font1_);
             if (has_tech(ids[1], faction)) {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
@@ -1921,8 +1918,7 @@ void ReportWin::draw_labs() {
             button = &flatButtons1_[2];
             button->init(StringTemp, 0x37A, lab_x_[0],
                          lab_y_[5], lab_width_, lab_height_, host, 0);
-            button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-            button->redraw();
+            button->set_font(&TutWinBaseWindow.font1_);
             if (has_tech(ids[2], faction)) {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
@@ -1950,8 +1946,7 @@ void ReportWin::draw_labs() {
                 button->init(StringTemp, i + 0x37B, lab_x_[2],
                              lab_y_[count - 1 + i], lab_width_,
                              lab_height_, host, 0);
-                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-                button->redraw();
+                button->set_font(&TutWinBaseWindow.font1_);
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
@@ -1980,8 +1975,7 @@ void ReportWin::draw_labs() {
                 button->init(StringTemp, (i - 1) + 0x37C, lab_x_[2],
                     lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)],
                     lab_width_, lab_height_, host, 0);
-                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-                button->redraw();
+                button->set_font(&TutWinBaseWindow.font1_);
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
@@ -2004,8 +1998,7 @@ void ReportWin::draw_labs() {
                 button->init(StringTemp, i + 0x37B, lab_x_[2],
                              lab_y_[i + 4], lab_width_,
                              lab_height_, host, 0);
-                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-                button->redraw();
+                button->set_font(&TutWinBaseWindow.font1_);
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
@@ -5309,10 +5302,10 @@ void ReportIF::on_status(int mode) {
             flatButtonsB_[topic].init(0, topic + 2, report_category_positions_[topic],
                            report_category_center_, spritesA_[0].width(),
                            spritesA_[0].height(), &MainInterfaceGlobal, 0);
-            flatButtonsB_[topic].set_report_icons(&spritesA_[topic * 3], &spritesA_[topic * 3 + 1],
+            flatButtonsB_[topic].set_icons(&spritesA_[topic * 3], &spritesA_[topic * 3 + 1],
                                        &spritesA_[topic * 3 + 2]);
             flatButtonsB_[topic].set_bubble_text(StringTemp);
-            flatButtonsB_[topic].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+            flatButtonsB_[topic].Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
             flatButtonsB_[topic].redraw();
             flatButtonsB_[topic].redraw();
         }
@@ -5345,14 +5338,14 @@ void ReportIF::on_status(int mode) {
         make_rect(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton3_.init(StringTemp, 1, &draw_workspace_rect_, &window, 0);
-        window.flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton3_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton3_.GraphicWin::redraw();
         clear();
         say_label(665);
         make_rect(&draw_workspace_rect_, center + 1, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton2_.init(StringTemp, 9, &draw_workspace_rect_, &window, 0);
-        window.flatButton2_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton2_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton2_.GraphicWin::redraw();
 
         // First paired selector (0x4A4554..0x4A4727).
@@ -5367,7 +5360,7 @@ void ReportIF::on_status(int mode) {
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  draw_width_ / 2 - 1, 20);
         flatButton1_.init(StringTemp, 0x92, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton1_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton1_.set_font(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
         clear();
         strcat(StringTemp, label_get(374));
@@ -5375,7 +5368,7 @@ void ReportIF::on_status(int mode) {
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
         flatButton2_.init(StringTemp, 0x93, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton2_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton2_.set_font(&TutWinBaseWindow.font1_);
         flatButton2_.hide();
         buttonGroup1_.add(&flatButton1_);
         buttonGroup1_.add(&flatButton2_);
@@ -5391,7 +5384,7 @@ void ReportIF::on_status(int mode) {
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  draw_width_ / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton3_.set_font(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
         clear();
         strcat(StringTemp, label_get(682));
@@ -5399,7 +5392,7 @@ void ReportIF::on_status(int mode) {
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
         flatButton4_.init(StringTemp, 0xD0B, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton4_.set_font(&TutWinBaseWindow.font1_);
         flatButton4_.hide();
         buttonGroup2_.add(&flatButton3_);
         buttonGroup2_.add(&flatButton4_);
@@ -5415,7 +5408,7 @@ void ReportIF::on_status(int mode) {
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
-        window.flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton4_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton4_.BaseButton::hide();
         clear();
         strcat(StringTemp, label_get(745));
@@ -5423,7 +5416,7 @@ void ReportIF::on_status(int mode) {
                         draw_y_, draw_x_ + draw_width_ / 3 * 2,
                         draw_y_ + 20);
         window.flatButton5_.init(StringTemp, 0x8B4, &draw_workspace_rect_, &window, 0);
-        window.flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton5_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton5_.BaseButton::hide();
         clear();
         strcat(StringTemp, label_get(63));
@@ -5431,7 +5424,7 @@ void ReportIF::on_status(int mode) {
                         draw_x_ + draw_width_ / 3 * 2 + 2, draw_y_,
                         draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton6_.init(StringTemp, 0x8B5, &draw_workspace_rect_, &window, 0);
-        window.flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton6_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton6_.BaseButton::hide();
         window.buttonGroup1_.add(&window.flatButton4_);
         window.buttonGroup1_.add(&window.flatButton5_);
@@ -5449,14 +5442,14 @@ void ReportIF::on_status(int mode) {
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
-        window.flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton7_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton7_.BaseButton::hide();
         clear();
         strcat(StringTemp, label_get(813));
         set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton8_.init(StringTemp, 0xD3D, &draw_workspace_rect_, &window, 0);
-        window.flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton8_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton8_.BaseButton::hide();
         window.buttonGroup2_.add(&window.flatButton7_);
         window.buttonGroup2_.add(&window.flatButton8_);
@@ -5468,7 +5461,7 @@ void ReportIF::on_status(int mode) {
         set_rect(&draw_workspace_rect_, frame.left, panel.bottom - 26,
                         frame.right, panel.bottom - 6);
         window.flatButton9_.init(StringTemp, 0xD3E, &draw_workspace_rect_, &window, 0);
-        window.flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
+        window.flatButton9_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton9_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
                                               &BoxKinds[45]);
         window.flatButton9_.BaseButton::hide();
@@ -5481,7 +5474,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(SelectAllLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton5_.init(StringTemp, SelectAllBasesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton5_.set_font(&TutWinBaseWindow.font1_);
         flatButton5_.hide();
         draw_y_ += 22;
         clear();
@@ -5490,7 +5483,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(ExploreLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton6_.init(StringTemp, GovernorExploreButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton6_.set_font(&TutWinBaseWindow.font1_);
         flatButton6_.hide();
         draw_y_ += 22;
         clear();
@@ -5499,7 +5492,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(DiscoverLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton7_.init(StringTemp, GovernorDiscoverButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton7_.set_font(&TutWinBaseWindow.font1_);
         flatButton7_.hide();
         draw_y_ += 22;
         clear();
@@ -5508,7 +5501,7 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(BuildLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton8_.init(StringTemp, GovernorBuildButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton8_.set_font(&TutWinBaseWindow.font1_);
         flatButton8_.hide();
         draw_y_ += 22;
         clear();
@@ -5517,21 +5510,21 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(ConquerLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton9_.init(StringTemp, GovernorConquerButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton9_.set_font(&TutWinBaseWindow.font1_);
         flatButton9_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(GovernorAdvancedLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton10_.init(StringTemp, GovernorAdvancedButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton10_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton10_.set_font(&TutWinBaseWindow.font1_);
         flatButton10_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(GovernorOffLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton11_.init(StringTemp, GovernorOffButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton11_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton11_.set_font(&TutWinBaseWindow.font1_);
         flatButton11_.hide();
 
         // Three security buttons (0x4A54FD..0x4A574A).
@@ -5542,14 +5535,14 @@ void ReportIF::on_status(int mode) {
         strcat(StringTemp, label_get(SelectAllLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton12_.init(StringTemp, SelectAllPrototypesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton12_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton12_.set_font(&TutWinBaseWindow.font1_);
         flatButton12_.hide();
         draw_y_ += 22;
         clear();
         strcat(StringTemp, label_get(AutomateUnitsLabel));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton14_.init(StringTemp, AutomateUnitsButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton14_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton14_.set_font(&TutWinBaseWindow.font1_);
         flatButton14_.hide();
         draw_y_ += 22;
         clear();
@@ -5557,7 +5550,7 @@ void ReportIF::on_status(int mode) {
         CharUpperA(StringTemp);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton13_.init(StringTemp, CancelOrdersButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-        flatButton13_.set_font_redraw(&TutWinBaseWindow.font1_);
+        flatButton13_.set_font(&TutWinBaseWindow.font1_);
         flatButton13_.hide();
 
         // Per-faction satellite-owner buttons (0x4A574D..0x4A5949).
@@ -5589,7 +5582,7 @@ void ReportIF::on_status(int mode) {
                                              draw_width_, 20);
                     FlatButton *owner = &flatButtonsC_[other - 1];
                     owner->init(StringTemp, other, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
-                    owner->set_font_redraw(&TutWinBaseWindow.font1_);
+                    owner->set_font(&TutWinBaseWindow.font1_);
                     owner->hide();
                     buttonGroup3_.add(owner);
                     draw_y_ += 22;
@@ -5639,11 +5632,11 @@ void ReportIF::on_status(int mode) {
                 }
                 flatButtonsA_[slot].init(0, leader + 9999, &draw_workspace_rect_,
                                    &MainInterfaceGlobal, 0);
-                flatButtonsA_[slot].set_report_icons(faction_button_sprites_[slot][0],
+                flatButtonsA_[slot].set_icons(faction_button_sprites_[slot][0],
                                            faction_button_sprites_[slot][1],
                                            faction_button_sprites_[slot][2]);
                 flatButtonsA_[slot].set_bubble_text(StringTemp);
-                flatButtonsA_[slot].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+                flatButtonsA_[slot].Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 flatButtonsA_[slot].redraw();
                 flatButtonsA_[slot].redraw();
             }
@@ -7484,8 +7477,7 @@ void ReportIF::draw_sat() {
                              rect_width(r), rect_height(r),
                              &MainInterfaceGlobal, 0);
                 FlatButton *button = &flatButtonsD_[i];
-                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-                button->redraw();
+                button->set_font(&TutWinBaseWindow.font1_);
                 button->hide();
                 elevators = 0;
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {

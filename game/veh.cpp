@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-#define DIALOG_LAYOUT_SETTERS  // Dialog setters used by design_workshop below
 #include "stdafx.h"
 #include "technology.h"
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
@@ -38,7 +37,7 @@
 #include "interface_palette.h"
 #include "general.h" // range
 #include "flic.h"
-#include "log.h"
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 #include "map.h"
 #include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
@@ -64,7 +63,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
+#include "log.h"
 #include "video.h"
 
 

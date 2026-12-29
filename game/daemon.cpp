@@ -44,9 +44,9 @@
 #include "stdafx.h"
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
-#include <io.h>
+#include <sys/timeb.h>
 #include "netdaemon.h"
-#include "xpops.h"
+#include "path.h"
 #include "log.h"  // log_say, source-owned at 0x006262F0
 #include "lock.h"
 #include "playerlock.h"
@@ -72,10 +72,10 @@
 #include "tutwin.h"
 #include "popup.h"
 #include "win.h"
-#include "video.h"
+#include "xpops.h"
 #include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
 #include "terraforming.h"
-#include "path.h"
+#include "video.h"
 #include "filemap.h"
 #include "net_checksum_report.h"
 #include "general.h"
@@ -83,8 +83,6 @@
 #include "zlib.h"
 
 #include <direct.h>
-#include <new>
-#include <cstring>
 #include "council.h"
 #include "fx.h"
 

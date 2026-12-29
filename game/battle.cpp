@@ -20,7 +20,7 @@
 #include "apopup.h"
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 #include "veh_stack.h"
-#include "faction.h"
+#include "technology.h"
 #include "popup.h"
 #include "veh.h"
 #include "basepop.h"
@@ -42,7 +42,7 @@
 #include "log.h"
 #include "map.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
-#include "technology.h"
+#include "faction.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
@@ -1667,7 +1667,6 @@ int __cdecl boom(int x, int y, int flags) {
     const int framesPerBank = 16;
     const int nativeBank = 3;
     const int nativePalette = 6;
-    const int frameDelay = 50;
 
     // The two arrays and both working buffers are genuine function-local
     // statics. Their constructors/destructors and first-use guard are thus
@@ -2039,9 +2038,9 @@ int __cdecl boom(int x, int y, int flags) {
             IsMultiplayerNet;
         int delay;
         if (flags & 0x12) {
-            delay = (!fast && !IsMultiplayerNet) ? frameDelay : 0;
+            delay = (!fast && !IsMultiplayerNet) ? 50 : 0;
         } else {
-            delay = (!fast && !IsMultiplayerNet) ? frameDelay / 2 : 0;
+            delay = (!fast && !IsMultiplayerNet) ? 50 / 2 : 0;
         }
         DWORD now;
         do {

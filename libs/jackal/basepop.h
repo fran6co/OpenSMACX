@@ -355,6 +355,21 @@ class BasePop : public GraphicWin {
 #endif
   void set_loc(int x, int y);
   // NetMsg preserves the original local-popup auto-hide value at +0x30AC.
+  void set_frame_width(int value) { dialogs_.set_frame_width(value); }
+  void set_margin(int value) { dialogs_.set_margin(value); }
+  void set_fixed_item_height(int value) { dialogs_.set_fixed_item_height(value); }
+  void set_cell_spacing(int value) { dialogs_.set_cell_spacing(value); }
+  void set_glyph_width(int value) { dialogs_.set_glyph_width(value); }
+  void set_requested_width(int width) { dialogs_.set_requested_width(width); }
+  int dialog_kind() const { return dialogs_.kind_; }
+  void set_popup_flags(unsigned int flags) { popup_flags_ = flags; }
+  void set_default_margin_left(unsigned int margin) { default_margin_left_ = margin; }
+  void set_default_margin_right(unsigned int margin) { default_margin_right_ = margin; }
+  void set_default_margin_top(unsigned int margin) { default_margin_top_ = margin; }
+  void set_default_margin_bottom(unsigned int margin) { default_margin_bottom_ = margin; }
+  void set_default_padding(int padding) { default_padding_ = padding; }
+  void set_default_button_gap(int gap) { default_button_gap_ = gap; }
+  void set_popup_style(unsigned int style) { popup_style_ = style; }
   void set_auto_hide_value(unsigned int value) { auto_hide_value_ = value; }
   void set_width(int width);
   // 0x00603800, homed from 00603800.cpp beside its marker. Lays the popup's
@@ -779,7 +794,6 @@ class BasePop : public GraphicWin {
   // argument, whose type is `Win *`. Same typing argument field_A3C_ above
   // carries; the four bytes do not move.
   Win *fallback_parent_window_;
-  void apply_button_bevel();
   int button_step() const { return button_gap_ + int(button_width_); }
 };
 

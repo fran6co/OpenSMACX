@@ -30,7 +30,7 @@
 #include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "game.h"
 #include "interface_palette.h"
-#include "sound.h"
+#include "filemap.h"
 #include "netmsg.h"
 #include "basewin.h"  // BaseWin::close
 #include "base.h"
@@ -73,7 +73,7 @@
 #include "worldwin.h"  // WorldClimateWorldWin
 #include "diplowin.h"  // DiploWin::exec, homed here out of the archive
 #include "diplopop.h"  // DiplomacyPopup
-#include "filemap.h"
+#include "sound.h"
 #include "palette.h"
 #include "caviar.h"
 #include "vector.h"  // free three-float operations

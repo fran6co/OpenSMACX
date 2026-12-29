@@ -997,8 +997,7 @@ void DiploPop::init() {
             &BoxKinds[27], &BoxKinds[28],
             &BoxKinds[29]);
         flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);
-        flatButtons_[button_index].Buffer::set_font(&font3_, 0, 0, 0);
-        flatButtons_[button_index].redraw();
+        flatButtons_[button_index].set_font(&font3_);
         flatButtons_[button_index].hide();
     }
     field_20B0_ = 0;

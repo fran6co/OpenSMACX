@@ -28,12 +28,12 @@
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
 #include <io.h>
-#include "technology.h"
+#include "alpha.h"
 #include "console.h"
 #include "interface_fonts.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
-#include "prefwin.h"
+#include "graphicwin.h"
 #include "interlude.h"
 #include "random.h"
 #include "datalink.h"
@@ -56,31 +56,31 @@
 #include "vehicle_text.h"
 #include "win.h"
 #include "fx.h"
-#include "graphicwin.h"
+#include "prefwin.h"
 #include "spritebox.h"
-#include "net_class.h"
+#include "video.h"
 #include "menu.h"
 #include "sprite.h"
 #include "time.h"
 #include "texture.h"
 #include "strings.h"
-#include "netmsg.h"
+#include "tutwin.h"
 #include "faction.h"
 #include "xpops.h"
 #include "lock.h"
 #include "log.h"
 #include "netdaemon.h"
 #include "veh.h"
-#include "tutwin.h"
+#include "netmsg.h"
 #include "popup.h"
-#include "alpha.h"
+#include "technology.h"
 #include "planwin.h"
 #include <cstdlib>
 #include <cstring>
 #include "buttongroup.h"
 #include "console_commands.h"
 #include "win_pointer.h"  // corner_the_market (0x4E2000) needs Win::grab_pointer's inline body visible in this TU
-#include "video.h"
+#include "net_class.h"
 
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
 void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ

@@ -44,7 +44,7 @@
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.
 #include "lock.h"
-#include "map.h"
+#include "path.h"
 #include "main.h"  // CommandLineText
 #include "mapwin.h" // draw_tile, mapwin_system_shutdown
 #include "log.h"  // log_set_state
@@ -81,7 +81,7 @@
 #include "councwin.h"  // game_data transfers the live council window fields
 #include "replaywin.h"
 #include "technology.h"
-#include "path.h"
+#include "map.h"
 #include "alphasave.h"
 #include "netwin.h"
 #include "deletionlist.h"

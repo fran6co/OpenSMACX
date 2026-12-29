@@ -16,8 +16,8 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "mapwin.h"
 #include "popup.h"
+#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "technology.h"
 #include "tutwin.h"
 #include "worldwin.h"
@@ -26,7 +26,7 @@
 
 #include "time.h"
 #include "win.h"
-#include "log.h"  // log_say, which the net_* writers announce each move with
+#include "replaywin.h"
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
@@ -51,9 +51,9 @@
 #include "diplopop.h"
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "infowin.h"
-#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
+#include "mapwin.h"
 #include "text.h"
-#include "replaywin.h"
+#include "log.h"  // log_say, which the net_* writers announce each move with
 #include "datalink.h"
 #include "faction_agenda.h"
 #include "faction_inline.h"  // shared diplomacy helpers
@@ -9960,7 +9960,6 @@ void __cdecl commlink_attempt(int target_faction) {
     net_treaty_on(local_faction, target_faction, 0x88000008, 1);
 }
 
-void __cdecl interlude(int id, char *filename, int arg3, int arg4);
 
 // ORIGINAL: 0x00559000 sub_559000 0x00559000-0x0055903A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0055468E-0x005546A5:shared-Popup-receiver", "original:0x00559000-0x0055903A", "source:src/basepop.h:caller_sprite_,dialogs_", "git:0af6726c:src/recovered/units/00559000.cpp"], "reason": "The original communicate caller uses the same local Popup receiver for start and this member. Existing BasePop caller_sprite_ and owned Dialogs/SpriteBox state explain the observed member accesses. Clear only the stored caller picture when the list is nonempty; always forward the incoming picture to SpriteBox::sprite. The behavior-derived method name is provisional; the original name remains unknown."}

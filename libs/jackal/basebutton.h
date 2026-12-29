@@ -109,15 +109,10 @@ class BaseButton : public GraphicWin {
   void set_pressed_visual(int value) {
     is_pressed_ = value;
   }
-  // Header inline: a single-font setup followed by a repaint. Where the
-  // image forms the Buffer base from the register that already holds the
-  // button (lea ecx,[edi+0x444] at MonuWin::init 0x473535, ReportIF::on_status's
-  // fixed buttons) this is the inline's `this`, used twice; at sites where the
-  // button has no register of its own the offset still folds into the
-  // owner's `this`, so the call is neutral there (PrefWin, FameWin, DiploPop).
-  // WORKAROUND(decl): the name is descriptive; the original's is unknown.
-  void set_font_redraw(Font *font) {
-    Buffer::set_font(font, 0, 0, 0);
+  // Every button's font is set together with a repaint: the image forms the
+  // Buffer base from the button's register and dispatches redraw on it.
+  void set_font(Font *font1, Font *font2 = 0, Font *font3 = 0) {
+    Buffer::set_font(font1, font2, font3, 0);
     redraw();
   }
   int selected_state() const { return (int)toggled_; }
@@ -156,9 +151,7 @@ class BaseButton : public GraphicWin {
  private:
   LPSTR bubble_text_;
  public:
-  // THE COLOUR-AND-BEVEL RUN AT 0xA84..0xA9C, PUBLIC so BasePop::exec's
-  // apply_button_bevel can name the words instead of walking the object
-  // address. The image writes all six at each of its three button sites
+  // THE COLOUR-AND-BEVEL RUN AT 0xA84..0xA9C. The image writes all six at each of its three button sites
   // (0x00602EF6, 0x00603291, 0x006035DC), and the constructor seeds them from
   // BaseButtonDefaults[0..3] and the two BaseButtonA94/A98 defaults. Access is
   // compile-time only: the members keep their declaration order and offsets,
@@ -168,6 +161,9 @@ class BaseButton : public GraphicWin {
   void set_button_color(int value) { color_ = value; }
   void set_bevel_thickness(int value) { bevel_thickness_ = value; }
   void set_bevel_upper(int value) { bevel_upper_ = value; }
+  void set_bevel_lower(int value) { bevel_lower_ = value; }
+  void set_frame_color(int value) { frame_color_ = value; }
+  void set_frame_color_alt(int value) { frame_color_alt_ = value; }
   void set_minimum_press_time(int value) { minimum_press_time_ = value; }
   // RECOVERY_MEMBER: v1 BaseButton color_ 0xA84 0x006253D0
   unsigned int color_;

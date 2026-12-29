@@ -16,10 +16,10 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "worldwin.h"
-#include "general.h"
+#include "alphamovie.h"
+#include "base_port.h"
 #include "popup.h"
-#include "win.h"
+#include "log.h"  // log_say, which the net_* writers announce each move with
 #include "terraforming.h"
 #include "tutwin.h"
 #include "alpha.h"
@@ -34,7 +34,7 @@
 #include "probe.h"
 #include "technology.h"
 #include "veh.h"
-#include "base_port.h"
+#include "general.h"
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
 #include "faction.h"
@@ -43,14 +43,14 @@
 #include "socialwin.h"
 #include "mapwin.h"
 #include "planwin.h"
-#include "alphamovie.h"
+#include "game.h"
 #include "strings.h"
 #include "xpops.h"
 #include "diplopop.h"
 #include "diplowin.h"
 #include "infowin.h"
 #include "reportif.h"
-#include "game.h"
+#include "worldwin.h"
 #include "replaywin.h"
 #include "datalink.h"
 #include "faction_inline.h"  // has_treaty/has_agenda and the shared diplomacy helpers
@@ -59,7 +59,7 @@
 #include "font_queue.h"
 #include "maininterface.h"
 #include "messagewin.h"
-#include "log.h"  // log_say, which the net_* writers announce each move with
+#include "win.h"
 #include "interlude.h"
 #include "interface_palette.h"
 

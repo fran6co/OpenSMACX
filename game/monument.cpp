@@ -243,7 +243,7 @@ int MonuWin::init() {
                      scratch_rect_.bottom - scratch_rect_.top, this, 0);
   button_first_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
                                   &BoxKinds[45]);
-  button_first_.set_font_redraw(&TutWinBaseWindow.font1_);
+  button_first_.set_font(&TutWinBaseWindow.font1_);
   button_first_.hide();
   clear();
   say_label(728);
@@ -256,7 +256,7 @@ int MonuWin::init() {
                       scratch_rect_.bottom - scratch_rect_.top, this, 0);
   button_second_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
                                    &BoxKinds[45]);
-  button_second_.set_font_redraw(&TutWinBaseWindow.font1_);
+  button_second_.set_font(&TutWinBaseWindow.font1_);
   button_second_.hide();
   fill(0);
   selection_pending_ = 0;

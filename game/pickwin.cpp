@@ -269,26 +269,26 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
     RECT &button = picker_button_rects_[i];
     flatButtons10_[i].init(0, i + 0x3039, &button,
                            this, 0);
-    flatButtons10_[i].set_report_icons(&sprites4_[0], &sprites4_[1], &sprites4_[2]);
+    flatButtons10_[i].set_icons(&sprites4_[0], &sprites4_[1], &sprites4_[2]);
     flatButtons10_[i].hide();
   }
 
   clear();
   say_label(1115);
   flatButton1_.init(0, 0x100, &factions_button_rect_, this, 0);
-  flatButton1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
+  flatButton1_.set_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
   flatButton1_.set_bubble_text(StringTemp);
   flatButton1_.hide();
   clear();
   say_label(1116);
   flatButton2_.init(0, 0x101, &new_factions_button_rect_, this, 0);
-  flatButton2_.set_report_icons(&sprites2_[0], &sprites2_[1], &sprites2_[2]);
+  flatButton2_.set_icons(&sprites2_[0], &sprites2_[1], &sprites2_[2]);
   flatButton2_.set_bubble_text(StringTemp);
   flatButton2_.hide();
   clear();
   say_label(1117);
   flatButton3_.init(0, 0x102, &custom_factions_button_rect_, this, 0);
-  flatButton3_.set_report_icons(&sprites3_[0], &sprites3_[1], &sprites3_[2]);
+  flatButton3_.set_icons(&sprites3_[0], &sprites3_[1], &sprites3_[2]);
   flatButton3_.set_bubble_text(StringTemp);
   flatButton3_.hide();
 
@@ -306,35 +306,35 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   clear();
   say_label(1118);
   flatButton4_.init(StringTemp, 0x106, &change_name_rect_, this, 0);
-  flatButton4_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton4_.set_font(MainInterfaceGlobal.primary_font());
   flatButton4_.hide();
   clear();
   says(StringTable.get(init_faction_ ? Labels.strings_ptr[0x45F]
                                              : Labels.strings_ptr[0x2AF]));
   flatButton5_.init(StringTemp, 0x107, &quote_rect_, this, 0);
-  flatButton5_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton5_.set_font(MainInterfaceGlobal.primary_font());
   flatButton5_.hide();
   clear();
   say_label(102);
   CharUpperA(StringTemp);
   flatButton6_.init(StringTemp, 0x103, &cancel_rect_, this, 0);
-  flatButton6_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton6_.set_font(MainInterfaceGlobal.primary_font());
   flatButton6_.hide();
   clear();
   say_label(101);
   CharUpperA(StringTemp);
   flatButton9_.init(StringTemp, 0x108, &ok_rect_, this, 0);
-  flatButton9_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton9_.set_font(MainInterfaceGlobal.primary_font());
   flatButton9_.hide();
   clear();
   say_label(1120);
   flatButton8_.init(StringTemp, 0x105, &play_random_rect_, this, 0);
-  flatButton8_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton8_.set_font(MainInterfaceGlobal.primary_font());
   flatButton8_.hide();
   clear();
   say_label(1121);
   flatButton7_.init(StringTemp, 0x104, &play_selected_rect_, this, 0);
-  flatButton7_.set_font_redraw(MainInterfaceGlobal.primary_font());
+  flatButton7_.set_font(MainInterfaceGlobal.primary_font());
   flatButton7_.hide();
 
   buttonGroup_.init(0, 0);
