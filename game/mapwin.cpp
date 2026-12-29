@@ -2563,7 +2563,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     moisture_or_visible = 0;
                 }
                 if (viewer_faction >= 0 && (int)moisture_or_visible != viewer_faction &&
-                    (PlayersData[viewer_faction].diplo_treaties[moisture_or_visible] & 8) == 0) {
+                    has_treaty(viewer_faction, moisture_or_visible, 8) == 0) {
                     moisture_or_visible = 0;
                 }
                 // 0x4656FF-0x46580E: a sign expansion that evaluates its argument
