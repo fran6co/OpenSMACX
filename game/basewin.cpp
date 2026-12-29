@@ -717,7 +717,7 @@ void BaseWin::farm_click(int x, int y, int) {
             }
             if (BaseCurrent->specialist_total == 0) {
                 int fight, growth, tech, wealth, power;
-                if ((is_human(faction))
+                if (is_human(faction)
                     && (BaseCurrent->governor & 0x80000000u)) {
                     growth = (BaseCurrent->governor >> 24) & 1;
                     tech = (BaseCurrent->governor >> 25) & 1;
@@ -2466,7 +2466,7 @@ void BaseWin::draw_commerce(int update_mode) {
     } else {
         for (int partner = 1, row = 0; partner < MaxPlayerNum; ++partner) {
             if (faction == partner
-                || (has_treaty(faction, partner, (DTREATY_PACT | DTREATY_TREATY))) == 0
+                || has_treaty(faction, partner, (DTREATY_PACT | DTREATY_TREATY)) == 0
                 || (BaseCommerceReceipts[partner] == 0
                     && BaseCommercePartnerReceipts[partner] == 0)
                 || (Players[partner].rule_flags & RFLAG_ALIEN) != 0) {
@@ -2492,7 +2492,7 @@ void BaseWin::draw_commerce(int update_mode) {
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
                 // 0x410EE3: the pact test rereads BaseCurrent's faction.
-                says((has_treaty(BaseCurrent->faction_id_current, partner, DTREATY_PACT)) != 0 ? label_get(645) : label_get(644));
+                says(has_treaty(BaseCurrent->faction_id_current, partner, DTREATY_PACT) != 0 ? label_get(645) : label_get(644));
                 detail_x = write_l(StringTemp, detail_x, detail_y);
                 if (BaseCommercePartnerReceipts[partner] != BaseCommerceReceipts[partner]) {
                     const int partner_color = ChatItemIdTable[partner];
@@ -2513,10 +2513,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 say_label(450);
                 space();
                 paren_on();
-                char turns[80];
-                itoa(max(PlayersData[faction].sanction_turns, PlayersData[partner].sanction_turns),
-                      turns, 10);
-                says(turns);
+                say_num(max(PlayersData[faction].sanction_turns, PlayersData[partner].sanction_turns));
                 paren_off();
                 CharUpperA(StringTemp);
                 write_l(StringTemp, detail_x, detail_y);
@@ -3783,10 +3780,7 @@ void BaseWin::draw_misc(int update_mode) {
     x = write_l(StringTemp, x, y);
 
     clear();
-    char number[80];
-    itoa(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total,
-        number, 10);
-    says(number);
+    say_num(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total);
     set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
     write_l(StringTemp, x, y);
 
@@ -3796,8 +3790,7 @@ void BaseWin::draw_misc(int update_mode) {
     say_label(958);
     say_colon();
     space();
-    itoa(BaseCurrent->eco_damage, number, 10);
-    says(number);
+    say_num(BaseCurrent->eco_damage);
     if (BaseCurrent->eco_damage == 0) {
         set_text_color(TextColourTable[98], TextColourTable[99], 1, 1);
     } else {
@@ -3942,7 +3935,7 @@ void BaseWin::gov_on(int priorities) {
     } else {
         BaseCurrent->governor |= GOV_ACTIVE;
     }
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << BaseCurrent->faction_id_current)) == 0) {
+    if (is_human(BaseCurrent->faction_id_current) == 0) {
         BaseCurrent->governor &= ~GOV_ACTIVE;
     }
     BaseCurrent->governor &= ~GOV_UNK_40000000;

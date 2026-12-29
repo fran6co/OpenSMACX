@@ -150,7 +150,7 @@ int __cdecl terraform_cost(int x, int y, int faction_id) {
         int cursor_distance = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
         cost *= range(cursor_distance, 1, 100);
         if (base_id_prox >= 0
-            && (has_treaty(faction_id, Bases[base_id_prox].faction_id_current, DTREATY_PACT)) == 0) {
+            && has_treaty(faction_id, Bases[base_id_prox].faction_id_current, DTREATY_PACT) == 0) {
             int num_prox = (cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y)
                 * (Bases[base_id_prox].population_size + 2)) / 3;
             int denom_prox = (cursor_dist(x, y, Bases[base_id_prox].x, Bases[base_id_prox].y)
@@ -205,7 +205,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
     log_say("Action Base", x, y, faction_id);
 // RECOVERY_LITERAL: v1 0x00687B6C 0x00687B7D $SG64258 0x004C96E0
     log_say("Action Base Turn", GameDataStateStorage.fields_.turn_current_num_, 0, 0);
-    if ((rocky_at(x, y)) > 1) {
+    if (rocky_at(x, y) > 1) {
         rocky_set(x, y, 1);
     }
     if (faction_id == ConsoleGlobal.faction_id_
@@ -445,7 +445,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         }
         break;
     case TERRA_SOLAR_TIDAL:
-        base_time += (rocky_at(x, y)) * base_time / 2;
+        base_time += rocky_at(x, y) * base_time / 2;
         break;
     }
 
@@ -528,7 +528,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         break;
     case TERRA_LEVEL_TERRAIN:
         if (rocky_at(x, y)) {
-            rocky_set(x, y, (rocky_at(x, y)) - 1);
+            rocky_set(x, y, rocky_at(x, y) - 1);
             site_radius(x, y, 0);
         }
         break;
@@ -555,7 +555,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
 
     // A cleared forest yields minerals to the home (or nearest) base.
     if (had_forest && !(bit_at(x, y) & BIT_FOREST)
-        && (alt_at(x, y)) >= ALT_SHORE_LINE && action != TERRA_RAISE_LAND) {
+        && alt_at(x, y) >= ALT_SHORE_LINE && action != TERRA_RAISE_LAND) {
         int near_base = Vehs[veh_id].home_base_id;
         if (near_base >= 0 || (near_base = base_find(x, y, faction)) >= 0) {
             Bases[near_base].minerals_accumulated += Rules.minerals_harvesting_forest;
@@ -1020,7 +1020,7 @@ void __cdecl action_go_to(int veh_id) {
                     }
                 }
 
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << Vehs[veh_id].faction_id))
+                if (!is_human(Vehs[veh_id].faction_id)
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].cargo != 0) {
                     Map *tile = MapTiles
                         + ((Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude);
@@ -2329,7 +2329,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         }
         plant_fungus_and_redraw(x_spread, y_spread);
     }
-    if ((map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+    if (!is_ocean(x, y)) {
         veh_init(BSC_FUNGAL_TOWER, 0, x, y);
     }
     WorldClimateWorldWin.redraw_flags_ |= 4;

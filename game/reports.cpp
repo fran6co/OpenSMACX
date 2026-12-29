@@ -4604,12 +4604,12 @@ void ReportWin::draw_score() {
             rect1_.top += report_line_height_;
             rect1_.top += report_line_height_;
             for (int other = 1; other < 8; ++other) {
-                if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << other))
+                if (!is_alive(other)
                     || other == faction) continue;
                 const int target = ScenarioSave.objective_req_victory
                     ? ScenarioSave.objective_req_victory : most;
                 if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000) < target) continue;
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << other))
+                if (!is_human(other)
                     && (GameDataStateStorage.fields_.game_rules_ & 0x80000)) continue;
                 const char *section = outcome > 1 ? "DRAWSTRING" : outcome ? "WINSTRING2" : "WINSTRING";
                 if (X_text_open(ScriptPopupFile, section)) break;
@@ -4675,7 +4675,7 @@ void ReportWin::draw_intel() {
     rect1_.bottom = rect1_.right;
     const int subject = ReportIfGlobal.report_selection_;
     const int informed = (GameDataStateStorage.fields_.game_state_ & 0x80) || spying(subject) ||
-        (has_treaty(viewer, subject, 1));
+        has_treaty(viewer, subject, 1);
     FactionDiplomacyPortraits[subject]->draw(this, rect1_.left, rect1_.top);
     const int text_x = rect1_.left + 158;
     clear();
@@ -4826,7 +4826,7 @@ void ReportWin::draw_intel() {
     }
     for (int faction = 1; faction < 8; ++faction) {
         if (faction == subject || !has_treaty(subject, faction, 8) ||
-            !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) ||
+            !is_alive(faction) ||
             (!informed && faction != viewer && !has_treaty(viewer, faction, 1))) continue;
         clear();
         if (has_treaty(subject, faction, 0x10)) {
@@ -4879,8 +4879,7 @@ void ReportIF::init() {
         char number[80];
         clear();
         says("dot");
-        itoa(dot, number, 10);
-        says(number);
+        say_num(dot);
         says(".pcx");
         image.load_pcx(StringTemp, 0, 10, 0xEC);
         spritesB_[dot].extract(&image, WinFillColour, 0, 0, 12, 12, 0);

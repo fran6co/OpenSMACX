@@ -407,10 +407,7 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
             say_label(0x310 / 4);
         } else {
             char num_buf[80];
-            itoa(mode < 3 ? (unsigned char)Weapon[slot].offense_rating
-                           : Weapon[slot].cost,
-                  num_buf, 10);
-            says(num_buf);
+            say_num(mode < 3 ? (unsigned char)Weapon[slot].offense_rating : Weapon[slot].cost);
         }
         write_right_l(StringTemp, &rect);
     }

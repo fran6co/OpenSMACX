@@ -1472,7 +1472,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
     unsigned int vendetta_count = 0;
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id
-            && (has_treaty(faction_id, i, DTREATY_VENDETTA)) != 0) {
+            && has_treaty(faction_id, i, DTREATY_VENDETTA) != 0) {
             vendetta_count++;
         }
     }

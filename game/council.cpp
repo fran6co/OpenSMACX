@@ -225,20 +225,20 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             if (GameDataStateStorage.fields_.governor_faction_ == faction) {
                 score += 2;
             } else if (GameDataStateStorage.fields_.governor_faction_ >= 0 &&
-                       (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 0x70u)) != 0) {
+                       has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 0x70u) != 0) {
                 score++;
             }
         } else {
             // [ebp+0x10] holds `diplo_treaties[option] & 1` until 0x52B0CF; it may be
             // a named local (`int pact`) or a VC6 CSE temp. Written as a local here.
             int pact = has_treaty(faction, option, DTREATY_PACT);
-            if (pact && (has_treaty(faction, option, DTREATY_HAVE_SURRENDERED)) != 0) {
+            if (pact && has_treaty(faction, option, DTREATY_HAVE_SURRENDERED) != 0) {
                 score = 99;
             } else {
                 for (i = 1; i < MaxPlayerNum; i++) {
                     if (i != faction &&
-                        (has_treaty(faction, i, DTREATY_PACT)) != 0 &&
-                        (has_treaty(faction, i, DTREATY_HAVE_SURRENDERED)) != 0 &&
+                        has_treaty(faction, i, DTREATY_PACT) != 0 &&
+                        has_treaty(faction, i, DTREATY_HAVE_SURRENDERED) != 0 &&
                         CouncilScreen.leader_label_kind_[i] == option) {
                         score = 999;
                     }
@@ -292,7 +292,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             score -= 2;
                             flag = 2;
                         }
-                        if ((has_treaty(faction, option, 2u)) != 0 &&
+                        if (has_treaty(faction, option, 2u) != 0 &&
                             !wants_to_attack(faction, option, 0) &&
                             !wants_to_attack(option, faction, 0)) {
                             score++;
@@ -314,7 +314,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                                 // counter lives in [ebp+0x10]; ends at -1 when no rank breaks
                                 for (i = 7; i >= 0; i--) {
                                     if ((humans & (1 << GameDataStateStorage.fields_.faction_rankings_[i])) == 0 &&
-                                        (has_treaty(faction, i, 0x70u)) == 0) {
+                                        has_treaty(faction, i, 0x70u) == 0) {
                                         break;
                                     }
                                 }
@@ -329,12 +329,12 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                     if (GameDataStateStorage.fields_.governor_faction_ >= 0 &&
                         option != GameDataStateStorage.fields_.governor_faction_ &&
                         faction != GameDataStateStorage.fields_.governor_faction_) {
-                        if ((has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_PACT)) != 0 &&
-                            (has_treaty(faction, option, DTREATY_PACT)) == 0) {
+                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_PACT) != 0 &&
+                            has_treaty(faction, option, DTREATY_PACT) == 0) {
                             score -= 2;
                         }
-                        if ((has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 2u)) != 0 &&
-                            (has_treaty(faction, option, 2u)) == 0) {
+                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 2u) != 0 &&
+                            has_treaty(faction, option, 2u) == 0) {
                             score--;
                         }
                         if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_VENDETTA)) {
@@ -352,7 +352,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             score = 1;
                         }
                     }
-                    if ((has_treaty(faction, option, DTREATY_PACT)) == 0) {
+                    if (has_treaty(faction, option, DTREATY_PACT) == 0) {
                         if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)
                             && PlayersData[option].diff_level >= 3 && score > -2) {
                             score--;
@@ -379,7 +379,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             }
         }
         if (faction != option) {
-            if (flag && (has_treaty(faction, option, DTREATY_PACT)) == 0) {
+            if (flag && has_treaty(faction, option, DTREATY_PACT) == 0) {
                 score = min(0, score);  // setg/dec/and
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & 1 << faction) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)) {
@@ -601,7 +601,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                 int mask;
                 bitmask(FAC_PRESSURE_DOME, &offset, &mask);
                 if (!wants_prop_built(Bases[i].facilities_built[offset] & mask, 0)
-                    || (altitude_at(x, y)) != ALT_BIT_SHORE_LINE) {
+                    || altitude_at(x, y) != ALT_BIT_SHORE_LINE) {
                     // Image loads AltNatural[3] (edi) first, then rises (ebx),
                     // `add ebx, edi` -> rises + AltNatural[3] (uncertain order).
                     // Signed `jg`, see above.
@@ -1057,7 +1057,7 @@ int __cdecl can_call_council(int faction_id, int announce) {
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ &
                      (1 << i)) != 0 &&
                     i != faction_id) {
-                    if ((has_treaty(faction_id, i, 0x8000008)) == 0) {
+                    if (has_treaty(faction_id, i, 0x8000008) == 0) {
                         bool check_more = true;
                         if ((GameDataStateStorage.fields_.game_state_ & 0x80) !=
                             0) {
@@ -1132,7 +1132,7 @@ void __cdecl call_council(int faction_id) {
         return;
     }
     if (ConsoleControlTurnActive
-        && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || IsMultiplayerNet)) {
+        && (is_human(faction_id) || IsMultiplayerNet)) {
         return;
     }
     if (!can_call_council(faction_id,

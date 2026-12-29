@@ -210,10 +210,7 @@ void NewTechWin::on_redraw() {
         // and exact offset are already independently established in
         // faction.h and consumed by picktech/faction/reportif.
         space();
-        char number[80];
-        itoa(PlayersData[faction_snapshot].theory_of_everything,
-              number, 10);
-        says(number);
+        say_num(PlayersData[faction_snapshot].theory_of_everything);
     }
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &scratch,

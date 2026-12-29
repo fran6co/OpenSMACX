@@ -1231,7 +1231,7 @@ reroll:
     }
     case 11: {
         if (bad_reg(region_at(x, y))) goto reroll;
-        if (!is_sea && (map_loc(x, y)->val3 & ~0x3F) > 0x40) goto reroll;
+        if (!is_sea && rocky_at(x, y) > 1) goto reroll;
         if ((map_loc(x, y)->climate & ~0x1F) < 0x40) {
             kind = 12;
             continue;

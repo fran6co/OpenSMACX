@@ -893,13 +893,13 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         int x_above = wrap_map_x(x + CornerOffsetX[corner][1]);
         int y_above = y + CornerOffsetY[corner][1];
         if (on_map(x_above, y_above)
-            && (map_loc(x_above, y_above)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+            && !is_ocean(x_above, y_above)) {
             detail += 7;
         }
         int x_below = wrap_map_x(x + CornerOffsetX[corner][3]);
         int y_below = y + CornerOffsetY[corner][3];
         if (on_map(x_below, y_below)
-            && (map_loc(x_below, y_below)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+            && !is_ocean(x_below, y_below)) {
             detail -= 3;
         }
     } else if (is_ocean(x, y)) {
@@ -908,7 +908,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             int x_scan = wrap_map_x(x + VehMoveDeltaX[(corner * 2 - 4 + i) & 7]);
             int y_scan = y + VehMoveDeltaY[(corner * 2 - 4 + i) & 7];
             if (on_map(x_scan, y_scan)
-                && (map_loc(x_scan, y_scan)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+                && !is_ocean(x_scan, y_scan)) {
                 if (point == 1 && !i) {
                     return alt_shore_detail(corner, 57, 67, 67, 57);
                 } else if (point == 3 && i == 2) {
@@ -5232,7 +5232,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                 case 4:
                     if (erase != 0) {
                         if ((bit_at(x, y) & BIT_SUPPLY_POD) != 0 ||
-                            (map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) == 0)
+                            (bit_at(x, y) & BIT_SUPPLY_REMOVE) == 0)
                             changed = 1;
                         bit_set(x, y, BIT_SUPPLY_POD, 0);
                         bit_set(x, y, BIT_SUPPLY_REMOVE, 1);
@@ -5272,7 +5272,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                                   !is_ocean(x, y);
                         bit2_set(x, y, BIT2_JUNGLE, 0);
                     } else {
-                        changed = !((map_loc(x, y)->visible[0] &
+                        changed = !((bit2_at(x, y) &
                                      (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
                                         BIT2_JUNGLE &&
                                     !is_ocean(x, y));
@@ -5301,7 +5301,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 0);
                     } else {
-                        changed = (map_loc(x, y)->visible[0] &
+                        changed = (bit2_at(x, y) &
                                    (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) !=
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 1);
@@ -5334,7 +5334,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                             if ((bit_at(x, y) & mask) != 0) changed = 1;
                             bit_set(x, y, mask, 0);
                         } else {
-                            if ((map_loc(x, y)->bit & mask) == 0)
+                            if ((bit_at(x, y) & mask) == 0)
                                 changed = (mask & (BIT_ROAD | BIT_MAGTUBE)) != 0
                                     ? 2 : 1;
                             if ((mask & BIT_MAGTUBE) != 0) mask |= BIT_ROAD;
@@ -5516,7 +5516,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
             spying(Bases[base_id].faction_id_current) != 0 ||
-            (has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1U)) != 0) {
+            has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1U) != 0) {
             menu.add_item(5, label_text(0x894 / 4));
         }
         // 0x0046C632: owner is tested before the omniscient bit, and the
@@ -7159,7 +7159,7 @@ int MapWin::get_alt(int x, int y, int corner) {
     for (;;) {
         int nx = wrap_map_x(CornerOffsetX[corner - 1][count] + x);
         int ny = CornerOffsetY[corner - 1][count] + y;
-        if (!on_map(nx, ny) || (map_loc(nx, ny)->climate & ~0x1F) < 0x60) {
+        if (!on_map(nx, ny) || is_ocean(nx, ny)) {
             sum = 0;
             alt_sum = 0xC;
             edge = 1;

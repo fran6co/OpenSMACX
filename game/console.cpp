@@ -2167,8 +2167,8 @@ void Console::turn_hints() { // 0x00511800
 
     for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction) {
         if (faction_id != other_faction &&
-            (has_treaty(faction_id, other_faction, DTREATY_COMMLINK)) &&
-            (has_treaty(faction_id, other_faction, DTREATY_VENDETTA))) {
+            has_treaty(faction_id, other_faction, DTREATY_COMMLINK) &&
+            has_treaty(faction_id, other_faction, DTREATY_VENDETTA)) {
             if (tut_check(0x80) == 0) {
                 return;
             }
@@ -2302,7 +2302,7 @@ void Console::give_hints() {
                     alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
-                if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
+                if (rocky_at(x, y) > 1) {
                     continue;
                 }
 
@@ -5836,10 +5836,10 @@ int Console::on_key_click(int typed_char, int key_code) {
             if (key_code - '0' >= ConsoleGlobal.faction_id_) {
                 ++faction;
             }
-            if ((has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK)) != 0 ||
+            if (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK) != 0 ||
                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
                 has_project(4, ConsoleGlobal.faction_id_) ||
-                ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) && auto_contact() != 0)) {
+                (is_human(faction) && auto_contact() != 0)) {
                 commlink_attempt(faction);
             }
         }

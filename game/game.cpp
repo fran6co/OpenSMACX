@@ -895,8 +895,8 @@ int __cdecl game_data(FILE *file, int write_mode) {
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
                       & GameDataStateStorage.fields_.lock_masks_.alive_mask_) > 1) {
             for (int faction = 1; faction < 8; ++faction) {
-                if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) != 0
-                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) != 0
+                if (is_alive(faction) != 0
+                    && is_human(faction) != 0
                     && PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0) {
                     GameDataLoadStatusWord = 1;
                     return 1;

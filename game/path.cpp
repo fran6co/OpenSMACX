@@ -683,7 +683,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                             }
                         }
                         if (get_proto_triad(proto_id) == TRIAD_SEA
-                            && (alt_at(x_next, y_next)) < ALT_SHORE_LINE
+                            && alt_at(x_next, y_next) < ALT_SHORE_LINE
                             && base_who(x_next, y_next) < 0) {
                             // open water without a base: stand off enemy artillery
                             // the direction counter doubles as the artillery radius index: it leaves
@@ -874,7 +874,7 @@ reconstruct:
                         }
                     }
                     if (get_proto_triad(proto_id) == TRIAD_SEA
-                        && (alt_at(x_cur, y_cur)) < ALT_SHORE_LINE
+                        && alt_at(x_cur, y_cur) < ALT_SHORE_LINE
                         && base_who(x_cur, y_cur) < 0) {
                         // open water without a base: stand off enemy artillery
                         // the direction counter doubles as the artillery radius index: it leaves

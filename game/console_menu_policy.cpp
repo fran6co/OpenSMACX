@@ -457,7 +457,7 @@ expansion_gate:
         owner = whose_territory(ConsoleGlobal.faction_id_, Vehs[veh_id].x,
                                 Vehs[veh_id].y, NULL, 0);
         if ((owner >= 0 && owner != ConsoleGlobal.faction_id_ &&
-             (has_treaty(ConsoleGlobal.faction_id_, owner, DTREATY_COMMLINK)) &&
+             has_treaty(ConsoleGlobal.faction_id_, owner, DTREATY_COMMLINK) &&
              !has_treaty(ConsoleGlobal.faction_id_, owner, DTREATY_VENDETTA)) ||
             (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
              (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 ||

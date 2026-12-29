@@ -1958,7 +1958,7 @@ void __cdecl world_analysis() {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, ++flag_tile) {
             int region = region_at(x, y);
             if (alt_at(x, y) >= ALT_SHORE_LINE && climate_at(x, y)
-                && (rocky_at(x, y)) < 2
+                && rocky_at(x, y) < 2
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)) {
                 Continents[region].open_terrain++;
             }

@@ -906,7 +906,7 @@ void __cdecl redraw_visible_diplomacy_info() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5399A0..539B6B; existing inactive diplomacy-presentation task evidence retained; counterpart Player noun fields and PlayerData20CC treaty strides independently decoded; literal68D594 is the bounded separator. Host source-body controls cover mood thresholds, bidirectional pact/surrender and post-parse visibility."], "reason": "Recover complete diplomacy caption in its faction owner with genuine treaty/noun/mood/scratch data and the actual visible-popup draw operation. Preserve native friction clamp, label predicate, parse defaults and redraw ordering."}
 void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
     int mood = 0;
-    if ((has_treaty(faction_id, faction_id_with, DTREATY_VENDETTA)) != 0 &&
+    if (has_treaty(faction_id, faction_id_with, DTREATY_VENDETTA) != 0 &&
         DiploFriction < 15) {
         DiploFriction = 15;
         mood = 5;
@@ -935,9 +935,9 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
 
     const bool use_special_label =
         (mood == 0 && DiploFearScale != 0 &&
-         (has_treaty(faction_id, faction_id_with, DTREATY_PACT)) == 0) ||
-        ((has_treaty(faction_id_with, faction_id, DTREATY_PACT)) != 0 &&
-         (has_treaty(faction_id_with, faction_id, DTREATY_HAVE_SURRENDERED)) != 0);
+         has_treaty(faction_id, faction_id_with, DTREATY_PACT) == 0) ||
+        (has_treaty(faction_id_with, faction_id, DTREATY_PACT) != 0 &&
+         has_treaty(faction_id_with, faction_id, DTREATY_HAVE_SURRENDERED) != 0);
     if (use_special_label) {
         says(caption, label_get(0x1E8));
     } else {
@@ -1725,7 +1725,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     // (0x203694: the store sits inside the alive-mask scan); fe 577 -> 485.
     for (int allied_faction = 1; allied_faction < 8; allied_faction++) {
         maximum_bases[allied_faction] = 1;
-        if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << allied_faction)) {
+        if (is_alive(allied_faction)) {
             if (has_treaty(faction, allied_faction, 1) && !has_treaty(allied_faction, faction, 0x2000000)) {
                 DiploPlayerPactCount++;
             }
@@ -1990,7 +1990,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     DiploEnemyAlly = DiploEnemyAllyCount = 0;
     if (!pact || !has_treaty(other, faction, 0x2000000)) {
         for (int ally = 1; ally < 8; ally++) {
-            if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << ally))) {
+            if (!is_alive(ally)) {
                 continue;
             }
             if (ally != faction && ally != other
@@ -2160,7 +2160,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             int strength = PlayersData[other].mil_strength_1;
             DiploGoodwill += (strength / 2 + PlayersData[ally].mil_strength_1) * 2 / (strength + 1);
             if (FactionDiplomacyFlags[other] & 0x40) {
-                if ((has_treaty(faction, ally, 0x18)) == 8 && PlayersData[ally].mil_strength_1 > strength) {
+                if (has_treaty(faction, ally, 0x18) == 8 && PlayersData[ally].mil_strength_1 > strength) {
                     DiploHelpFaction = ally;
                 }
             } else if (!has_treaty(faction, ally, 0x10)
@@ -2619,7 +2619,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         } else {
             choice = random(0, 4);
             const int favorable =
-                (has_treaty(faction_id, other_faction_id, 1)) ||
+                has_treaty(faction_id, other_faction_id, 1) ||
                 !DiploHostility;
             switch (choice) {
             case 0:
@@ -2761,7 +2761,7 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
         return;
     }
     if (IsMultiplayerNet != 0 &&
-        (is_human(faction_id_with)) != 0) {
+        is_human(faction_id_with) != 0) {
         return;
     }
 
@@ -4446,7 +4446,7 @@ int __cdecl propose_treaty(int actor, int other)
     }
     if (DiploFriction <= (eligible ? bias + 2 : 0) + 15
         && !(has_agenda(other, actor, 0x400))
-        && (!(has_treaty(other, actor, 0x20))
+        && (!has_treaty(other, actor, 0x20)
             || (DiploReputation <= 6
                 && DiploReputation <= PlayersData[other].tech_commerce_bonus
                     - PlayersData[actor].tech_commerce_bonus + (eligible ? 2 : 0)
@@ -4460,7 +4460,7 @@ int __cdecl propose_treaty(int actor, int other)
             accepted = 1;
         }
     }
-    if (PlayersData[other].flags & 0x400000 && !(has_treaty(other, actor, 0x20))) {
+    if (PlayersData[other].flags & 0x400000 && !has_treaty(other, actor, 0x20)) {
         accepted = 1;
     }
     if (has_agenda(actor, other, 0x2000)) {
@@ -4472,7 +4472,7 @@ int __cdecl propose_treaty(int actor, int other)
     parse_says(3, get_adjective(actor), -1, -1);
     if (!accepted) {
         if (DiploReputation > 4 && (DiploFearScale || DiploFriction <= 2)
-            && !(has_treaty(other, actor, 0x20))) {
+            && !has_treaty(other, actor, 0x20)) {
             X_pops("REJTREATYMEEK", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 1;
         }
@@ -4498,7 +4498,7 @@ int __cdecl propose_treaty(int actor, int other)
     int treaty_score = (PlayersData[actor].energy_reserves + DiploReputation)
         * PlayersData[other].mil_strength_1
         / (PlayersData[actor].mil_strength_1 + PlayersData[other].mil_strength_1 + 1) / 50 * 50;
-    if (!(has_treaty(other, actor, 0x20))) {
+    if (!has_treaty(other, actor, 0x20)) {
         // WORKAROUND(decl): the upper bound is a plain local. With literal
         // arguments at every inline call the image's two loads into ebx
         // (0x005457C4, 0x00545A1B) are folded into their adds; one literal
@@ -5288,7 +5288,7 @@ Status: Coverage transcription - unclaimed body
 */
 int __cdecl dont_withdrawal(int faction_id, int against_id) {
     PopupDialogFactionID = against_id;
-    if ((has_treaty(faction_id, against_id, 0x800000)) == 0) {
+    if (has_treaty(faction_id, against_id, 0x800000) == 0) {
         return 0;
     }
     for (int index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; ++index) {
@@ -5300,7 +5300,7 @@ int __cdecl dont_withdrawal(int faction_id, int against_id) {
         }
         const int x = Vehs[index].x;
         const int y = Vehs[index].y;
-        if ((map_loc(x, y)->climate & ~0x1F) < 0x60) {
+        if (is_ocean(x, y)) {
             continue;
         }
         const int base_idx = base_find(x, y, faction_id);
@@ -5327,7 +5327,7 @@ int __cdecl dont_withdrawal(int faction_id, int against_id) {
         if (owner == faction_id || owner == against_id || owner == 0) {
             continue;
         }
-        if ((has_treaty(against_id, owner, 0x10)) == 0) {
+        if (has_treaty(against_id, owner, 0x10) == 0) {
             continue;
         }
         const unsigned int pair = PlayersData[faction_id].diplo_treaties[owner];
@@ -5503,7 +5503,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     if (has_treaty(other_faction_id, faction_id, DTREATY_VENDETTA)) {
         mood = 1;
     } else if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
-        mood = (has_treaty(other_faction_id, faction_id, 0x2000000)) ? 500 : 6;
+        mood = has_treaty(other_faction_id, faction_id, 0x2000000) ? 500 : 6;
     } else {
         mood = ((PlayersData[other_faction_id].diplo_treaties[faction_id] >> 1) & 1)
             - (DiploFriction + 3) / 8 + 3;
@@ -6283,13 +6283,13 @@ void __cdecl give_a_base(int base_id, int new_owner) {
             continue;
         }
         int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y);
-        if (dist > ((map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE)) {
+        if (dist > (!is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))) {
             continue;
         }
         unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
         if (!(((plan == 2 || plan == 3) && !dist)
             || (get_triad(veh_id) == TRIAD_SEA
-                && (!dist || (map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE)))) {
+                && (!dist || !is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))))) {
             Bases[base_id].faction_id_current = (unsigned char)new_owner;
             int found = base_find(x, y, old_owner);
             Bases[base_id].faction_id_current = (unsigned char)old_owner;
@@ -6404,7 +6404,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
         return 1;
     }
 
-    if ((has_treaty(faction_id_req, faction_id_res, 0x20u)) != 0 &&
+    if (has_treaty(faction_id_req, faction_id_res, 0x20u) != 0 &&
         DiplomacyProposalMode != DIPLO_OFFER_THREAT) {
         X_pops("NEVERBASESWAP", 0x100000,
                FactionDiplomacyPortraits[faction_id_req], pop_wait);
@@ -6574,13 +6574,13 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     popup.item(StringTemp, 1);
     text_get();
     say_text_line();
-    if ((has_treaty(faction_id, faction_id_with, DTREATY_TREATY))
-        && !(has_treaty(faction_id, faction_id_with, DTREATY_PACT))) {
+    if (has_treaty(faction_id, faction_id_with, DTREATY_TREATY)
+        && !has_treaty(faction_id, faction_id_with, DTREATY_PACT)) {
         popup.item(StringTemp, 2);
     }
     text_get();
     say_text_line();
-    if (!(has_treaty(faction_id, faction_id_with, DTREATY_TREATY))) {
+    if (!has_treaty(faction_id, faction_id_with, DTREATY_TREATY)) {
         popup.item(StringTemp, 3);
     }
     text_get();
@@ -6674,7 +6674,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
             DiploProposalFaction = popup.exec(pop_wait);
             if (DiploProposalFaction < 0) {
                 DiploCurrentProposal = 0;
-            } else if (!(has_treaty(faction_id_with, DiploProposalFaction, DTREATY_COMMLINK))
+            } else if (!has_treaty(faction_id_with, DiploProposalFaction, DTREATY_COMMLINK)
                 && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
                 parse_says(0, get_title(DiploProposalFaction), -1, -1);
                 parse_says(1, get_name(DiploProposalFaction), -1, -1);
@@ -9879,7 +9879,7 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
         contact_flags &= ~DTREATY_VENDETTA;
         say_leader(0, 1, contact_flags);
         parse_says(2, get_noun(contact_flags), -1, -1);
-        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << contact_flags)) == 0) {
+        if (is_alive(contact_flags) == 0) {
             veh_battle_msg("ERADICATED", NULL);
             return 1;
         }

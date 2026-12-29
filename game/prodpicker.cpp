@@ -413,17 +413,12 @@ void ProdPicker::calculate() {
                 }
             }
             char turns[80];
-            itoa(range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
-                        / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
-                  turns, 10);
-            says(stats, turns);
+            say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
+                / BaseCurrent->surplus[RSC_MINERALS], 0, 999999));
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
                 paren_on(stats);
-                char retool[80];
-                itoa(range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
-                            / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
-                      retool, 10);
-                says(stats, retool);
+                say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
+                    / BaseCurrent->surplus[RSC_MINERALS], 0, 999999));
                 paren_off(stats);
             }
             strcat_space(stats);

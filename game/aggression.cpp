@@ -71,9 +71,9 @@ void __cdecl intervention(int target_faction, int actor_faction) {
         if (candidate == target_faction || candidate == actor_faction) continue;
 
         // LockEnableMask byte +1 (native 0x009A64E9) is the faction-alive mask.
-        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << candidate)) == 0) continue;
-        if ((has_treaty(candidate, target_faction, 1u)) == 0) continue;
-        if ((has_treaty(candidate, actor_faction, 0x11u)) != 0) continue;
+        if (is_alive(candidate) == 0) continue;
+        if (has_treaty(candidate, target_faction, 1u) == 0) continue;
+        if (has_treaty(candidate, actor_faction, 0x11u) != 0) continue;
 
         parse_says(0, get_noun(candidate), -1, -1);
 
@@ -90,7 +90,7 @@ void __cdecl intervention(int target_faction, int actor_faction) {
         parse_says(6, get_noun(actor_faction), -1, -1);
 
         if (((1 << actor_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0 ||
-            (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << target_faction)) != 0) {
+            is_human(target_faction) != 0) {
             if (((1 << actor_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
                 PlayersData[actor_faction].diplo_spoke[candidate] = GameDataStateStorage.fields_.turn_current_num_;
             }
@@ -254,7 +254,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0050c2e0.cpp retained signature/extents and complete seed; no historical claim copied", "Coordinator full pinned original instruction decode 0050C2E0..0050C332, typed source owner fields and corrected original call/branch evidence", "recovery/tests/test_airdrop_network.py actual-body directional treaty and network reentrancy controls; not linked/runtime/game acceptance"], "reason": "Test target-faction treaty entry for acting faction, conditionally invoke double_cross then unconditionally treaty_on. Existing double_cross remains unfinished; original-direction lookup and service order retained."}
 int __cdecl act_of_aggression(int faction_id, int target_faction_id) {
     int result = 0;
-    if ((has_treaty(target_faction_id, faction_id, 7U)) != 0) {
+    if (has_treaty(target_faction_id, faction_id, 7U) != 0) {
         double_cross(faction_id, target_faction_id, -1);
         result = 1;
     }
@@ -360,7 +360,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     PlayersData[faction_id].diplo_combat_total[faction_id_def] += Bases[base_id].population_size * 2;
     strcpy(base_name, Bases[base_id].name_string);
     treaty_off(faction_id, faction_id_def, DTREATY_HOSTILE_INTENT);
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
+    if (is_human(faction_id) || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
         treaty_on(faction_id, faction_id_def, DTREATY_WANT_TO_TALK);
     }
     for (int player_id = 1; player_id < MaxPlayerNum; player_id++) {

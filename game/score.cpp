@@ -346,7 +346,7 @@ int __cdecl most_objectives(int *faction_id_out, int *pact_count_out) {
             if (pact_count_out != 0) {
                 if (count > best_count) {
                     *pact_count_out = 0;
-                } else if ((has_treaty(faction_id, best_faction, DTREATY_PACT)) == 0
+                } else if (has_treaty(faction_id, best_faction, DTREATY_PACT) == 0
                            || (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) == 0) {
                     ++*pact_count_out;
                 }
@@ -621,13 +621,13 @@ void __cdecl rankings(int apply_ranks) {
     GameDataStateStorage.fields_.top_human_faction_ = 0;
     GameDataStateStorage.fields_.bottom_human_faction_ = 0;
     for (rank = MaxPlayerNum - 1; rank >= 0; rank--) {
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << GameDataStateStorage.fields_.faction_rankings_[rank])) {
+        if (is_human(GameDataStateStorage.fields_.faction_rankings_[rank])) {
             GameDataStateStorage.fields_.top_human_faction_ = GameDataStateStorage.fields_.faction_rankings_[rank];
             break;
         }
     }
     for (rank = 0; rank < MaxPlayerNum; rank++) {
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << GameDataStateStorage.fields_.faction_rankings_[rank])) {
+        if (is_human(GameDataStateStorage.fields_.faction_rankings_[rank])) {
             GameDataStateStorage.fields_.bottom_human_faction_ = GameDataStateStorage.fields_.faction_rankings_[rank];
             break;
         }
@@ -636,7 +636,7 @@ void __cdecl rankings(int apply_ranks) {
         ? (int)GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] : 0;
     if (climactic_battle()) {
         for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
-            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)
+            if (is_human(faction_id)
                 && (PlayersData[faction_id].diff_level >= 4
                     || GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)) {
                 target_id = faction_id;
@@ -845,7 +845,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             }
         }
     }
-    if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction))) {
+    if (!is_alive(faction)) {
         items[7] = 0;
         items[8] = 0;
     }

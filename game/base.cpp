@@ -564,7 +564,7 @@ int __cdecl base_territory(int faction_id, int x, int y) {
     int base_id;
     int owner = whose_territory(faction_id, x, y, &base_id, false);
     if (owner >= 0 && faction_id != (unsigned int)owner && (is_human(faction_id) || is_human(owner))
-        && (has_treaty(faction_id, owner, DTREATY_VENDETTA)) == 0) {
+        && has_treaty(faction_id, owner, DTREATY_VENDETTA) == 0) {
         return base_id;
     }
     return -1;
@@ -1444,7 +1444,7 @@ void __cdecl base_change(int base_id, int production_id) {
     // minerals, while keeping the unpenalized turn total for later accounting.
     int loss;
     if (Rules.retool_pct_pen_prod_chg
-        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+        && is_human(faction)
         && base_making(Bases[base_id].queue_production_id[0], base_id)
             != base_making(Bases[base_id].production_id_last, base_id)
         && Bases[base_id].minerals_accumulated_2 > static_cast<int>(Rules.retool_exemption)) {
@@ -4901,7 +4901,7 @@ void __cdecl base_terraform(int force_improve) {
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
                     int y2 = y + RadiusOffsetY[k];
-                    if (!on_map(x2, y2) || (alt_at(x2, y2)) >= level) {
+                    if (!on_map(x2, y2) || alt_at(x2, y2) >= level) {
                         continue;
                     }
                     found = TRUE;
@@ -5159,7 +5159,7 @@ void __cdecl base_terraform(int force_improve) {
                 break;
               case ORDER_FARM:
                 map_loc(x, y)->bit |= BIT_FARM | BIT_ROAD;
-                if (!(temp_at(x, y)) && (map_loc(x, y)->climate & ~0x1F) <= 0x60) {
+                if (!temp_at(x, y) && (map_loc(x, y)->climate & ~0x1F) <= 0x60) {
                     map_loc(x, y)->bit |= BIT_MINE;
                 } else {
                     map_loc(x, y)->bit |= BIT_SOLAR_TIDAL;
@@ -5231,7 +5231,7 @@ void __cdecl base_terraform(int force_improve) {
     {
         x = wrap_map_x(BaseCurrent->x - 8);
         y = BaseCurrent->y;
-        if (on_map(x, y) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE && wet
+        if (on_map(x, y) && !is_ocean(x, y) && wet
             && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
             BaseCurrent->landing_x = (short)x;
             BaseCurrent->landing_y = (short)y;
@@ -5249,7 +5249,7 @@ void __cdecl base_terraform(int force_improve) {
         // BUG(original): the guard is 25 or 50, never zero, so this raise-land
         // goal east of the base is never set.
         if (!(GameDataStateStorage.fields_.turn_current_num_ < wet ? 50 : 25)
-            && on_map(x, y) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE
+            && on_map(x, y) && !is_ocean(x, y)
             && (map_loc(x, y)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
             int occupant = anything_at(x, y);
             if (occupant < 0 || occupant == faction) {
@@ -5618,7 +5618,7 @@ void __cdecl do_upgrade(int faction_id, int proto_id_new, int proto_id_old) {
     if (proto_id_old >= MaxVehProtoFactionNum) {
         VehPrototypes[proto_id_old].flags &= ~PROTO_ACTIVE;
     }
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) != 0) {
+    if (is_human(faction_id) != 0) {
         draw_map(1);
     }
     if (faction_id == ConsoleGlobal.faction_id_) {
@@ -7150,7 +7150,7 @@ void __cdecl base_check_support() {
             BaseCurrentForcesMaintCost--;
             continue;
         }
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) {
+        if (is_human(faction)) {
             parse_says(1, VehPrototypes[Vehs[best_veh].proto_id].veh_name, -1, -1);
             popb("NOSUPPORT", 0x8000, 0xD, "genwarning_sm.pcx", 0);
         } else if (plan == PLAN_COLONIZATION) {
@@ -7719,7 +7719,7 @@ void __cdecl base_doctors() {
         riot_adjust = 0;
     }
     for (int loop = 1; loop < 10; loop++) {
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) {
+        if (is_human(faction)) {
             if (!(BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS)) return;
             if (!(BaseCurrent->governor & GOV_ACTIVE)) return;
         }
@@ -8009,7 +8009,7 @@ void __cdecl base_ecology() {
         }
         bit_set(x, y, BIT_FUNGUS, true);
         bit_set(x, y, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, false);
-        if ((alt_at(x, y)) < ALT_OCEAN_SHELF) {
+        if (alt_at(x, y) < ALT_OCEAN_SHELF) {
             world_alt_set(x, y, ALT_OCEAN_SHELF, false);
         }
         if (is_known(x, y, ConsoleGlobal.faction_id_)
@@ -8048,7 +8048,7 @@ void __cdecl base_ecology() {
             interlude(5, BaseCurrent->name_string, 1, 0);
         }
     }
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) && !rnd(2, "LEADERPLANET1")) {
+    if (!is_human(faction) && !rnd(2, "LEADERPLANET1")) {
         int odds = GameDataStateStorage.fields_.diff_level_current_ + 1;
         if (rnd(odds, "LEADERPLANET2")) {
             PlayersData[faction].planet_ecology--;
@@ -8132,7 +8132,7 @@ void __cdecl base_ecology() {
             }
         }
     }
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) || GameDataStateStorage.fields_.diff_level_current_ >= 4) {
+    if (is_human(faction) || GameDataStateStorage.fields_.diff_level_current_ >= 4) {
         // Global warming.
         GameDataStateStorage.fields_.ecology_event_accumulator_++;
         int sea_level = range(MapSeaLevel, 0, 100);

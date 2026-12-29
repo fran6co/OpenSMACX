@@ -1307,8 +1307,8 @@ search:
                 score += (2 - (alt_at(candidate_x, candidate_y))) * 2;
             } else {
                 if ((bit_at(candidate_x, candidate_y) & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
-                if ((map_loc(candidate_x, candidate_y)->climate & ~0x1F) < 0x60 || (map_loc(candidate_x, candidate_y)->val3 & ~0x3F) > 0x40
-                    || !(map_loc(candidate_x, candidate_y)->climate & 0x18)) continue;
+                if (is_ocean(candidate_x, candidate_y) || rocky_at(candidate_x, candidate_y) > 1
+                    || !climate_at(candidate_x, candidate_y)) continue;
             }
             ++score;  // 5B1914: shared by both arms.
         }
@@ -1338,7 +1338,7 @@ search:
             int bad_altitude = sea
                 ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
             if (bad_altitude || ((bit_at(x, y) & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
-                || (!sea && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
+                || (!sea && rocky_at(x, y) > 1)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
             // second test (5B1C5A `imul ecx,ebx`); a named multiplicand, as the
@@ -1420,7 +1420,7 @@ search:
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (alt_at(nx, ny));
                     else {
                         // 5B21D9: int compare (jl) of the shifted altitude.
-                        if ((alt_at(nx, ny)) < ALT_SHORE_LINE) { ++quality; break; }
+                        if (alt_at(nx, ny) < ALT_SHORE_LINE) { ++quality; break; }
                     }
                 }
                 if (quality > best) { best = quality; best_offset = attempts; }
@@ -1787,7 +1787,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
         && conqueror == ConsoleGlobal.faction_id_ && !restored) {
         amovie_project(Players[faction].filename);
     } else if (restored && !IsMultiplayerNet && conqueror == ConsoleGlobal.faction_id_) {
-        int chance = (has_treaty(ConsoleGlobal.faction_id_, faction, 0x1000)) ? 2 : 4;
+        int chance = has_treaty(ConsoleGlobal.faction_id_, faction, 0x1000) ? 2 : 4;
         if (!bounded_crt_random(chance)) {
             int first = veh_find(0, 0, faction, -1);
             if (first >= 0) {
@@ -2009,8 +2009,8 @@ void __cdecl setup_game(int reload) {
                 } while ((setup_results[other] != 0 &&
                           (tries < 200 ||
                            (tries < 400 && !(Players[other].rule_flags & 0x1000)))) ||
-                         ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << pair_faction)) &&
-                          (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << other)) &&
+                         (is_human(pair_faction) &&
+                          is_human(other) &&
                           tries < 100));
                 setup_results[pair_faction]++;
                 setup_results[other]++;
@@ -2026,8 +2026,8 @@ void __cdecl setup_game(int reload) {
                     do {
                         other = rand() % 7 + 1;
                     } while (other == extra_faction);
-                } while ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << extra_faction)) &&
-                         (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << other)) &&
+                } while (is_human(extra_faction) &&
+                         is_human(other) &&
                          ++rejected < 200);
                 setup_results[extra_faction]++;
                 setup_results[other]++;
@@ -2070,7 +2070,7 @@ void __cdecl setup_game(int reload) {
                 }
             } else {
                 for (int network_faction = 1; network_faction < MaxPlayerNum; network_faction++) {
-                    if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << network_faction)) {
+                    if (is_human(network_faction)) {
                         for (int assigned = 0; assigned < (int)((GameDataStateStorage.fields_.game_rules_ >> 6) & 1)
                                  + (PlayersData[network_faction].diff_level >= 3); assigned++) {
                             int tries = 0;

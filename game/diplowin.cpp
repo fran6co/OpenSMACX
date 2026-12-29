@@ -795,7 +795,7 @@ void DiploWin::do_it() {
                     }
                     case 5: {
                         int target = offer_value_[side][i];
-                        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << target)) != 0
+                        if (is_human(target) != 0
                             && !has_treaty(giver, target, 0x10)) {
                             message_data(0x150F, target, giver, recipient, 0, 0);
                         }

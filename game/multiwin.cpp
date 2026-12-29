@@ -343,7 +343,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   text_rect.left += 3;
   text_rect.right -= 3;
   if (IsMultiplayerNet &&
-      (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
+      is_human(faction_id)) {
     spot_.add(faction_id, 0, icon_rect.left, icon_rect.top,
               rect_width(&icon_rect), rect_height(&icon_rect));
   }
@@ -357,7 +357,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
     selected_turn_word = NetDaemonNet.turn_done_mask_;
   }
   if (IsMultiplayerNet &&
-      (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
+      is_human(faction_id)) {
     Buffer *const canvas = this;
     int variant;
     if (MultiWindowContactStatusMask & (1 << faction_id)) {
@@ -710,11 +710,11 @@ void MultiWin::draw(int draw_type) {
     int row = 0;
     for (int faction = 1; faction < 8; ++faction) {
       if (ConsoleGlobal.faction_id_ == faction) continue;
-      if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction))) continue;
+      if (!is_alive(faction)) continue;
       if (!(GameDataStateStorage.fields_.game_state_ & 0x80) &&
           !has_treaty(ConsoleGlobal.faction_id_, faction, 8) &&
           !has_project(SP_EMPATH_GUILD, ConsoleGlobal.faction_id_) &&
-          !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction) && auto_contact())) continue;
+          !(is_human(faction) && auto_contact())) continue;
 
       ++row;
       drew_player = 1;

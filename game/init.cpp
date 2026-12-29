@@ -2717,7 +2717,7 @@ select_faction:
             {
                 for (int i = 1; i < 8; ++i) {
                     if (mode == 2 &&
-                        !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i))) continue;
+                        !is_alive(i)) continue;
                     clear();
                     says(Players[i].formal_name_faction);
                     says("|");
@@ -2847,7 +2847,7 @@ edit_names:
             {
                 for (int i = 1; i < 8; ++i) {
                     if (mode == 2 &&
-                        !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i))) continue;
+                        !is_alive(i)) continue;
                     clear();
                     if (strcmp(Players[i].filename, "JENN282")) {
                         says(Players[i].formal_name_faction);

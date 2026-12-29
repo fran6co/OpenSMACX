@@ -867,7 +867,7 @@ void __cdecl random_events(int mode) {
             POP2("NOMORESPOTS", "space_sm.pcx", -1);
         }
         for (int column = 1; column < 8; column++) {
-            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << column)) {
+            if (is_human(column)) {
                 for (int row = 1; row < 8; row++) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << row))
                         && !has_treaty(row, column, 0x30)) {
@@ -2395,7 +2395,7 @@ void __cdecl set_time_controls() {
             PlayersData[faction_id].time_bonus_count = next_bonus;
         }
 
-        if ((is_human(faction_id)) == 0) {
+        if (is_human(faction_id) == 0) {
             continue;
         }
 
@@ -3027,7 +3027,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerGeneratorWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason16;
-                } else if ((has_treaty(faction_id, ConsoleGlobal.faction_id_, 1)) != 0 &&
+                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, 1) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason16) {
                         EndgameExitReason = EndgameReason17;
@@ -3049,7 +3049,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerConquestWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason12;
-                } else if ((has_treaty(faction_id, ConsoleGlobal.faction_id_, 1)) != 0 &&
+                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, 1) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason12) {
                         EndgameExitReason = EndgameReason13;
@@ -3112,7 +3112,7 @@ int __cdecl end_of_game(int check_victory) {
         }
         if ((flags & PlayerEndgameFlagB) != 0 &&
             (winner == 0 ||
-             (has_treaty(winner, ConsoleGlobal.faction_id_, 1)) != 0 ||
+             has_treaty(winner, ConsoleGlobal.faction_id_, 1) != 0 ||
              winner == ConsoleGlobal.faction_id_)) {
             winner = faction_id;
         }
@@ -3150,7 +3150,7 @@ int __cdecl end_of_game(int check_victory) {
                 int best_faction = ConsoleGlobal.faction_id_;
                 int best_score = -9999;
                 for (int faction_id = 1; faction_id < 8; ++faction_id) {
-                    if ((is_alive(faction_id)) != 0) {
+                    if (is_alive(faction_id) != 0) {
                         if ((GameDataStateStorage.fields_.game_state_ & EndgameScoreMode) != 0) {
                             compute_score(faction_id, &score, score_items, 1);
                         } else {
@@ -3186,7 +3186,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason11:
         parse_player_identity(winner);
-        popp((has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
+        popp(has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
         break;
     case EndgameReason12:
         popp("ECONOMICVICTORY", "econwin_sm.pcx", 0);
@@ -3197,7 +3197,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason14:
         parse_player_identity(winner);
-        popp((has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
+        popp(has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
         break;
     case EndgameReason9:
         // The sudden-death text names the selected faction, not the winner.
@@ -3686,7 +3686,7 @@ void __cdecl repair_phase(int faction_id) {
             && Vehs[veh_id].order == ORDER_SENTRY_BOARD
             && Vehs[veh_id].dmg_incurred != damage_before) {
             if (get_triad(veh_id) != TRIAD_LAND
-                || (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+                || !is_ocean(x, y)) {
                 Vehs[veh_id].order = ORDER_NONE;
             }
         }
@@ -4694,8 +4694,8 @@ void __cdecl net_upkeep() {
         flags = 0;
 
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) == 0 ||
-                (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) == 0 ||
+            if (is_alive(faction) == 0 ||
+                is_human(faction) == 0 ||
                 faction == ConsoleGlobal.faction_id_) {
                 continue;
             }

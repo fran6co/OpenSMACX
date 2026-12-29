@@ -1322,7 +1322,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                             // ocean arm ends `jne next; jmp join`, the land arm
                             // (laid out after it) `jl join; jne next` and falls
                             // into the join.
-                            if (!(!(is_ocean(x_radius, y_radius)))) {
+                            if (!(!is_ocean(x_radius, y_radius))) {
                                 // Preserve the unchecked lookup result.
                                 if (Bases[base_find(x_radius, y_radius)].faction_id_current
                                     != Vehs[veh_id_def].faction_id) {

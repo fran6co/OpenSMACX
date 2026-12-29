@@ -228,7 +228,6 @@ void __cdecl say_morale(int veh_id, int faction_id_vs_native) {
 // Historical seed observation: complete scaffold measured MISMATCH at3;
 // its obsolete tool instructions are retired, not a current body claim.
 void __cdecl say_orders(char *text, int veh_id) {
-    char number[80];
     char suffix[80];
     char prefix[80];
     const unsigned int state = Vehs[veh_id].state;
@@ -305,8 +304,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             const int yield = resource_yield(
                 Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
                 Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
-            itoa(yield, number, 10);
-            ::says(text, number);
+            say_num(text, yield);
             ::says(text, label_get(0x5EC / 4));
             paren_off(text);
             strcat_space(text);
@@ -1191,7 +1189,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     says(StringTable.get(Natural[0].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000004) == BIT2_JUNGLE
-                    && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+                    && !is_ocean(x, y)) {
                     says(StringTable.get(Natural[2].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000008) == BIT2_URANIUM) {
@@ -1676,7 +1674,7 @@ void StatusWin::on_left_click(int x, int y) {
             if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                 || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                 || spying(Bases[base_id].faction_id_current)
-                || (has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)) != 0) {
+                || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1) != 0) {
                 TutWinBaseWindow.zoom(base_id, 0);
                 return;
             }

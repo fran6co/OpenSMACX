@@ -1049,7 +1049,7 @@ int InfoWin::state_valid(int state) {
             if (GameDataStateStorage.fields_.turn_current_num_ >= 50 || PlayersData[ConsoleGlobal.faction_id_].diff_level >= DLVL_TALENT) {
                 for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                     if (faction != ConsoleGlobal.faction_id_ &&
-                        (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK))) {
+                        has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK)) {
                         return 1;
                     }
                 }

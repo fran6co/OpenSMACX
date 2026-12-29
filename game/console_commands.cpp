@@ -475,7 +475,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
         return 0;
     }
     if (Vehs[veh_id].moves_expended
-        && (is_human(Vehs[veh_id].faction_id))) {
+        && is_human(Vehs[veh_id].faction_id)) {
         NetMsgPrimary.pop(!Language ? "UNITMOVED2" : "UNITMOVED",
                           5000, 0, NULL);
         return 0;
@@ -554,7 +554,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             if (proto_id == Vehs[veh_id].proto_id) {
                 continue;
             }
-            if (!(is_human(faction_id))
+            if (!is_human(faction_id)
                 && VehPrototypes[proto_id].category
                        != VehPrototypes[Vehs[veh_id].proto_id].category) {
                 continue;
@@ -597,7 +597,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 continue;
             }
             choice = upgrade_cost(faction_id, proto_id, Vehs[veh_id].proto_id) * 10;
-            if (!(is_human(faction_id))) {
+            if (!is_human(faction_id)) {
                 int threshold = GameDataStateStorage.fields_.diff_level_current_ * choice / 10 / (8 - PlayersData[GameDataStateStorage.fields_.top_human_faction_].ranking);
                 if (PlayersData[faction_id].energy_reserves
                     > PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].energy_reserves) {
@@ -654,7 +654,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
         }
     }
 
-    if (!(is_human(faction_id))) {
+    if (!is_human(faction_id)) {
         return 0;
     }
     if (!count) {
@@ -919,8 +919,8 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     int recipient_faction = whose_territory(ConsoleGlobal.faction_id_, x, y,
                                              NULL, NULL);
     if (recipient_faction == faction_id_ || recipient_faction < 0 ||
-        (has_treaty(faction_id_, recipient_faction, DTREATY_COMMLINK)) == 0 ||
-        (has_treaty(faction_id_, recipient_faction, DTREATY_VENDETTA)) != 0) {
+        has_treaty(faction_id_, recipient_faction, DTREATY_COMMLINK) == 0 ||
+        has_treaty(faction_id_, recipient_faction, DTREATY_VENDETTA) != 0) {
         if (Vehs[vehicle_id].proto_id >= 0x40 ||
             (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating >= 0 &&
              Vehs[vehicle_id].proto_id != 0xF)) {
@@ -2780,7 +2780,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     // The gate is the base owner's diplomacy word: no vendetta against that
     // faction, no bombing run.
     if (base_id < 0 ||
-        (has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA)) == 0) {
+        has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA) == 0) {
         veh_battle_msg("NOBOMB", 0);
         return;
     }

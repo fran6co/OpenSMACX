@@ -402,7 +402,7 @@ void CouncWin::on_button_clicked(int button_id) {
             // Wait while any human vote is already cast.
             int faction;
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
-                if ((is_human(faction)) != 0 && leader_label_kind_[faction] != 0) return;
+                if (is_human(faction) != 0 && leader_label_kind_[faction] != 0) return;
             }
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (leader_label_kind_[faction] == 0
@@ -456,7 +456,7 @@ void CouncWin::on_left_click(int x, int y) {
         // gives vote the dead y home slot, so native 0x4253CA reads y there.
         goto check_selection;
     }
-    if ((has_treaty(clicked_faction, ConsoleGlobal.faction_id_, 0x30)) != 0) {
+    if (has_treaty(clicked_faction, ConsoleGlobal.faction_id_, 0x30) != 0) {
         parse_says(0, get_title(clicked_faction), -1, -1);
         parse_says(1, get_name(clicked_faction), -1, -1);
         X_pop("BUYNOTALK", pop_wait);
@@ -592,7 +592,7 @@ int CouncWin::on_key_click(int, int key) {
     const int local_faction = ConsoleGlobal.faction_id_;
     // Original 425BD4 tests GameState at the existing window's +0x30.
     const bool can_close =
-        (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << local_faction)) == 0 ||
+        is_human(local_faction) == 0 ||
         ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0 &&
          (GameDataStateStorage.fields_.game_state_ & 0x1000) != 0 && !IsMultiplayerPBEM) ||
         resolution_result_ != 0;
@@ -610,7 +610,7 @@ int CouncWin::on_key_click(int, int key) {
         }
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
             if (leader_label_kind_[faction] == 0 &&
-                (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) == 0) {
+                is_human(faction) == 0) {
                 leader_label_kind_[faction] = council_get_vote(
                     faction, proposal_id_, proposal_target_);
             }
