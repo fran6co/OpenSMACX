@@ -1439,12 +1439,12 @@ int Scroll::on_key_click(int, int key) {
         switch (key) {
         case VK_END:
             position_ = range_maximum_;
+            handled = 1;
             break;
         case VK_HOME:
             position_ = range_minimum_;
+            handled = 1;
             break;
-        default:
-            goto done;
         }
     } else {
         switch (key) {
@@ -1453,21 +1453,20 @@ int Scroll::on_key_click(int, int key) {
             if (position_ < range_minimum_) {
                 position_ = range_minimum_;
             }
+            handled = 1;
             break;
         case VK_NEXT:
             position_ += paging_;
             if (position_ > range_maximum_) {
                 position_ = range_maximum_;
             }
+            handled = 1;
             break;
-        default:
-            goto done;
         }
     }
 
-    {
+    if (handled) {
         callback_window_ = win_parent_;
-        handled = 1;
         // Native606625 chooses the mapping branch before the virtual callback;
         // 606655/60668B reload its values afterward without retesting reversal.
         if (range_reversed_ == 0U) {
@@ -1492,7 +1491,6 @@ int Scroll::on_key_click(int, int key) {
         drag_position_ = 0xFFFFFFFFU;
         redraw();
     }
-done:
     return handled;
 }
 

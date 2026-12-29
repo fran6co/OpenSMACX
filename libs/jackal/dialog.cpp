@@ -405,21 +405,17 @@ int Dialog::init(RECT *rect, int heap_size) {
     style_bits_ |= 1;
     style_bits_ |= 2;
     heap_size_ = heap_size;
-    // The Mac witness: ClassList::init per arm, one result. The failure
-    // jumps to the shared return, so VC6 defers the ebx/ebp/edi saves past
-    // the null-rect guard (0x00609486..0x0060948E).
     int result;
-    if (heap_size != 0) {
-        if (heap_.init(heap_size)) {
-            result = 4;
-            goto done;
-        }
-        item_list_.init(&heap_);
+    if (heap_size != 0 && heap_.init(heap_size)) {
+        result = 4;
     } else {
-        item_list_.init(0);
+        if (heap_size) {
+            item_list_.init(&heap_);
+        } else {
+            item_list_.init(0);
+        }
+        result = 0;
     }
-    result = 0;
-done:
     return result;
 }
 

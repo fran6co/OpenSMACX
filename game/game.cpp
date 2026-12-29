@@ -1313,20 +1313,26 @@ int __cdecl map_data(FILE *file, int write_mode, int transfer_map_header) {
     GameDataWriteMode = write_mode;
     GameDataEncryptedMode = 0;
     if (transfer_map_header != 0) {
-        if (map_data_plain_block(file, &header, sizeof(header)) == 0) goto fail;
-        if (map_data_block(file, &write_mode, sizeof(write_mode)) == 0) goto fail;
-        if (header.format_version_ >= 3) {
-            if (map_data_block(file, large_block, 0x10660) == 0) return 1;
-        } else {
-            if (map_data_block(file, large_block, 0xE5E0) == 0) goto fail;
+        if (!map_data_plain_block(file, &header, sizeof(header))
+            || !map_data_block(file, &write_mode, sizeof(write_mode))) {
+            return 1;
         }
-        if (map_data_block(file, medium_block, sizeof(medium_block)) == 0) goto fail;
-        if (map_data_block(file, small_block, sizeof(small_block)) == 0) goto fail;
+        if (header.format_version_ >= 3) {
+            if (!map_data_block(file, large_block, 0x10660)) return 1;
+        } else {
+            if (!map_data_block(file, large_block, 0xE5E0)) return 1;
+        }
+        if (!map_data_block(file, medium_block, sizeof(medium_block))
+            || !map_data_block(file, small_block, sizeof(small_block))) {
+            return 1;
+        }
     }
-    if (GameDataWriteMode ? map_write(file) : map_read(file)) goto fail;
+    if (GameDataWriteMode) {
+        if (map_write(file)) return 1;
+    } else {
+        if (map_read(file)) return 1;
+    }
     return 0;
-fail:
-    return 1;
 }
 
 // RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG68200 0x005A94F0
