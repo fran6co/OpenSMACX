@@ -6778,282 +6778,275 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
     unsigned char *pixel;
     if (y1 < y2) {
         // Test order as the image (0x005E0B76..0x005E0B9D) and line(5).
-        if (x1 > clip.right || y1 > clip.bottom || x2 < clip.left || y2 < clip.top) {
-            goto done;
-        }
-        if (dx >= dy) {
-            error = 2 * dy - dx;
-            along = dy << 1;
-            diagonal = (dy - dx) << 1;
-            // Mac twin (0x229930..0x229958): each arm of the four clip-entry
-            // walks steps the major axis itself, then the minor one; with
-            // one shared step after the if/else the allocation was the
-            // other way round (`this` in ebx, 384 rows).
-            while (x1 < clip.left || y1 < clip.top) {
-                if (error <= 0) {
-                    error += along;
-                    ++x1;
-                } else {
-                    error += diagonal;
-                    ++x1;
-                    ++y1;
+        if (x1 <= clip.right && y1 <= clip.bottom && x2 >= clip.left && y2 >= clip.top) {
+            if (dx >= dy) {
+                error = 2 * dy - dx;
+                along = dy << 1;
+                diagonal = (dy - dx) << 1;
+                // Mac twin (0x229930..0x229958): each arm of the four clip-entry
+                // walks steps the major axis itself, then the minor one; with
+                // one shared step after the if/else the allocation was the
+                // other way round (`this` in ebx, 384 rows).
+                while (x1 < clip.left || y1 < clip.top) {
+                    if (error <= 0) {
+                        error += along;
+                        ++x1;
+                    } else {
+                        error += diagonal;
+                        ++x1;
+                        ++y1;
+                    }
                 }
-            }
-            if (x1 >= clip.right || y1 >= clip.bottom) {
-                goto done;
-            }
-            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
-            if (phase < 0) {
-                if (first_color != -1) {
-                    *pixel = (unsigned char)first_color;
-                }
-                if (++phase == 0) {
-                    phase = pattern_off;
+                if (x1 < clip.right && y1 < clip.bottom) {
+                    pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
+                    if (phase < 0) {
+                        if (first_color != -1) {
+                            *pixel = (unsigned char)first_color;
+                        }
+                        if (++phase == 0) {
+                            phase = pattern_off;
+                        }
+                    } else {
+                        if (second_color != -1) {
+                            *pixel = (unsigned char)second_color;
+                        }
+                        if (--phase == 0) {
+                            phase = pattern_on;
+                        }
+                    }
+                    if (x2 >= clip.right) {
+                        x2 = clip.right - 1;
+                    }
+                    while (x1 < x2) {
+                        if (error <= 0) {
+                            error += along;
+                            ++x1;
+                            ++pixel;
+                        } else {
+                            if (++y1 >= clip.bottom) {
+                                break;
+                            }
+                            error += diagonal;
+                            ++x1;
+                            pixel += stride_ + 1;
+                        }
+                        if (phase < 0) {
+                            if (first_color != -1) {
+                                *pixel = (unsigned char)first_color;
+                            }
+                            if (++phase == 0) {
+                                phase = pattern_off;
+                            }
+                        } else {
+                            if (second_color != -1) {
+                                *pixel = (unsigned char)second_color;
+                            }
+                            if (--phase == 0) {
+                                phase = pattern_on;
+                            }
+                        }
+                    }
                 }
             } else {
-                if (second_color != -1) {
-                    *pixel = (unsigned char)second_color;
-                }
-                if (--phase == 0) {
-                    phase = pattern_on;
-                }
-            }
-            if (x2 >= clip.right) {
-                x2 = clip.right - 1;
-            }
-            while (x1 < x2) {
-                if (error <= 0) {
-                    error += along;
-                    ++x1;
-                    ++pixel;
-                } else {
-                    if (++y1 >= clip.bottom) {
-                        break;
-                    }
-                    error += diagonal;
-                    ++x1;
-                    pixel += stride_ + 1;
-                }
-                if (phase < 0) {
-                    if (first_color != -1) {
-                        *pixel = (unsigned char)first_color;
-                    }
-                    if (++phase == 0) {
-                        phase = pattern_off;
-                    }
-                } else {
-                    if (second_color != -1) {
-                        *pixel = (unsigned char)second_color;
-                    }
-                    if (--phase == 0) {
-                        phase = pattern_on;
+                error = 2 * dx - dy;
+                along = dx << 1;
+                diagonal = (dx - dy) << 1;
+                while (x1 < clip.left || y1 < clip.top) {
+                    if (error <= 0) {
+                        error += along;
+                        ++y1;
+                    } else {
+                        error += diagonal;
+                        ++y1;
+                        ++x1;
                     }
                 }
-            }
-        } else {
-            error = 2 * dx - dy;
-            along = dx << 1;
-            diagonal = (dx - dy) << 1;
-            while (x1 < clip.left || y1 < clip.top) {
-                if (error <= 0) {
-                    error += along;
-                    ++y1;
-                } else {
-                    error += diagonal;
-                    ++y1;
-                    ++x1;
-                }
-            }
-            if (x1 >= clip.right || y1 >= clip.bottom) {
-                goto done;
-            }
-            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
-            if (phase < 0) {
-                if (first_color != -1) {
-                    *pixel = (unsigned char)first_color;
-                }
-                if (++phase == 0) {
-                    phase = pattern_off;
-                }
-            } else {
-                if (second_color != -1) {
-                    *pixel = (unsigned char)second_color;
-                }
-                if (--phase == 0) {
-                    phase = pattern_on;
-                }
-            }
-            if (y2 >= clip.bottom) {
-                y2 = clip.bottom - 1;
-            }
-            while (y1 < y2) {
-                if (error <= 0) {
-                    error += along;
-                    ++y1;
-                    pixel += stride_;
-                } else {
-                    if (++x1 >= clip.right) {
-                        break;
+                if (x1 < clip.right && y1 < clip.bottom) {
+                    pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
+                    if (phase < 0) {
+                        if (first_color != -1) {
+                            *pixel = (unsigned char)first_color;
+                        }
+                        if (++phase == 0) {
+                            phase = pattern_off;
+                        }
+                    } else {
+                        if (second_color != -1) {
+                            *pixel = (unsigned char)second_color;
+                        }
+                        if (--phase == 0) {
+                            phase = pattern_on;
+                        }
                     }
-                    error += diagonal;
-                    ++y1;
-                    pixel += stride_ + 1;
-                }
-                if (phase < 0) {
-                    if (first_color != -1) {
-                        *pixel = (unsigned char)first_color;
+                    if (y2 >= clip.bottom) {
+                        y2 = clip.bottom - 1;
                     }
-                    if (++phase == 0) {
-                        phase = pattern_off;
-                    }
-                } else {
-                    if (second_color != -1) {
-                        *pixel = (unsigned char)second_color;
-                    }
-                    if (--phase == 0) {
-                        phase = pattern_on;
+                    while (y1 < y2) {
+                        if (error <= 0) {
+                            error += along;
+                            ++y1;
+                            pixel += stride_;
+                        } else {
+                            if (++x1 >= clip.right) {
+                                break;
+                            }
+                            error += diagonal;
+                            ++y1;
+                            pixel += stride_ + 1;
+                        }
+                        if (phase < 0) {
+                            if (first_color != -1) {
+                                *pixel = (unsigned char)first_color;
+                            }
+                            if (++phase == 0) {
+                                phase = pattern_off;
+                            }
+                        } else {
+                            if (second_color != -1) {
+                                *pixel = (unsigned char)second_color;
+                            }
+                            if (--phase == 0) {
+                                phase = pattern_on;
+                            }
+                        }
                     }
                 }
             }
         }
     } else {
-        if (x1 > clip.right || y1 < clip.top || x2 < clip.left || y2 > clip.bottom) {
-            goto done;
-        }
-        dy = abs(dy);
-        if (dx >= dy) {
-            error = 2 * dy - dx;
-            along = dy << 1;
-            diagonal = (dy - dx) << 1;
-            while (x1 < clip.left || y1 >= clip.bottom) {
-                if (error <= 0) {
-                    error += along;
-                    ++x1;
-                } else {
-                    error += diagonal;
-                    ++x1;
-                    --y1;
+        if (x1 <= clip.right && y1 >= clip.top && x2 >= clip.left && y2 <= clip.bottom) {
+            dy = abs(dy);
+            if (dx >= dy) {
+                error = 2 * dy - dx;
+                along = dy << 1;
+                diagonal = (dy - dx) << 1;
+                while (x1 < clip.left || y1 >= clip.bottom) {
+                    if (error <= 0) {
+                        error += along;
+                        ++x1;
+                    } else {
+                        error += diagonal;
+                        ++x1;
+                        --y1;
+                    }
                 }
-            }
-            if (x1 >= clip.right || y1 < clip.top) {
-                goto done;
-            }
-            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
-            if (phase < 0) {
-                if (first_color != -1) {
-                    *pixel = (unsigned char)first_color;
-                }
-                if (++phase == 0) {
-                    phase = pattern_off;
+                if (x1 < clip.right && y1 >= clip.top) {
+                    pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
+                    if (phase < 0) {
+                        if (first_color != -1) {
+                            *pixel = (unsigned char)first_color;
+                        }
+                        if (++phase == 0) {
+                            phase = pattern_off;
+                        }
+                    } else {
+                        if (second_color != -1) {
+                            *pixel = (unsigned char)second_color;
+                        }
+                        if (--phase == 0) {
+                            phase = pattern_on;
+                        }
+                    }
+                    if (x2 >= clip.right) {
+                        x2 = clip.right - 1;
+                    }
+                    while (x1 < x2) {
+                        if (error <= 0) {
+                            error += along;
+                            ++x1;
+                            ++pixel;
+                        } else {
+                            if (--y1 < clip.top) {
+                                break;
+                            }
+                            error += diagonal;
+                            ++x1;
+                            pixel += 1 - stride_;
+                        }
+                        if (phase < 0) {
+                            if (first_color != -1) {
+                                *pixel = (unsigned char)first_color;
+                            }
+                            if (++phase == 0) {
+                                phase = pattern_off;
+                            }
+                        } else {
+                            if (second_color != -1) {
+                                *pixel = (unsigned char)second_color;
+                            }
+                            if (--phase == 0) {
+                                phase = pattern_on;
+                            }
+                        }
+                    }
                 }
             } else {
-                if (second_color != -1) {
-                    *pixel = (unsigned char)second_color;
-                }
-                if (--phase == 0) {
-                    phase = pattern_on;
-                }
-            }
-            if (x2 >= clip.right) {
-                x2 = clip.right - 1;
-            }
-            while (x1 < x2) {
-                if (error <= 0) {
-                    error += along;
-                    ++x1;
-                    ++pixel;
-                } else {
-                    if (--y1 < clip.top) {
-                        break;
-                    }
-                    error += diagonal;
-                    ++x1;
-                    pixel += 1 - stride_;
-                }
-                if (phase < 0) {
-                    if (first_color != -1) {
-                        *pixel = (unsigned char)first_color;
-                    }
-                    if (++phase == 0) {
-                        phase = pattern_off;
-                    }
-                } else {
-                    if (second_color != -1) {
-                        *pixel = (unsigned char)second_color;
-                    }
-                    if (--phase == 0) {
-                        phase = pattern_on;
+                error = 2 * dx - dy;
+                along = dx << 1;
+                diagonal = (dx - dy) << 1;
+                while (x1 < clip.left || y1 >= clip.bottom) {
+                    if (error <= 0) {
+                        error += along;
+                        --y1;
+                    } else {
+                        error += diagonal;
+                        --y1;
+                        ++x1;
                     }
                 }
-            }
-        } else {
-            error = 2 * dx - dy;
-            along = dx << 1;
-            diagonal = (dx - dy) << 1;
-            while (x1 < clip.left || y1 >= clip.bottom) {
-                if (error <= 0) {
-                    error += along;
-                    --y1;
-                } else {
-                    error += diagonal;
-                    --y1;
-                    ++x1;
-                }
-            }
-            if (x1 >= clip.right || y1 < clip.top) {
-                goto done;
-            }
-            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
-            if (phase < 0) {
-                if (first_color != -1) {
-                    *pixel = (unsigned char)first_color;
-                }
-                if (++phase == 0) {
-                    phase = pattern_off;
-                }
-            } else {
-                if (second_color != -1) {
-                    *pixel = (unsigned char)second_color;
-                }
-                if (--phase == 0) {
-                    phase = pattern_on;
-                }
-            }
-            if (y2 < clip.top) {
-                y2 = clip.top;
-            }
-            while (y1 > y2) {
-                if (error <= 0) {
-                    error += along;
-                    --y1;
-                    pixel -= stride_;
-                } else {
-                    if (++x1 >= clip.right) {
-                        break;
+                if (x1 < clip.right && y1 >= clip.top) {
+                    pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
+                    if (phase < 0) {
+                        if (first_color != -1) {
+                            *pixel = (unsigned char)first_color;
+                        }
+                        if (++phase == 0) {
+                            phase = pattern_off;
+                        }
+                    } else {
+                        if (second_color != -1) {
+                            *pixel = (unsigned char)second_color;
+                        }
+                        if (--phase == 0) {
+                            phase = pattern_on;
+                        }
                     }
-                    error += diagonal;
-                    --y1;
-                    pixel += 1 - stride_;
-                }
-                if (phase < 0) {
-                    if (first_color != -1) {
-                        *pixel = (unsigned char)first_color;
+                    if (y2 < clip.top) {
+                        y2 = clip.top;
                     }
-                    if (++phase == 0) {
-                        phase = pattern_off;
-                    }
-                } else {
-                    if (second_color != -1) {
-                        *pixel = (unsigned char)second_color;
-                    }
-                    if (--phase == 0) {
-                        phase = pattern_on;
+                    while (y1 > y2) {
+                        if (error <= 0) {
+                            error += along;
+                            --y1;
+                            pixel -= stride_;
+                        } else {
+                            if (++x1 >= clip.right) {
+                                break;
+                            }
+                            error += diagonal;
+                            --y1;
+                            pixel += 1 - stride_;
+                        }
+                        if (phase < 0) {
+                            if (first_color != -1) {
+                                *pixel = (unsigned char)first_color;
+                            }
+                            if (++phase == 0) {
+                                phase = pattern_off;
+                            }
+                        } else {
+                            if (second_color != -1) {
+                                *pixel = (unsigned char)second_color;
+                            }
+                            if (--phase == 0) {
+                                phase = pattern_on;
+                            }
+                        }
                     }
                 }
             }
         }
     }
-done:
     free_data(1);
 }
 

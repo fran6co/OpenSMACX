@@ -1568,10 +1568,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
             break;
         }
     }
-    if (i == count) {
-        goto finish;
-    }
-    {
+    if (i != count) {
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
         TextureRasterClipRight = clip->right;
@@ -1817,7 +1814,6 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
         }
     }
     }
-finish:
     if (buffer != 0) {
         buffer->free_data(1);
     }
@@ -8669,10 +8665,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
             break;
         }
     }
-    if (i == count) {
-        goto finish;
-    }
-    {
+    if (i != count) {
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
         TextureRasterClipRight = clip->right;
@@ -8906,7 +8899,6 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
         }
     }
     }
-finish:
     if (buffer != 0) {
         buffer->free_data(1);
     }
@@ -10334,10 +10326,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
             break;
         }
     }
-    if (i == count) {
-        goto finish;
-    }
-    {
+    if (i != count) {
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
         TextureRasterClipRight = clip->right;
@@ -10600,7 +10589,6 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
         }
     }
     }
-finish:
     if (buffer != 0) {
         buffer->free_data(1);
     }

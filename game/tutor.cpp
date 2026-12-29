@@ -492,26 +492,30 @@ void TutWin::tour5() {
         TutWinSocWindow.show(0);
     }
 
-    if (!do_soc(&TutWinSocWindow.categoryHeaders_[1], "SOCTOURMAIN", 2)) goto tour5_cleanup;
-    if (!do_soc(&TutWinSocWindow.tooltipFactionPower_, "SOCTOURFACTION", 2)) goto tour5_cleanup;
-    if (!do_iface(&TutWinSocWindow.tooltipEffects_, "SOCTOUROVERVIEW", 2)) goto tour5_cleanup;
-    if (!do_soc(&TutWinSocWindow.tutRect1_, "SOCTOUREFFECTS", 2)) goto tour5_cleanup;
-    for (i = 0; i < 10; ++i) {
-        clear();
-        says("SOCTOUR");
-        say_num(i);
-        if (!do_soc(&TutWinSocWindow.tutRects2_[i], StringTemp, 2)) goto tour5_cleanup;
+    if (do_soc(&TutWinSocWindow.categoryHeaders_[1], "SOCTOURMAIN", 2)
+        && do_soc(&TutWinSocWindow.tooltipFactionPower_, "SOCTOURFACTION", 2)
+        && do_iface(&TutWinSocWindow.tooltipEffects_, "SOCTOUROVERVIEW", 2)
+        && do_soc(&TutWinSocWindow.tutRect1_, "SOCTOUREFFECTS", 2)) {
+        int going = 1;
+        for (i = 0; i < 10; ++i) {
+            clear();
+            says("SOCTOUR");
+            say_num(i);
+            if (!do_soc(&TutWinSocWindow.tutRects2_[i], StringTemp, 2)) {
+                going = 0;
+                break;
+            }
+        }
+        if (going
+            && do_iface(&TutWinSocWindow.tooltipEconomy_, "SOCTOURECON", 2)
+            && do_iface(&TutWinSocWindow.tooltipPsych_, "SOCTOURPSYCH", 2)
+            && do_iface(&TutWinSocWindow.tooltipLabs_, "SOCTOURLABS", 2)
+            && do_iface(&TutWinSocWindow.tutRect14_, "SOCTOURINFO", 2)
+            && do_soc(&TutWinSocWindow.tutRect11_, "SOCTOURCANCEL", 2)
+            && do_soc(&TutWinSocWindow.tutRect12_, "SOCTOURRESET", 2)) {
+            do_soc(&TutWinSocWindow.tutRect13_, "SOCTOUROK", 2);
+        }
     }
-
-    if (!do_iface(&TutWinSocWindow.tooltipEconomy_, "SOCTOURECON", 2)) goto tour5_cleanup;
-    if (!do_iface(&TutWinSocWindow.tooltipPsych_, "SOCTOURPSYCH", 2)) goto tour5_cleanup;
-    if (!do_iface(&TutWinSocWindow.tooltipLabs_, "SOCTOURLABS", 2)) goto tour5_cleanup;
-    if (!do_iface(&TutWinSocWindow.tutRect14_, "SOCTOURINFO", 2)) goto tour5_cleanup;
-    if (!do_soc(&TutWinSocWindow.tutRect11_, "SOCTOURCANCEL", 2)) goto tour5_cleanup;
-    if (!do_soc(&TutWinSocWindow.tutRect12_, "SOCTOURRESET", 2)) goto tour5_cleanup;
-    do_soc(&TutWinSocWindow.tutRect13_, "SOCTOUROK", 2);
-
-tour5_cleanup:
     if (!was_visible) {
         TutWinSocWindow.hide();
         TutWinSocWindow.release_iface_mode();
