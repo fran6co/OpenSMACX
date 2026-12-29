@@ -1166,7 +1166,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     }
                     if (Rules.combat_pct_atk_higher_elev && !combat_type
                         && (map_loc(Vehs[veh_id_atk].x, Vehs[veh_id_atk].y)->climate & ~0x1F)
-                        > (map_loc(x_def, y_def)->climate & ~0x1F)
+                        > altitude_at(x_def, y_def)
                         && !has_abil(Vehs[veh_id_def].proto_id, ABL_ANTIGRAV_STRUTS)) {
                         add_bat(0, Rules.combat_pct_atk_higher_elev, label_text(330)); // "Downhill"
                         offense = (Rules.combat_pct_atk_higher_elev + 100) * offense / 100;
@@ -1278,7 +1278,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 if (is_artillery && terrain_def <= 2 && base_id_def < 0
                     && (map_loc(x_def, y_def)->val3 & ~0x3F) < TERRAIN_BIT_ROCKY
                     && !(bit_at(x_def, y_def) & BIT_FOREST) && (!(bit_at(x_def, y_def) & BIT_FUNGUS)
-                    || (map_loc(x_def, y_def)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
+                    || altitude_at(x_def, y_def) < ALT_BIT_OCEAN_SHELF)) {
                     terrain_def = 3;
                     display_def = Labels.strings_ptr[525]; // "Open Ground"
                 }
@@ -3256,7 +3256,7 @@ resolve_nerve_gas:
             int roll = rnd(dmg_max, "BATTLEDAMAGE");   // edi
             // 0x50864B .. 0x50876A: never take the unit below `keep`
             int keep;   // esi
-            if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
+            if (!(base_id < 0 && !(bit_at(target_x, target_y) & BIT_BUNKER))) {
                 // 0x508712
                 keep = ((100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99) / 100;
             } else {

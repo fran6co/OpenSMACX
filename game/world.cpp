@@ -638,9 +638,8 @@ void __cdecl world_erosion() {
         Paths.continents();
         for (int y = 0; y < MapLatitudeBounds; ++y) {
             for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-                Map *tile = map_loc(x, y);
-                int alt = tile->climate >> 5;
-                int contour = tile->contour;
+                int alt = alt_at(x, y);
+                int contour = alt_detail_at(x, y);
                 int intensity = fractal.contour(x, y, 3);
                 int result = intensity;
 
@@ -671,9 +670,8 @@ void __cdecl world_erosion() {
                             int nx = wrap_map_x(x + RadiusOffsetX[i + 9]);
                             int ny = y + RadiusOffsetY[i + 9];
                             if (on_map(nx, ny)) {
-                                Map *sq = map_loc(nx, ny);
-                                if ((sq->climate & ~0x1F) > ALT_BIT_OCEAN_SHELF) {
-                                    int r = sq->region;
+                                if (altitude_at(nx, ny) > ALT_BIT_OCEAN_SHELF) {
+                                    int r = region_at(nx, ny);
                                     if (r < 64 && r != region) {
                                         ++flag;
                                     }
@@ -1125,21 +1123,20 @@ void __cdecl world_rivers() {
                             if (!on_map(jx, jy)) {
                                 continue;
                             }
-                            Map *around = map_loc(jx, jy);
-                            if ((around->climate & ~0x1F) < ALT_BIT_SHORE_LINE
+                            if (is_ocean(jx, jy)
                                 && (nb_climate & ~0x1F) >= ALT_BIT_SHORE_LINE
                                 && hill_run < 5) {
                                 weight /= 2;
                             }
-                            if (around->contour > nb_contour) {
+                            if (alt_detail_at(jx, jy) > nb_contour) {
                                 climb++;
-                                if (around->bit & BIT_RIVER) {
+                                if (bit_at(jx, jy) & BIT_RIVER) {
                                     weight = 0;
                                     break;
                                 }
                             }
-                            if (around->visible[0] & 0x800000) {
-                                if (joined || (around->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                            if (bit2_at(jx, jy) & 0x800000) {
+                                if (joined || is_ocean(jx, jy)) {
                                     weight = 0;
                                     break;
                                 }

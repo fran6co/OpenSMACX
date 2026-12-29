@@ -668,10 +668,9 @@ Return Value: Elevation (bounded to: -3000 to 3500)
 Status: Complete
 */
 int __cdecl elev_at(int x, int y) {
-    Map *const tile = map_loc(x, y);
-    int contour = tile->contour;
+    int contour = alt_detail_at(x, y);
     int elev = 50 * (contour - MapSeaLevel - AltContour[3]);
-    if (contour > AltContour[tile->climate >> 5]) {
+    if (contour > AltContour[alt_at(x, y)]) {
         elev += (x * 113 + y * 217 + MapSeaLevel * 301) % 50;
     } else {
         elev += 10;
@@ -1337,8 +1336,7 @@ void __cdecl say_loc(char *text, int x, int y, int want_name, int trailer_mode,
         int flags = GameDataStateStorage.fields_.game_state_;
         if ((flags & 0x40) != 0 && (flags & 0x1000) != 0) {
             space();
-            Map *tile = map_loc(x, y);
-            say_num(tile->region);
+            say_num(region_at(x, y));
         }
     }
 }

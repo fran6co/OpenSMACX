@@ -453,7 +453,7 @@ int __cdecl X_text_open(char *src_file_id, const char *section_id) {
 // RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67880 0x005BED20
 // RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67881 0x005BED20
 int __cdecl do_unity_crash(int x, int y, int faction_id) {
-    const unsigned int event = MapTiles[MapLongitude * y + (x >> 1)].visible[0];
+    const unsigned int event = bit2_at(x, y);
     if ((event & 0x80004000u) != 0x4000u) {
         return 0;
     }

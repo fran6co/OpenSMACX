@@ -103,7 +103,7 @@ int __cdecl hex_cost(int proto_id, int faction_id, int x_src, int y_src, int x_d
         }
         return Rules.move_rate_roads;
     }
-    if ((tile_src->climate >> 5) < ALT_SHORE_LINE) {
+    if ((alt_at(x_src, y_src)) < ALT_SHORE_LINE) {
         return Rules.move_rate_roads;
     }
     if (proto_id >= 0 && get_proto_triad(proto_id) != TRIAD_LAND) {

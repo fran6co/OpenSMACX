@@ -3548,8 +3548,7 @@ void __cdecl repair_phase(int faction_id) {
         if (Vehs[veh_id].proto_id != BSC_FUNGAL_TOWER) {
             if (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                 && Vehs[veh_id].proto_id < MaxVehProtoFactionNum) {
-                Map *tile = map_loc(x, y);
-                if ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                if ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
                     repair_rate = 2;  // native life regenerates in fungus
                 }
             }
@@ -3639,8 +3638,7 @@ void __cdecl repair_phase(int faction_id) {
             min_damage = 0;
         }
         if (min_damage) {
-            Map *tile = map_loc(x, y);
-            if ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+            if ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
                 if (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                     && Vehs[veh_id].proto_id < MaxVehProtoFactionNum) {
                     min_damage = 0;
@@ -5274,7 +5272,6 @@ void __cdecl control_game() {
             IsMultiplayerNet = 0;
             lobby_status = NetDaemonNet.check_for_lobby(CommandLineText,
                                                               &LobbyAppGuid, 3, 9);
-            
             if (lobby_status == 0) {
                 // Holding Shift skips the lobby's "is the intro complete" registry
                 // look-up and takes the movie path directly.

@@ -1381,11 +1381,9 @@ search:
                 candidate_x = wrap_map_x(x + RadiusOffsetX[attempts]);
                 candidate_y = y + RadiusOffsetY[attempts];
                 if (!on_map(candidate_x, candidate_y)) continue;
-                Map &candidate = *map_loc(candidate_x, candidate_y);
-                int altitude = candidate.climate & ~0x1F;
-                if ((altitude < 0x60) != ((Players[faction].rule_flags & 0x100) ? 1 : 0)
-                    || candidate.region != region || altitude >= 0xa0
-                    || ((candidate.bit & 0x20) && altitude >= 0x40)
+                if ((altitude_at(candidate_x, candidate_y) < 0x60) != ((Players[faction].rule_flags & 0x100) ? 1 : 0)
+                    || region_at(candidate_x, candidate_y) != region || altitude_at(candidate_x, candidate_y) >= 0xa0
+                    || ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40)
                     || anything_at(candidate_x, candidate_y) >= 0) continue;
                 base_find(candidate_x, candidate_y);
                 // Original 5B204E measures from the old centre, not from
@@ -1398,21 +1396,7 @@ search:
                 }
                 if (BaseFindDist < 6) continue;
                 // 5B20F4: map_loc formed again after the calls.
-                int quality;
-                Map *site_tile = map_loc(candidate_x, candidate_y);
-                if (site_tile->bit & 0x1000) quality = 0;
-                else {
-                    int site = site_tile->val2 >> 4;
-                    if (site) quality = site;
-                    else {
-                        // Through `site`: the extra references keep quality's
-                        // piece ahead of the neighbour index (esi/edi as in
-                        // the image, 0x5B2132..0x5B21E4).
-                        site = world_site(candidate_x, candidate_y, 0);
-                        site_set(candidate_x, candidate_y, site);
-                        quality = site;
-                    }
-                }
+                int quality = site_at(candidate_x, candidate_y, 0);
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
                     int nx = candidate_x + VehMoveDeltaX[neighbor];
                     nx = xrange(nx);

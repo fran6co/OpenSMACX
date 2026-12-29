@@ -715,7 +715,7 @@ BOOL __cdecl is_land_near(int x, int y) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)
-            && (map_loc(x_radius, y_radius)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+            && !is_ocean(x_radius, y_radius)) {
             return true;
         }
     }
@@ -4161,9 +4161,8 @@ void MapWin::gen_bases_only() {
         for (int i = 0; i < count; ++i) {
             const int wrapped_x = wrap_map_x(start_x + i * 2);
             if (on_map(wrapped_x, tile_y)) {
-                Map *tile = map_loc(wrapped_x, tile_y);
-                if ((tile->bit & 1) != 0) {
-                    const int owner = tile->val2 & 0xF;
+                if ((bit_at(wrapped_x, tile_y) & 1) != 0) {
+                    const int owner = owner_at(wrapped_x, tile_y);
                     if (owner < 8) {
                         if (owner >= 0) {
                             int pixel_x;
@@ -7248,7 +7247,7 @@ int MapWin::get_point_light(int x, int y, int corner) {
     int total = 0;
     int localLight = 0;
 
-    unsigned int rec = MapTiles[MapLongitude * y + (x >> 1)].visible[0];
+    unsigned int rec = bit2_at(x, y);
     if (rec & 1) {
         const int shade = (int)rec >> 0x18;
         if (shade >= 0) {

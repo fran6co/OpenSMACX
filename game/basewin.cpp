@@ -951,8 +951,8 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     }
     if (Vehs[vehicle_id].home_base_id == BaseIDCurrentSelected
         && (Vehs[vehicle_id].x != BaseCurrent->x || Vehs[vehicle_id].y != BaseCurrent->y)) {
-        if (MapTiles[Vehs[vehicle_id].y * MapLongitude + (Vehs[vehicle_id].x >> 1)].region
-                == MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].region
+        if (region_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y)
+                == region_at(BaseCurrent->x, BaseCurrent->y)
             || get_triad(vehicle_id) != 0) {
             menu.add_separator(99);
             menu.add_item(30, StringTable.get(Labels.strings_ptr[737]));
@@ -1119,7 +1119,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 popp("HQRECYCLE", "facblt_sm.pcx", 0);
                 return;
             }
-            if (facility == 26 && (MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].climate & ~0x1F) < 0x60) {
+            if (facility == 26 && is_ocean(BaseCurrent->x, BaseCurrent->y)) {
                 if (Players[faction].rule_flags & 0x80) {
                     popp("PRESSURERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
@@ -1157,7 +1157,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                     int possessed = 0;
                     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                         if (Bases[base].faction_id_current != faction) continue;
-                        if (facility == 26 && (MapTiles[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
+                        if (facility == 26 && is_ocean(Bases[base].x, Bases[base].y)) continue;
                         if (has_fac(facility, base, 0)) {
                             ++possessed;
                             if (!(BaseCurrent->state & BSTATE_FACILITY_SCRAPPED) || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) ++count;

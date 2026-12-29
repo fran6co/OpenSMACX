@@ -880,10 +880,10 @@ void Console::hold(int veh_id, int waypoint_y) {
     // Base-owner test laid out as the image has it (not base_who's shape).
     Map *owner_tile = map_loc(x_coord, y_coord);
     int owner;
-    if ((owner_tile->bit & BIT_BASE_IN_TILE) == 0) {
+    if ((bit_at(x_coord, y_coord) & BIT_BASE_IN_TILE) == 0) {
         owner = -1;
     } else {
-        const int tile_owner = owner_tile->val2 & 0xF;
+        const int tile_owner = owner_at(x_coord, y_coord);
         if (tile_owner >= MaxPlayerNum) {
             owner = -1;
         } else {
@@ -2711,7 +2711,7 @@ void Console::automate(int veh_id, int order) {
     if (go_to_plan(veh_id) == 9) {
         if ((order == 2 || order == 1) &&
             (get_triad(veh_id) != TRIAD_LAND ||
-             (MapTiles[(Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude].climate & ~0x1F) < 0x60)) {
+             is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))) {
             return;
         }
         if (order == 2 && !has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0],
@@ -2814,7 +2814,7 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
         return;
     }
     if (MapTiles[target_index].region !=
-        MapTiles[MapLongitude * Vehs[veh_id].y + (Vehs[veh_id].x >> 1)].region) {
+        region_at(Vehs[veh_id].x, Vehs[veh_id].y)) {
         return;
     }
 
@@ -2956,7 +2956,7 @@ void Console::group(int vehicle_id) {
         } else if (Vehs[i].x != source_x || Vehs[i].y != source_y) {
             continue;
         }
-        const int region = MapTiles[(Vehs[i].x >> 1) + Vehs[i].y * MapLongitude].region;
+        const int region = region_at(Vehs[i].x, Vehs[i].y);
         if (region != destination_region) {
             if (get_triad(i) != 2) {
                 if ((region < 0x40) == (destination_region < 0x40) ||

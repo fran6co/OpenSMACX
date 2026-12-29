@@ -972,7 +972,7 @@ scan_base_radius:
         scan_y = RadiusOffsetY[tile_or_best_armor] + BaseCurrent->y;
         if (on_map(scan_x, scan_y)) {
             Map *sq = map_loc(scan_x, scan_y);
-            if (map_loc(scan_x, scan_y)->region == own_region) {
+            if (region_at(scan_x, scan_y) == own_region) {
                 if (!(PlayersData[own_faction].flags & 0x200) && !(sq->visibility & faction_mask)) {
                     foreign_presence_nearby = 1;
                     break;

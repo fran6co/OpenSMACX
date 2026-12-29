@@ -166,14 +166,13 @@ inline void Path::set(int x, int y, int val) {
  Status: Complete
 */
 int Path::zoc_path(int x, int y, int faction_id) {
-    Map *tile = map_loc(x, y);
     int owner_tile;
-    if ((tile->bit & BIT_BASE_IN_TILE)
-        && (owner_tile = tile->val2 & 0xF, owner_tile < 8)
+    if ((bit_at(x, y) & BIT_BASE_IN_TILE)
+        && (owner_tile = owner_at(x, y), owner_tile < 8)
         && owner_tile >= 0) {
         return 0;
     }
-    BOOL is_ocean_tile = (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
+    BOOL is_ocean_tile = is_ocean(x, y);
     int i = 0;
     for (;;) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);

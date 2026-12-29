@@ -381,15 +381,14 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     if (PlayersData[faction].x_target < 0) {
         return vehicle_id;
     }
-    Map *tile = map_loc(x, y);
-    if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+    if (is_ocean(x, y)) {
         return vehicle_id;
     }
     const unsigned char plan = VehPrototypes[Vehs[vehicle_id].proto_id].plan;
     if (plan > 2 && plan != PLAN_INFO_WARFARE) {
         return vehicle_id;
     }
-    int region = tile->region;
+    int region = region_at(x, y);
     if (region_at(PlayersData[faction].x_target, PlayersData[faction].y_target) != region) {
         return vehicle_id;
     }

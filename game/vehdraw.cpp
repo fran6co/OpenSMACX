@@ -242,7 +242,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     // One scratch vector serves as facet 0, the shadow and the camera origin.
     VOX_Vect vector;
     VOX_Vect normal;
-    if ((MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60
+    if (!is_ocean(x, y)
         && (VehPrototypes[Vehs[veh_id].proto_id].chassis_id != 0
             || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode >= 3)) {
         const int h1 = ConsoleGlobal.get_relative_alt(x, y, 1);
@@ -660,8 +660,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     VOX_Vect vector;
     VOX_Vect light;
     if (terrain != 0
-        && (MapTiles[facing_y * MapLongitude + (facing_x >> 1)].climate
-            & ~0x1F) >= 0x60) {
+        && !is_ocean(facing_x, facing_y)) {
         const int r1 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 1);
         const int r2 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 2);
         const int r3 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 3);

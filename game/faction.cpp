@@ -2297,9 +2297,8 @@ int __cdecl pact_withdraw(int faction_id, int faction_id_with) {
             }
 
             if (get_proto_triad(Vehs[vehicle_id].proto_id) == TRIAD_SEA) {
-                const Map *tile = map_loc(Vehs[vehicle_id].x, Vehs[vehicle_id].y);
-                if ((tile->climate & ~0x1F) < 0x60 &&
-                    !base_on_sea(base_id, tile->region)) {
+                if (is_ocean(Vehs[vehicle_id].x, Vehs[vehicle_id].y) &&
+                    !base_on_sea(base_id, region_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y))) {
                     continue;
                 }
             }

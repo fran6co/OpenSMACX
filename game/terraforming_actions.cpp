@@ -410,18 +410,17 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     const int y = Vehs[veh_id].y;
     const int x = Vehs[veh_id].x;
     const int faction = Vehs[veh_id].faction_id;
-    Map *tile = map_loc(x, y);
     // Below the shore line; indexes the land/sea preq_tech and announced mask.
-    const int is_ocean = (tile->climate >> 5) < ALT_SHORE_LINE;
+    const int is_ocean = (alt_at(x, y)) < ALT_SHORE_LINE;
     const int veh_count_before = GameDataStateStorage.fields_.vehicle_current_count_;
 
     if (action == TERRA_ROAD) {
-        if (tile->bit & BIT_ROAD
+        if (bit_at(x, y) & BIT_ROAD
             && has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[is_ocean], faction)) {
             action = TERRA_MAGTUBE;
         }
-    } else if (action == TERRA_FARM && tile->bit & BIT_FARM
-               && (tile->climate >> 5) >= ALT_SHORE_LINE) {
+    } else if (action == TERRA_FARM && bit_at(x, y) & BIT_FARM
+               && (alt_at(x, y)) >= ALT_SHORE_LINE) {
         // The farm's own preq_tech gates the soil enricher upgrade.
         if (has_tech(Terraforming[TERRA_FARM].prerequisite_tech[is_ocean], faction)) {
             action = TERRA_SOIL_ENR;
@@ -1310,8 +1309,7 @@ int __cdecl action_home(int veh_id, int flags) {
             if (!on_map(x_radius, y_radius)) {
                 continue;
             }
-            Map *tile = map_loc(x_radius, y_radius);
-            if (!(tile->bit & BIT_AIRBASE)) {
+            if (!(bit_at(x_radius, y_radius) & BIT_AIRBASE)) {
                 continue;
             }
             const int occupier = veh_who(x_radius, y_radius);
@@ -2230,7 +2228,7 @@ void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
     bit_set(x_coord, y_coord, 0x28805C, 0);
     bit_set(x_coord, y_coord, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);
 
-    if ((map_loc(x_coord, y_coord)->climate & ~0x1F) < 0x40) {
+    if (altitude_at(x_coord, y_coord) < 0x40) {
         world_alt_set(x_coord, y_coord, 2, 0);
     }
 

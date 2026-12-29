@@ -1383,11 +1383,10 @@ int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_
         }
         int x = Vehs[veh_id].x;
         int y = Vehs[veh_id].y;
-        Map *tile = map_loc(x, y);
-        if ((tile->climate & ~0x1F) < (ALT_SHORE_LINE << 5)) {
+        if (altitude_at(x, y) < (ALT_SHORE_LINE << 5)) {
             continue;
         }
-        if (region_shared[tile->region]) {
+        if (region_shared[region_at(x, y)]) {
             continue;
         }
         int base_id;

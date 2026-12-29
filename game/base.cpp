@@ -1644,7 +1644,7 @@ void __cdecl bases_reset(int region_id, int faction_id, int skip_occupied) {
     }
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
         if (Bases[i].faction_id_current == faction_id
-            && (region_id < 0 || MapTiles[(Bases[i].x >> 1) + Bases[i].y * MapLongitude].region == region_id)
+            && (region_id < 0 || region_at(Bases[i].x, Bases[i].y) == region_id)
             && (!skip_occupied || veh_who(Bases[i].x, Bases[i].y) < 0)
             && (!is_human(faction_id) || !(BaseCurrent->state & 0x80000000))) {
             base_reset(i, 0);
@@ -4504,8 +4504,7 @@ void __cdecl base_terraform(int force_improve) {
         if (!on_map(x, y)) {
             continue;
         }
-        Map *sq = map_loc(x, y);
-        int alt = sq->climate & ~0x1F;
+        int alt = altitude_at(x, y);
         if (alt >= ALT_BIT_SHORE_LINE) {
             continue;
         }
@@ -4513,7 +4512,7 @@ void __cdecl base_terraform(int force_improve) {
         if (!i) {
             continue;
         }
-        int region = sq->region;
+        int region = region_at(x, y);
         if (best_region < 0) {
             best_region = region;
         } else if (region != best_region) {
@@ -5018,8 +5017,7 @@ void __cdecl base_terraform(int force_improve) {
         }
 
         // Remove fungus.
-        Map *sq3 = map_loc(x, y);
-        if ((sq3->bit & BIT_FUNGUS) && (sq3->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+        if ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
             score = BaseCurrent->eco_damage * fungus * 2;
             if (score > best) {
                 best = score;
@@ -5041,14 +5039,13 @@ void __cdecl base_terraform(int force_improve) {
                 if (!on_map(x2, y2)) {
                     continue;
                 }
-                Map *sq2 = map_loc(x2, y2);
-                if ((sq2->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                if (is_ocean(x2, y2)) {
                     continue;
                 }
-                if ((sq2->climate >> 5) < elevation) {
+                if ((alt_at(x2, y2)) < elevation) {
                     score = -1;
                 }
-                if (sq2->bit & BIT_THERMAL_BORE) {
+                if (bit_at(x2, y2) & BIT_THERMAL_BORE) {
                     score = -1;
                 }
             }
