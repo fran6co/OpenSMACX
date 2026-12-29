@@ -7799,7 +7799,7 @@ void ReportIF::draw_intel() {
     int i;
     int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         || spying(target) != 0
-        || (PlayersData[report_faction_id_].diplo_treaties[target] & 1);
+        || (has_treaty(report_faction_id_, target, 1));
     MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
@@ -7898,14 +7898,11 @@ void ReportIF::draw_intel() {
         if (Bases[i].faction_id_current == target
             && (informed || Bases[i].faction_id_current == report_faction_id_
                 || (Bases[i].visibility & (1 << report_faction_id_)))) {
-            char number[80];
             clear();
             say_base(StringTemp, i);
             says("|");
             // Original movzx intentionally treats current population as unsigned.
-            itoa(informed ? Bases[i].population_size
-                : Bases[i].faction_pop_size_intel[report_faction_id_], number, 10);
-            says(number);
+            say_num(informed ? Bases[i].population_size : Bases[i].faction_pop_size_intel[report_faction_id_]);
             listBox2_.item(StringTemp, i);
         }
     }
