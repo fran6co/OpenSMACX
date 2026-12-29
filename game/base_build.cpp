@@ -900,22 +900,17 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
     l_9c_L870 = GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask;
     if (l_9c_L870 && BaseCurrent->minerals_accumulated > Rules.retool_exemption
-        && !(BaseCurrent->state & 8)) {
-        if (focus_growth || focus_tech || focus_wealth || focus_power) {
-            if (focus_power || focus_growth) {
-                if (defense_need > 1) {
-                    defense_need = 1;
-                }
-            } else {
-                defense_need = 0;
+        && !(BaseCurrent->state & 8)
+        && (focus_growth || focus_tech || focus_wealth || focus_power)) {
+        if (focus_power || focus_growth) {
+            if (defense_need > 1) {
+                defense_need = 1;
             }
-            goto scan_base_radius;
+        } else {
+            defense_need = 0;
         }
-    }
-    // falls through to chunk 1 at 0x4F9C43
-    // ---- chunk 1: 0x4f9c43-0x4fb622 ----
     // Normal need: lower it when the region looks safe.
-    if (region_plan == 8
+    } else if (region_plan == 8
         || (region_plan == 7 && (PlayersData[own_faction].current_num_bases < 4 || !enemy_sees_our_base))
         || (l_9c_L870 && !focus_power)) {
         quiet_or_convoys = 1;  // no (possibly) hostile units or bases in the region
@@ -963,7 +958,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
         }
     }
-scan_base_radius:
     // Frontier: unexplored or foreign (unfriendly) tiles in the base radius.
     foreign_presence_nearby = 0;
     tile_or_best_armor = 0;
@@ -2055,10 +2049,8 @@ scan_base_radius:
                 }
             }
             if (!queued_by_proto[item_id]) {
-                int lim = PlayersData[own_faction].best_mineral_output * 3 / 4;
-                if (PlayersData[own_faction].best_mineral_output - 1 < lim) {
-                    lim = PlayersData[own_faction].best_mineral_output - 1;
-                }
+                int lim = min(PlayersData[own_faction].best_mineral_output - 1,
+                              PlayersData[own_faction].best_mineral_output * 3 / 4);
                 if (mineral_output_key >= lim && BaseCurrent->queue_production_id[0] > -70 && !has_skunkworks) {
                     if (skunkworks_count < 2) {
                         w /= 2;
@@ -2147,38 +2139,37 @@ scan_base_radius:
                     || (BaseCurrent->governor & 0x1000))) {
                 skip_governor_check = 1;
             }
-            goto apply_region_combat_flags;
-        }
-        if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
-            w *= 2;
-        }
-        if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > 1) {
-            w *= 2;
-        }
-        if (has_abil(item_id, 0x40000) && stack_check(veh_id, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
-            w /= 2;
-        }
-        if (has_abil(item_id, 0x200) && stack_check(veh_id, 6, 0x200, -1, -1) < defense_limit / 2 - 1) {
-            w /= 2;
-        }
-        if (defense_need == 3) {
-            mineral_cost = VehPrototypes[item_id].cost;
-            w *= (mineral_cost + 1) / 2;
-            if ((unit_plan == 2 || PlayersData[own_faction].best_armor_value == 1)
-                && (item_id < 64 || (VehPrototypes[item_id].flags & 4))) {
-                score = 0;
-                goto apply_region_combat_flags;
+        } else {
+            if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
+                w *= 2;
+            }
+            if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > 1) {
+                w *= 2;
+            }
+            if (has_abil(item_id, 0x40000) && stack_check(veh_id, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
+                w /= 2;
+            }
+            if (has_abil(item_id, 0x200) && stack_check(veh_id, 6, 0x200, -1, -1) < defense_limit / 2 - 1) {
+                w /= 2;
+            }
+            if (defense_need == 3) {
+                mineral_cost = VehPrototypes[item_id].cost;
+                w *= (mineral_cost + 1) / 2;
+                if ((unit_plan == 2 || PlayersData[own_faction].best_armor_value == 1)
+                    && (item_id < 64 || (VehPrototypes[item_id].flags & 4))) {
+                    score = 0;
+                    goto apply_region_combat_flags;
+                }
+            }
+            // falls into the rank cap at L_4fce6a/L_4fce6d (chunk 3)
+            // ---- chunk 3: 0x4FCE6A-0x4FE99D ----
+            // Unit loop, tail of the plan weighting (need == 3 handled by chunk 2): cap the rank.
+            // Mac 0x1FC7D8-0x1FC7F8: an unconditional store of the smaller value (score reloaded on
+            // the `<` arm) inside the specialist_need test.
+            if (specialist_need < 2) {
+                score = min(score, 1 << (3 - defense_need));
             }
         }
-        // falls into the rank cap at L_4fce6a/L_4fce6d (chunk 3)
-        // ---- chunk 3: 0x4FCE6A-0x4FE99D ----
-        // Unit loop, tail of the plan weighting (need == 3 handled by chunk 2): cap the rank.
-        // Mac 0x1FC7D8-0x1FC7F8: an unconditional store of the smaller value (score reloaded on
-        // the `<` arm) inside the specialist_need test.
-        if (specialist_need < 2) {
-            score = (score < 1 << (3 - defense_need)) ? score : 1 << (3 - defense_need);
-        }
-        goto apply_region_combat_flags;
         } else {
         // Else-branch of chunk 2's `if (defense_need)` (0x4fcc7b): no defense need.
         if (VehPrototypes[item_id].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
@@ -3232,14 +3223,15 @@ grant_flat_bonus:
                     && BaseCurrent->population_size < 8)
                 || (BaseCurrent->population_size <= (max_population + 1) / 2
                     && mineral_output_key <= (PlayersData[own_faction].best_mineral_output + 1) / 2)) {
-                goto store_choices;
-            }
-            if ((region_plan == 7 ? PlayersData[own_faction].current_num_bases
+                skip_projects = 1;
+            } else if ((region_plan == 7 ? PlayersData[own_faction].current_num_bases
                           : PlayersData[own_faction].region_total_bases[own_region]) - region_projects_queued * 3
                 < (region_plan == 8) - focus_tech - tech_priority + power_priority + 3) {
-                goto store_choices;
+                skip_projects = 1;
             }
         }
+    }
+    if (!skip_projects) {
         // base_id (dead parameter slot) is the project index here.
         for (base_id = 0; base_id < 64; base_id++) {
             int cap;
@@ -3450,9 +3442,8 @@ grant_flat_bonus:
             }
             bonus = project_in_production ? 2 : faster_project_builders + 1;
             weight = weight * bonus * 1024 / (PlayersData[own_faction].energy_reserves + 1024);
-            const Base *current = BaseCurrent;
             weight = weight * 8
-                     / (range(current->surplus[RSC_MINERALS]
+                     / (range(BaseCurrent->surplus[RSC_MINERALS]
                               / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
             if (project_penalty) {
                 weight /= project_penalty + 1;
@@ -3582,7 +3573,6 @@ grant_flat_bonus:
     next_project:;
         }
     }
-store_choices:
     if (out_secondary) {
         *out_secondary = best_item[1];
         parse_num(1, best_score[1]);
