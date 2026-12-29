@@ -3005,10 +3005,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 }
             }
             result = 1;
-            goto restore_draw_state;
         }
     }
-restore_draw_state:
     // THE COMMON EXIT.
     if (0 < MapWinCaptionScale && window != 0) {
         window->field_8_ = 99999;
