@@ -4439,7 +4439,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         MultiWindow.redraw();
         parse_says(0, get_player_name(sender_id), -1, -1);
         parse_num(0, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra);
-        veh_battle_msg(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED", 0);
+        veh_battle_msg((char *)(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED"), 0);
         break;
     }
 

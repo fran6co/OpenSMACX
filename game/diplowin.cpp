@@ -1164,7 +1164,7 @@ void DiploWin::on_redraw() {
   set_text_color(0x99, -1, 1, 1);
 
   // RECOVERY_LITERAL: v1 0x007492D4 0x007492D5 $SG59927 0x004436C0
-  LPSTR title = Language == 0 ? "TRADE" : "";
+  LPSTR title = (LPSTR)(Language == 0 ? "TRADE" : "");
   write_cent_l(title, &area);
 
   area = trade_group_rect_;
@@ -1174,7 +1174,7 @@ void DiploWin::on_redraw() {
   box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
   // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG59929 0x004436C0
-  title = Language == 0 ? "DIPLOMACY" : "";
+  title = (LPSTR)(Language == 0 ? "DIPLOMACY" : "");
   write_cent_l(title, &area);
 
   area = diplomacy_group_rect_;

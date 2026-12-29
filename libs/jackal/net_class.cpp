@@ -3745,9 +3745,9 @@ int Net::drop_player(unsigned long key, int reason) {
         }
         // Dropping the paired host or client: the caption names which side.
         parse_says(0, get_player_name(key), -1, -1);
-        char *caption = local_player_id_ == host_player_id_
+        char *caption = (char *)(local_player_id_ == host_player_id_
             ? "NET_OKTODROPCLIENT"
-            : "NET_OKTODROPHOST";
+            : "NET_OKTODROPHOST");
         int answer = pop_caption_value_title(
             "jackal", caption, 1, 0, 0);
         switch (answer) {

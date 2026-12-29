@@ -3111,7 +3111,7 @@ int __cdecl end_of_game(int check_victory) {
             if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
                 amovie_project("losealien");
             } else {
-                amovie_project(Players[ConsoleGlobal.faction_id_].is_leader_female ? "losewoman" : "loseman");
+                amovie_project((char *)(Players[ConsoleGlobal.faction_id_].is_leader_female ? "losewoman" : "loseman"));
             }
         }
         break;

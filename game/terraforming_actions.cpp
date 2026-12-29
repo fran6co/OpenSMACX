@@ -897,7 +897,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                         parse_says(0, get_noun(faction_id), -1, -1);
                         parse_says(1, Bases[base_id].name_string, -1, -1);
                         parse_says(3, get_adjective(faction_id), -1, -1);
-                        veh_battle_msg(is_assault ? "HAVEDESTROYED1" : "HAVEDESTROYED", 0);
+                        veh_battle_msg((char *)(is_assault ? "HAVEDESTROYED1" : "HAVEDESTROYED"), 0);
                     }
                 }
             } else if (is_known(x, y, ConsoleGlobal.faction_id_)

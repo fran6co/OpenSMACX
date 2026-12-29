@@ -783,7 +783,7 @@ reroll:
             }
             if (is_local) {
                 SoundFX.play(0x16);
-                veh_battle_msg(is_sea ? "GOODYSONAR" : "GOODYVIEW", "supply_sm.pcx");
+                veh_battle_msg((char *)(is_sea ? "GOODYSONAR" : "GOODYVIEW"), "supply_sm.pcx");
                 SoundFX.fade(0x16);
                 draw_map(1);
             }
@@ -1455,7 +1455,7 @@ reroll:
     }
     case 9999:
         if (is_local) {
-            veh_battle_msg(is_sea ? "GOODYWHIRLPOOL" : "GOODYVANISH", 0);
+            veh_battle_msg((char *)(is_sea ? "GOODYWHIRLPOOL" : "GOODYVANISH"), 0);
         }
         kill(veh_id);
         return 1;

@@ -3151,7 +3151,7 @@ void Console::human_turn() {
                 } else if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN) == 0 ||
                            IsMultiplayerNet != 0) {
                     parse_num(0, game_year(GameDataStateStorage.fields_.turn_current_num_));
-                    veh_battle_msg(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN", NULL);
+                    veh_battle_msg((char *)(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN"), NULL);
                 }
             }
             if (player_turn_active_ == 0) {

@@ -2436,7 +2436,7 @@ void Datalink::draw_defense() {
     parse_num(2, link);
     help.init(0);
     help.load(DatalinkHelpFile,
-              Armor[armor_id].defense_rating < 0 ? "HELPDEFENSE2" : "HELPDEFENSE", 1, 0);
+              (char *)(Armor[armor_id].defense_rating < 0 ? "HELPDEFENSE2" : "HELPDEFENSE"), 1, 0);
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
