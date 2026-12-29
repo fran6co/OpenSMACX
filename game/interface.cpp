@@ -499,19 +499,19 @@ int MainInterface::init(int) {
     say_label(687);
     StringTemp[1] = 0;
     flat_button_[1].init(StringTemp, 1001, &scroll_down_rect_, this, 0);
-    flat_button_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[786]));
+    flat_button_[1].set_bubble_text(label_text(786));
     clear();
     say_label(688);
     StringTemp[1] = 0;
     flat_button_[0].init(StringTemp, 1000, &scroll_up_rect_, this, 0);
-    flat_button_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[785]));
+    flat_button_[0].set_bubble_text(label_text(785));
     clear();
     say_label(879);
     StringTemp[1] = 0;
     flat_button_[2].init(StringTemp, 1002, &editor_tab_rect_, this, 0);
     flat_button_[2].set_border_styles(&BoxKinds[27], &BoxKinds[28],
                                       &BoxKinds[29]);
-    flat_button_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[880]));
+    flat_button_[2].set_bubble_text(label_text(880));
     flat_button_[2].hide();
     for (k = 0; k < 3; k++) {
         button_group_[0].add(&flat_button_[k]);
@@ -520,7 +520,7 @@ int MainInterface::init(int) {
         flat_button_[k].redraw();
     }
     button_group_[0].set(1, 1);
-    flat_button_[3].init(StringTable.get(Labels.strings_ptr[624]), 1003, &menu_button_rect_, this, 0);
+    flat_button_[3].init(label_text(624), 1003, &menu_button_rect_, this, 0);
     flat_button_[3].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[3].set_font_redraw(&font1_);
     flat_button_[3].set_text_color(64, -1, 1, 1);
@@ -528,8 +528,8 @@ int MainInterface::init(int) {
     flat_button_[3].state_text_color_[1] = 65;
     flat_button_[3].state_text_color_[2] = 65;
     flat_button_[3].redraw();
-    flat_button_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[783]));
-    flat_button_[4].init(StringTable.get(Labels.strings_ptr[527]), 1004, &multiplayer_button_rect_,
+    flat_button_[3].set_bubble_text(label_text(783));
+    flat_button_[4].init(label_text(527), 1004, &multiplayer_button_rect_,
                          this, 0);
     flat_button_[4].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[4].set_font_redraw(&font1_);
@@ -538,12 +538,12 @@ int MainInterface::init(int) {
     flat_button_[4].state_text_color_[1] = 65;
     flat_button_[4].state_text_color_[2] = 65;
     flat_button_[4].redraw();
-    flat_button_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[784]));
+    flat_button_[4].set_bubble_text(label_text(784));
     flat_button_[6].init(0, 1006, &rect2_, this, 0);
-    flat_button_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[306]));
+    flat_button_[6].set_bubble_text(label_text(306));
     flat_button_[6].set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flat_button_[7].init(0, 1007, &rect3_, this, 0);
-    flat_button_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[968]));
+    flat_button_[7].set_bubble_text(label_text(968));
     flat_button_[7].set_report_icons(&sprites7_[3], &sprites7_[4], &sprites7_[5]);
     for (k = 6; k < 8; k++) {
         button_group_[1].add(&flat_button_[k]);
