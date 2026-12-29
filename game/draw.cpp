@@ -718,8 +718,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         rect.right -= trim;
         const int inset = outline ? 2 : by_zoom(4, style);
         int shift = by_zoom(6, style) - inset;
-        rect.top += shift;
-        rect.bottom += shift;
+        offset_rect(&rect, 0, shift);
         int border = strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0;
         target->box(&rect, border, border);
         expand_rect(&rect, -1, -1);

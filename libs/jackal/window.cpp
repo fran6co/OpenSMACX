@@ -264,24 +264,15 @@ Win::Win() {
     scroll_vert_ = 0;
     scroll_horz_ = 0;
     fill_color_index_ = 0;
-    cached_outer_rect_.left = 0;
-    cached_outer_rect_.top = 0;
-    cached_outer_rect_.right = 0;
-    cached_outer_rect_.bottom = 0;
+    make_rect(&cached_outer_rect_, 0, 0, 0, 0);
     // UNROLLED, not a loop: the image is a straight run of `mov [esi+X],
     // eax`, 0x13C through 0x158 by 4, with no loop counter at all. A `for`
     // here gives the compiler an index variable that outlives its loop -
     // VC6 then wants a THIRD callee-saved register (edi) and pushes it up
     // front, which the image never does (only `push esi`). Spelling every
     // store out cost nothing and dropped the extra push.
-    outer_rect_.left = 0;
-    outer_rect_.top = 0;
-    outer_rect_.right = 0;
-    outer_rect_.bottom = 0;
-    client_rect_.left = 0;
-    client_rect_.top = 0;
-    client_rect_.right = 0;
-    client_rect_.bottom = 0;
+    make_rect(&outer_rect_, 0, 0, 0, 0);
+    make_rect(&client_rect_, 0, 0, 0, 0);
     buffer1_ = 0;
     buffer4_ = 0;
     buffer3_ = 0;

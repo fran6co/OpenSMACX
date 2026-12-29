@@ -272,7 +272,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
     }
 
     if (IsMultiplayerNet != 0 &&
-        (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) != 0 &&
+        is_human(faction_id) != 0 &&
         faction_id != ConsoleGlobal.faction_id_) {
         return 0;
     }
@@ -308,7 +308,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
 
     tech_achieved(faction_id, cost, faction_id_with, 0);
 
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) == 0 && cost != 9999) {
+    if (is_human(faction_id) == 0 && cost != 9999) {
         bases_reset(-1, faction_id, 0);
     }
     return cost == 9999;

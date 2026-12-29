@@ -492,7 +492,7 @@ int __cdecl defense_value(int faction_id, int x, int y, int veh_id_def,
     if (base_who(x, y) >= 0) {
         return 2;
     }
-    if (bit_at(x, y) & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF && veh_id_atk >= 0
+    if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF && veh_id_atk >= 0
         && (!Vehs[veh_id_atk].faction_id
             || has_project(SP_PHOLUS_MUTAGEN, Vehs[veh_id_atk].faction_id)
             || (get_offense_rating(veh_id_atk) < 0
@@ -502,7 +502,7 @@ int __cdecl defense_value(int faction_id, int x, int y, int veh_id_def,
     BattleTerrainLabel = *(Labels.strings_ptr + 91); // "Rocky"
     int defense = (map_loc(x, y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING;
     int is_rocky = defense;
-    if (bit_at(x, y) & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF && !defense
+    if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF && !defense
         && get_triad(veh_id_def) != TRIAD_AIR) {
         if (veh_id_atk >= 0 && ((get_offense_rating(veh_id_atk) < 0
                 && Vehs[veh_id_atk].proto_id < MaxVehProtoFactionNum)
@@ -1157,7 +1157,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     }
                     // 0x00503029: signed int altitude compares (`sar`, `and ~0x1f`, `jle`).
                     if (Rules.combat_pen_pct_atk_lwr_elev && !combat_type
-                        && (map_loc(x_def, y_def)->climate & ~0x1F)
+                        && altitude_at(x_def, y_def)
                         > (map_loc(Vehs[veh_id_atk].x, Vehs[veh_id_atk].y)->climate & ~0x1F)
                         && !has_abil(Vehs[veh_id_atk].proto_id, ABL_ANTIGRAV_STRUTS)) {
                         // "Uphill"
@@ -2135,7 +2135,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
     if (killer_id >= 0 && killer_id != vehicle_id && Vehs[killer_id].faction_id > 0) {
         if (on_map(Vehs[killer_id].x, Vehs[killer_id].y)
             && VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-            && !Chassis[VehPrototypes[Vehs[killer_id].proto_id].chassis_id].missile
+            && !is_missile(killer_id)
             && (!is_ocean(Vehs[killer_id].x, Vehs[killer_id].y)
                 || stack_check(killer_id, 8, -1, -1, -1) > 0
                 || Vehs[vehicle_id].flags & 0x20)) {

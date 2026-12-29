@@ -2066,7 +2066,7 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
     if (!result && PlayersData[defender].satellites_[sat]) {
         // Image literal order: the must-sacrifice texts precede the
         // human prompt's, so that arm was written first.
-        if (IsMultiplayerNet || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << defender))
+        if (IsMultiplayerNet || !is_human(defender)
             || defender != ConsoleGlobal.faction_id_) {
             sacrifice = 1;
             result = 1;

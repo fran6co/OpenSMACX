@@ -318,10 +318,7 @@ Scroll::Scroll() {
     repeat_rate_ = ScrollCloseStaticDefaults.field_A34;
     paging_ = ScrollCloseStaticDefaults.paging;
     page_direction_ = 0;
-    thumb_rect_.left = 0;
-    thumb_rect_.top = 0;
-    thumb_rect_.right = 0;
-    thumb_rect_.bottom = 0;
+    make_rect(&thumb_rect_, 0, 0, 0, 0);
     field_A48_ = ScrollCloseStaticDefaults.field_A48;
     color_ = ScrollCloseStaticDefaults.color;
     track_color_ = ScrollCloseStaticDefaults.field_A64;

@@ -781,7 +781,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 || Chassis[chassis_id].speed != 1
                 || Weapon[weapon_id].offense_rating < Armor[armor_id].defense_rating
                 || ability_flags & ABL_ARTILLERY)) {
-            strcat(output, table_text(Ability[ability_id].abbreviation));
+            says(output, table_text(Ability[ability_id].abbreviation));
             strcat_space(output);
             break;
         }
@@ -1827,7 +1827,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                 && VehPrototypes[slot].ability_flags == ability_flags
                 && VehPrototypes[slot].reactor_id == reactor_id
                 && !AutoDesignOverride
-                && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
+                && is_human(faction_id)) {
                 return -1;
             }
             if (VehPrototypes[slot].chassis_id == chassis_id
@@ -1958,7 +1958,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                 if ((!other_faction || other_faction == faction_id)
                     && !strcmp(VehPrototypes[best_prototype].veh_name,
                         VehPrototypes[other].veh_name)) {
-                    strcat(VehPrototypes[best_prototype].veh_name, "*");
+                    says(VehPrototypes[best_prototype].veh_name, "*");
                     other = -1;
                 }
             }

@@ -1170,10 +1170,7 @@ int Buffer::draw(Buffer *destination, int index, int x, int y,
         key.dwColorSpaceHighValue = index;
         surface_->SetColorKey(DDCKEY_SRCBLT, &key);
         RECT rectangle;
-        rectangle.left = x;
-        rectangle.top = y;
-        rectangle.right = x + dib_.bmiHeader.biWidth * numerator / denominator;
-        rectangle.bottom = y - dib_.bmiHeader.biHeight * numerator / denominator;
+        set_rect(&rectangle, x, y, x + dib_.bmiHeader.biWidth * numerator / denominator, y - dib_.bmiHeader.biHeight * numerator / denominator);
         destination->surface_->Blt(&rectangle, surface_, 0,
                                   DDBLT_WAIT | DDBLT_KEYSRC, 0);
         // Original bug: the DirectDraw path leaves `result` unset (Mac
@@ -1740,8 +1737,8 @@ int Buffer::copy_to_window(Win *target, int source_x, int source_y,
     }
     source_x += destination.left - destination_x;
     source_y += destination.top - destination_y;
-    width = destination.right - destination.left;
-    height = destination.bottom - destination.top;
+    width = rect_width(&destination);
+    height = rect_height(&destination);
     if (Buffer::prefer_active_palette_ == 0 && palette_ != 0)
         sync_to_palette(palette_);
     else
@@ -1816,13 +1813,10 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
         return 16;
     }
     RECT clipped;
-    clipped.left = left;
-    clipped.top = top;
-    clipped.right = right;
-    clipped.bottom = bottom;
+    set_rect(&clipped, left, top, right, bottom);
     if (IntersectRect(&clipped, &clipped, &rect1_)) {
-        const int width = clipped.right - clipped.left;
-        const int rows = clipped.bottom - clipped.top;
+        const int width = rect_width(&clipped);
+        const int rows = rect_height(&clipped);
         const int row_gap = stride_ - width;
         const int y = clipped.top;
         const int x = clipped.left;
@@ -2825,10 +2819,7 @@ int Buffer::write_cent_l(Font *font_override, char *text, int x_coord,
         fonts_[2] = 0;
     }
     RECT rect;
-    rect.left = x_coord;
-    rect.top = y_coord;
-    rect.right = x_coord + width;
-    rect.bottom = y_coord + height;
+    make_rect(&rect, x_coord, y_coord, width, height);
     int result = write_cent_l(text, &rect, len);
     *fonts = savedFonts;
     return result;
@@ -6391,8 +6382,8 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
     }
     xCoord += clipped.left - wx;
     yCoord += clipped.top - wy;
-    width = clipped.right - clipped.left;
-    height = clipped.bottom - clipped.top;
+    width = rect_width(&clipped);
+    height = rect_height(&clipped);
 
     unsigned char *destination;
     unsigned char *source;
@@ -8400,10 +8391,7 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     RECT dest_rect;
     int blit_lines;
     int source_stride;
-    dest_rect.left = x;
-    dest_rect.top = y;
-    dest_rect.right = x + w;
-    dest_rect.bottom = y + h;
+    make_rect(&dest_rect, x, y, w, h);
     if (!IntersectRect(&dest_rect, &dest_rect, &dest->rect1_)) {
         return 0;
     }
@@ -8411,8 +8399,8 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     // the source origin too, so the two reads stay in step.
     src_x += dest_rect.left - x;
     src_y += dest_rect.top - y;
-    w = dest_rect.right - dest_rect.left;
-    h = dest_rect.bottom - dest_rect.top;
+    w = rect_width(&dest_rect);
+    h = rect_height(&dest_rect);
 
     unsigned char *dest_pixels = dest->get_data(dest_rect.left, dest_rect.top);
     if (dest_pixels == 0) {
@@ -8424,8 +8412,8 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     }
     const int write_stride = dest->stride_;
     source_stride = stride_;
-    blit_lines = dest_rect.bottom - dest_rect.top;
-    const int cols = dest_rect.right - dest_rect.left;
+    blit_lines = rect_height(&dest_rect);
+    const int cols = rect_width(&dest_rect);
     BufferMaskGroupCount = cols >> 2;
     BufferMaskSourceRowGap = source_stride - cols;
     MaskDestRowTail = write_stride - cols;

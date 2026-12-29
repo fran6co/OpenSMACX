@@ -1008,10 +1008,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
                      static_cast<Win *>(&TutWinDesWindow));
     GraphicWin::fill(9);
     RECT frame;
-    frame.left = 0x17;
-    frame.top = 0;
-    frame.right = width - 0x37;
-    frame.bottom = height;
+    set_rect(&frame, 0x17, 0, width - 0x37, height);
     Buffer::box_sprite(&frame, &box);
 
     if (part_count_ > 0x12) {

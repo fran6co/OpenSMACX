@@ -291,14 +291,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
         if (record.preq_tech == tech_id) {
             if (only_section < 0) {
                 if (!flushed) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(141));
+                    says(buf, "^");
+                    says(buf, label_get(141));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 5,
                                                                   idx + 1);
@@ -323,14 +323,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
         if (record.preq_tech == tech_id) {
             if (only_section < 0) {
                 if (!flushed) {
-                    strcat(buf, "^");
+                    says(buf, "^");
                     says(buf, label_get(72));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 4,
                                                                   idx);
@@ -369,16 +369,16 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
         if (Weapon[idx].preq_tech == tech_id) {
             if (only_section < 0) {
                 if (!flushed) {
-                    strcat(buf, "^");
+                    says(buf, "^");
                     // label_get, as in the armor section (0x0044BCDC's idbuf lea
                     // then takes eax).
-                    strcat(buf, label_get(73));
+                    says(buf, label_get(73));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 6,
                                                                   idx);
@@ -393,11 +393,11 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                 // label_get, as in the 0x200 arm: the image loads the label into eax
                 // and jumps (0x0044BD86) into that arm's StringTable::get/strcat
                 // tail; label_text leaves it in ecx and keeps a second copy.
-                strcat(buf, label_get(196));
+                says(buf, label_get(196));
             } else if (Weapon[idx].mode < 3) {
                 say_num(buf, Weapon[idx].offense_rating);
             } else {
-                strcat(buf, label_get(128));
+                says(buf, label_get(128));
             }
             paren_off(buf);
             if (only_section >= 0) {
@@ -422,17 +422,17 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
         if (Armor[idx].preq_tech == tech_id) {
             if (only_section < 0) {
                 if (!flushed) {
-                    strcat(buf, "^");
+                    says(buf, "^");
                     // label_get here (named local, first fit, no round-robin pick)
                     // and the armor name written at the call below (one pick):
                     // the image's idbuf lea takes eax and the name ecx (0x0044BEBD).
-                    strcat(buf, label_get(74));
+                    says(buf, label_get(74));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 7,
                                                                   idx);
@@ -442,7 +442,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             strcat_space(buf);
             paren_on(buf);
             if (Armor[idx].defense_rating < 0) {
-                strcat(buf, label_get(196));
+                says(buf, label_get(196));
             } else {
                 say_num(buf, Armor[idx].defense_rating);
             }
@@ -470,14 +470,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
         if (record.preq_tech == tech_id) {
             if (only_section < 0) {
                 if (!flushed) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(75));
+                    says(buf, "^");
+                    says(buf, label_get(75));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 8,
                                                                   idx);
@@ -506,14 +506,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (record.preq_tech != tech_id) continue;
             if (only_section < 0) {
                 if (*buf == 0) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(198));
+                    says(buf, "^");
+                    says(buf, label_get(198));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 3,
                                                                   ctr);
@@ -539,14 +539,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (!match) continue;
             if (only_section < 0) {
                 if (*buf == 0) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(68));
+                    says(buf, "^");
+                    says(buf, label_get(68));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             if (record.free_tech == tech_id) {
                 paren_on(buf);
@@ -580,14 +580,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                 if (SocialCategories[outerIndex].preq_tech[j] == tech_id) {
                     if (only_section < 0) {
                         if (*buf == 0) {
-                            strcat(buf, "^");
-                            strcat(buf, label_get(70));
+                            says(buf, "^");
+                            says(buf, label_get(70));
                             strcat_colon(buf);
                         } else {
                             strcat_comma(buf);
                         }
                     } else {
-                        strcat(buf, "^");
+                        says(buf, "^");
                     }
                     DatalinkMain.construct_id(
                         idbuf, 0xC, outerIndex * 5 + j + 1);
@@ -608,16 +608,16 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (record.preq_tech != tech_id) continue;
             if (only_section < 0) {
                 if (*buf == 0) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(307));
+                    says(buf, "^");
+                    says(buf, label_get(307));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
-            strcat(buf, table_text(record.singular_name));
+            says(buf, table_text(record.singular_name));
             if (*buf != 0) {
                 emit(buf);
             }
@@ -635,14 +635,14 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (!match) continue;
             if (only_section < 0) {
                 if (*buf == 0) {
-                    strcat(buf, "^");
-                    strcat(buf, label_get(76));
+                    says(buf, "^");
+                    says(buf, label_get(76));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
                 }
             } else {
-                strcat(buf, "^");
+                says(buf, "^");
             }
             DatalinkMain.construct_id(idbuf, 0xE,
                                                                   ctr);

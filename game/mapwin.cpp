@@ -1630,7 +1630,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                                 in_sight = 1;
                                 break;
                             }
-                            if ((PlayersData[viewer_faction].diplo_treaties[owner] & 1) != 0) {
+                            if (has_treaty(viewer_faction, owner, 1) != 0) {
                                 for (veh_or_neighbor_x = veh_at((int)scan_x_or_flag, j); veh_or_neighbor_x >= 0;
                                      veh_or_neighbor_x = veh_down(veh_or_neighbor_x)) {
                                     if (Vehs[veh_or_neighbor_x].faction_id == viewer_faction) {
@@ -2971,10 +2971,7 @@ set_draw_scale:;
             moisture_or_visible = site_at(tile_x, tile_y, 0);
             say_num(moisture_or_visible);
             const int half_width = quarter_width << 1;
-            text_rect.left = draw_x;
-            text_rect.top = draw_y;
-            text_rect.right = draw_x + half_width * 2;
-            text_rect.bottom = draw_y + quarter_width * 2;
+            make_rect(&text_rect, draw_x, draw_y, half_width * 2, quarter_width * 2);
             window->set_text_color(
                 is_ocean(tile_x, tile_y) ? 0xFC : 0xFF,
                 0, 1, 1);
@@ -2991,20 +2988,14 @@ set_draw_scale:;
             window->set_text_color(0xff, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
             const int half_width = quarter_width << 1;
-            text_rect.left = draw_x;
-            text_rect.top = draw_y;
-            text_rect.right = draw_x + half_width * 2;
-            text_rect.bottom = draw_y + quarter_width * 2;
+            make_rect(&text_rect, draw_x, draw_y, half_width * 2, quarter_width * 2);
             window->write_cent_l(StringTemp, &text_rect);
         }
         // THE LOCK-FACTION READOUT, written out twice in the image (both
         // blocks identical, 0x466870 and 0x46699C - kept faithfully).
         if ((draw_flags & 0x80000) != 0 && (MapTiles[MapLongitude * tile_y + half_tile_x].val3 & 0x38) != 0) {
             const int half_width = quarter_width << 1;
-            text_rect.left = draw_x;
-            text_rect.top = draw_y;
-            text_rect.right = draw_x + half_width * 2;
-            text_rect.bottom = draw_y + quarter_width * 2;
+            make_rect(&text_rect, draw_x, draw_y, half_width * 2, quarter_width * 2);
             const int color = InfoFactionTextColors[
                 (MapTiles[MapLongitude * tile_y + half_tile_x].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
@@ -3015,10 +3006,7 @@ set_draw_scale:;
         }
         if ((draw_flags & 0x80000) != 0 && (MapTiles[MapLongitude * tile_y + half_tile_x].val3 & 0x38) != 0) {
             const int half_width = quarter_width << 1;
-            text_rect.left = draw_x;
-            text_rect.top = draw_y;
-            text_rect.right = draw_x + half_width * 2;
-            text_rect.bottom = draw_y + quarter_width * 2;
+            make_rect(&text_rect, draw_x, draw_y, half_width * 2, quarter_width * 2);
             const int color = InfoFactionTextColors[
                 (MapTiles[MapLongitude * tile_y + half_tile_x].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
@@ -3068,8 +3056,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
     if ((window_flags & 0x80000000U) == 0 ||
         (window_flags & 0x80U) != 0) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
-            (PlayersData[faction_id].flags & 0x200U) != 0 ||
-            (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) != 0) {
+            is_known(tile_x, tile_y, faction_id)) {
             draw_bases(tile_x, tile_y, pixel_x, pixel_y, faction_id);
         }
     }
@@ -3101,8 +3088,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
     }
 
     if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
-        (PlayersData[faction_id].flags & 0x200U) == 0 &&
-        (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) == 0) {
+        !is_known(tile_x, tile_y, faction_id)) {
         return;
     }
     draw_state = 3;
@@ -3182,8 +3168,7 @@ void MapWin::draw_bases(int tile_x, int tile_y, int pixel_x, int pixel_y,
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
-        if ((PlayersData[faction_id].flags & 0x200) == 0 &&
-            (map_loc(tile_x, tile_y)->visibility & (1 << faction_id)) == 0) {
+        if (!is_known(tile_x, tile_y, faction_id)) {
             return;
         }
         if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_ &&
@@ -3319,7 +3304,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
             if (!repeat) {
                 flags = 0xC0;
             }
-            if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating == 0 &&
+            if (get_proto_offense_rating(proto_id) == 0 &&
                 !has_project(SP_XENOEMPATYH_DOME, faction)) {
                 flags |= 0x10;
             }
@@ -3355,8 +3340,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
             if (x == x2 && y == y2) {
                 break;
             }
-            if ((PlayersData[faction].flags & 0x200) == 0 &&
-                (map_loc(x, y)->visibility & (1 << faction)) == 0 &&
+            if (!is_known(x, y, faction) &&
                 (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
                 (GameDataStateStorage.fields_.game_rules_ & 0x100) == 0) {
                 fallback = 1;
@@ -3655,8 +3639,7 @@ void MapWin::draw_base_names() {
             const int tile_y = MapLandmark[index].y;
             // 0x00468721: visibility is tested before the window range.
             if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
-                (PlayersData[ConsoleGlobal.faction_id_].flags & 0x200U) == 0 &&
-                (map_loc(tile_x, tile_y)->visibility & (1 << ConsoleGlobal.faction_id_)) == 0) {
+                !is_known(tile_x, tile_y, ConsoleGlobal.faction_id_)) {
                 continue;
             }
             // 0x0046877D: tile_in_view(tile_x, tile_y, 0) expanded in place.

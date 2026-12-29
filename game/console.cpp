@@ -3646,9 +3646,7 @@ void Console::zoom(int zoom_command, int window_index) {
             WorldClimateWorldWin.pixel_to_tile(mouse_x, mouse_y,
                                                &tile_x, &tile_y) == 0 &&
             on_map(tile_x, tile_y) &&
-            ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200U) != 0 ||
-             (map_loc(tile_x, tile_y)->visibility &
-              (1 << ConsoleGlobal.faction_id_)) != 0 ||
+            (is_known(tile_x, tile_y, ConsoleGlobal.faction_id_) ||
              (GameDataStateStorage.fields_.game_state_ & 0x80U) != 0)) {
             MapWinTable[0]->center_x_ = tile_x;
             MapWinTable[0]->center_y_ = tile_y;
@@ -3672,9 +3670,7 @@ void Console::zoom(int zoom_command, int window_index) {
                     !on_map(tile_x, tile_y)) {
                     continue;
                 }
-                if ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200U) != 0 ||
-                    (map_loc(tile_x, tile_y)->visibility &
-                     (1 << ConsoleGlobal.faction_id_)) != 0 ||
+                if (is_known(tile_x, tile_y, ConsoleGlobal.faction_id_) ||
                     (GameDataStateStorage.fields_.game_state_ & 0x80U) != 0) {
                     MapWinTable[slot]->center_x_ = tile_x;
                     MapWinTable[slot]->center_y_ = tile_y;

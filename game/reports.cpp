@@ -1577,10 +1577,7 @@ void ReportWin::draw_labs() {
         // WORKAROUND(decl): sharing the implicitly zeroed fourth field
         // keeps all four header stores in EAX at 0x498BD6..0x498BDF.
         RECT blank = {0, 0, 0};
-        header.left = blank.bottom;
-        header.top = blank.bottom;
-        header.right = blank.bottom;
-        header.bottom = blank.bottom;
+        set_rect(&header, blank.bottom, blank.bottom, blank.bottom, blank.bottom);
         const int span = clip_right - left;
         bar.left = x + 3;
         // WORKAROUND(decl): form the right edge in EBX at 0x498BFB
@@ -5355,7 +5352,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton3_.GraphicWin::redraw();
         clear();
-        strcat(StringTemp, label_get(665));
+        say_label(665);
         make_rect(&draw_workspace_rect_, center + 1, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton2_.init(StringTemp, 9, &draw_workspace_rect_, &window, 0);

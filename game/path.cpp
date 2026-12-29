@@ -549,7 +549,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                 continue; // roads and bases only
             }
             if ((move_flags & 0x4) && (bit_at(x_next, y_next) & BIT_FUNGUS)
-                && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                && altitude_at(x_next, y_next) >= ALT_BIT_OCEAN_SHELF) {
                 continue;
             }
             int new_cost;
@@ -562,8 +562,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     hex = max(hex, Rules.move_rate_roads - 1);
                 }
                 new_cost = hex * 16 + queue_cost + 8;
-                if ((map_loc(x_next, y_next)->climate & ~0x1F)
-                    > (map_loc(x_cur, y_cur)->climate & ~0x1F)) {
+                if (altitude_at(x_next, y_next)
+                    > altitude_at(x_cur, y_cur)) {
                     new_cost--; // uphill
                 }
                 if (goody_at(x_next, y_next)) {
@@ -571,7 +571,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                 }
             }
             if ((move_flags & 0x10) && (bit_at(x_next, y_next) & BIT_FUNGUS)
-                && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                && altitude_at(x_next, y_next) >= ALT_BIT_OCEAN_SHELF) {
                 new_cost += Rules.move_rate_roads * 6;
             }
             if (faction_id >= 0) {
@@ -781,8 +781,8 @@ reconstruct:
                 }
                 queue_cost += hex * 16;
                 if (!is_sea
-                    && (map_loc(x_cur, y_cur)->climate & ~0x1F)
-                        >= (map_loc(x_src, y_src)->climate & ~0x1F)) {
+                    && altitude_at(x_cur, y_cur)
+                        >= altitude_at(x_src, y_src)) {
                     queue_cost = range(queue_cost - 1, 0, 999999);
                 }
                 if (goody_at(x_cur, y_cur)) {

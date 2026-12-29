@@ -406,8 +406,8 @@ int GraphicWin::init(RECT *bounds, char *caption, int flags, Win *parent,
                      Menu *menu, BorderSizing *border) {
     if (bounds == 0) return 0x10;
     return init(bounds->left, bounds->top,
-                bounds->right - bounds->left,
-                bounds->bottom - bounds->top,
+                rect_width(bounds),
+                rect_height(bounds),
                 caption, flags, parent, menu, border);
 }
 
@@ -772,10 +772,7 @@ void GraphicWin::update(int x, int y, int width, int height,
                         GraphicWin *source) {
     if (is_visible()) {
         RECT rect;
-        rect.left = x;
-        rect.top = y;
-        rect.right = x + width;
-        rect.bottom = y + height;
+        make_rect(&rect, x, y, width, height);
         update_window(&rect);
         client_to_screen(&rect);
         flip(&rect);

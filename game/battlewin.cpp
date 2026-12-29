@@ -328,11 +328,11 @@ again:
             MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
             StringTemp[0] = '\0';
             if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
-                says(label_get(296));
+                say_label(296);
             } else if (!Vehs[first_vehicle_id].faction_id) {
-                says(label_get(295));
+                say_label(295);
             } else {
-                says(label_get(294));
+                say_label(294);
             }
             MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
         }
@@ -391,7 +391,7 @@ again:
         // ebx to psi_label (0x42255E) and row_y its memory home (0x422550).
         // w1 r66: 263 -> 269 fe rows, the register cross-shape resolved.
         if (psi_label) {
-            says(label_get(196));
+            say_label(196);
         } else if (first_vehicle_id == second_vehicle_id
                    && (!(flags & 2)
                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
@@ -459,7 +459,7 @@ again:
     }
 
     StringTemp[0] = '\0';
-    says(label_get(328));
+    say_label(328);
     say_colon();
     says("{");
     say_num((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) >> 8);
@@ -474,7 +474,7 @@ again:
     row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 
     StringTemp[0] = '\0';
-    says(label_get(121));
+    say_label(121);
     say_colon();
     says("{");
     say_num(veh_health(first_vehicle_id));

@@ -5719,7 +5719,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
             return 0;
         }
     }
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
+    if (!is_human(faction_id)) {
         minerals = GameDataStateStorage.fields_.diff_level_current_ * cost / 10
             / (8 - PlayersData[GameDataStateStorage.fields_.top_human_faction_].ranking);
         energy = PlayersData[faction_id].energy_reserves;
@@ -5779,11 +5779,11 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 if (!UpgradePromptAnswered) {
                     int result;
                     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
-                                : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
+                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
                     } else {
-                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
-                                : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
+                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
                     }
                     if (!result) {
                         return 0;
@@ -5802,7 +5802,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
     // The image reloads the shared `1 << faction_id` temporary here
     // (0x004F02E6) on every path: the same expression as the first human
     // test, not a named bit (Mac: mask & bit from the same spilled pair).
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
+    if (is_human(faction_id)
         && IsMultiplayerNet) {
         message_data(0x2411, 0, faction_id, proto_id_new, proto_id_old, 0);
         while (NetDaemonNet.receive()) {
@@ -5818,13 +5818,13 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
 no_energy:
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
         if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
-                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
+                    : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
         }
     } else {
         if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
-                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
+                    : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
         }
     }
     return 0;

@@ -157,7 +157,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     if ((bit_at(x, y) & BIT_FUNGUS) &&
-        (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+        altitude_at(x, y) >= 0x40) {
         veh_battle_msg("FUNGUSDANGUS", NULL);
         return;
     }
@@ -166,7 +166,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     int base_id = base_at(x, y);
-    if ((map_loc(x, y)->val3 & ~0x3F) > 0x40 && (map_loc(x, y)->climate & ~0x1F) >= 0x60 &&
+    if (rocky_at(x, y) > 1 && !is_ocean(x, y) &&
         base_id < 0) {
         veh_battle_msg("NOTONROCKY", NULL);
         return;
@@ -200,17 +200,17 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
             parse_says(5, get_title(other_id), -1, -1);
             parse_says(6, get_name(other_id), -1, -1);
             if (has_treaty(faction_id, other_id, DTREATY_PACT)) {
-                veh_battle_msg((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRPACT2" : "TERRPACT", NULL);
+                veh_battle_msg(is_ocean(x, y) ? "TERRPACT2" : "TERRPACT", NULL);
                 return;
             }
             if (has_treaty(faction_id, other_id, DTREATY_TREATY)) {
-                if (!X_pop((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRTREATY2"
+                if (!X_pop(is_ocean(x, y) ? "TERRTREATY2"
                                                      : "TERRTREATY",
                            NULL)) {
                     return;
                 }
             } else if (IsMultiplayerNet) {
-                if (!X_pop((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRTRUCE2"
+                if (!X_pop(is_ocean(x, y) ? "TERRTRUCE2"
                                                      : "TERRTRUCE",
                            NULL)) {
                     return;
@@ -222,7 +222,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 parse_says(1, get_title(faction_id), -1, -1);
                 parse_says(2, get_name(faction_id), -1, -1);
                 parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
-                if (!x_pops_minimal((map_loc(x, y)->climate & ~0x1F) < 0x60
+                if (!x_pops_minimal(is_ocean(x, y)
                                         ? "THISLANDISMYLAND2"
                                         : "THISLANDISMYLAND",
                                     FactionDiplomacyPortraits[other_id],
@@ -309,7 +309,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     if ((bit_at(x, y) & BIT_FUNGUS) &&
-        (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+        altitude_at(x, y) >= 0x40) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("FUNGUSDANGUS", NULL);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
@@ -379,9 +379,9 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (IsMultiplayerNet) {
         veh_battle_msg("BASEFOUNDED", NULL);
     } else if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-        popp("BASEFOUNDED", (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "al_col_sm.pcx", NULL);
+        popp("BASEFOUNDED", is_ocean(x, y) ? "seabas_sm.pcx" : "al_col_sm.pcx", NULL);
     } else {
-        popp("BASEFOUNDED", (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "colfoun_sm.pcx", NULL);
+        popp("BASEFOUNDED", is_ocean(x, y) ? "seabas_sm.pcx" : "colfoun_sm.pcx", NULL);
     }
     if (!IsMultiplayerNet) {
         TutWinBaseWindow.zoom(base_id, 1);
@@ -807,19 +807,19 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
 // ORIGINAL: 0x004D2220 ?sentry@Console@@QAEXHH@Z 0x004D2220-0x004D24BB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004D2220; retained seed src/recovered/units/004d2220.cpp", "Native4D245B parameter store is Veh+1C waypoint_y[0], not waypoint_x[2]. Typed Chassis triad, stack links, receiver faction, network locking and mapped tile state preserve original landing/load paths.", "recovery/tasks/console-scenario-owner-wave.json; native scope expansions retain the original task baseline"], "reason": "Recover the complete Console command into its genuine owner using typed state and existing lifecycle/network APIs. Preserve original spans and retained seed evidence; this binding is not a byte, reference or runtime acceptance claim."}
 void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
-    if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
+    if (get_triad(vehicle_id) == TRIAD_AIR
         && base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) < 0
         && (bit_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) & BIT_AIRBASE) == 0
         && stack_check(vehicle_id, 6, 0x80, -1, -1) == 0) {
         return;
     }
 
-    if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_LAND
+    if (get_triad(vehicle_id) == TRIAD_LAND
         && base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) < 0
         && (bit_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) & BIT_AIRBASE) == 0) {
         for (int stack_id = veh_top(vehicle_id); stack_id >= 0;
              stack_id = Vehs[stack_id].next_veh_id_stack) {
-            if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_AIR
+            if (get_triad(stack_id) == TRIAD_AIR
                 && VehPrototypes[Vehs[stack_id].proto_id].plan == 7) {
                 if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
                     if (!popp("AIRLOAD", "alair_sm.pcx", NULL)) {
@@ -922,7 +922,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         has_treaty(faction_id_, recipient_faction, DTREATY_COMMLINK) == 0 ||
         has_treaty(faction_id_, recipient_faction, DTREATY_VENDETTA) != 0) {
         if (Vehs[vehicle_id].proto_id >= 0x40 ||
-            (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating >= 0 &&
+            (get_offense_rating(vehicle_id) >= 0 &&
              Vehs[vehicle_id].proto_id != 0xF)) {
             NetDaemonNet.unlock_veh();
             veh_battle_msg("CANTGIVE", NULL);
@@ -931,7 +931,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         recipient_faction = 0;
     }
 
-    if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR &&
+    if (get_triad(vehicle_id) == TRIAD_AIR &&
         base_who(x, y) < 0 && (bit_at(x, y) & BIT_AIRBASE) == 0) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("CANTGIVEAIR", NULL);
@@ -939,7 +939,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     }
 
     if (Vehs[vehicle_id].proto_id < 0x40 &&
-        (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating < 0 ||
+        (get_offense_rating(vehicle_id) < 0 ||
          Vehs[vehicle_id].proto_id == 0xF)) {
         parse_says(0, get_noun(recipient_faction), -1, -1);
         parse_veh_name(1, vehicle_id);
@@ -961,14 +961,14 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         parse_veh_name(1, vehicle_id);
         int answer;
         if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
-            answer = popp("CANGIVE", Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
+            answer = popp("CANGIVE", get_triad(vehicle_id) == TRIAD_AIR
                     ? "alair_sm.pcx"
-                    : Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA
+                    : get_triad(vehicle_id) == TRIAD_SEA
                         ? "navun_sm.pcx" : "alunit_sm.pcx", NULL);
         } else {
-            answer = popp("CANGIVE", Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
+            answer = popp("CANGIVE", get_triad(vehicle_id) == TRIAD_AIR
                     ? "air_sm.pcx"
-                    : Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA
+                    : get_triad(vehicle_id) == TRIAD_SEA
                         ? "navun_sm.pcx" : "unit_sm.pcx", NULL);
         }
         if (answer == 0) {
@@ -2191,7 +2191,7 @@ void Console::go_to(int subject, int order, int grouped) {
             const int id = ids[i];
             if (Bases[id].faction_id_current != faction) {
                 if (order == 128) {
-                    if (!(PlayersData[faction].diplo_treaties[Bases[id].faction_id_current] & 0x10)) {
+                    if (!has_treaty(faction, Bases[id].faction_id_current, 0x10)) {
                         continue;
                     }
                 } else {
@@ -3054,15 +3054,15 @@ void Console::assemble() { // 0x004D95F0
             continue;
         }
         if ((active_filters & 8) != 0 &&
-            Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_LAND) {
+            get_triad(vehicle_id) == TRIAD_LAND) {
             continue;
         }
         if ((active_filters & 0x10) != 0 &&
-            Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA) {
+            get_triad(vehicle_id) == TRIAD_SEA) {
             continue;
         }
         if ((active_filters & 0x20) != 0 &&
-            Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR) {
+            get_triad(vehicle_id) == TRIAD_AIR) {
             continue;
         }
         if ((active_filters & 0x40) != 0 &&

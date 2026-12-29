@@ -262,10 +262,10 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
     } else if (Weapon[weapon_id].mode >= WPN_MODE_TRANSPORT) { // Non-combat
         VehPrototypes[proto_id].plan = Weapon[weapon_id].mode;
         VehPrototypes[proto_id].category = Weapon[weapon_id].mode + 0x20;
-    } else if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_SEA) { // combat sea
+    } else if (get_proto_triad(proto_id) == TRIAD_SEA) { // combat sea
         VehPrototypes[proto_id].plan = PLAN_NAVAL_SUPERIORITY;
         VehPrototypes[proto_id].category = 6; // same value as plan
-    } else if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) { // combat air
+    } else if (get_proto_triad(proto_id) == TRIAD_AIR) { // combat air
         if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
             VehPrototypes[proto_id].plan = PLAN_AIR_SUPERIORITY;
             VehPrototypes[proto_id].category = 9;
@@ -275,25 +275,25 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
         }
     } else { // TRIAD_LAND combat unit; reads go through the stored prototype ids
         VehPrototypes[proto_id].plan = PLAN_OFFENSIVE;
-        if (Armor[VehPrototypes[proto_id].armor_id].defense_rating > 1) {
+        if (get_proto_defense_rating(proto_id) > 1) {
             VehPrototypes[proto_id].plan = PLAN_DEFENSIVE;
         }
-        if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating >= Armor[VehPrototypes[proto_id].armor_id].defense_rating
+        if (get_proto_offense_rating(proto_id) >= get_proto_defense_rating(proto_id)
             && VehPrototypes[proto_id].plan == PLAN_DEFENSIVE) {
             VehPrototypes[proto_id].plan = PLAN_COMBAT;
         }
         if (Chassis[VehPrototypes[proto_id].chassis_id].speed > 1
-            && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating > Armor[VehPrototypes[proto_id].armor_id].defense_rating) {
+            && get_proto_offense_rating(proto_id) > get_proto_defense_rating(proto_id)) {
             VehPrototypes[proto_id].plan = PLAN_OFFENSIVE;
         }
         if (ability & (ABL_ARTILLERY | ABL_DROP_POD | ABL_AMPHIBIOUS)) {
             VehPrototypes[proto_id].plan = PLAN_OFFENSIVE;
         }
         VehPrototypes[proto_id].category = 3;
-        if (Armor[VehPrototypes[proto_id].armor_id].defense_rating > Weapon[VehPrototypes[proto_id].weapon_id].offense_rating) {
+        if (get_proto_defense_rating(proto_id) > get_proto_offense_rating(proto_id)) {
             VehPrototypes[proto_id].category = 2;
         }
-        if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating > Armor[VehPrototypes[proto_id].armor_id].defense_rating * 2) {
+        if (get_proto_offense_rating(proto_id) > get_proto_defense_rating(proto_id) * 2) {
             VehPrototypes[proto_id].category = 1;
         }
         if (Chassis[VehPrototypes[proto_id].chassis_id].speed >= 2) {
@@ -302,8 +302,8 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
         if (Chassis[VehPrototypes[proto_id].chassis_id].speed >= 3) {
             VehPrototypes[proto_id].category = 5;
         }
-        if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating == 1
-            && Armor[VehPrototypes[proto_id].armor_id].defense_rating == 1) {
+        if (get_proto_offense_rating(proto_id) == 1
+            && get_proto_defense_rating(proto_id) == 1) {
             VehPrototypes[proto_id].category = 10;
             if (Chassis[VehPrototypes[proto_id].chassis_id].speed > 1) {
                 VehPrototypes[proto_id].plan = PLAN_RECONNAISANCE;

@@ -3935,7 +3935,7 @@ again:
         parse_says(9, get_noun_phrase(partner, 7), -1, -1);
 
         clear();
-        strcat(StringTemp, "TRADETECH");
+        says("TRADETECH");
         if (DiploTradeWantTech1 == 9999) {
             if (DiploTradeOfferTech1 < 0) {
                 say_num(5);
