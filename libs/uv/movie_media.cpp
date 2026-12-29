@@ -867,42 +867,27 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
   MediaRuntime *r = descriptor->runtime;
   if ((r->descriptor->flags & 0x00030000) == 0x00030000)
     SetThreadPriority(GetCurrentThread(), (int)r->descriptor->priority);
-  if (r->start_audio_thread() != 0) goto finish_worker;
+  if (r->start_audio_thread() == 0) {
 
-  r->descriptor->progress_value = 0;
-  InterlockedExchange(&r->descriptor->state, 1);
-  r->start_ticks = GetTickCount();
-  for (;;) {
-    LONG observed = InterlockedExchange(&r->descriptor->state, 2);
-    MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
-    if (observed == 3) {
-      InterlockedExchange(&r->descriptor->state, observed);
-      do {
-        Sleep(20);
-        observed = InterlockedExchange(&r->descriptor->state, 3);
-      } while (observed == 3);
-      InterlockedExchange(&r->descriptor->state, observed);
-    }
-    if (observed == 4) break;
-    if (observed != 2) continue;
-
-    Sleep(0);
-    if (r->channel_state == -1) {
-      if ((r->descriptor->flags & 0x00008000) != 0) {
-        Sleep(0);
-        mmioSeek(r->descriptor->stream, r->channel_seek_position, SEEK_SET);
-        r->channel_state = media_read_chunk(r);
-      } else {
-        r->channel_state = -1;
+    r->descriptor->progress_value = 0;
+    InterlockedExchange(&r->descriptor->state, 1);
+    r->start_ticks = GetTickCount();
+    for (;;) {
+      LONG observed = InterlockedExchange(&r->descriptor->state, 2);
+      MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
+      if (observed == 3) {
+        InterlockedExchange(&r->descriptor->state, observed);
+        do {
+          Sleep(20);
+          observed = InterlockedExchange(&r->descriptor->state, 3);
+        } while (observed == 3);
+        InterlockedExchange(&r->descriptor->state, observed);
       }
-      if (r->channel_state == -1) goto stream_done;
-    }
-    if (r->pending_output_records < 0x16 &&
-        r->pending_read_records < 0x16) {
-      int result = media_read_chunk(r);
-      r->channel_poll_result = result;
-      switch (result) {
-      case -1:
+      if (observed == 4) break;
+      if (observed != 2) continue;
+
+      Sleep(0);
+      if (r->channel_state == -1) {
         if ((r->descriptor->flags & 0x00008000) != 0) {
           Sleep(0);
           mmioSeek(r->descriptor->stream, r->channel_seek_position, SEEK_SET);
@@ -910,78 +895,93 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
         } else {
           r->channel_state = -1;
         }
-        break;
-      case 1:
-        if (r->descriptor->stream_gate_7c != 0) {
-          r->channel_state = media_read_chunk(r);
-          if (r->channel_state == 1) r->descriptor->stream_gate_7c = 0;
+      }
+      if (r->channel_state != -1) {
+        if (r->pending_output_records < 0x16 &&
+            r->pending_read_records < 0x16) {
+          int result = media_read_chunk(r);
+          r->channel_poll_result = result;
+          switch (result) {
+          case -1:
+            if ((r->descriptor->flags & 0x00008000) != 0) {
+              Sleep(0);
+              mmioSeek(r->descriptor->stream, r->channel_seek_position, SEEK_SET);
+              r->channel_state = media_read_chunk(r);
+            } else {
+              r->channel_state = -1;
+            }
+            break;
+          case 1:
+            if (r->descriptor->stream_gate_7c != 0) {
+              r->channel_state = media_read_chunk(r);
+              if (r->channel_state == 1) r->descriptor->stream_gate_7c = 0;
+            }
+            break;
+          case 2:
+            if (r->descriptor->stream_gate_80 == 0 ||
+                r->pending_output_records < 0x16)
+              r->channel_state = media_read_chunk(r);
+            break;
+          }
         }
-        break;
-      case 2:
-        if (r->descriptor->stream_gate_80 == 0 ||
-            r->pending_output_records < 0x16)
-          r->channel_state = media_read_chunk(r);
-        break;
       }
-    }
-  stream_done:
-    if (r->buffer_setup_finished == 0 &&
-        r->descriptor->stream_gate_7c != 0) {
-      r->create_playback_buffer();
-      r->output_lock_word = 0;
-    }
-    if (record->payload != 0) {
-      if (r->descriptor->progress_value <= 2) {
-        media_present_record(r, record);
-        media_present_frame(r);
-      } else {
-        DWORD kind = record->kind;
-        if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
+      if (r->buffer_setup_finished == 0 &&
+          r->descriptor->stream_gate_7c != 0) {
+        r->create_playback_buffer();
+        r->output_lock_word = 0;
+      }
+      if (record->payload != 0) {
+        if (r->descriptor->progress_value <= 2) {
           media_present_record(r, record);
+          media_present_frame(r);
+        } else {
+          DWORD kind = record->kind;
+          if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
+            media_present_record(r, record);
+        }
+        if ((r->descriptor->flags & 0x00040000) != 0 && r->descriptor->callback != 0 &&
+            r->descriptor->callback() != 0)
+          break;
+        record->payload = 0;
+        record->byte_count = 0;
+        InterlockedIncrement(&r->read_consumer_cursor);
+        InterlockedDecrement((LONG *)&r->pending_read_records);
+        r->swap_frame_surfaces();
       }
-      if ((r->descriptor->flags & 0x00040000) != 0 && r->descriptor->callback != 0 &&
-          r->descriptor->callback() != 0)
-        break;
-      record->payload = 0;
-      record->byte_count = 0;
-      InterlockedIncrement(&r->read_consumer_cursor);
-      InterlockedDecrement((LONG *)&r->pending_read_records);
-      r->swap_frame_surfaces();
+
+      InterlockedIncrement(&r->descriptor->progress_counter);
+      if (r->pending_read_records == 0) {
+        if (r->descriptor->stream_gate_7c == 0 ||
+            (r->descriptor->flags & 0x00800000) == 0)
+          break;
+        if (r->pending_output_records == 0) {
+          IDirectSoundBuffer *buffer = r->descriptor->play_buffer;
+          if (buffer == 0) break;
+          DWORD status;
+          buffer->GetStatus(&status);
+          if ((status & 0x4) != 0) r->descriptor->play_buffer->Play(0, 0, 0);
+          if ((status & 0x1) == 0) break;
+        }
+      }
+      if (r->descriptor->stream_gate_7c != 0) {
+        // The image keeps both values in stack slots and reloads them.
+        int attempts = 0;
+        volatile int lag = (int)r->output_lock_word - 5;
+        volatile LONG base = r->descriptor->progress_counter;
+        while (base - lag >= 1) {
+          Sleep(0);
+          Sleep(3);
+          lag = (int)r->output_lock_word - 5;
+          if (attempts++ > 0x96) break;
+        }
+        r->descriptor->progress_value = lag - base;
+        if (r->descriptor->progress_value < 0) r->descriptor->progress_value = 0;
+      }
     }
 
-    InterlockedIncrement(&r->descriptor->progress_counter);
-    if (r->pending_read_records == 0) {
-      if (r->descriptor->stream_gate_7c == 0 ||
-          (r->descriptor->flags & 0x00800000) == 0)
-        break;
-      if (r->pending_output_records == 0) {
-        IDirectSoundBuffer *buffer = r->descriptor->play_buffer;
-        if (buffer == 0) break;
-        DWORD status;
-        buffer->GetStatus(&status);
-        if ((status & 0x4) != 0) r->descriptor->play_buffer->Play(0, 0, 0);
-        if ((status & 0x1) == 0) break;
-      }
-    }
-    if (r->descriptor->stream_gate_7c != 0) {
-      // The image keeps both values in stack slots and reloads them.
-      int attempts = 0;
-      volatile int lag = (int)r->output_lock_word - 5;
-      volatile LONG base = r->descriptor->progress_counter;
-      while (base - lag >= 1) {
-        Sleep(0);
-        Sleep(3);
-        lag = (int)r->output_lock_word - 5;
-        if (attempts++ > 0x96) break;
-      }
-      r->descriptor->progress_value = lag - base;
-      if (r->descriptor->progress_value < 0) r->descriptor->progress_value = 0;
-    }
+    r->end_ticks = GetTickCount();
+    r->stop_audio_thread();
   }
-
-  r->end_ticks = GetTickCount();
-  r->stop_audio_thread();
-finish_worker:
   r->release_playback_buffer();
   InterlockedExchange(&r->descriptor->state, 5);
 }

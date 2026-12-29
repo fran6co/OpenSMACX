@@ -1740,107 +1740,111 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
         DWORD wait_timeout = 0xFFFFFFFFU;
         // The image scans NetPlayer +8 (the flag the group callback sets),
         // starting from the players_+0x15C pointer kept from the clear loop.
+        int found = 0;
         for (index = 0; index < 16; ++index) {
-            if (players_[index].sending_ != 0) goto found;
-        }
-        goto done;
-    found:
-
-        // Original 0x62F06E..0x62F080 initializes only the selected row,
-        // although the retry loop later reads every pending/retry slot.
-        pending[index] = 1;
-        retry_delay[index] = players_[index].average_reply_time_;
-        if (retry_delay[index] < wait_timeout) {
-            wait_timeout = retry_delay[index];
-        }
-
-        for (;;) {
-            if (NetDirectPlay == 0) {
-                free(packet);
-                return 0;
+            if (players_[index].sending_ != 0) {
+                found = 1;
+                break;
             }
-            sent_at[0] = timeGetTime();
-            for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
-            if (NetDirectPlay->Send(local_player_id_, group_id,
-                                    0, packet,
-                                    allocation_size) != DP_OK) {
-                free(packet);
-                return 0;
+        }
+        if (found) {
+
+            // Original 0x62F06E..0x62F080 initializes only the selected row,
+            // although the retry loop later reads every pending/retry slot.
+            pending[index] = 1;
+            retry_delay[index] = players_[index].average_reply_time_;
+            if (retry_delay[index] < wait_timeout) {
+                wait_timeout = retry_delay[index];
             }
-            const DWORD interval_start = timeGetTime();
-            while (timeGetTime() - interval_start < 20000) {
-                ResetEvent(thread_info_.events_[1]);
-                ResetEvent(thread_info_.events_[0]);
-                if (WaitForMultipleObjects(2, wait_handles, FALSE,
-                                           wait_timeout) == WAIT_OBJECT_0 + 1)
-                    handle_sys_msg();
-                const DWORD now = timeGetTime();
-                int still_pending = 0;
-                for (index = 0; index < 16; ++index) {
-                    if (pending[index] == 0) continue;
-                    if (players_[index].player_id_ == 0) {
-                        pending[index] = 0;
-                    } else if (players_[index].sending_ == 0) {
-                        players_[index].average_reply_time_ = (timeGetTime() +
-                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
-                        pending[index] = 0;
-                    } else {
-                        if (now - sent_at[index] > retry_delay[index]) {
-                            retry_delay[index] = (retry_delay[index] * 3) >> 1;
-                            if (NetDirectPlay == 0) {
-                                free(packet);
-                                return 0;
+
+            for (;;) {
+                if (NetDirectPlay == 0) {
+                    free(packet);
+                    return 0;
+                }
+                sent_at[0] = timeGetTime();
+                for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
+                if (NetDirectPlay->Send(local_player_id_, group_id,
+                                        0, packet,
+                                        allocation_size) != DP_OK) {
+                    free(packet);
+                    return 0;
+                }
+                const DWORD interval_start = timeGetTime();
+                while (timeGetTime() - interval_start < 20000) {
+                    ResetEvent(thread_info_.events_[1]);
+                    ResetEvent(thread_info_.events_[0]);
+                    if (WaitForMultipleObjects(2, wait_handles, FALSE,
+                                               wait_timeout) == WAIT_OBJECT_0 + 1)
+                        handle_sys_msg();
+                    const DWORD now = timeGetTime();
+                    int still_pending = 0;
+                    for (index = 0; index < 16; ++index) {
+                        if (pending[index] == 0) continue;
+                        if (players_[index].player_id_ == 0) {
+                            pending[index] = 0;
+                        } else if (players_[index].sending_ == 0) {
+                            players_[index].average_reply_time_ = (timeGetTime() +
+                                players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
+                            pending[index] = 0;
+                        } else {
+                            if (now - sent_at[index] > retry_delay[index]) {
+                                retry_delay[index] = (retry_delay[index] * 3) >> 1;
+                                if (NetDirectPlay == 0) {
+                                    free(packet);
+                                    return 0;
+                                }
+                                sent_at[index] = timeGetTime();
+                                if (NetDirectPlay->Send(local_player_id_,
+                                        players_[index].player_id_, 0, packet,
+                                        allocation_size) != DP_OK) {
+                                    MessageBoxA(0, "Oh no!! Send failed!",
+                                                "Message from the Net Underworld", 0);
+                                    free(packet);
+                                    return 0;
+                                }
                             }
-                            sent_at[index] = timeGetTime();
-                            if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].player_id_, 0, packet,
-                                    allocation_size) != DP_OK) {
-                                MessageBoxA(0, "Oh no!! Send failed!",
-                                            "Message from the Net Underworld", 0);
-                                free(packet);
-                                return 0;
-                            }
+                            still_pending = 1;
                         }
-                        still_pending = 1;
                     }
+                    if (still_pending == 0) goto done;
                 }
-                if (still_pending == 0) goto done;
-            }
 
-            // Timeout notification uses the canonical shared StringTemp.
-            clear();
-            int first_name = 1;
-            for (index = 0; index < 16; ++index) {
-                if (players_[index].sending_ == 0) continue;
-                int name_index;
-                for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].player_id_ == players_[index].player_id_)
-                        break;
+                // Timeout notification uses the canonical shared StringTemp.
+                clear();
+                int first_name = 1;
+                for (index = 0; index < 16; ++index) {
+                    if (players_[index].sending_ == 0) continue;
+                    int name_index;
+                    for (name_index = 0; name_index < 16; ++name_index) {
+                        if (players_[name_index].player_id_ == players_[index].player_id_)
+                            break;
+                    }
+                    // The native not-found path passes null to strcat.
+                    says(name_index == 16
+                        ? 0 : players_[name_index].name_and_tail_);
+                    if (!first_name) {
+                        say_comma();
+                        space();
+                    }
+                    first_name = 0;
                 }
-                // The native not-found path passes null to strcat.
-                says(name_index == 16
-                    ? 0 : players_[name_index].name_and_tail_);
-                if (!first_name) {
-                    say_comma();
-                    space();
+                says(".");
+                parse_says(0, StringTemp, -1, -1);
+                switch (pop_caption("jackal",
+                                    "NET_SENDTIMEDOUT", 0)) {
+                case 0:
+                    continue;
+                case 1:
+                    close();
+                    break;
+                case 2:
+                    ExitTurnLoop = 1;
+                    break;
                 }
-                first_name = 0;
+                free(packet);
+                return 0;
             }
-            says(".");
-            parse_says(0, StringTemp, -1, -1);
-            switch (pop_caption("jackal",
-                                "NET_SENDTIMEDOUT", 0)) {
-            case 0:
-                continue;
-            case 1:
-                close();
-                break;
-            case 2:
-                ExitTurnLoop = 1;
-                break;
-            }
-            free(packet);
-            return 0;
         }
     } else {
         header->type_flags_ = 1;
@@ -1934,107 +1938,111 @@ int Net::send_group_flagged(void *data, int size, long target,
         DWORD wait_timeout = 0xFFFFFFFFU;
         // The image scans NetPlayer +8 (the flag the group callback sets),
         // starting from the players_+0x15C pointer kept from the clear loop.
+        int found = 0;
         for (index = 0; index < 16; ++index) {
-            if (players_[index].sending_ != 0) goto found;
-        }
-        goto done;
-    found:
-
-        // Original 0x62F06E..0x62F080 initializes only the selected row,
-        // although the retry loop later reads every pending/retry slot.
-        pending[index] = 1;
-        retry_delay[index] = players_[index].average_reply_time_;
-        if (retry_delay[index] < wait_timeout) {
-            wait_timeout = retry_delay[index];
-        }
-
-        for (;;) {
-            if (NetDirectPlay == 0) {
-                free(packet);
-                return 0;
+            if (players_[index].sending_ != 0) {
+                found = 1;
+                break;
             }
-            sent_at[0] = timeGetTime();
-            for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
-            if (NetDirectPlay->Send(local_player_id_, (DPID)target,
-                                    0, packet,
-                                    (DWORD)allocation_size) != DP_OK) {
-                free(packet);
-                return 0;
+        }
+        if (found) {
+
+            // Original 0x62F06E..0x62F080 initializes only the selected row,
+            // although the retry loop later reads every pending/retry slot.
+            pending[index] = 1;
+            retry_delay[index] = players_[index].average_reply_time_;
+            if (retry_delay[index] < wait_timeout) {
+                wait_timeout = retry_delay[index];
             }
-            const DWORD interval_start = timeGetTime();
-            while (timeGetTime() - interval_start < 20000) {
-                ResetEvent(thread_info_.events_[1]);
-                ResetEvent(thread_info_.events_[0]);
-                if (WaitForMultipleObjects(2, wait_handles, FALSE,
-                                           wait_timeout) == WAIT_OBJECT_0 + 1)
-                    handle_sys_msg();
-                const DWORD now = timeGetTime();
-                int still_pending = 0;
-                for (index = 0; index < 16; ++index) {
-                    if (pending[index] == 0) continue;
-                    if (players_[index].player_id_ == 0) {
-                        pending[index] = 0;
-                    } else if (players_[index].sending_ == 0) {
-                        players_[index].average_reply_time_ = (timeGetTime() +
-                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
-                        pending[index] = 0;
-                    } else {
-                        if (now - sent_at[index] > retry_delay[index]) {
-                            retry_delay[index] = (retry_delay[index] * 3) >> 1;
-                            if (NetDirectPlay == 0) {
-                                free(packet);
-                                return 0;
+
+            for (;;) {
+                if (NetDirectPlay == 0) {
+                    free(packet);
+                    return 0;
+                }
+                sent_at[0] = timeGetTime();
+                for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
+                if (NetDirectPlay->Send(local_player_id_, (DPID)target,
+                                        0, packet,
+                                        (DWORD)allocation_size) != DP_OK) {
+                    free(packet);
+                    return 0;
+                }
+                const DWORD interval_start = timeGetTime();
+                while (timeGetTime() - interval_start < 20000) {
+                    ResetEvent(thread_info_.events_[1]);
+                    ResetEvent(thread_info_.events_[0]);
+                    if (WaitForMultipleObjects(2, wait_handles, FALSE,
+                                               wait_timeout) == WAIT_OBJECT_0 + 1)
+                        handle_sys_msg();
+                    const DWORD now = timeGetTime();
+                    int still_pending = 0;
+                    for (index = 0; index < 16; ++index) {
+                        if (pending[index] == 0) continue;
+                        if (players_[index].player_id_ == 0) {
+                            pending[index] = 0;
+                        } else if (players_[index].sending_ == 0) {
+                            players_[index].average_reply_time_ = (timeGetTime() +
+                                players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
+                            pending[index] = 0;
+                        } else {
+                            if (now - sent_at[index] > retry_delay[index]) {
+                                retry_delay[index] = (retry_delay[index] * 3) >> 1;
+                                if (NetDirectPlay == 0) {
+                                    free(packet);
+                                    return 0;
+                                }
+                                sent_at[index] = timeGetTime();
+                                if (NetDirectPlay->Send(local_player_id_,
+                                        players_[index].player_id_, 0, packet,
+                                        (DWORD)allocation_size) != DP_OK) {
+                                    MessageBoxA(0, "Oh no!! Send failed!",
+                                                "Message from the Net Underworld", 0);
+                                    free(packet);
+                                    return 0;
+                                }
                             }
-                            sent_at[index] = timeGetTime();
-                            if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].player_id_, 0, packet,
-                                    (DWORD)allocation_size) != DP_OK) {
-                                MessageBoxA(0, "Oh no!! Send failed!",
-                                            "Message from the Net Underworld", 0);
-                                free(packet);
-                                return 0;
-                            }
+                            still_pending = 1;
                         }
-                        still_pending = 1;
                     }
+                    if (still_pending == 0) goto done;
                 }
-                if (still_pending == 0) goto done;
-            }
 
-            // Timeout notification uses the canonical shared StringTemp.
-            clear();
-            int first_name = 1;
-            for (index = 0; index < 16; ++index) {
-                if (players_[index].sending_ == 0) continue;
-                int name_index;
-                for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].player_id_ == players_[index].player_id_)
-                        break;
+                // Timeout notification uses the canonical shared StringTemp.
+                clear();
+                int first_name = 1;
+                for (index = 0; index < 16; ++index) {
+                    if (players_[index].sending_ == 0) continue;
+                    int name_index;
+                    for (name_index = 0; name_index < 16; ++name_index) {
+                        if (players_[name_index].player_id_ == players_[index].player_id_)
+                            break;
+                    }
+                    // The native not-found path passes null to strcat.
+                    says(name_index == 16
+                        ? 0 : players_[name_index].name_and_tail_);
+                    if (!first_name) {
+                        say_comma();
+                        space();
+                    }
+                    first_name = 0;
                 }
-                // The native not-found path passes null to strcat.
-                says(name_index == 16
-                    ? 0 : players_[name_index].name_and_tail_);
-                if (!first_name) {
-                    say_comma();
-                    space();
+                says(".");
+                parse_says(0, StringTemp, -1, -1);
+                switch (pop_caption("jackal",
+                                    "NET_SENDTIMEDOUT", 0)) {
+                case 0:
+                    continue;
+                case 1:
+                    close();
+                    break;
+                case 2:
+                    ExitTurnLoop = 1;
+                    break;
                 }
-                first_name = 0;
+                free(packet);
+                return 0;
             }
-            says(".");
-            parse_says(0, StringTemp, -1, -1);
-            switch (pop_caption("jackal",
-                                "NET_SENDTIMEDOUT", 0)) {
-            case 0:
-                continue;
-            case 1:
-                close();
-                break;
-            case 2:
-                ExitTurnLoop = 1;
-                break;
-            }
-            free(packet);
-            return 0;
         }
     } else {
         header->type_flags_ = type;

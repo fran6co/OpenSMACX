@@ -5544,6 +5544,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
             X_pops("REJWARALREADY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             return;
         }
+        int refused = 0;
         if (has_treaty(faction_id, other_faction_id, DTREATY_PACT)
             && ((has_treaty(faction_id, DiploProposalFaction, DTREATY_VENDETTA)
                     && !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_PACT))
@@ -5565,24 +5566,25 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                 did_action = 1;
             }
             if (DiploCurrentProposal != 8) {
-                goto offers;
+                refused = 1;
             }
         }
-        if (DiploFearScale && !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_PACT)
-            && (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)
-                || !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_TREATY))
-            && PlayersData[faction_id].mil_strength_1 * DiploFearScale
-                > PlayersData[DiploProposalFaction].mil_strength_1 * PlayersData[DiploProposalFaction].mil_strength_1
-                    / (PlayersData[other_faction_id].mil_strength_1 + 1)) {
-            parse_says(0, get_title(DiploProposalFaction), -1, -1);
-            parse_says(1, get_name(DiploProposalFaction), -1, -1);
-            parse_says(2, get_noun(DiploProposalFaction), -1, -1);
-            X_pops("WARTHREAT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-            net_double_cross(other_faction_id, DiploProposalFaction, faction_id, 1);
-            did_action = 1;
+        if (!refused) {
+            if (DiploFearScale && !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_PACT)
+                && (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)
+                    || !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_TREATY))
+                && PlayersData[faction_id].mil_strength_1 * DiploFearScale
+                    > PlayersData[DiploProposalFaction].mil_strength_1 * PlayersData[DiploProposalFaction].mil_strength_1
+                        / (PlayersData[other_faction_id].mil_strength_1 + 1)) {
+                parse_says(0, get_title(DiploProposalFaction), -1, -1);
+                parse_says(1, get_name(DiploProposalFaction), -1, -1);
+                parse_says(2, get_noun(DiploProposalFaction), -1, -1);
+                X_pops("WARTHREAT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
+                net_double_cross(other_faction_id, DiploProposalFaction, faction_id, 1);
+                did_action = 1;
+            }
         }
     }
-offers:
     if (demand && DiploCurrentProposal == 6) {
         say_leader(0, 1, faction_id);
         parse_num(0, demand);
