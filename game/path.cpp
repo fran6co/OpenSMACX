@@ -347,8 +347,6 @@ int Path::zoc_path(int x, int y, int faction_id) {
 */
 int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int faction_id, int move_flags,
                int last_dir) {
-    (void)(MapLongitude); // WORKAROUND(decl): code-neutral first mention fixes two id-ordered load ties (idlever, BACKEND 54)
-    (void)(MapArea); // WORKAROUND(decl): first mention
     int best_cost = 2000000000;
     // One slot ([ebp-0x40]) for two roles: the caller's id saved when 0x200
     // clears proto_id (territory mode exempts it), and the base owner of the
@@ -440,7 +438,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     if (x_dst == x_dst_ && y_dst == y_dst_
         && VehPrototypes[proto_id].plan == VehPrototypes[proto_id_].plan
         && move_flags == unk_ && faction_id == faction_id_2_) {
-        if (map_table_[((int)MapLongitudeBounds >> 1) * y_src + (x_src >> 1)]) {
+        if (get(x_src, y_src)) {
             goto reconstruct;
         }
     } else {
@@ -456,7 +454,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     x_table_[index1_] = (short)x_dst;
     y_table_[index1_] = (short)y_dst;
     index1_++;
-    map_table_[((int)MapLongitudeBounds >> 1) * y_dst + (x_dst >> 1)] = 1;
+    set(x_dst, y_dst, 1);
     // the search runs FROM the destination, so the table ends up holding
     // the cost of reaching each tile from x_dst/y_dst
     do {
@@ -468,7 +466,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
         if (IsMultiplayerNet && !(index2_ & 0x3f)) {
             do_all_non_input();
         }
-        queue_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_cur + (x_cur >> 1)];
+        queue_cost = get(x_cur, y_cur);
         if (queue_cost > best_cost) {
             continue;
         }
@@ -711,9 +709,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             if (new_cost < queue_cost + 1) {
                 new_cost = queue_cost + 1;
             }
-            int index_next = ((int)MapLongitudeBounds >> 1) * y_next + (x_next >> 1);
-            if (!map_table_[index_next] || map_table_[index_next] > new_cost) {
-                map_table_[index_next] = new_cost;
+            if (!get(x_next, y_next) || get(x_next, y_next) > new_cost) {
+                set(x_next, y_next, new_cost);
                 int j;
                 for (j = index2_; j < index1_
                     && (x_table_[j] != x_next
@@ -768,7 +765,7 @@ reconstruct:
             if (x_cur == x_dst && y_cur == y_dst) {
                 return i; // the destination is one step away
             }
-            queue_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_cur + (x_cur >> 1)];
+            queue_cost = get(x_cur, y_cur);
             if (!queue_cost) {
                 continue;
             }
