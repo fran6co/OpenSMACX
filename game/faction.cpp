@@ -1874,8 +1874,6 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             DiploTributeDemand -= (faction_force - other_vehicles) / divisor;
         }
     }
-    // WORKAROUND(decl): A local faction ID for these comparisons shifts
-    // VC6's loop value numbers so the facility offset comes first at 0x0053AE36.
     DiploTributeDemand = (DiploExposedBaseCount + 1) * DiploTributeDemand;
     if (DiploExposedBaseCount && !has_treaty(faction, other, 7)) {
         DiploHostility = 1;
@@ -5830,8 +5828,6 @@ void __cdecl battle_routine(int base_id) {
     const int second_attack = attack_from(base_id, PlanBattleFactionB);
 
     PlanWindow.clear_lines();
-    // WORKAROUND(decl): named colours, as in battle_plans, for the copy of
-    // this function expanded there; this function is exact either way.
     int first_color = InfoFactionTextColors[PlanBattleFactionA];
     PlanWindow.add_line(first_attack, base_id, first_color);
     int second_color = InfoFactionTextColors[PlanBattleFactionB];
@@ -5899,10 +5895,8 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
                          Bases[attack_a].x, Bases[attack_a].y,
                          Bases[attack_b].x, Bases[attack_b].y);
     PlanWindow.back_redraw();
-    // WORKAROUND(decl): the two colours are named. In the image neither makes
-    // a round-robin register pick (colour eax, plan ecx, attack edx; colour
-    // eax, attack eax again after the push), so each was a candidate of the
-    // global allocator; how the original named them is unknown.
+    // The colours are named here and in battle_routine, which is expanded below:
+    // written in the calls, they take other registers than in the image.
     int color_a = InfoFactionTextColors[faction_a];
     PlanWindow.add_line(attack_a, plan_a, color_a);
     int color_b = InfoFactionTextColors[faction_b];
