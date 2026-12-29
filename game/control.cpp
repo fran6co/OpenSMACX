@@ -35,7 +35,7 @@
 #include <mmsystem.h>
 #include "win.h"
 #include "rectangle_operations.h"
-#include "xpops.h"  // X_pop
+#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
 #include "popup.h"  // Existing POP2 owner interface.
 #include "alpha.h"
 #include "game.h"
@@ -76,7 +76,7 @@
 #include "reportif.h"
 #include "statuswin.h"  // StatusWin::close
 #include "strings.h"  // StringTable
-#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
+#include "pushbutton.h"
 #include "time.h"  // stop_timers
 #include "tutwin.h"  // TutWinDesWindow, TutWinBaseWindow, TutWinIfaceWindow
 #include "veh.h"
@@ -91,7 +91,7 @@
 #include "newtechwin.h"  // Existing technology-popup sprite assets.
 #include "infowin.h"  // Shared faction text/shadow colors.
 #include "maininterface.h"  // Shared chat foreground/shadow colors.
-#include "pushbutton.h"
+#include "xpops.h"  // X_pop
 #include "flatbutton.h"
 #include "council.h"
 #include "councwin.h"  // game_data transfers the live council window fields
@@ -3688,21 +3688,6 @@ void __cdecl repair_phase(int faction_id) {
     do_all_draws();
 }
 
-// A base of the faction still riots after recomputation (inlined).
-static inline BOOL allocate_energy_riot_found(int faction_id) {
-    for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-        if (Bases[base_id].faction_id_current == faction_id) {
-            set_base(base_id);
-            base_compute(1);
-            if (BaseCurrent->talent_total < BaseCurrent->drone_total
-                && (BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 // ORIGINAL: 0x005267B0 ?allocate_energy@@YAXH@Z 0x005267B0-0x00526E63 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x005267B0-0x00526E63", "git:33bae30b:src/unrecovered/005267b0.cpp", "source:src/faction.h", "source:src/base.h", "source:src/veh.h"], "reason": "Recover the complete faction energy allocation operation through real PlayerData, Base, Console and VehPrototype owners. Preserve the original first scan of global BaseCurrent without selecting each base, the later severe-police selection/recompute sequence, signed allocation arithmetic and callback order; historical spelling notes are not fresh measurements."}
 // TRIED: direct register-mirroring transcription (eax/ebx/.../var_4/var_c/var_10 locals) compiles and matches control flow/offsets faithfully but the extra scratch locals (vs the original's 6-int 0x18 frame) shift register allocation from instr #4; sim 0.68 framed. Not retried with fewer locals given size (1715 bytes).
@@ -3742,31 +3727,36 @@ void __cdecl allocate_energy(int faction_id) {
         if (Bases[base_id].faction_id_current == faction_id) {
             // The image tests BaseCurrent here, not the scanned base.
             if (BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE) {
-                goto increase_psych;
+                idle = 0;
+                if (PlayersData[faction_id].se_alloc_psych < max_psych) {
+                    int riots;
+                    do {
+                        PlayersData[faction_id].se_alloc_psych++;
+                        if (PlayersData[faction_id].se_alloc_psych >= max_psych || PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE] >= -2) break;
+                        riots = 0;
+                        for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+                            if (Bases[i].faction_id_current == faction_id) {
+                                set_base(i);
+                                base_compute(1);
+                                if (BaseCurrent->talent_total < BaseCurrent->drone_total
+                                    && (BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE)) {
+                                    riots = 1;
+                                    break;
+                                }
+                            }
+                        }
+                    } while (riots);
+                }
+                break;
             }
             if (BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count) {
                 idle = 0;
             }
         }
     }
-    if (idle) {
-        if (PlayersData[faction_id].se_alloc_psych > max_psych / 2) {
-            PlayersData[faction_id].se_alloc_psych--;
-        }
+    if (idle && PlayersData[faction_id].se_alloc_psych > max_psych / 2) {
+        PlayersData[faction_id].se_alloc_psych--;
     }
-    goto psych_done;
-
-increase_psych:
-    if (PlayersData[faction_id].se_alloc_psych < max_psych) {
-        PlayersData[faction_id].se_alloc_psych++;
-        while (PlayersData[faction_id].se_alloc_psych < max_psych
-            && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE] < -2
-            && allocate_energy_riot_found(faction_id)) {
-            PlayersData[faction_id].se_alloc_psych++;
-        }
-    }
-
-psych_done:
     PlayersData[faction_id].se_alloc_psych = range(PlayersData[faction_id].se_alloc_psych,
         PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE] < -1 ? 2 : 0, 4);
     if (has_project(SP_TELEPATHIC_MATRIX, faction_id)) {
