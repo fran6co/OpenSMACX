@@ -187,16 +187,6 @@ Status: Complete
 // body libs/jackal/basepop.h
 // BODY IN basepop.h, as an in-class `MEASURED` inline member.
 
-// WORKAROUND(inline): one inline level on a read inside exec's dialog
-// attachment block (0x602BBD..0x602BFE). With it the block's control flow
-// matches the image (jcc/jmp count distance 1 -> 0, control-flow hunks
-// 1 -> 0, 212 -> 184 rows); the same probe on popup_flags_ at the
-// 0x800000 test or on the kind_ test above does nothing, and on the attach
-// arguments kind_, owner_window_ or popup_style_ it works too (accobj.py).
-// The original inline (a Dialogs or BasePop helper around the attach) is
-// unidentified; the remaining rows are the &dialogs_ holder (ebp in ours).
-static inline unsigned int exec_attach_flags(const unsigned int &flags) { return flags; }
-
 // Shared by every default-font setter in the codebase: the primary is
 // published only when it is initialized, the remaining slots are stored
 // unconditionally, and only a null primary is an error.
@@ -1842,7 +1832,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x800000) != 0) {
                 dialogs_.style_bits_ |= 0x1000;
             }
-            dialogs_.highlight_selected_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
+            dialogs_.set_highlight_selected(popup_flags_ & 0x800);
             dialogs_.attach(
                 dialogs_.kind_, owner_window_, x, y,
                 (popup_style_ & 0x40) | 0x80000);
@@ -1864,13 +1854,9 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x10000) == 0) {
                 if ((popup_flags_ & 0x40) != 0) {
                     if (flags < 0) {
-                        // WORKAROUND(inline): keep the OK offsets explicit.
-                        // Expanding button_step here also merges the two
-                        // owner-relative X paths at 0x602AE2..0x602AF8.
-                        x = flags - (button_gap_ + button_width_);
+                        x = flags - button_step();
                     } else {
-                        x = flags + (button_gap_ + button_width_) *
-                                        queued_button_count_;
+                        x = flags + button_step() * queued_button_count_;
                     }
                 }
 

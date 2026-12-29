@@ -25,7 +25,6 @@
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
 #include "stdafx.h"
-#include "console.h"
 #include "interface_fonts.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState

@@ -454,8 +454,7 @@ class BasePop : public GraphicWin {
   char *owned_text_;  // 0x0a48
   unsigned int field_A4C_;
   unsigned int field_A50_;
-  unsigned int field_A54_;
-  unsigned int field_A58_;
+  unsigned int field_A54_[2];  // meaning unknown
   FlatButton flat_button1_;
   FlatButton flat_button2_;
   unsigned int queued_button_count_;
@@ -773,9 +772,6 @@ class BasePop : public GraphicWin {
   // button color followed by the three dword bevel defaults. The three
   // bytes 0x31a1..0x31a3 are not accessed by the pinned code.
   unsigned char button_color_;   // 0x31a0 = button_color = 247
-  unsigned char field_31A1_;   // 0x31a1
-  unsigned char field_31A2_;   // 0x31a2
-  unsigned char field_31A3_;   // 0x31a3
   unsigned int button_bevel_upper_;  // 0x31a4 = bevel_upper = 7
   unsigned int button_bevel_lower_;  // 0x31a8 = bevel_lower = 248
   unsigned int button_bevel_thickness_;  // 0x31ac = bevel_thickness = 2

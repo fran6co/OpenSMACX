@@ -34,7 +34,6 @@
 #include "council.h"
 #include "path.h"
 #include "councwin.h"
-#include "probe.h"
 #include "game.h"
 #include "map.h"
 #include "reportif.h"

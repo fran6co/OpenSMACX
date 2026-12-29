@@ -115,6 +115,7 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // BasePop::exec writes this mode at 0x602BD2 before attaching Dialogs;
   // its SpriteBox base is Dialogs+0x70. Access does not change the layout.
   unsigned int highlight_selected_;  // 0x4
+  void set_highlight_selected(unsigned int value) { highlight_selected_ = value; }
  private:
   unsigned int highlight_color_;  // 0x8
   unsigned char field_C_[0x4];  // 0xC
