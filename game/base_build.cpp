@@ -1612,17 +1612,11 @@ scan_base_radius:
                     w /= 2;
                 }
                 if (defense_need < 3 && !region_units_by_plan[unit_plan * 3] && !region_queued_by_plan[unit_plan * 3]) {
-                    if (region_plan != 8) {
-                        if (region_plan != 7) {
-                            goto check_region_bases;
+                    if (region_plan == 8 || (region_plan == 7 && !(BaseCurrent->state & 0x1000000) && MapOceanCoverage < 1)) {
+                        w /= 2;
+                        if (PlayersData[own_faction].current_num_bases == 1) {
+                            w /= 4;
                         }
-                        if ((BaseCurrent->state & 0x1000000) || MapOceanCoverage >= 1) {
-                            goto score_top_producer;
-                        }
-                    }
-                    w /= 2;
-                    if (PlayersData[own_faction].current_num_bases == 1) {
-                        w /= 4;
                     }
                 }
             } else {
@@ -1658,9 +1652,7 @@ scan_base_radius:
                     w /= 2;
                 }
             }
-    check_region_bases:
             if (region_plan != 8 || PlayersData[own_faction].region_total_bases[own_region] > 1) {
-    score_top_producer:
                 if (PlayersData[own_faction].current_num_bases >= 3 && mineral_output_key == PlayersData[own_faction].best_mineral_output) {
                     w *= 2;
                 }
