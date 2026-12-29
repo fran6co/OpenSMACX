@@ -22,7 +22,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825e8 selects original initializer0x496900..0x496916, registering fini0x496920..0x49692a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportIfGlobal@@3VReportIf@@A identifies original storage0x885f38. Startup arguments/calls: call 0x4ad170; push 0x496920. Cleanup receiver/calls: mov ecx, 0x885f38; jmp 0x4acda0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/reportif.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportIfGlobal@@3VReportIf@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "rectangle_operations.h"
+#include "alpha.h"  // Labels
 #include "map.h"
 #include "buttongroup.h"
 #include "faction.h"  // Players
@@ -32,15 +32,14 @@
 #include "console.h"  // ConsoleGlobal.faction_id_ owns original939284
 #include "infowin.h"
 #include "stringstruct.h"
-#include "win.h"
 #include "interface_fonts.h"
 #include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "sprite.h"
 #include "flatbutton.h"
 #include "spot.h"
-#include "time.h"  // SatPanelTimer1/2 - close_sat stops both
+#include "rectangle_operations.h"
 #include "pulldown.h"
-#include "alpha.h"  // Labels
+#include "time.h"  // SatPanelTimer1/2 - close_sat stops both
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "veh.h"
 #include "text.h"
@@ -5197,22 +5196,6 @@ void ReportIF::on_status(int mode) {
             ReportInterfaceStatusReentry = 0;
             return;
         }
-        // WORKAROUND(decl): VC6 orders commutative operands by a key derived
-        // from the value number modulo 1024. The 76 dead unsigned XOR terms
-        // reproduce the operand order at 0x4A42CC, 0x4A4A69 and 0x4A57E3.
-        // The original source of these value numbers is unknown.
-        unsigned int vn_pad =
-            mode * 3u ^ mode * 4u ^ mode * 5u ^ mode * 6u ^ mode * 7u ^ mode * 8u ^ mode * 9u ^
-            mode * 10u ^ mode * 11u ^ mode * 12u ^ mode * 13u ^ mode * 14u ^ mode * 15u ^ mode * 16u ^
-            mode * 17u ^ mode * 18u ^ mode * 19u ^ mode * 20u ^ mode * 21u ^ mode * 22u ^ mode * 23u ^
-            mode * 24u ^ mode * 25u ^ mode * 26u ^ mode * 27u ^ mode * 28u ^ mode * 29u ^ mode * 30u ^
-            mode * 31u ^ mode * 32u ^ mode * 33u ^ mode * 34u ^ mode * 35u ^ mode * 36u ^ mode * 37u ^
-            mode * 38u ^ mode * 39u ^ mode * 40u ^ mode * 41u ^ mode * 42u ^ mode * 43u ^ mode * 44u ^
-            mode * 45u ^ mode * 46u ^ mode * 47u ^ mode * 48u ^ mode * 49u ^ mode * 50u ^ mode * 51u ^
-            mode * 52u ^ mode * 53u ^ mode * 54u ^ mode * 55u ^ mode * 56u ^ mode * 57u ^ mode * 58u ^
-            mode * 59u ^ mode * 60u ^ mode * 61u ^ mode * 62u ^ mode * 63u ^ mode * 64u ^ mode * 65u ^
-            mode * 66u ^ mode * 67u ^ mode * 68u ^ mode * 69u ^ mode * 70u ^ mode * 71u ^ mode * 72u ^
-            mode * 73u ^ mode * 74u ^ mode * 75u ^ mode * 76u ^ mode * 77u ^ mode * 78u;
         report_scroll_blocked_ = 1;
         field_1E234_ = 1;
         window.scroll_visible_ = 0;
@@ -5255,27 +5238,10 @@ void ReportIF::on_status(int mode) {
         RECT &panel = window.energy_panel_rect_;
         RECT &frame = window.report_frame_rect_;
         clear();
-        // WORKAROUND(decl): the in-place adjustments keep the vertical edges
-        // in eax, the left edge in edx and the panel width in edi (0x4A439D).
-        const LONG &top = panel.bottom + 7;
-        frame.top = top;
-        LONG bottom = frame.top;
-        LONG &bottom_edge = bottom;
-        bottom_edge += 20;
-        const LONG &left = panel.left + 75;
-        LONG width = panel.right;
-        LONG &span = width;
-        span -= panel.left;
-        frame.bottom = bottom;
-        LONG edge = panel.right;
-        frame.left = left;
-        frame.right = left + width - 150;
-        edge += panel.left;
-        LONG &sum = edge;
-        // The label table is loaded before the signed division (0x4A43D8).
-        LPSTR *labels = Labels.strings_ptr;
-        int center = sum / 2;
-        strcat(StringTemp, StringTable.get(labels[0x21B]));
+        make_rect(&ReportWinGlobal.report_frame_rect_, panel.left + 75, panel.bottom + 7,
+                  ReportWinGlobal.energy_panel_rect_.right - ReportWinGlobal.energy_panel_rect_.left - 150, 20);
+        int center = (ReportWinGlobal.energy_panel_rect_.right + window.energy_panel_rect_.left) / 2;
+        say_label(539);
         make_rect(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton3_.init(StringTemp, 1, &draw_workspace_rect_, &window, 0);
@@ -5295,16 +5261,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup1_.init(2, 0);
         clear();
-        strcat(StringTemp, label_get(373));
-        // The image halves draw_width_ signed (cdq/sar 0x4A45B0); the casts on
-        // the int field are kept for the unit's symbol counter.
+        say_label(373);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  draw_width_ / 2 - 1, 20);
         flatButton1_.init(StringTemp, 0x92, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton1_.set_font(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
         clear();
-        strcat(StringTemp, label_get(374));
+        say_label(374);
         make_rect(&draw_workspace_rect_,
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
@@ -5321,14 +5285,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup2_.init(4, 0);
         clear();
-        strcat(StringTemp, label_get(494));
+        say_label(494);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  draw_width_ / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton3_.set_font(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
         clear();
-        strcat(StringTemp, label_get(682));
+        say_label(682);
         make_rect(&draw_workspace_rect_,
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
@@ -5340,27 +5304,26 @@ void ReportIF::on_status(int mode) {
         buttonGroup2_.set(0xD0A, 1);
 
         // Window three-way selector (0x4A4903..0x4A4C0E).
-        draw_x_ = panel.left + 3;
-        draw_y_ = line_advance_ + panel.top + 11;
-        draw_width_ = rect_width(&panel) - 6;
+        draw_x_ = ReportWinGlobal.energy_panel_rect_.left + 3;
+        draw_y_ = ReportWinGlobal.energy_panel_rect_.top + line_advance_ + 11;
+        draw_width_ = rect_width(&ReportWinGlobal.energy_panel_rect_) - 6;
         window.buttonGroup1_.init(4, 0);
         clear();
-        strcat(StringTemp, label_get(744));
+        say_label(744);
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
         window.flatButton4_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton4_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(745));
-        set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 3,
-                        draw_y_, draw_x_ + draw_width_ / 3 * 2,
-                        draw_y_ + 20);
+        say_label(745);
+        set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 3, draw_y_,
+                        draw_width_ / 3 * 2 + draw_x_, draw_y_ + 20);
         window.flatButton5_.init(StringTemp, 0x8B4, &draw_workspace_rect_, &window, 0);
         window.flatButton5_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton5_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(63));
+        say_label(63);
         set_rect(&draw_workspace_rect_,
                         draw_x_ + draw_width_ / 3 * 2 + 2, draw_y_,
                         draw_x_ + draw_width_, draw_y_ + 20);
@@ -5374,19 +5337,19 @@ void ReportIF::on_status(int mode) {
         else window.buttonGroup1_.set(0x8B3, 1);
 
         // Window two-way selector (0x4A4C13..0x4A4E17).
-        draw_x_ = panel.left + 3;
-        draw_y_ = line_advance_ + panel.top + 11;
-        draw_width_ = rect_width(&panel) - 6;
+        draw_x_ = ReportWinGlobal.energy_panel_rect_.left + 3;
+        draw_y_ = ReportWinGlobal.energy_panel_rect_.top + line_advance_ + 11;
+        draw_width_ = rect_width(&ReportWinGlobal.energy_panel_rect_) - 6;
         window.buttonGroup2_.init(6, 0);
         clear();
-        strcat(StringTemp, label_get(812));
+        say_label(812);
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
         window.flatButton7_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton7_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(813));
+        say_label(813);
         set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton8_.init(StringTemp, 0xD3D, &draw_workspace_rect_, &window, 0);
@@ -5398,9 +5361,9 @@ void ReportIF::on_status(int mode) {
 
         // Full-width window button (0x4A4E1C..0x4A4EFA).
         clear();
-        strcat(StringTemp, label_get(814));
-        set_rect(&draw_workspace_rect_, frame.left, panel.bottom - 26,
-                        frame.right, panel.bottom - 6);
+        say_label(814);
+        set_rect(&draw_workspace_rect_, frame.left, ReportWinGlobal.energy_panel_rect_.bottom - 26,
+                        frame.right, ReportWinGlobal.energy_panel_rect_.bottom - 6);
         window.flatButton9_.init(StringTemp, 0xD3E, &draw_workspace_rect_, &window, 0);
         window.flatButton9_.set_font(&TutWinBaseWindow.font1_);
         window.flatButton9_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
@@ -5412,34 +5375,34 @@ void ReportIF::on_status(int mode) {
         draw_y_ = main_panel_rect_.top + 35;
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         clear();
-        strcat(StringTemp, label_get(SelectAllLabel));
+        say_label(SelectAllLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton5_.init(StringTemp, SelectAllBasesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton5_.set_font(&TutWinBaseWindow.font1_);
         flatButton5_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(GovernorLabel));
+        say_label(GovernorLabel);
         space();
-        strcat(StringTemp, label_get(ExploreLabel));
+        say_label(ExploreLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton6_.init(StringTemp, GovernorExploreButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton6_.set_font(&TutWinBaseWindow.font1_);
         flatButton6_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(GovernorLabel));
+        say_label(GovernorLabel);
         space();
-        strcat(StringTemp, label_get(DiscoverLabel));
+        say_label(DiscoverLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton7_.init(StringTemp, GovernorDiscoverButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton7_.set_font(&TutWinBaseWindow.font1_);
         flatButton7_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(GovernorLabel));
+        say_label(GovernorLabel);
         space();
-        strcat(StringTemp, label_get(BuildLabel));
+        say_label(BuildLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton8_.init(StringTemp, GovernorBuildButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton8_.set_font(&TutWinBaseWindow.font1_);
@@ -5448,21 +5411,21 @@ void ReportIF::on_status(int mode) {
         clear();
         says(label_get(GovernorLabel));
         space();
-        strcat(StringTemp, label_get(ConquerLabel));
+        say_label(ConquerLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton9_.init(StringTemp, GovernorConquerButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton9_.set_font(&TutWinBaseWindow.font1_);
         flatButton9_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(GovernorAdvancedLabel));
+        say_label(GovernorAdvancedLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton10_.init(StringTemp, GovernorAdvancedButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton10_.set_font(&TutWinBaseWindow.font1_);
         flatButton10_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(GovernorOffLabel));
+        say_label(GovernorOffLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton11_.init(StringTemp, GovernorOffButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton11_.set_font(&TutWinBaseWindow.font1_);
@@ -5473,21 +5436,21 @@ void ReportIF::on_status(int mode) {
         draw_y_ = right_frame_rect_.top + 32;
         draw_width_ = rect_width(&right_frame_rect_) - 18;
         clear();
-        strcat(StringTemp, label_get(SelectAllLabel));
+        say_label(SelectAllLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton12_.init(StringTemp, SelectAllPrototypesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton12_.set_font(&TutWinBaseWindow.font1_);
         flatButton12_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(AutomateUnitsLabel));
+        say_label(AutomateUnitsLabel);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton14_.init(StringTemp, AutomateUnitsButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton14_.set_font(&TutWinBaseWindow.font1_);
         flatButton14_.hide();
         draw_y_ += 22;
         clear();
-        strcat(StringTemp, label_get(CancelOrdersLabel));
+        says(label_get(CancelOrdersLabel));
         CharUpperA(StringTemp);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton13_.init(StringTemp, CancelOrdersButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
@@ -5503,19 +5466,15 @@ void ReportIF::on_status(int mode) {
             if (other != ConsoleGlobal.faction_id_) {
                 int survey_pods = 0;
                 for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    // WORKAROUND(type): the unsigned index preserves the base
-                    // and facility offset order in the load at 0x4A57E3.
-                    const unsigned id = base;
-                    if (Bases[id].faction_id_current == other
-                        && has_fac(FAC_GEOSYNC_SURVEY_POD, id, 0)) {
+                    if (Bases[base].faction_id_current == other
+                        && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) {
                         ++survey_pods;
                     }
                 }
                 if (has_tech(Facility[FAC_SKY_HYDRO_LAB].preq_tech, other)
                     || PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
                            + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
-                           // WORKAROUND(volatile): reload the pod count before satellites_[2] (0x4A5840).
-                           + (volatile int &)survey_pods
+                           + survey_pods
                     || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
                     clear();
                     says(get_noun(other));
