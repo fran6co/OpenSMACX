@@ -994,17 +994,15 @@ int __cdecl can_call_council(int faction_id, int announce) {
     }
 
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 4) != 0) {
-        const unsigned char state =
-            GameDataStateStorage.fields_.game_state_;
-        if ((state & 0x40) == 0 || (state & 0x80) == 0) {
+        if (!(GameDataStateStorage.fields_.game_state_ & 0x40)
+            || !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
             return 0;
         }
     }
 
     if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
         if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ &&
-            ((1 << faction_id) &
-             GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
+            is_human(faction_id)) {
             NetMsgPrimary.pop("SUNSPOTSNO2", "solar_sm.pcx");
         }
         return 0;
@@ -1012,68 +1010,33 @@ int __cdecl can_call_council(int faction_id, int announce) {
 
     if (IsMultiplayerPBEM != 0 && PbemCouncilCaller != 0) {
         if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ &&
-            ((1 << faction_id) &
-             GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
+            is_human(faction_id)) {
             NetMsgPrimary.pop("COUNCILHOT", 0);
         }
         return 0;
     }
 
-    const int spy_index = GameDataStateStorage.fields_.secret_project_.empath_guild();
-    int has_empath = 0;
-    if (spy_index >= 0) {
-        has_empath = (Bases[spy_index].faction_id_current == faction_id);
-    }
-    if (has_empath) {
+    if (has_project(SP_EMPATH_GUILD, faction_id)) {
         return 1;
     }
 
-    {
-        for (int i = 1; i < 8; ++i) {
-            if ((Players[i].rule_flags & 0x80) == 0) {
-                if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ &
-                     (1 << i)) != 0 &&
-                    i != faction_id) {
-                    if (has_treaty(faction_id, i, 0x8000008) == 0) {
-                        bool check_more = true;
-                        if ((GameDataStateStorage.fields_.game_state_ & 0x80) !=
-                            0) {
-                            const unsigned int bit_a1 = 1u << faction_id;
-                            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-                                 bit_a1) != 0) {
-                                if (faction_id == ConsoleGlobal.faction_id_) {
-                                    check_more = false;
-                                }
-                            }
-                        }
-                        if (check_more) {
-                            if (IsMultiplayerNet == 0) {
-                                goto blocked;
-                            }
-                            const unsigned int mask =
-                                GameDataStateStorage.fields_.lock_masks_.human_mask_;
-                            const unsigned int bit_a1b =
-                                1u << faction_id;
-                            if ((mask & bit_a1b) == 0) {
-                                goto blocked;
-                            }
-                            if ((mask & (1 << i)) == 0) {
-                                goto blocked;
-                            }
-                        }
-                    }
-                }
+    for (int i = 1; i < 8; ++i) {
+        if (!(Players[i].rule_flags & 0x80) && is_alive(i) && i != faction_id
+            && !has_treaty(faction_id, i, 0x8000008)) {
+            if ((GameDataStateStorage.fields_.game_state_ & 0x80) && is_human(faction_id)
+                && faction_id == ConsoleGlobal.faction_id_) {
+                continue;
             }
+            if (IsMultiplayerNet && is_human(faction_id) && is_human(i)) {
+                continue;
+            }
+            if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ && is_human(faction_id)) {
+                NetMsgPrimary.pop("COUNCILNEEDALL", "council_sm.pcx");
+            }
+            return 0;
         }
-        return 1;
-    blocked:
-        if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ &&
-            (GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-             (1 << faction_id)) != 0) {
-            NetMsgPrimary.pop("COUNCILNEEDALL", "council_sm.pcx");
-        }
-        return 0;
     }
+    return 1;
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0052C880 0x0052DA98 0x0052DAC0 0x0052CE00
