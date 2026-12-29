@@ -434,29 +434,20 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         }
         return vehicle_id;
     }
-    if (weapon_value < armor_value) {
-        // 5C07F9/5C080A: two separate tests that branch to the final
-        // return (`jne RET; je RET; jmp JOIN`). A `||`, or `return` in place
-        // of the gotos, gives this exit its own epilogue copy
-        // (MATCHING_GUIDE 3.7 "Epilogue copy or branch").
-        if (PlayersData[faction].target_assault_flags & 1) {
-            goto done;
+    if (weapon_value >= armor_value
+        || (!(PlayersData[faction].target_assault_flags & 1)
+            && PlayersData[faction].region_base_plan[region] != 7)) {
+        if (weapon_value >= armor_value && PlayersData[faction].region_base_plan[region] != 7
+            && !rnd(range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8) + 2, "MARAUDER")) {
+            Vehs[vehicle_id].state |= VSTATE_MARAUDER;
+        } else {
+            Vehs[vehicle_id].state |= VSTATE_TARGET_ASSIGNED;
+            PlayersData[faction].target_assault_units++;
+            if (weapon_value < armor_value) {
+                PlayersData[faction].target_assault_flags |= 1;
+            }
         }
-        if (PlayersData[faction].region_base_plan[region] == 7) {
-            goto done;
-        }
-    } else if (PlayersData[faction].region_base_plan[region] != 7
-            && !rnd(
-                range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8) + 2, "MARAUDER")) {
-        Vehs[vehicle_id].state |= VSTATE_MARAUDER;
-        return vehicle_id;
     }
-    Vehs[vehicle_id].state |= VSTATE_TARGET_ASSIGNED;
-    PlayersData[faction].target_assault_units++;
-    if (weapon_value < armor_value) {
-        PlayersData[faction].target_assault_flags |= 1;
-    }
-done:
     return vehicle_id;
 }
 
