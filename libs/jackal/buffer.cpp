@@ -4688,7 +4688,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
     char *str = text;
     int yPos = rect->top;
     char *nextStr;
-    for (;;) {
+    do {
         int lineWidth = width;
         if (str == 0) {
             nextStr = 0;
@@ -4717,10 +4717,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
         }
         yPos = yPos + advance;
         str = nextStr;
-        if (nextStr == 0) {
-            break;
-        }
-    }
+    } while (nextStr != 0);
     return yPos;
 }
 

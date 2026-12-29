@@ -2449,10 +2449,8 @@ void __cdecl consider_designs(int faction_id) {
         }
         int armor_cost = range(offense, 1, 99);
         armor = armor_budget(faction_id, armor_cost);
-        int weapon_cost = Weapon[weapon].offense_rating;
-        while ((weapon_cost + 1) * Armor[armor].defense_rating / (reactor_power * 2)
-               <= PlayersData[faction_id].ai_power + 5) {
-            weapon_cost++;
+        for (int weapon_cost = Weapon[weapon].offense_rating; (weapon_cost + 1) * Armor[armor].defense_rating / (reactor_power * 2)
+               <= PlayersData[faction_id].ai_power + 5; weapon_cost++) {
         }
         weapon = weapon_budget(faction_id, weapon_cost, 0);
         if (!is_human(faction_id)

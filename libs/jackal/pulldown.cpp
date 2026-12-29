@@ -771,17 +771,13 @@ void PullDown::on_left_up(int x, int y) {
         y -= PullDownBorderPadding;
         selected_ = y / font_line_advance(*PullDownDefaultFont);
         int enabled = -1;
-        int index = 0;
-        if (item_count_ > 0) {
-            do {
-                if ((items_[index].flags & 1) != 0) {
-                    enabled++;
-                }
-                if (enabled == selected_) {
-                    break;
-                }
-                index++;
-            } while (index < item_count_);
+        for (int index = 0; index < item_count_; index++) {
+            if ((items_[index].flags & 1) != 0) {
+                enabled++;
+            }
+            if (enabled == selected_) {
+                break;
+            }
         }
         if (index == item_count_) {
             selected_ = -1;
@@ -831,17 +827,13 @@ void PullDown::mouse_move(int, int y) {
     found = item_count_;
   } else {
     int visible_item = -1;
-    found = 0;
-    if (item_count_ > 0) {
-      do {
+    for (found = 0; found < item_count_; ++found) {
         if ((items_[found].flags & 1u) != 0) {
           ++visible_item;
         }
         if (visible_item == selected_) {
           break;
         }
-        ++found;
-      } while (found < item_count_);
     }
   }
 

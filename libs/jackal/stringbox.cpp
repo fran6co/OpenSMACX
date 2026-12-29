@@ -345,30 +345,26 @@ void StringBox::remove_by_id(int id) {
 void StringBox::remove_ids_outside(int first_bound, int second_bound) {
     StringList &list = stringList_;
     if (list.head_ != 0) {
-        int visited = 0;
-        if (list.entry_count_ > 0) {
-            do {
-                const unsigned int id = (unsigned int)list.current_->id;
-                if (id < (unsigned int)first_bound &&
-                    id > (unsigned int)second_bound) {
-                    list.current_ = list.current_->next;
-                } else {
-                    list.current_->next->previous = list.current_->previous;
-                    list.current_->previous->next = list.current_->next;
-                    LinkListEntry *const entry = list.current_;
-                    if (entry == list.head_) {
-                        list.head_ = entry->next;
-                    }
-                    list.current_ = entry->next;
-                    StringStruct *const payload = (StringStruct *)entry->payload;
-                    list.kill_entry(payload);
-                    delete payload;
-                    entry->payload = 0;
-                    delete entry;
-                    --list.entry_count_;
+        for (int visited = 0; visited < list.entry_count_; ++visited) {
+            const unsigned int id = (unsigned int)list.current_->id;
+            if (id < (unsigned int)first_bound &&
+                id > (unsigned int)second_bound) {
+                list.current_ = list.current_->next;
+            } else {
+                list.current_->next->previous = list.current_->previous;
+                list.current_->previous->next = list.current_->next;
+                LinkListEntry *const entry = list.current_;
+                if (entry == list.head_) {
+                    list.head_ = entry->next;
                 }
-                ++visited;
-            } while (visited < list.entry_count_);
+                list.current_ = entry->next;
+                StringStruct *const payload = (StringStruct *)entry->payload;
+                list.kill_entry(payload);
+                delete payload;
+                entry->payload = 0;
+                delete entry;
+                --list.entry_count_;
+            }
         }
         if (list.entry_count_ == 0) {
             list.head_ = 0;

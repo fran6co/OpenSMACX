@@ -472,57 +472,53 @@ int Flic::advance_to_frame(int target_frame) {
     // the scan guard (lea at 0x0062A379) and reuses the register.
     FlicFrameChunk *chunks = &chunk_;
 
-    if (frame_ <= target_frame) {
-        do {
-            frame_pos = ftell(file_);
-            fread(chunks, 0x10, 1, file_);
-            long next_pos = chunks->header_.size_ + frame_pos;
-            int subchunks = chunks->header_.count_;
+    while (frame_ <= target_frame) {
+        frame_pos = ftell(file_);
+        fread(chunks, 0x10, 1, file_);
+        long next_pos = chunks->header_.size_ + frame_pos;
+        int subchunks = chunks->header_.count_;
 
-            int decodable = 0;
-            for (int i = 0; i < subchunks; i++) {
-                FlicScanHeader sub;
-                fread(&sub, 6, 1, file_);
-                if (sub.type_ == 7 || sub.type_ == 0xc) {
-                    decodable = 1;
-                    break;
-                }
+        int decodable = 0;
+        for (int i = 0; i < subchunks; i++) {
+            FlicScanHeader sub;
+            fread(&sub, 6, 1, file_);
+            if (sub.type_ == 7 || sub.type_ == 0xc) {
+                decodable = 1;
+                break;
             }
-            if (!decodable) {
-                pending_frame = frame_;
-                pending_pos = frame_pos;
-            }
+        }
+        if (!decodable) {
+            pending_frame = frame_;
+            pending_pos = frame_pos;
+        }
 
-            fseek(file_, next_pos, SEEK_SET);
-            frame_++;
-        } while (frame_ <= target_frame);
+        fseek(file_, next_pos, SEEK_SET);
+        frame_++;
     }
 
     if ((int)pending_frame < frame_) {
         frame_ = pending_frame;
         fseek(file_, pending_pos, SEEK_SET);
 
-        if (frame_ < target_frame) {
-            do {
-                // x/y captured before the guards and stored back once both
-                // pass: the call may mutate *this, so the image carries the
-                // members through registers around it (0x0062A432-0x0062A474).
-                int y = origin_y_;
-                int x = origin_x_;
-                if (decoder_flags_ & 1) {
-                    if (destination_buffer_->get_data() != 0) {
-                        origin_x_ = x;
-                        origin_y_ = y;
-                        if (frame_ == header_.frames_) {
-                            fseek(file_, header_.second_frame_, SEEK_SET);
-                            frame_ = 0;
-                        }
-                        fread(chunks, 0x10, 1, file_);
-                        decode_chunk(&chunks->header_);
-                        frame_++;
+        while (frame_ < target_frame) {
+            // x/y captured before the guards and stored back once both
+            // pass: the call may mutate *this, so the image carries the
+            // members through registers around it (0x0062A432-0x0062A474).
+            int y = origin_y_;
+            int x = origin_x_;
+            if (decoder_flags_ & 1) {
+                if (destination_buffer_->get_data() != 0) {
+                    origin_x_ = x;
+                    origin_y_ = y;
+                    if (frame_ == header_.frames_) {
+                        fseek(file_, header_.second_frame_, SEEK_SET);
+                        frame_ = 0;
                     }
+                    fread(chunks, 0x10, 1, file_);
+                    decode_chunk(&chunks->header_);
+                    frame_++;
                 }
-            } while (frame_ < target_frame);
+            }
         }
 
         return 0;
@@ -724,42 +720,38 @@ void Flic::decode_delta_flc() {
                 fread(&line_hdr, 2, 1, file_);
             }
             unsigned char *dst = row;
-            packet_index = 0;
-            if (line_hdr > 0) {
-                do {
-                    fread(&skip_count, 1, 1, file_);
-                    dst += skip_count;
-                    if (packet_index == 0 &&
-                        (dst - row) < min_touched) {
-                        min_touched = dst - row;
-                    }
-                    fread(&run_count, 1, 1, file_);
-                    if ((signed char)run_count > 0) {
-                        if (palette_offset_ == 0) {
-                            fread(dst, 2, run_count, file_);
-                        } else {
-                            fread(work_buf, 2, run_count, file_);
-                            unsigned char *src = (unsigned char *)work_buf;
-                            for (int i = 0; i < run_count * 2; i++) {
-                                dst[i] = src[i] + palette_offset_;
-                            }
-                        }
-                        dst += run_count * 2;
-                    } else if ((signed char)run_count < 0) {
-                        fread(&word, 2, 1, file_);
-                        run_count = abs((signed char)run_count);
-                        word = ((unsigned char)(
-                                 (unsigned char)(word >> 8) +
-                                 palette_offset_)
-                             << 8) +
-                            (unsigned char)(word + palette_offset_);
-                        for (int i = 0; i < run_count; i++) {
-                            *(unsigned short *)dst = word;
-                            dst += 2;
+            for (packet_index = 0; packet_index < line_hdr; packet_index++) {
+                fread(&skip_count, 1, 1, file_);
+                dst += skip_count;
+                if (packet_index == 0 &&
+                    (dst - row) < min_touched) {
+                    min_touched = dst - row;
+                }
+                fread(&run_count, 1, 1, file_);
+                if ((signed char)run_count > 0) {
+                    if (palette_offset_ == 0) {
+                        fread(dst, 2, run_count, file_);
+                    } else {
+                        fread(work_buf, 2, run_count, file_);
+                        unsigned char *src = (unsigned char *)work_buf;
+                        for (int i = 0; i < run_count * 2; i++) {
+                            dst[i] = src[i] + palette_offset_;
                         }
                     }
-                    packet_index++;
-                } while (packet_index < line_hdr);
+                    dst += run_count * 2;
+                } else if ((signed char)run_count < 0) {
+                    fread(&word, 2, 1, file_);
+                    run_count = abs((signed char)run_count);
+                    word = ((unsigned char)(
+                             (unsigned char)(word >> 8) +
+                             palette_offset_)
+                         << 8) +
+                        (unsigned char)(word + palette_offset_);
+                    for (int i = 0; i < run_count; i++) {
+                        *(unsigned short *)dst = word;
+                        dst += 2;
+                    }
+                }
             }
             if ((dst - row) > max_touched) {
                 max_touched = dst - row;
@@ -1205,82 +1197,74 @@ void Flic::decode_delta_flc_trans() {
             }
             unsigned char *out = dst;
             unsigned char *in = src;
-            packet = 0;
-            if (opcode > 0) {
-                do {
-                    fread(&skip_count, 1, 1, file_);
-                    out += skip_count;
-                    in += skip_count;
-                    if (packet == 0 &&
-                        (out - dst) < min_x) {
-                        min_x = out - dst;
-                    }
-                    fread(&run, 1, 1, file_);
-                    if ((signed char)run > 0) {
-                        run = run * 2;
-                        int i = 0;
-                        if (run != 0) {
-                            do {
-                                fread(&value, 1, 1, file_);
-                                value = value + palette_offset_;
-                                if (transparent_index_ != value) {
-                                    *out = value;
-                                } else {
-                                    *out = *in;
-                                }
-                                out++;
-                                in++;
-                                i++;
-                            } while (i < run);
-                        }
-                    } else if ((signed char)run < 0) {
-                        fread(&word, 2, 1, file_);
-                        run = abs((signed char)run);
-                        word = ((unsigned char)(
-                                 (unsigned char)(word >> 8) +
-                                 palette_offset_)
-                             << 8) +
-                            (unsigned char)(word + palette_offset_);
-                        // BUG IN THE ORIGINAL (preserved): the half-
-                        // transparent cases store the opaque byte into the
-                        // wrong half of the pixel pair.
-                        if ((unsigned char)word != transparent_index_ &&
-                            (unsigned char)(word >> 8) != transparent_index_) {
-                            for (int i = 0; i < run; i++) {
-                                *(unsigned short *)out = word;
-                                out += 2;
-                                in += 2;
-                            }
-                        } else if ((unsigned char)word != transparent_index_) {
-                            value = word;
-                            for (int i = 0; i < run; i++) {
-                                *out = *in;
-                                in += 2;
-                                out++;
-                                *out = value;
-                                out++;
-                            }
-                        } else if ((unsigned char)(word >> 8) != transparent_index_) {
-                            value = word >> 8;
-                            for (int i = 0; i < run; i++) {
-                                *out = value;
-                                out++;
-                                in++;
-                                *out = *in;
-                                out++;
-                                in++;
-                            }
+            for (packet = 0; packet < opcode; packet++) {
+                fread(&skip_count, 1, 1, file_);
+                out += skip_count;
+                in += skip_count;
+                if (packet == 0 &&
+                    (out - dst) < min_x) {
+                    min_x = out - dst;
+                }
+                fread(&run, 1, 1, file_);
+                if ((signed char)run > 0) {
+                    run = run * 2;
+                    for (int i = 0; i < run; i++) {
+                        fread(&value, 1, 1, file_);
+                        value = value + palette_offset_;
+                        if (transparent_index_ != value) {
+                            *out = value;
                         } else {
-                            for (int i = 0; i < run; i++) {
-                                *(unsigned short *)out =
-                                    *(unsigned short *)in;
-                                in += 2;
-                                out += 2;
-                            }
+                            *out = *in;
+                        }
+                        out++;
+                        in++;
+                    }
+                } else if ((signed char)run < 0) {
+                    fread(&word, 2, 1, file_);
+                    run = abs((signed char)run);
+                    word = ((unsigned char)(
+                             (unsigned char)(word >> 8) +
+                             palette_offset_)
+                         << 8) +
+                        (unsigned char)(word + palette_offset_);
+                    // BUG IN THE ORIGINAL (preserved): the half-
+                    // transparent cases store the opaque byte into the
+                    // wrong half of the pixel pair.
+                    if ((unsigned char)word != transparent_index_ &&
+                        (unsigned char)(word >> 8) != transparent_index_) {
+                        for (int i = 0; i < run; i++) {
+                            *(unsigned short *)out = word;
+                            out += 2;
+                            in += 2;
+                        }
+                    } else if ((unsigned char)word != transparent_index_) {
+                        value = word;
+                        for (int i = 0; i < run; i++) {
+                            *out = *in;
+                            in += 2;
+                            out++;
+                            *out = value;
+                            out++;
+                        }
+                    } else if ((unsigned char)(word >> 8) != transparent_index_) {
+                        value = word >> 8;
+                        for (int i = 0; i < run; i++) {
+                            *out = value;
+                            out++;
+                            in++;
+                            *out = *in;
+                            out++;
+                            in++;
+                        }
+                    } else {
+                        for (int i = 0; i < run; i++) {
+                            *(unsigned short *)out =
+                                *(unsigned short *)in;
+                            in += 2;
+                            out += 2;
                         }
                     }
-                    packet++;
-                } while (packet < opcode);
+                }
             }
             if ((out - dst) > max_x) {
                 max_x = out - dst;

@@ -1303,19 +1303,17 @@ int NetDaemon::game_checksum(int *results) {
         int countA = MapArea;
         Map *tile = MapTiles;
         i = 0;
-        if (countA > 0) {
-            do {
-                cs = checksum((char *)&tile->climate, 1, cs);
-                cs = checksum((char *)&tile->region, 1, cs);
-                cs = checksum((char *)&tile->bit, 4, cs);
-                cs = checksum((char *)&tile->contour, 1, cs);
-                cs = checksum((char *)&tile->territory, 1, cs);
-                // Only the low byte of bit2 participates in this report.
-                cs = checksum((char *)&tile->visible[0], 1, cs);
-                countA = MapArea;
-                ++tile;
-                i++;
-            } while (i < countA);
+        while (i < countA) {
+            cs = checksum((char *)&tile->climate, 1, cs);
+            cs = checksum((char *)&tile->region, 1, cs);
+            cs = checksum((char *)&tile->bit, 4, cs);
+            cs = checksum((char *)&tile->contour, 1, cs);
+            cs = checksum((char *)&tile->territory, 1, cs);
+            // Only the low byte of bit2 participates in this report.
+            cs = checksum((char *)&tile->visible[0], 1, cs);
+            countA = MapArea;
+            ++tile;
+            i++;
         }
     }
     *out++ = cs;
@@ -1324,22 +1322,18 @@ int NetDaemon::game_checksum(int *results) {
     {
         int countB = GameDataStateStorage.fields_.vehicle_current_count_;
         for (i = 0; i < 8; ++i) {
-            int idxB = 0;
-            if (countB > 0) {
-                do {
-                    if (Vehs[idxB].faction_id == i) {
-                        cs = checksum((char *)&Vehs[idxB].x, 2, cs);
-                        cs = checksum((char *)&Vehs[idxB].y, 2, cs);
-                        cs = checksum((char *)&Vehs[idxB].proto_id, 2, cs);
-                        cs = checksum((char *)&Vehs[idxB].faction_id, 1, cs);
-                        cs = checksum((char *)&Vehs[idxB].dmg_incurred, 1, cs);
-                        cs = checksum((char *)&Vehs[idxB].morale, 1, cs);
-                        cs = checksum((char *)&Vehs[idxB].moves_expended, 1, cs);
-                        cs = checksum((char *)&Vehs[idxB].home_base_id, 2, cs);
-                        countB = GameDataStateStorage.fields_.vehicle_current_count_;
-                    }
-                    idxB++;
-                } while (idxB < countB);
+            for (int idxB = 0; idxB < countB; idxB++) {
+                if (Vehs[idxB].faction_id == i) {
+                    cs = checksum((char *)&Vehs[idxB].x, 2, cs);
+                    cs = checksum((char *)&Vehs[idxB].y, 2, cs);
+                    cs = checksum((char *)&Vehs[idxB].proto_id, 2, cs);
+                    cs = checksum((char *)&Vehs[idxB].faction_id, 1, cs);
+                    cs = checksum((char *)&Vehs[idxB].dmg_incurred, 1, cs);
+                    cs = checksum((char *)&Vehs[idxB].morale, 1, cs);
+                    cs = checksum((char *)&Vehs[idxB].moves_expended, 1, cs);
+                    cs = checksum((char *)&Vehs[idxB].home_base_id, 2, cs);
+                    countB = GameDataStateStorage.fields_.vehicle_current_count_;
+                }
             }
         }
     }
@@ -1349,21 +1343,19 @@ int NetDaemon::game_checksum(int *results) {
     {
         int countC = GameDataStateStorage.fields_.base_current_count_;
         int idxC = 0;
-        if (countC > 0) {
-            do {
-                // Original prefix excludes assimilation_turns_left; the
-                // facilities checksum deliberately selects only nine bytes.
-                cs = checksum((char *)&Bases[idxC], 7, cs);
-                cs = checksum((char *)&Bases[idxC].nutrients_accumulated, 4, cs);
-                cs = checksum((char *)&Bases[idxC].minerals_accumulated, 4, cs);
-                cs = checksum((char *)&Bases[idxC].queue_size, 4, cs);
-                cs = checksum((char *)&Bases[idxC].queue_production_id[0], 4, cs);
-                cs = checksum((char *)&Bases[idxC].resource_sqr_radius, 4, cs);
-                cs = checksum((char *)Bases[idxC].spec, 8, cs);
-                cs = checksum((char *)Bases[idxC].facilities_built, 9, cs);
-                countC = GameDataStateStorage.fields_.base_current_count_;
-                idxC++;
-            } while (idxC < countC);
+        while (idxC < countC) {
+            // Original prefix excludes assimilation_turns_left; the
+            // facilities checksum deliberately selects only nine bytes.
+            cs = checksum((char *)&Bases[idxC], 7, cs);
+            cs = checksum((char *)&Bases[idxC].nutrients_accumulated, 4, cs);
+            cs = checksum((char *)&Bases[idxC].minerals_accumulated, 4, cs);
+            cs = checksum((char *)&Bases[idxC].queue_size, 4, cs);
+            cs = checksum((char *)&Bases[idxC].queue_production_id[0], 4, cs);
+            cs = checksum((char *)&Bases[idxC].resource_sqr_radius, 4, cs);
+            cs = checksum((char *)Bases[idxC].spec, 8, cs);
+            cs = checksum((char *)Bases[idxC].facilities_built, 9, cs);
+            countC = GameDataStateStorage.fields_.base_current_count_;
+            idxC++;
         }
     }
     *out++ = cs;
@@ -1528,22 +1520,18 @@ int NetDaemon::game_checksum(int *results) {
             for (idx2b = 0; idx2b < 8; ++idx2b) {
                 int countB2 = GameDataStateStorage.fields_.vehicle_current_count_;
                 cs = 0;
-                int idxBb = 0;
-                if (countB2 > 0) {
-                    do {
-                        if (Vehs[idxBb].faction_id == idx2b) {
-                            cs = checksum((char *)&Vehs[idxBb].x, 2, cs);
-                            cs = checksum((char *)&Vehs[idxBb].y, 2, cs);
-                            // Original three-byte range includes the low
-                            // byte of unk_1, beyond the two-byte proto_id.
-                            cs = checksum((char *)&Vehs[idxBb].proto_id, 3, cs);
-                            cs = checksum((char *)&Vehs[idxBb].morale, 1, cs);
-                            cs = checksum((char *)&Vehs[idxBb].moves_expended, 1, cs);
-                            cs = checksum((char *)&Vehs[idxBb].home_base_id, 2, cs);
-                        }
-                        countB2 = GameDataStateStorage.fields_.vehicle_current_count_;
-                        idxBb++;
-                    } while (idxBb < countB2);
+                for (int idxBb = 0; idxBb < countB2; idxBb++) {
+                    if (Vehs[idxBb].faction_id == idx2b) {
+                        cs = checksum((char *)&Vehs[idxBb].x, 2, cs);
+                        cs = checksum((char *)&Vehs[idxBb].y, 2, cs);
+                        // Original three-byte range includes the low
+                        // byte of unk_1, beyond the two-byte proto_id.
+                        cs = checksum((char *)&Vehs[idxBb].proto_id, 3, cs);
+                        cs = checksum((char *)&Vehs[idxBb].morale, 1, cs);
+                        cs = checksum((char *)&Vehs[idxBb].moves_expended, 1, cs);
+                        cs = checksum((char *)&Vehs[idxBb].home_base_id, 2, cs);
+                    }
+                    countB2 = GameDataStateStorage.fields_.vehicle_current_count_;
                 }
                 *out++ = cs;
             }
@@ -1553,19 +1541,17 @@ int NetDaemon::game_checksum(int *results) {
         {
             int countC2 = GameDataStateStorage.fields_.base_current_count_;
             int idxC2 = 0;
-            if (countC2 > 0) {
-                do {
-                    cs = checksum((char *)&Bases[idxC2], 7, cs);
-                    cs = checksum((char *)&Bases[idxC2].nutrients_accumulated, 4, cs);
-                    cs = checksum((char *)&Bases[idxC2].minerals_accumulated, 4, cs);
-                    cs = checksum((char *)&Bases[idxC2].queue_size, 4, cs);
-                    cs = checksum((char *)&Bases[idxC2].queue_production_id[0], 4, cs);
-                    cs = checksum((char *)&Bases[idxC2].resource_sqr_radius, 4, cs);
-                    cs = checksum((char *)Bases[idxC2].spec, 8, cs);
-                    cs = checksum((char *)Bases[idxC2].facilities_built, 9, cs);
-                    countC2 = GameDataStateStorage.fields_.base_current_count_;
-                    idxC2++;
-                } while (idxC2 < countC2);
+            while (idxC2 < countC2) {
+                cs = checksum((char *)&Bases[idxC2], 7, cs);
+                cs = checksum((char *)&Bases[idxC2].nutrients_accumulated, 4, cs);
+                cs = checksum((char *)&Bases[idxC2].minerals_accumulated, 4, cs);
+                cs = checksum((char *)&Bases[idxC2].queue_size, 4, cs);
+                cs = checksum((char *)&Bases[idxC2].queue_production_id[0], 4, cs);
+                cs = checksum((char *)&Bases[idxC2].resource_sqr_radius, 4, cs);
+                cs = checksum((char *)Bases[idxC2].spec, 8, cs);
+                cs = checksum((char *)Bases[idxC2].facilities_built, 9, cs);
+                countC2 = GameDataStateStorage.fields_.base_current_count_;
+                idxC2++;
             }
         }
         *out++ = cs;

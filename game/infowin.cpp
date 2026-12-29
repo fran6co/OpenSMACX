@@ -1118,7 +1118,7 @@ void InfoWin::timer_change(int) {
     }
 
     int first = 1;
-    for (;;) {
+    do {
         if (redraw_phase_ >= 0) {
             pane_states_[active_pane_] = (redraw_phase_ + 1) % 8;
         } else {
@@ -1127,8 +1127,7 @@ void InfoWin::timer_change(int) {
         }
         redraw_phase_ = -1;
         first = 0;
-        if (state_valid(pane_states_[active_pane_])) break;
-    }
+    } while (!state_valid(pane_states_[active_pane_]));
 
     MainInterfaceGlobal.reset_text_state();
     visible_characters_[0] = 0;

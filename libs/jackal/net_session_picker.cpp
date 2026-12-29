@@ -487,9 +487,7 @@ void NetSessionPickerWin::refresh_player_list() {
   } else {
     sessions_.seek_pos(-1);
 
-    int index = 0;
-    if (sessions_.entry_count_ > 0) {
-      do {
+    for (int index = 0; index < sessions_.entry_count_; ++index) {
         SessionList *list = &sessions_;
         SessionStruct *item_id = sessions_.current_entry();
         list->prev_entry();
@@ -500,8 +498,6 @@ void NetSessionPickerWin::refresh_player_list() {
             ? list->current_entry()->session_name_
             : 0;
         view->item(text, (int)((unsigned int)item_id));
-        ++index;
-      } while (index < sessions_.entry_count_);
     }
   }
 
@@ -605,17 +601,13 @@ void NetSessionPickerWin::draw_frame() {
   RECT *rect = &tail_.frame_rect_;
   GraphicWin::fill(rect, tail_.frame_color_);
   int count = tail_.row_count_;
-  int i = 0;
-  if (count > 0) {
-    do {
-      Buffer::box(rect, tail_.box_color_a_, tail_.box_color_b_);
-      ++rect->left;
-      --rect->right;
-      ++rect->top;
-      --rect->bottom;
-      count = tail_.row_count_;
-      ++i;
-    } while (i < count);
+  for (int i = 0; i < count; ++i) {
+    Buffer::box(rect, tail_.box_color_a_, tail_.box_color_b_);
+    ++rect->left;
+    --rect->right;
+    ++rect->top;
+    --rect->bottom;
+    count = tail_.row_count_;
   }
 }
 // RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 0x0066EAF8 ??_8SessionList@@7B@ 0x0063BB20

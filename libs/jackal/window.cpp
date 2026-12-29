@@ -389,13 +389,9 @@ void Win::close() {
     }
 
     count = child_count_;
-    i = 0;
-    if (0 < count) {
-        do {
-            children_[i]->close();
-            count = child_count_;
-            i = i + 1;
-        } while (i < count);
+    for (i = 0; i < count; i++) {
+        children_[i]->close();
+        count = child_count_;
     }
 
     if (win_parent_ != 0) {
@@ -2673,9 +2669,7 @@ void Win::release_modal() {
         // cost a callee-saved register the image does not spend. This block
         // is FIRST in the source because it is first in the image - the
         // found-at-`last` arm sits at 0x005EE2F1, after it.
-        int i = 0;
-        while (i < last && modal_stack_[i] != this) {
-            i = i + 1;
+        for (int i = 0; i < last && modal_stack_[i] != this; i++) {
         }
         if (i == last) {
             modal_depth_ = last + 1;
@@ -6413,9 +6407,7 @@ void __cdecl Win::remove_parent(Win* window) {
 // symbol    ?bring_parent_to_top@Win@@SAXPAV1@@Z
 void __cdecl Win::bring_parent_to_top(Win * window) {
     if (window != 0 && (window->iFlags_ & 0x2000000) == 0) {
-        int index = 0;
-        while (index < root_count_ && root_windows_[index] != window) {
-            ++index;
+        for (int index = 0; index < root_count_ && root_windows_[index] != window; ++index) {
         }
         if (index < root_count_) {
             while (index > 0) {
@@ -6486,9 +6478,7 @@ void Win::remove_child(Win *child) {
 // image's own copy expands update_zorder.
 void Win::bring_child_to_top(Win * child) {
     if (child != 0 && (child->iFlags_ & 0x2000000) == 0) {
-        int index = 0;
-        while (index < child_count_ && children_[index] != child) {
-            ++index;
+        for (int index = 0; index < child_count_ && children_[index] != child; ++index) {
         }
         if (index < child_count_) {
             while (index > 0) {

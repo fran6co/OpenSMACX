@@ -96,13 +96,8 @@ int MonuWin::init() {
     return 1;
   }
   animation.set_palette_offset(10);
-  i = 0;
-  while (1) {
-    if (i >= (MonumentWindowCount == 0xE ? 0xD : MonumentWindowCount)) {
-      break;
-    }
+  for (i = 0; i < (MonumentWindowCount == 0xE ? 0xD : MonumentWindowCount); i++) {
     animation.decode_stored_frame();
-    i++;
   }
   if (buffer_second_.load_pcx(MonumentWindowCount < 5 ? "monzoom1.pcx" : "monzoom2.pcx",
                               0, 0xA, 0xEC)) {

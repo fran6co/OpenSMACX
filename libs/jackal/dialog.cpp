@@ -495,23 +495,19 @@ int Dialog::init(int left, int top, int right, int bottom, Heap *heap) {
     heap_ptr_ = heap;
     StringList &list = item_list_;
     if (list.head_ != 0) {
-        int index = 0;
-        if (0 < list.entry_count_) {
-            do {
-                list.current_ = list.head_->next;
-                StringStruct *const payload = (StringStruct *)list.head_->payload;
-                list.kill_entry(payload);
-                if (payload != 0) {
-                    delete payload;
-                }
-                list.head_->payload = 0;
-                LinkListEntry *const head = list.head_;
-                if (head != 0) {
-                    delete head;
-                }
-                ++index;
-                list.head_ = list.current_;
-            } while (index < list.entry_count_);
+        for (int index = 0; index < list.entry_count_; ++index) {
+            list.current_ = list.head_->next;
+            StringStruct *const payload = (StringStruct *)list.head_->payload;
+            list.kill_entry(payload);
+            if (payload != 0) {
+                delete payload;
+            }
+            list.head_->payload = 0;
+            LinkListEntry *const head = list.head_;
+            if (head != 0) {
+                delete head;
+            }
+            list.head_ = list.current_;
         }
         list.head_ = 0;
         list.current_position_ = 0;
@@ -580,23 +576,19 @@ int Dialog::init(Heap *heap) {
     heap_ptr_ = heap;
     StringList &list = item_list_;
     if (list.head_ != 0) {
-        int index = 0;
-        if (0 < list.entry_count_) {
-            do {
-                list.current_ = list.head_->next;
-                StringStruct *const payload = (StringStruct *)list.head_->payload;
-                list.kill_entry(payload);
-                if (payload != 0) {
-                    delete payload;
-                }
-                list.head_->payload = 0;
-                LinkListEntry *const head = list.head_;
-                if (head != 0) {
-                    delete head;
-                }
-                ++index;
-                list.head_ = list.current_;
-            } while (index < list.entry_count_);
+        for (int index = 0; index < list.entry_count_; ++index) {
+            list.current_ = list.head_->next;
+            StringStruct *const payload = (StringStruct *)list.head_->payload;
+            list.kill_entry(payload);
+            if (payload != 0) {
+                delete payload;
+            }
+            list.head_->payload = 0;
+            LinkListEntry *const head = list.head_;
+            if (head != 0) {
+                delete head;
+            }
+            list.head_ = list.current_;
         }
         list.head_ = 0;
         list.current_position_ = 0;

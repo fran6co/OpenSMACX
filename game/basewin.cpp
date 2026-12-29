@@ -1794,9 +1794,7 @@ void BaseWin::draw_production(int update_mode) {
         // current_minerals (ebx over the min/max arms) is decided first and
         // max_cell_index keeps ecx (w2m r126; BACKEND 106.15).
         if (2 * factor < rect_width(&content)) {
-            columns = factor;
-            while ((max_cell_index / columns) * 2 > rect_height(&content)) {
-                columns += columns;
+            for (columns = factor; (max_cell_index / columns) * 2 > rect_height(&content); columns += columns) {
             }
         } else {
             columns = 0;
@@ -3834,11 +3832,9 @@ void BaseWin::draw_info(int update_mode) {
     }
     CharUpperA(StringTemp);
 
-    int font_size = 32;
-    while (font_size > 0) {
+    for (int font_size = 32; font_size > 0; font_size -= 2) {
         const int avail = rect_width(&panel);
         if (find_font(font_size, 1)->width(StringTemp) <= avail) break;
-        font_size -= 2;
     }
 
     MainInterfaceGlobal.set_text_color(

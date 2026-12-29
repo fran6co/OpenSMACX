@@ -372,7 +372,7 @@ int NetWin::get_player_color(int faction) {
     int record_count = records->record_count_;
     if (record_count > 0) {
         int bound = NetDaemonNet.player_count_ + 1;
-        for (;;) {
+        do {
             int found = 1;
             {
                 const NetWinLobbyRow *row = &NetWinLobbyRows.rows_[1];
@@ -388,10 +388,7 @@ int NetWin::get_player_color(int faction) {
                 break;
             }
             index++;
-            if (index >= record_count) {
-                break;
-            }
-        }
+        } while (index < record_count);
     }
     return records->records_[index].color_;
 }
@@ -3208,9 +3205,7 @@ Status: Coverage transcription - unclaimed body
 */
 int NetWin::modal_callback() {
     if (NetDaemonNet.receive() != 0) {
-        if (NetDaemonNet.receive() != 0) {
-            do {
-            } while (NetDaemonNet.receive() != 0);
+        while (NetDaemonNet.receive() != 0) {
         }
         on_redraw();
     }
@@ -3251,9 +3246,7 @@ Status: Coverage transcription - unclaimed body
 */
 int __cdecl NetWin::modal_callback_daemon() {
     if (NetDaemonNet.receive() != 0) {
-        if (NetDaemonNet.receive() != 0) {
-            do {
-            } while (NetDaemonNet.receive() != 0);
+        while (NetDaemonNet.receive() != 0) {
         }
         GraphicWin &dialog = NetWinDialog;
         dialog.on_redraw();

@@ -2702,8 +2702,7 @@ NameTable *NameTable::initialize() {
 // symbol    ?clear@NameTable@@QAEXXZ
 // TRIED: scaffold had 0 params/cdecl; disassembly reads ecx with no stack access -> changed to `__fastcall sub_4c7300(int param_1)`. Redeclared the callee fn_0064557f (operator delete@0x64557f) to take `void *` instead of the scaffold's 0-arg stub. for-loop over the outer bucket scan diverges at instr #24 ('mov' vs rebuilt 'sub').
 void NameTable::clear() {
-    int slot_index = 0;
-    while (slot_index < 0x80) {
+    for (int slot_index = 0; slot_index < 0x80; ++slot_index) {
         NameTableEntry *entry = slots_[slot_index];
         if (entry != 0) {
             // Each installed range points at the same entry. Its +0 word is
@@ -2711,7 +2710,6 @@ void NameTable::clear() {
             slot_index = entry->high_index_;
             remove_range(slots_[slot_index]);
         }
-        ++slot_index;
     }
     if (name_ != 0) {
         ::operator delete(name_);

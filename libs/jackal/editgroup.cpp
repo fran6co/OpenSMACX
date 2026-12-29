@@ -450,20 +450,16 @@ void EditGroup::on_redraw() {
 
     item_list_.seek_pos(-1);
 
-    int column = 0;
-    while (column < column_count_) {
+    for (int column = 0; column < column_count_; ++column) {
         RECT label_area = base;
         offset_rect(&label_area, item_width_ * column, 0);
 
-        int row = 0;
-        while (row < row_count_) {
+        for (int row = 0; row < row_count_; ++row) {
             char *const label = item_list_.next_text();
             write_l(label, &label_area);
 
             offset_rect(&label_area, 0, item_height_);
-            ++row;
         }
-        ++column;
     }
 }
 

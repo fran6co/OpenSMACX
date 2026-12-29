@@ -1416,20 +1416,18 @@ void __cdecl stack_kill(int veh_id) {
             s = Vehs[veh_id].prev_veh_id_stack;
         }
     }
-    if (veh_id >= 0) {
-        do {
-            int next;
-            if (veh_id < 0) {
-                next = veh_id;
-            } else {
-                next = Vehs[veh_id].next_veh_id_stack;
-            }
-            veh_kill(veh_id);
-            if (next > veh_id) {
-                --next;
-            }
-            veh_id = next;
-        } while (veh_id >= 0);
+    while (veh_id >= 0) {
+        int next;
+        if (veh_id < 0) {
+            next = veh_id;
+        } else {
+            next = Vehs[veh_id].next_veh_id_stack;
+        }
+        veh_kill(veh_id);
+        if (next > veh_id) {
+            --next;
+        }
+        veh_id = next;
     }
 }
 

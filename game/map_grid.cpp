@@ -1659,14 +1659,10 @@ void __cdecl clear_dirty() {
     if (MapLatitudeBounds > 0) {
         int threshold = MapLongitudeBounds;
         do {
-            int j = i & 1;
-            if (j < threshold) {
-                do {
-                    record->visible[0] |= 0x400000;
-                    j += 2;
-                    ++record;
-                    threshold = MapLongitudeBounds;
-                } while (j < threshold);
+            for (int j = i & 1; j < threshold; j += 2) {
+                record->visible[0] |= 0x400000;
+                ++record;
+                threshold = MapLongitudeBounds;
             }
             i++;
         } while (i < MapLatitudeBounds);

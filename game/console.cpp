@@ -3092,7 +3092,7 @@ void Console::human_turn() {
     }
     ControlTurnPhase = 0;
 
-    for (;;) {
+    do {
         if ((GameDataStateStorage.fields_.game_state_ & 0x2000u) != 0 && (GameDataStateStorage.fields_.game_state_ & 1u) == 0 &&
             (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST) != 0) {
             parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
@@ -3194,12 +3194,8 @@ void Console::human_turn() {
         if (cursor_blink_phase_ != 0) {
             ::draw_cursor();
         }
-        if (player_turn_active_ == 0 || ExitTurnLoop != 0 ||
-            (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) ||
-            end_of_game(0) != 0) {
-            break;
-        }
-    }
+    } while (player_turn_active_ != 0 && ExitTurnLoop == 0 && (IsMultiplayerNet == 0
+        || (GameDataStateStorage.fields_.game_state_ & 0x800u) == 0) && end_of_game(0) == 0);
 
 finish_turn:
     ambience(0x1E);

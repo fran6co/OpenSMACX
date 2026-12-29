@@ -3281,7 +3281,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
         int steps = 0;
         int last_direction = -1;
         MapMovementCost = 0;
-        for (;;) {
+        do {
             Win::update_cursor(0, 1);
             int flags = 0x80;
             if (!repeat) {
@@ -3332,10 +3332,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
                 fallback = 1;
                 break;
             }
-            if (fallback) {
-                break;
-            }
-        }
+        } while (!fallback);
     }
 
     if (fallback) {
@@ -6934,20 +6931,18 @@ void MapWin::invalidate_brightness(int UNUSED(x) x, int UNUSED(y) y, int radius)
     if (owned_ != 0) {
         int i = 0;
         int count = RadiusRange[radius + 1];
-        if (count > 0) {
-            do {
-                // The original ignores x/y: these are offsets around
-                // owned_, not around a selected tile. They can be negative,
-                // so an ordinary allocation starting at owned_ is unsafe
-                // for such radii. No centering, wrapping or guard is added.
-                // Original 0x0046FC9C reloads the full-width word at
-                // 0x00949870 here, not the half-width MapLongitude stride.
-                int idx = RadiusOffsetY[i] * (MapLongitudeBounds >> 1)
-                        + (RadiusOffsetX[i] >> 1);
-                TerrainCacheEntry *entry = owned_ + idx;
-                ++i;
-                *(unsigned int *)entry->brightness = 0xFFFFFFFFu;
-            } while (i < count);
+        while (i < count) {
+            // The original ignores x/y: these are offsets around
+            // owned_, not around a selected tile. They can be negative,
+            // so an ordinary allocation starting at owned_ is unsafe
+            // for such radii. No centering, wrapping or guard is added.
+            // Original 0x0046FC9C reloads the full-width word at
+            // 0x00949870 here, not the half-width MapLongitude stride.
+            int idx = RadiusOffsetY[i] * (MapLongitudeBounds >> 1)
+                    + (RadiusOffsetX[i] >> 1);
+            TerrainCacheEntry *entry = owned_ + idx;
+            ++i;
+            *(unsigned int *)entry->brightness = 0xFFFFFFFFu;
         }
     }
 }
@@ -7080,7 +7075,7 @@ int MapWin::get_alt(int x, int y, int corner) {
     int sum = 0;
     int alt_sum = 0;
     int count = 0;
-    for (;;) {
+    do {
         int nx = wrap_map_x(CornerOffsetX[corner - 1][count] + x);
         int ny = CornerOffsetY[corner - 1][count] + y;
         if (!on_map(nx, ny) || is_ocean(nx, ny)) {
@@ -7091,10 +7086,7 @@ int MapWin::get_alt(int x, int y, int corner) {
         }
         sum += get_alt(nx, ny, 0);
         alt_sum += alt_at(nx, ny);
-        if (++count >= 4) {
-            break;
-        }
-    }
+    } while (++count < 4);
     value = sum >> 2;
     if (bonus > 0) {
         value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
@@ -7674,20 +7666,18 @@ void __cdecl terrain_fixup(MapWin * window) {
             window->owned_ = 0;
         }
         window->owned_ = (TerrainCacheEntry *)mem_get(MapArea * sizeof(*window->owned_));
-        if (MapArea > 0) {
-            do {
-                int j;
-                for (j = 0; j < 4; j++) {
-                    window->owned_[count2].brightness[j] = 0xFF;
-                }
-                for (j = 0; j < 5; j++) {
-                    window->owned_[count2].altitude[j] = 0xFF;
-                }
-                window->owned_[count2].terrain_bits = 0;
-                const unsigned char first_climate = MapTiles[0].climate;
-                window->owned_[count2].terrain_bits |= first_climate & 0xd0;
-                count2 = count2 + 1;
-            } while (count2 < MapArea);
+        while (count2 < MapArea) {
+            int j;
+            for (j = 0; j < 4; j++) {
+                window->owned_[count2].brightness[j] = 0xFF;
+            }
+            for (j = 0; j < 5; j++) {
+                window->owned_[count2].altitude[j] = 0xFF;
+            }
+            window->owned_[count2].terrain_bits = 0;
+            const unsigned char first_climate = MapTiles[0].climate;
+            window->owned_[count2].terrain_bits |= first_climate & 0xd0;
+            count2 = count2 + 1;
         }
     }
 }

@@ -190,11 +190,9 @@ Status: Complete
 */
 int __cdecl bit_count_signed(int input) {
     unsigned int count = 0;
-    if (input) {
-        do {
-            input >>= 1;
-            count++;
-        } while (input);
+    while (input) {
+        input >>= 1;
+        count++;
     }
     return count;
 }

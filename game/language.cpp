@@ -231,10 +231,8 @@ char *__cdecl get_phrase(int faction_id, int phrase_id) {
             return StringTable.get(0);
         }
     }
-    int remaining = phrase_id + 9;
-    while (remaining > 0) {
+    for (int remaining = phrase_id + 9; remaining > 0; --remaining) {
         text_get();
-        --remaining;
     }
     // TRIED: the counter as one local driving both the guard and the loop
     //         (`int n = phrase_id + 9; if (n > 0) { do { text_get(); n--; }`)

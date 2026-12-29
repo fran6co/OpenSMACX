@@ -1116,12 +1116,8 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
         return 0x10;
     }
 
-    int i = 0;
-    if (0 < start) {
-        do {
-            table[i] = (unsigned char)i;
-            ++i;
-        } while (i < start);
+    for (int i = 0; i < start; ++i) {
+        table[i] = (unsigned char)i;
     }
     for (i = start + count; i < 0x100; ++i) {
         table[i] = (unsigned char)i;
@@ -1149,12 +1145,8 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
 
     for (int k = 0; k < 5; k++) {
         if (internal_[k].key != 0xffffffff) {
-            int first = internal_[k].first;
-            if (first < internal_[k].first + internal_[k].count) {
-                do {
-                    table[first] = (unsigned char)first;
-                    ++first;
-                } while (first < internal_[k].first + internal_[k].count);
+            for (int first = internal_[k].first; first < internal_[k].first + internal_[k].count; ++first) {
+                table[first] = (unsigned char)first;
             }
         }
     }
@@ -1216,12 +1208,8 @@ int Palette::make_remap_table(Palette *source, unsigned char *table, int start,
     if (source == 0 || table == 0) {
         return 0x10;
     }
-    int i = 0;
-    if (0 < start) {
-        do {
-            table[i] = (char)i;
-            i = i + 1;
-        } while (i < start);
+    for (int i = 0; i < start; i++) {
+        table[i] = (char)i;
     }
     for (i = start + count; i < 0x100; i = i + 1) {
         table[i] = (char)i;

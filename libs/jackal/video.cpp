@@ -110,10 +110,8 @@ void Video::close() {
     ++registry_index;
   if (registry_index < 10) {
     if (registry_index < 9) {
-      int shift_index = registry_index;
-      while (shift_index < 9) {
+      for (int shift_index = registry_index; shift_index < 9; ++shift_index) {
         VideoList[shift_index] = VideoList[shift_index + 1];
-        ++shift_index;
       }
     }
     --VideoRegistryCount;
@@ -460,11 +458,9 @@ int Video::seek(int requested_frame) {
   frame_queue_.set_limit(40);
   buffered_frame_ = frame;
   target_frame_ = 0;
-  if (requested_frame - 1 > 0) {
-    do {
-      flags_ &= 0xFFFFEFFFU;
-      if (decode_frame(1) == 0) read_frame();
-    } while (target_frame_ < requested_frame - 1);
+  while (target_frame_ < requested_frame - 1) {
+    flags_ &= 0xFFFFEFFFU;
+    if (decode_frame(1) == 0) read_frame();
   }
   flags_ &= 0xFFFFEFFFU;
   if (decode_frame(0) == 0) {

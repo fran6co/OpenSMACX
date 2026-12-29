@@ -4057,15 +4057,11 @@ void Console::editor_reset_tech() {
             }
         }
 
-        selected_vehicle_ = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
-        if (selected_vehicle_ >= 0) {
-            do {
-                if (Vehs[selected_vehicle_].proto_id >= 0x40) {
-                    veh_kill(selected_vehicle_);
-                }
-                // veh_kill may clear this selection: reread the live member.
-                --selected_vehicle_;
-            } while (selected_vehicle_ >= 0);
+        for (selected_vehicle_ = GameDataStateStorage.fields_.vehicle_current_count_ - 1; selected_vehicle_ >= 0; --selected_vehicle_) {
+            if (Vehs[selected_vehicle_].proto_id >= 0x40) {
+                veh_kill(selected_vehicle_);
+            }
+            // veh_kill may clear this selection: reread the live member.
         }
 
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
@@ -5623,22 +5619,19 @@ void Console::editor_fast() {
 void Console::editor_randomize() {
     auto_undo();
     unsigned int r = random(0, 0x7fff);
-    int guard = MapArea;
     MapRandSeed = r + 1;
     int i = 0;
     Map *record = MapTiles;
-    if (0 < guard) {
+    while (i < MapArea) {
+        record->bit &= 0xcfeffbff;
+        int *dest = &record->visible[1];
+        int n = 7;
         do {
-            record->bit &= 0xcfeffbff;
-            int *dest = &record->visible[1];
-            int n = 7;
-            do {
-                *dest = record->bit;
-                ++dest;
-            } while (--n);
-            ++i;
-            ++record;
-        } while (i < MapArea);
+            *dest = record->bit;
+            ++dest;
+        } while (--n);
+        ++i;
+        ++record;
     }
     ::draw_map(1);
 }
@@ -5770,10 +5763,6 @@ void Console::editor_clear_terrain() {
 //        map_tiles() load and then `xor ecx, ecx` before the test, where this
 //        tree zeroes i first. Not reached from source form after four
 //        measured spellings.
-// Restoration note: `initial_area` models only the original guard snapshot;
-// the loop tail below still reloads MapArea as the pinned body does. Hoisting
-// that initial MapArea/map_tiles/counter setup also preserves its execution
-// when the guard is nonpositive, unlike the earlier conditional placement.
 
 // size      187 bytes
 // prototype void (__thiscall ?editor_fungus@Console@@QAEXXZ)(Console* this)
@@ -5803,20 +5792,17 @@ void Console::editor_fungus() {
             // The initial signed MapArea and MapTiles loads, then the zero
             // loop counter, all precede the positive-area guard in the image.
             // The loop back edge separately reloads signed MapArea each pass.
-            const int initial_area = MapArea;
             Map *tile = MapTiles;
             int i = 0;
-            if (initial_area > 0) {
+            while (i < MapArea) {
+                tile->bit &= 0xFFFFFFDFu;
+                faction_id_ = 1;
                 do {
-                    tile->bit &= 0xFFFFFFDFu;
-                    faction_id_ = 1;
-                    do {
-                        tile->visible[faction_id_] = tile->bit;
-                        faction_id_ = faction_id_ + 1;
-                    } while (faction_id_ < 8);
-                    i++;
-                    tile++;
-                } while (i < MapArea);
+                    tile->visible[faction_id_] = tile->bit;
+                    faction_id_ = faction_id_ + 1;
+                } while (faction_id_ < 8);
+                i++;
+                tile++;
             }
         }
         if (answer > 0) {

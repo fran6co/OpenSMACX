@@ -10065,10 +10065,8 @@ int *Sprite::get_clipped_x_table_shrink(RECT *full, RECT *clipped, int *destinat
     *destination_skip = skip;
     *destination_count = extent;
     *source_skip = 0;
-    int index = 0;
-    while (index < skip) {
+    for (int index = 0; index < skip; ++index) {
         *source_skip += SpriteScalingDeltas[index];
-        ++index;
     }
     *source_count = 0;
     for (int i = 0; i < extent; ++i) {
@@ -10095,10 +10093,8 @@ int *Sprite::get_clipped_y_table_shrink(RECT *full, RECT *clipped, int *destinat
     *destination_skip = skip;
     *destination_count = extent;
     *source_skip = 0;
-    int index = 0;
-    while (index < skip) {
+    for (int index = 0; index < skip; ++index) {
         *source_skip += SpriteScalingDeltas[index];
-        ++index;
     }
     *source_count = 0;
     for (int i = 0; i < extent; ++i) {

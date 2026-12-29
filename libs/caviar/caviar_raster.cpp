@@ -580,17 +580,13 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
         const unsigned int step_bits =
             (unsigned int)info->depth_row_step_ << 1;
         unsigned int accum_bits = 0;
-        int index = 0;
-        if (info->height_ > 0) {
-            do {
-                typed->ramp_a_ptr_[index] = (unsigned short *)(
-                    (unsigned int)base_bits);
-                base_bits += step_bits;
-                typed->ramp_b_ptr_[index] = (int)accum_bits;
-                accum_bits += (unsigned int)(
-                    typed->setup_block_->colour_row_step_);
-                ++index;
-            } while (index < typed->setup_block_->height_);
+        for (int index = 0; index < typed->setup_block_->height_; ++index) {
+            typed->ramp_a_ptr_[index] = (unsigned short *)(
+                (unsigned int)base_bits);
+            base_bits += step_bits;
+            typed->ramp_b_ptr_[index] = (int)accum_bits;
+            accum_bits += (unsigned int)(
+                typed->setup_block_->colour_row_step_);
         }
         return 0;
     }
