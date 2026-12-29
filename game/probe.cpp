@@ -29,7 +29,6 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
-#include "faction.h"
 #include "base.h"
 #include "console.h"
 #include "basepop.h"

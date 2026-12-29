@@ -350,70 +350,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   Sprite sprite15_;  // 0xD20C
   Buffer buffer1_;  // 0xD238
   FlatButton flatButtons_[22];  // 0xD7C0
-  unsigned int field_1D048_;  // 0x1D048
-  unsigned int field_1D04C_;  // 0x1D04C
-  unsigned int field_1D050_;  // 0x1D050
-  unsigned int field_1D054_;  // 0x1D054
-  unsigned int field_1D058_;  // 0x1D058
-  unsigned int field_1D05C_;  // 0x1D05C
-  unsigned int field_1D060_;  // 0x1D060
-  unsigned int field_1D064_;  // 0x1D064
-  unsigned int field_1D068_;  // 0x1D068
-  unsigned int field_1D06C_;  // 0x1D06C
-  unsigned int field_1D070_;  // 0x1D070
-  unsigned int field_1D074_;  // 0x1D074
-  unsigned int field_1D078_;  // 0x1D078
-  unsigned int field_1D07C_;  // 0x1D07C
-  unsigned int field_1D080_;  // 0x1D080
-  unsigned int field_1D084_;  // 0x1D084
-  unsigned int field_1D088_;  // 0x1D088
-  unsigned int field_1D08C_;  // 0x1D08C
-  unsigned int field_1D090_;  // 0x1D090
-  unsigned int field_1D094_;  // 0x1D094
-  unsigned int field_1D098_;  // 0x1D098
-  unsigned int field_1D09C_;  // 0x1D09C
-  unsigned int field_1D0A0_;  // 0x1D0A0
-  unsigned int field_1D0A4_;  // 0x1D0A4
-  unsigned int field_1D0A8_;  // 0x1D0A8
-  unsigned int field_1D0AC_;  // 0x1D0AC
-  unsigned int field_1D0B0_;  // 0x1D0B0
-  unsigned int field_1D0B4_;  // 0x1D0B4
-  unsigned int field_1D0B8_;  // 0x1D0B8
-  unsigned int field_1D0BC_;  // 0x1D0BC
-  unsigned int field_1D0C0_;  // 0x1D0C0
-  unsigned int field_1D0C4_;  // 0x1D0C4
-  unsigned int field_1D0C8_;  // 0x1D0C8
-  unsigned int field_1D0CC_;  // 0x1D0CC
-  unsigned int field_1D0D0_;  // 0x1D0D0
-  unsigned int field_1D0D4_;  // 0x1D0D4
-  unsigned int field_1D0D8_;  // 0x1D0D8
-  unsigned int field_1D0DC_;  // 0x1D0DC
-  unsigned int field_1D0E0_;  // 0x1D0E0
-  unsigned int field_1D0E4_;  // 0x1D0E4
-  unsigned int field_1D0E8_;  // 0x1D0E8
-  unsigned int field_1D0EC_;  // 0x1D0EC
-  unsigned int field_1D0F0_;  // 0x1D0F0
-  unsigned int field_1D0F4_;  // 0x1D0F4
-  unsigned int field_1D0F8_;  // 0x1D0F8
-  unsigned int field_1D0FC_;  // 0x1D0FC
-  unsigned int field_1D100_;  // 0x1D100
-  unsigned int field_1D104_;  // 0x1D104
-  unsigned int field_1D108_;  // 0x1D108
-  unsigned int field_1D10C_;  // 0x1D10C
-  unsigned int field_1D110_;  // 0x1D110
-  unsigned int field_1D114_;  // 0x1D114
-  unsigned int field_1D118_;  // 0x1D118
-  unsigned int field_1D11C_;  // 0x1D11C
-  unsigned int field_1D120_;  // 0x1D120
-  unsigned int field_1D124_;  // 0x1D124
-  unsigned int field_1D128_;  // 0x1D128
-  unsigned int field_1D12C_;  // 0x1D12C
-  unsigned int field_1D130_;  // 0x1D130
-  unsigned int field_1D134_;  // 0x1D134
-  unsigned int field_1D138_;  // 0x1D138
-  unsigned int field_1D13C_;  // 0x1D13C
-  unsigned int field_1D140_;  // 0x1D140
-  unsigned int field_1D144_;  // 0x1D144
+  unsigned int field_1D048_[64];  // 0x1D048; meaning unknown
   Time time_;  // 0x1D148
   Caviar caviar_;  // 0x1D170, ends at 0x1E640
   // RECOVERY_MEMBER: v2 BaseWin camera_angles_ VOX_Vect 0x1E640 0x0041E8D0
@@ -562,14 +499,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // Original draw_flash intersects these two owned rectangles.
   RECT flash_rect_a_;  // 0x40DEC
   RECT flash_rect_b_;  // 0x40DFC
-  unsigned int field_40E0C_;  // 0x40E0C
-  unsigned int field_40E10_;  // 0x40E10
-  unsigned int field_40E14_;  // 0x40E14
-  unsigned int field_40E18_;  // 0x40E18
-  unsigned int field_40E1C_;  // 0x40E1C
-  unsigned int field_40E20_;  // 0x40E20
-  unsigned int field_40E24_;  // 0x40E24
-  unsigned int field_40E28_;  // 0x40E28
+  unsigned int field_40E0C_[8];  // 0x40E0C; meaning unknown
   RECT rect12_;  // 0x40E2C
   RECT rect13_;  // 0x40E3C
   RECT rect16_;  // 0x40E4C

@@ -62,7 +62,6 @@
 #include "quaylewin.h"
 #include "statuswin.h"  // StatusWin::close
 #include "strings.h"  // StringTable
-#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
 #include "time.h"  // stop_timers
 #include "tutwin.h"  // TutWinDesWindow, TutWinBaseWindow, TutWinIfaceWindow
 #include "veh.h"
@@ -102,7 +101,6 @@
 #include "councwin.h"
 #include "popup.h"
 #include "dialogs.h"
-#include "text.h"
 #include "game.h"
 #include "map.h"
 #include "technology.h"

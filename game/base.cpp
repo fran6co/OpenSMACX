@@ -16,7 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "mapwin.h"
+#include "wave.h"
 #include "council.h"
 #include "crt_random_inline.h"
 #include "log.h"
@@ -33,7 +33,7 @@
 #include "xpops.h"
 #include "worldwin.h"
 #include "text.h"
-#include "wave.h"
+#include "mapwin.h"
 #include "messagewin.h"
 #include "faction.h"
 #include "netdaemon.h"
@@ -43,7 +43,6 @@
 #include "interlude.h"
 #include "path.h"
 #include "datalink.h"
-#include "buffer.h"
 #include "terraforming.h"
 #include "alpha.h"
 #include "strings.h"

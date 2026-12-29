@@ -43,10 +43,9 @@
 #include "veh.h"
 #include "text.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
-#include "netdaemon.h"
-#include "log.h"
-#include "font.h"
 #include "menu.h"
+#include "log.h"
+#include "netdaemon.h"
 #include "help_link.h"
 #include "font_metrics.h"
 #include "random.h"

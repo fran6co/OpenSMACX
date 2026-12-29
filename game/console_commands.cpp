@@ -25,9 +25,6 @@
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
 #include "stdafx.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <io.h>
 #include "console.h"
 #include "interface_fonts.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.

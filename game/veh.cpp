@@ -19,7 +19,6 @@
 #include "technology.h"
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "council.h"
-#include "text.h"
 #include "basewin.h"
 #include "buffer.h"
 #include "sprite.h"

@@ -41,10 +41,10 @@
 #include "selectpartwin.h"
 #include "font_metrics.h"
 #include "interface_palette.h"
-#include "faction.h"
+#include "popup.h"
 #include "text.h"       // the design preset labels are read from its script
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
-#include "popup.h"
+#include "faction.h"
 #include "stdafx.h"
 #include "fx.h"         // workshop selection effect
 #include "interface_sounds.h"
@@ -52,14 +52,13 @@
 #include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
 #include "interface_fonts.h"
 #include "technology.h"
-#include "alpha.h"      // Labels - the label-id block on_left_click reads
+#include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
 
 #include "general.h"
 #include "veh.h"
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
 #include "base.h"       // cost_factor and upgrade_prototype
-#include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
-#include "worldwin.h"
+#include "alpha.h"      // Labels - the label-id block on_left_click reads
 #include "rectangle_operations.h"
 #include <cstring>
 #include <vfw.h>

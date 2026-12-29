@@ -225,10 +225,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   unsigned int field_A2C_;  // 0xA2C
   unsigned int field_A30_;  // 0xA30
   unsigned int field_A34_;  // 0xA34
-  unsigned int field_A38_;  // 0xA38
-  unsigned int field_A3C_;  // 0xA3C
-  unsigned int field_A40_;  // 0xA40
-  unsigned int field_A44_;  // 0xA44
+  unsigned int field_A38_[4];  // 0xA38; meaning unknown
   unsigned int field_A48_;  // 0xA48
   // The info panel hands these four adjacent values to Buffer::set_clip as a
   // RECT (0x004346DB..0x004346F1).
@@ -409,18 +406,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   // setup_veh copies a prototype's 32-byte name here; select_name bounds
   // its copy to 32 and terminates byte 0x1423F. close clears the first byte.
   char prototype_name_[32];  // 0x14220
-  unsigned int field_14240_;  // 0x14240
-  unsigned int field_14244_;  // 0x14244
-  unsigned int field_14248_;  // 0x14248
-  unsigned int field_1424C_;  // 0x1424C
-  unsigned int field_14250_;  // 0x14250
-  unsigned int field_14254_;  // 0x14254
-  unsigned int field_14258_;  // 0x14258
-  unsigned int field_1425C_;  // 0x1425C
-  unsigned int field_14260_;  // 0x14260
-  unsigned int field_14264_;  // 0x14264
-  unsigned int field_14268_;  // 0x14268
-  unsigned int field_1426C_;  // 0x1426C
+  unsigned int field_14240_[12];  // 0x14240; meaning unknown
   // exec loads sixteen localized preset names into 45-byte rows here.
   char preset_names_[16][45];  // 0x14270
   Font font1_;  // 0x14540

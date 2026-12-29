@@ -189,47 +189,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v1 SocialWin effect_hover_button_id_ 0xA30 0x004B041E
   // Retains the raw button id; the original passover bound is inclusive 0x1B.
   int effect_hover_button_id_;  // 0xA30
-  unsigned int field_A34_[136];  // 0xA34; meaning unknown
-  unsigned int field_C54_;  // 0xC54
-  unsigned int field_C58_;  // 0xC58
-  unsigned int field_C5C_;  // 0xC5C
-  unsigned int field_C60_;  // 0xC60
-  unsigned int field_C64_;  // 0xC64
-  unsigned int field_C68_;  // 0xC68
-  unsigned int field_C6C_;  // 0xC6C
-  unsigned int field_C70_;  // 0xC70
-  unsigned int field_C74_;  // 0xC74
-  unsigned int field_C78_;  // 0xC78
-  unsigned int field_C7C_;  // 0xC7C
-  unsigned int field_C80_;  // 0xC80
-  unsigned int field_C84_;  // 0xC84
-  unsigned int field_C88_;  // 0xC88
-  unsigned int field_C8C_;  // 0xC8C
-  unsigned int field_C90_;  // 0xC90
-  unsigned int field_C94_;  // 0xC94
-  unsigned int field_C98_;  // 0xC98
-  unsigned int field_C9C_;  // 0xC9C
-  unsigned int field_CA0_;  // 0xCA0
-  unsigned int field_CA4_;  // 0xCA4
-  unsigned int field_CA8_;  // 0xCA8
-  unsigned int field_CAC_;  // 0xCAC
-  unsigned int field_CB0_;  // 0xCB0
-  unsigned int field_CB4_;  // 0xCB4
-  unsigned int field_CB8_;  // 0xCB8
-  unsigned int field_CBC_;  // 0xCBC
-  unsigned int field_CC0_;  // 0xCC0
-  unsigned int field_CC4_;  // 0xCC4
-  unsigned int field_CC8_;  // 0xCC8
-  unsigned int field_CCC_;  // 0xCCC
-  unsigned int field_CD0_;  // 0xCD0
-  unsigned int field_CD4_;  // 0xCD4
-  unsigned int field_CD8_;  // 0xCD8
-  unsigned int field_CDC_;  // 0xCDC
-  unsigned int field_CE0_;  // 0xCE0
-  unsigned int field_CE4_;  // 0xCE4
-  unsigned int field_CE8_;  // 0xCE8
-  unsigned int field_CEC_;  // 0xCEC
-  unsigned int field_CF0_;  // 0xCF0
+  unsigned int field_A34_[176];  // 0xA34; meaning unknown
   int factionID_;  // 0xCF4
   SocialCategory socCategory_;  // 0xCF8
   SocialEffect socEffect_;  // 0xD08
@@ -242,9 +202,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   // not an independent scalar. This does not establish the full class extent.
   // RECOVERY_MEMBER: v4 SocialWin energyLockButtons_ CheckButton[3] 0xD6C 0x1E84 0x004B3C80
   CheckButton energyLockButtons_[3];  // 0xD6C, extent 0x1E84
-  unsigned int field_2BF0_;  // 0x2BF0
-  unsigned int field_2BF4_;  // 0x2BF4
-  unsigned int field_2BF8_;  // 0x2BF8
+  unsigned int field_2BF0_[3];  // 0x2BF0; meaning unknown
   unsigned int field_2BFC_;  // 0x2BFC
   unsigned int field_2C00_;  // 0x2C00
   unsigned int field_2C04_;  // 0x2C04
@@ -265,9 +223,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   // Provisional name: reset 0x004AECE0 sets it while it re-selects the
   // category buttons; on_group_clicked 0x004B1CE0 skips its redraw while set
   unsigned int resetting_;  // 0x2C28
-  unsigned int field_2C2C_;  // 0x2C2C
-  unsigned int field_2C30_;  // 0x2C30
-  unsigned int field_2C34_;  // 0x2C34
+  unsigned int field_2C2C_[3];  // 0x2C2C; meaning unknown
   // Saved allocation words: economy[0]+2C38, psych[1]+2C3C, labs[2]+2C40.
   // Pinned reset4AEE12..4AEE26 copies this complete three-DWORD run into
   // pendingAlloc_. The descriptive name is not an original-name claim.
