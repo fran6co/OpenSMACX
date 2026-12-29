@@ -1470,12 +1470,6 @@ enum VehicleSound {
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
 
 
-// NetDaemonNet's shared assignment word. The name is ours.
-inline int Console::turns_assigned() {
-    return NetDaemonNet.primary_state_.leading_words_[0];
-}
-
-
 // ORIGINAL: 0x005105C0 ?selecting@Console@@QAEHHH@Z 0x005105C0-0x005107D5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x005105C0..0x005107D5 and its retired transcription preserved in Git history.", "Original early mode1/mode0 returns skip pumping. Ordinary cursor mode is captured after valid_patrol; each called receiver is retained for cache writeback while subsequent table slots and hotspots are read live.", "Original68FAF0 is MapLongitude, the half-width used by the wrap test; valid initialized vehicle/window state and representable coordinate arithmetic are required by the original."], "reason": "Console owns selection-mode admission and the shared map-window cursor update. Recover genuine receivers and cursor globals; the range and patrol refusals both select loaded sprite5."}
 // The three cursor walks are cursor_on(int) (0x00510400, no image callers)
@@ -4263,7 +4257,7 @@ void Console::time_controls() {
         return;
     }
 
-    if (turns_assigned() == 0) {
+    if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
         NetMsgPrimary.pop("HOSTTIME", 5000, 0, 0);
         return;
     }

@@ -796,31 +796,6 @@ int __cdecl x_pop_default_caption(const char *label, int value, char *text,
                             callback);
 }
 
-// Eight fixed strings X_pop reaches for the mod-key check below: two
-// filename/mode pairs it fopen/fclose-probes, two override captions/labels
-// it compares against, and two override-caption pointers it substitutes.
-// REAL LITERALS AND SLOTS since 2026-08-29 - the raw .rdata bindings
-// (0x691B7C, 0x691C80, 0x691C8C, 0x691C90, 0x691CA4, 0x691CA8) and the
-// three pointer slots (0x691B0C, 0x691B20, 0x691B24, initialized in the
-// image to "SCRIPT", "alienIscript", "alienuscript") all pointed into
-// terranx.exe's read-only data, unmapped in the standalone build - the
-// very first X_pop call faulted reading the second compare string.
-// Each wrapper below has five distinct literal starts in the original. Its
-// local arrays preserve that storage identity; original spelling and
-// translation-unit boundaries remain unknown.
-// The three SLOT-HELD ones stay behind inline accessors reading through
-// a real slot variable, which is the one-instruction double indirection
-// the image's `mov eax, [slot]` has.
-inline LPCSTR XPopModCheckString1() {
-    return ScriptPopupFile;
-}
-inline LPCSTR XPopModCheckCaption1() {
-    return PopupStartAltFile1;
-}
-inline LPCSTR XPopModCheckCaption2() {
-    return PopupStartAltFile2;
-}
-
 /*
 Purpose: The full builder every xpops wrapper funnels into. When the label
          matches one of two fixed override strings, probe for a mod-key file
@@ -850,7 +825,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
     // RFLAG_ALIEN. That is why the probe files are alienIscript.txt and
     // alienuscript.txt: only an expansion alien faction redirects these
     // two captions.
-    if (strcmp(caption, XPopModCheckString1()) == 0 ||
+    if (strcmp(caption, ScriptPopupFile) == 0 ||
 // RECOVERY_LITERAL: v1 0x00691C80 0x00691C8B $SG67990 0x005BF480
         strcmp(caption, "SCRIPT.txt") == 0) {
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
@@ -860,7 +835,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != NULL) {
                     fclose(fp);
-                    int const result = pop_full(const_cast<char *>(XPopModCheckCaption1()), label2, max_length, input_buffer, popup_flags, callback);
+                    int const result = pop_full(const_cast<char *>(PopupStartAltFile1), label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
                         return result;
                     }
@@ -875,7 +850,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != NULL) {
                 fclose(fp);
-                int const result = pop_full(const_cast<char *>(XPopModCheckCaption2()), label2, max_length, input_buffer, popup_flags, callback);
+                int const result = pop_full(const_cast<char *>(PopupStartAltFile2), label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
                     return result;
                 }
@@ -1266,7 +1241,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
                    int flag_b, int (__cdecl *callback)()) {
 
     char *const mutable_label = const_cast<char *>(label);
-    if (strcmp(caption, XPopModCheckString1()) != 0 &&
+    if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68175 0x005BF930
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pops(caption, mutable_label, text_length, text, value,
@@ -1282,7 +1257,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
             if (file != 0) {
                 fclose(file);
                 const int result = pops(
-                    const_cast<char *>(XPopModCheckCaption1()), mutable_label,
+                    const_cast<char *>(PopupStartAltFile1), mutable_label,
                     text_length, text, value, sprite, flag_a, flag_b, callback);
                 if (result != -1) {
                     return result;
@@ -1299,7 +1274,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
         if (file != 0) {
             fclose(file);
             const int result = pops(
-                const_cast<char *>(XPopModCheckCaption2()), mutable_label,
+                const_cast<char *>(PopupStartAltFile2), mutable_label,
                 text_length, text, value, sprite, flag_a, flag_b, callback);
             if (result != -1) {
                 return result;
@@ -1369,7 +1344,7 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
                       char *text, int (__cdecl *callback)(), int flags) {
 
     char *const section = const_cast<char *>(label);
-    if (strcmp(caption, XPopModCheckString1()) != 0 &&
+    if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68244 0x005BFBC0
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask(caption, section, value, text, callback, flags);
@@ -1458,7 +1433,7 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
                              int (__cdecl *callback)()) {
 
     char *const section = const_cast<char *>(label);
-    if (strcmp(caption, XPopModCheckString1()) != 0 &&
+    if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68284 0x005BFD70
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask_number(caption, section, value, callback);

@@ -263,13 +263,6 @@ Status: Complete
 void BaseWin::close() {
 }
 
-// Indexed form: the drone row passes the table, the random variant row and
-// the mood column separately; the helper forms row * 4 + type, which keeps the
-// image's register choice (0x00408A27..0x00408A87).
-static inline void psych_sprite_at(Buffer *destination, Sprite *table, int row, int type, int x, int y) {
-    table[row * 4 + type].draw(destination, x, y);
-}
-
 // Draw one row using the original population-sized spacing. The stage counts
 // are snapshots, but the number of content citizens and specialists is read
 // again after each Sprite draw. Packed specialist types must be valid 0..6;
@@ -324,8 +317,7 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
             x += spacing;
         }
         for (i = 0; i < drones; i++) {
-            psych_sprite_at(this, CitizenSmallPointerSprites, random.get(0, 2),
-                            i >= drones - super_drones ? 3 : 2, x, y);
+            CitizenSmallPointerSprites[random.get(0, 2) * 4 + (i >= drones - super_drones ? 3 : 2)].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->specialist_total; i++) {

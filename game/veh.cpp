@@ -1358,14 +1358,6 @@ static inline void format_prototype(int proto_id, int slot) {
     parse_says(slot, StringTemp, -1, -1);
 }
 
-// The Mac build materializes the same test as an int during completion
-// and AI pruning (0x10CCD0 and 0x10CF6C).
-// Predefined prototypes short-circuit before the flags read.
-static inline int is_prototype_typed(int id) {
-    return id < MaxVehProtoFactionNum
-        || (VehPrototypes[id].flags & PROTO_TYPED_COMPLETE);
-}
-
 // ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0057f4b0.cpp; image:0x0057F4B0-0x00580859", "Completion propagation:0x0057F4BF-0x0057F693", "LockEnableMask separates retirement modes, unlocked epilogue returns:0x0057F699-0x0057F6AD;0x0057FCF3-0x0057FCFA", "Lower-reactor early marks:0x0057F7C8-0x0057F7DB;0x0057FA95-0x0057FAA0", "Locked replacement/target banks and non-positive armor bypass:0x0057FD13-0x005802A9;0x0057FEC2-0x0057FFC6", "Queue presence and callback-sensitive prompt/rewrite/unlock/report:0x005802AA-0x00580852"], "reason": "Recover typed completion and both mutually exclusive prototype-retirement modes in the genuine vehicle-design owner. Loaded weapon/armor/chassis rules, faction design banks and active/queued counts determine obsolescence; owned Base queues and NetDaemon locking supply production migration, with native local prompt and multiplayer report ordering. Preserve the complete seed and original spans as evidence; this structural interpretation is not a measured matching claim."}
 void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
@@ -1382,7 +1374,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
         | ABL_COMM_JAMMER | ABL_EMPATHIC | ABL_FUNGICIDAL | ABL_TRANCE;
     const unsigned int other_ability_mask = ~(shared_ability_mask | upgrade_exceptions);
 
-    int prototype_typed = is_prototype_typed(prototype_id);
+    int prototype_typed = prototype_id < MaxVehProtoFactionNum || (VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE);
     if (prototype_typed) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_ACTIVE)
@@ -1444,7 +1436,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 && !has_tech(VehPrototypes[k].preq_tech, faction_id)) {
                 continue;
             }
-            int typed = is_prototype_typed(k);
+            int typed = k < MaxVehProtoFactionNum || (VehPrototypes[k].flags & PROTO_TYPED_COMPLETE);
             if (typed) {
                 for (m = 0; m < MaxVehProtoFactionNum; m++) {
                     if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
