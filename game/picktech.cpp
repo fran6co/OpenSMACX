@@ -224,7 +224,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // Genuine original: never true (the Mac twin 0x171A10 tests both).
     if (tech >= 0x61 && tech < 0x59) {
         page_pen_y_ += row_pitch_;
-        const int unit = tech - 0x61;  // WORKAROUND(decl): named, as veh_fake's argument takes a candidate register
+        const int unit = tech - 0x61;  // Named, as veh_fake's argument takes a candidate register
         const int fake_vehicle = veh_fake(unit, faction_id_);
         veh_draw(this, fake_vehicle, (page_width_ - by_zoom(100, metric)) / 2 + rect->left,
                  page_pen_y_, metric, 0, 0);

@@ -5845,7 +5845,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             says(table_text(Triad[triad]));
             space();
             paren_on();
-            // WORKAROUND(decl): the named slot gives the image's `movsx eax`
+            // The named slot gives the image's `movsx eax`
             // (0x0046DBC0); the direct argument loads it into ecx.
             int slot_base = Bases[editor_tool].auto_forward_slots[triad];
             say_base(StringTemp, slot_base);

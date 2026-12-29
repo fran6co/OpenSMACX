@@ -185,7 +185,7 @@ int DDInit::init(int width, int height, int depth, int tgl) {
             return 0x12;
         }
     }
-    // WORKAROUND(decl): the window handle is read into a local before the
+    // The window handle is read into a local before the
     // interface: the image loads HandleMain into ecx ahead of the vtable
     // (edx); the direct argument gives the opposite scratch pair (4 rows).
     HWND hwnd = HandleMain;
