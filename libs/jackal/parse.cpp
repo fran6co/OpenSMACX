@@ -92,9 +92,10 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
     LPSTR num;
     int number;
     int len;
+    int done = 0;
     // Three separate buffers: the image's $NUMBER, $NUM and $HEX conversions
     // use distinct frame arrays.
-    while (1) {
+    while (!done) {
         // RECOVERY_LITERAL: v1 0x0069734C 0x0069734E $SG41638 0x00625880
         var = strstr(input, "$");
         if (!var) {
@@ -301,7 +302,8 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
           default: {
             num = findnum(var);
             if (!num) {
-                goto done;
+                done = 1;
+                break;
             }
             number = num[0] - '0';
             if (number > 9) {
@@ -319,7 +321,6 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
         }
     }
 
-done:
     says(output, input);
 
     if (Language == 1) { // French : handling for poor translations

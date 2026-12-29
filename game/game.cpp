@@ -1911,154 +1911,156 @@ int __cdecl load_game(int mode, int load_argument) {
     int faction;
     int choice;
 
-again:
-    alpha_save.init();
+    for (;;) {
+        alpha_save.init();
 
-    clear(extension);
-    clear(filter);
-    says(extension, mode != 0 ? "scenarios\\*." : "saves\\*.");
-    says(filter, "*.");
-    says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    says(filter, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    if (mode != 0) {
-        strncpy(name, prefs_get("Latest Scenario", extension, 0), 255);
-    } else {
-        strncpy(name, prefs_get("Latest Save", extension, 0), 255);
-    }
-    if (strlen(name) == 0) {
-        strcpy(name, extension);
-    }
-    file_box.set_def_name(name);
-    file_box.set_def_ext(mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    file_box.add_filter(filter, mode != 0 ? label_text(626)
-                                          : label_text(413));
-
-    clear(extension);
-    says(extension, ".");
-    says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    alpha_save.set_default_filename(name);
-    alpha_save.add_default_extension(extension);
-
-    use_file_box = prefs_get("WindowsFileBox", 0, 0);
-    prefs_put("WindowsFileBox", use_file_box, 0);
-    if (use_file_box != 0) {
-        loaded_name = file_box.load();
-    } else {
-        loaded_name = alpha_save.load();
-    }
-    do_all_draws();
-    if (loaded_name == 0) {
-        return 1;
-    }
-
-    strcpy(name, loaded_name);
-    strcpy(stem, loaded_name);
-    dot = strchr(stem, '.');
-    if (dot != 0) {
-        *dot = '\0';
-    }
-    if (strstr(stem, "auto\\") == 0) {
-        prefs_put(mode != 0 ? "Latest Scenario" : "Latest Save", stem);
-    }
-
-    strcpy(previous_name, SaveNameBuffer);
-    result = load_daemon(name, load_argument);
-
-    if (IsMultiplayerNet != 0 && result == 0) {
-        clear(NetWinDialog.loaded_file_path_);
-        says(NetWinDialog.loaded_file_path_, stem);
-        NetWinDialog.pending_map_mode_ = (mode != 0) + 2;
-    }
-
-    if (mode != 0) {
-        for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            load_faction_art(faction);
-        }
-        load_flags();
-        GameDataStateStorage.fields_.game_state_ &= 0xF79FCF16u;
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80u) != 0 &&
-            (GameDataStateStorage.fields_.game_state_ & 0x40u) != 0) {
-            MainInterfaceGlobal.flat_button(2).show(0);
+        clear(extension);
+        clear(filter);
+        says(extension, mode != 0 ? "scenarios\\*." : "saves\\*.");
+        says(filter, "*.");
+        says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+        says(filter, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+        if (mode != 0) {
+            strncpy(name, prefs_get("Latest Scenario", extension, 0), 255);
         } else {
-            MainInterfaceGlobal.flat_button(2).hide();
+            strncpy(name, prefs_get("Latest Save", extension, 0), 255);
         }
+        if (strlen(name) == 0) {
+            strcpy(name, extension);
+        }
+        file_box.set_def_name(name);
+        file_box.set_def_ext(mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+        file_box.add_filter(filter, mode != 0 ? label_text(626)
+                                              : label_text(413));
 
-        strcpy(SaveNameBuffer, stem);
-        char *slash = strrchr(SaveNameBuffer, '\\');
-        if (slash != 0) {
-            slash[1] = '\0';
-        } else if (strlen(SaveNameBuffer) != 0) {
-            says(SaveNameBuffer, "\\");
-        }
-        prefs_use();
-    }
+        clear(extension);
+        says(extension, ".");
+        says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+        alpha_save.set_default_filename(name);
+        alpha_save.add_default_extension(extension);
 
-    GameSessionActive = strcmp(SaveNameBuffer, previous_name);
-    filefind_set_alternative(SaveNameBuffer);
-    mode |= GameDataStateStorage.fields_.game_state_ & 0x10u;
-
-    if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
-        for (faction = 1; faction < MaxPlayerNum; ++faction) {
-            if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0) {
-                break;
-            }
+        use_file_box = prefs_get("WindowsFileBox", 0, 0);
+        prefs_put("WindowsFileBox", use_file_box, 0);
+        if (use_file_box != 0) {
+            loaded_name = file_box.load();
+        } else {
+            loaded_name = alpha_save.load();
         }
-        if (faction < MaxPlayerNum) {
-            X_pop(ScriptPopupFile, "PASSWORDEDLOADATTEMPT", 0);
-            if (WorldClimateSkipTerrainClear == 0) {
-                ExitTurnLoop = 1;
-            }
-            return 5;
-        }
-    }
-
-    if (result != 0) {
-        // Image 0x005AB2B0: the selected path fills parser slot 0.
-    parse_says(0, name, -1, -1);
-        parse_num(0, result);
-        clear();
-        says("LOAD");
-        switch (result) {
-        case 1: says("NONE"); break;
-        case 2: says("NOT"); break;
-        case 3: says("OLD"); break;
-        case 4: says("ERROR"); break;
-        case 5: says("SECURITY"); break;
-        }
-        X_pop(StringTemp, 0);
         do_all_draws();
-    } else if (mode == 0) {
-        {   // VC6 scopes a for-init variable to the enclosing block; `goto done` crosses it
+        if (loaded_name == 0) {
+            return 1;
+        }
+
+        strcpy(name, loaded_name);
+        strcpy(stem, loaded_name);
+        dot = strchr(stem, '.');
+        if (dot != 0) {
+            *dot = '\0';
+        }
+        if (strstr(stem, "auto\\") == 0) {
+            prefs_put(mode != 0 ? "Latest Scenario" : "Latest Save", stem);
+        }
+
+        strcpy(previous_name, SaveNameBuffer);
+        result = load_daemon(name, load_argument);
+
+        if (IsMultiplayerNet != 0 && result == 0) {
+            clear(NetWinDialog.loaded_file_path_);
+            says(NetWinDialog.loaded_file_path_, stem);
+            NetWinDialog.pending_map_mode_ = (mode != 0) + 2;
+        }
+
+        if (mode != 0) {
             for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                 load_faction_art(faction);
             }
             load_flags();
+            GameDataStateStorage.fields_.game_state_ &= 0xF79FCF16u;
+            if ((GameDataStateStorage.fields_.game_state_ & 0x80u) != 0 &&
+                (GameDataStateStorage.fields_.game_state_ & 0x40u) != 0) {
+                MainInterfaceGlobal.flat_button(2).show(0);
+            } else {
+                MainInterfaceGlobal.flat_button(2).hide();
+            }
+
+            strcpy(SaveNameBuffer, stem);
+            char *slash = strrchr(SaveNameBuffer, '\\');
+            if (slash != 0) {
+                slash[1] = '\0';
+            } else if (strlen(SaveNameBuffer) != 0) {
+                says(SaveNameBuffer, "\\");
+            }
+            prefs_use();
         }
-        parse_say(0, Difficulty[GameDataStateStorage.fields_.diff_level_current_],
-                  -1, -1);
-        // Image 0x005AAF35: slot 1 is the leader's title (+0x4C).
-        parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
-        parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
-        parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
-        clear();
-        say_label(0);
-        space();
-        say_year(StringTemp);
-        parse_says(4, StringTemp, -1, -1);
-        choice = X_pops("LOADGAME", 0x40,
-            FactionDiplomacyPortraits[ConsoleGlobal.faction_id_], 0);
-        do_all_draws();
-    if (choice >= 0) {
-            // Image 0x005AB332..0x005AB37D: wipe_undo is expanded here with
-            // the same path literal as the standalone function (0x006913A0).
-            wipe_undo();
-        } else {
-            // Image 0x005AB041..0x005AB057: a declined load closes both file
-            // pickers and offers the load box again.
-            alpha_save.close();
-            alpha_save.file_win_.close();
-            goto again;
+
+        GameSessionActive = strcmp(SaveNameBuffer, previous_name);
+        filefind_set_alternative(SaveNameBuffer);
+        mode |= GameDataStateStorage.fields_.game_state_ & 0x10u;
+
+        if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
+            for (faction = 1; faction < MaxPlayerNum; ++faction) {
+                if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0) {
+                    break;
+                }
+            }
+            if (faction < MaxPlayerNum) {
+                X_pop(ScriptPopupFile, "PASSWORDEDLOADATTEMPT", 0);
+                if (WorldClimateSkipTerrainClear == 0) {
+                    ExitTurnLoop = 1;
+                }
+                return 5;
+            }
         }
+
+        if (result != 0) {
+            // Image 0x005AB2B0: the selected path fills parser slot 0.
+        parse_says(0, name, -1, -1);
+            parse_num(0, result);
+            clear();
+            says("LOAD");
+            switch (result) {
+            case 1: says("NONE"); break;
+            case 2: says("NOT"); break;
+            case 3: says("OLD"); break;
+            case 4: says("ERROR"); break;
+            case 5: says("SECURITY"); break;
+            }
+            X_pop(StringTemp, 0);
+            do_all_draws();
+        } else if (mode == 0) {
+            {
+                for (int faction = 1; faction < MaxPlayerNum; ++faction) {
+                    load_faction_art(faction);
+                }
+                load_flags();
+            }
+            parse_say(0, Difficulty[GameDataStateStorage.fields_.diff_level_current_],
+                      -1, -1);
+            // Image 0x005AAF35: slot 1 is the leader's title (+0x4C).
+            parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
+            parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
+            parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
+            clear();
+            say_label(0);
+            space();
+            say_year(StringTemp);
+            parse_says(4, StringTemp, -1, -1);
+            choice = X_pops("LOADGAME", 0x40,
+                FactionDiplomacyPortraits[ConsoleGlobal.faction_id_], 0);
+            do_all_draws();
+        if (choice >= 0) {
+                // Image 0x005AB332..0x005AB37D: wipe_undo is expanded here with
+                // the same path literal as the standalone function (0x006913A0).
+                wipe_undo();
+            } else {
+                // Image 0x005AB041..0x005AB057: a declined load closes both file
+                // pickers and offers the load box again.
+                alpha_save.close();
+                alpha_save.file_win_.close();
+                continue;
+            }
+        }
+        break;
     }
     if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000u) {
         DialogStyleDefaults[17] |= 4u;

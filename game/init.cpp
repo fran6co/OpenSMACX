@@ -1084,7 +1084,7 @@ Status: Complete
 BOOL __cdecl read_factions() {
     // Both open failures share one `return true` block in the image.
     if (text_open(AlphaxFileID, "BONUSNAMES")) {
-        goto failed;
+        return true;
     }
     // NOT `if (!(i % 8)) text_get();` at the top of the body: the image
     // hoists ONE text_get ahead of the loop and walks a separate counter
@@ -1113,9 +1113,11 @@ BOOL __cdecl read_factions() {
             }
         }
     }
-    if (ExpansionEnabled ? text_open(AlphaxFileID, "NEWFACTIONS")
-                         : text_open(AlphaxFileID, "FACTIONS")) {
-failed:
+    if (ExpansionEnabled) {
+        if (text_open(AlphaxFileID, "NEWFACTIONS")) {
+            return true;
+        }
+    } else if (text_open(AlphaxFileID, "FACTIONS")) {
         return true;
     }
     int player;
