@@ -169,21 +169,16 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         says(detail);
         strcat_colon(text);
         say_num(text, Chassis[chassis_id].speed);
-        LPSTR triad_label;
         switch (Chassis[chassis_id].triad) {
         case 1:
             strcat_space(text);
-            triad_label = Labels.strings_ptr[163];
+            says(text, label_get(163));
             break;
         case 2:
             strcat_space(text);
-            triad_label = Labels.strings_ptr[162];
+            says(text, label_get(162));
             break;
-        default:
-            goto close_detail;
         }
-        says(text, StringTable.get(triad_label));
-close_detail:
         paren_off(text);
     }
 }

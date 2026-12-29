@@ -1037,7 +1037,11 @@ void __cdecl world_rivers() {
             map_loc(x, y)->visible[0] |= 0x800000;
             int step_parity = 1;
             int hill_run = 1;    // tiles walked at this altitude
-            while (!(bit_at(cur_x, cur_y) & BIT_THERMAL_BORE)) {
+            for (;;) {
+                if (bit_at(cur_x, cur_y) & BIT_THERMAL_BORE) {
+                    to_sea = 0;
+                    break;
+                }
                 int cand_weight[3];
                 int cand_dir[3];
                 int cand_split[3];
@@ -1188,18 +1192,15 @@ void __cdecl world_rivers() {
                     }
                     contour = new_contour;
                     if (++steps >= 1000) {
-                        goto river_done;
+                        break;
                     }
                     map_loc(cur_x, cur_y)->visible[0] |= 0x800000;
                     step_parity++;
                     hill_run++;
                 } else {
-                    goto river_done;
+                    break;
                 }
             }
-            // Only the thermal-bore exit reaches here.
-            to_sea = 0;
-        river_done:
             if (band >= 3
                 && !(bit_at(cur_x, cur_y) & BIT_RIVER)
                 && to_sea

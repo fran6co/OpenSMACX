@@ -2622,6 +2622,7 @@ void __cdecl base_yield() {
         }
     }
 
+    int staffed = 0;
     // Reuse the base's previous worked squares when every one of them can be staffed.
     if (!automatic || !FactionUpkeepActive) {
         if (automatic) {
@@ -2645,205 +2646,205 @@ void __cdecl base_yield() {
             // BaseNutrientAdequate deliberately keeps its previous value on this path.
             if (BasePopulationUnassigned
                 == BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total) {
-                goto assign_specialists;
+                staffed = 1;
             }
         }
     }
 
-    // Automatic bases release every specialist without a psych bonus.
-    // The compaction shifts through the old end slot and then advances the
-    // outer index without re-testing the slot that moved into it.
-    if (automatic && BaseCurrent->specialist_total) {
-        for (i = 0; i < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; i++) {
-            if (!Citizen[get_specialist(i)].bonus[1]) {
-                for (int j = i; j < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; j++) {
-                    set_specialist(j, get_specialist(j + 1));
+    if (!staffed) {
+        // Automatic bases release every specialist without a psych bonus.
+        // The compaction shifts through the old end slot and then advances the
+        // outer index without re-testing the slot that moved into it.
+        if (automatic && BaseCurrent->specialist_total) {
+            for (i = 0; i < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; i++) {
+                if (!Citizen[get_specialist(i)].bonus[1]) {
+                    for (int j = i; j < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; j++) {
+                        set_specialist(j, get_specialist(j + 1));
+                    }
+                    if (BaseCurrent->specialist_auto_count) {
+                        BaseCurrent->specialist_auto_count--;
+                    }
                 }
-                if (BaseCurrent->specialist_auto_count) {
-                    BaseCurrent->specialist_auto_count--;
-                }
             }
         }
-    }
-    if (!(worked & 1)) {
-        farm_yield(0);
-        worked |= 1;
-        BasePopulationUnassigned--;
-    }
-
-    BaseNutrientAdequate = 0;
-    int fight;
-    int growth;
-    int tech;
-    int wealth;
-    int power;
-    if (is_human(faction) && (BaseCurrent->governor & GOV_ACTIVE)) {
-        growth = (BaseCurrent->governor >> 24) & 1;
-        tech = (BaseCurrent->governor >> 24) & 2;
-        wealth = (BaseCurrent->governor >> 25) & 2;
-        power = (BaseCurrent->governor >> 26) & 2;
-        if (power) {
-            fight = 2;
-        } else if (!growth && !wealth) {
-            fight = tech ? -2 : PlayersData[faction].ai_fight;
-        } else {
-            fight = 0;
+        if (!(worked & 1)) {
+            farm_yield(0);
+            worked |= 1;
+            BasePopulationUnassigned--;
         }
-    } else if (is_human(faction)) {
-        fight = 0;
-        power = 0;
-        wealth = 0;
-        tech = 0;
-        growth = 0;
-    } else {
-        growth = PlayersData[faction].ai_growth;
-        tech = PlayersData[faction].ai_tech;
-        wealth = PlayersData[faction].ai_wealth;
-        power = PlayersData[faction].ai_power;
-        fight = PlayersData[faction].ai_fight;
-    }
 
-    for (;;) {
-        i_c = 0;
-        int best_score = 0;
-        int max_nutrients = 0;
-        int worst_score = 9999;
-        int worst_position = -1;
-        BOOL replacing = BasePopulationUnassigned
-            <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
-        for (i = 1; i < 21; i++) {
-            unsigned int bit = 1 << i;
-            if (bit & ((replacing ? 0 : worked) | FarmUnavailableMask)) {
-                continue;
-            }
-            int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
-            int y = BaseCurrent->y + RadiusOffsetY[i];
-            if (!on_map(x, y)) {
-                continue;
-            }
-            int nutrients = resource_yield(RSC_NUTRIENTS,
-                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-            int minerals = resource_yield(RSC_MINERALS,
-                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-            int energy = resource_yield(RSC_ENERGY,
-                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-            if (nutrients > max_nutrients) {
-                max_nutrients = nutrients;
-            }
-            int food_bonus = 0;
-            int needed = BaseCurrent->population_size * Rules.nutrient_req_citizen;
-            if (BasePopulationUnassigned / Rules.nutrient_req_citizen + BaseCurrent->intake_2[0] < needed) {
-                food_bonus = (BaseCurrent->intake_2[0] + BasePopulationUnassigned < needed) ? 8 : 2;
+        BaseNutrientAdequate = 0;
+        int fight;
+        int growth;
+        int tech;
+        int wealth;
+        int power;
+        if (is_human(faction) && (BaseCurrent->governor & GOV_ACTIVE)) {
+            growth = (BaseCurrent->governor >> 24) & 1;
+            tech = (BaseCurrent->governor >> 24) & 2;
+            wealth = (BaseCurrent->governor >> 25) & 2;
+            power = (BaseCurrent->governor >> 26) & 2;
+            if (power) {
+                fight = 2;
+            } else if (!growth && !wealth) {
+                fight = tech ? -2 : PlayersData[faction].ai_fight;
             } else {
-                BaseNutrientAdequate = 1;
+                fight = 0;
             }
-            // 0x004E8924: the image re-tests food_bonus (`test eax, eax` after the
-            // `add eax, 2` of the 8 : 2 select), so the test follows the join.
-            if (food_bonus) {
-                nutrients += range(nutrients, 0, food_bonus);
-            }
-            nutrients *= 2;
-            minerals *= 2;
-            energy *= 2;
-            if (BaseCurrent->intake_2[0] <= BaseCurrent->population_size + needed && !nutrients) {
-                minerals /= 2;
-                energy /= 2;
-            }
-            if (!minerals && !food_bonus) {
-                nutrients /= 2;
-            }
-            int score = (growth + 4) * nutrients * 256
-                / range((BaseCurrent->intake_2[0] - BaseCurrent->population_size / 3 - needed
-                         + BasePopulationUnassigned) * 2 - 2, 1, 99);
-            int mineral_weight = (BaseCurrent->queue_production_id[0] < -70) ? 2 : -tech;
-            score += (fight + mineral_weight + power + wealth + 6)
-                * BaseCurrent->population_size * minerals * 64
-                / range((BaseCurrent->intake_2[1] - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
-            score += (wealth + tech * 2 + 1) * range(BaseCurrent->population_size - power, 1, 99)
-                * energy * 64 / range(BaseCurrent->intake_2[2], 1, 99);
-            if (worked & bit) {
-                if (score < worst_score) {
-                    worst_score = score;
-                    worst_position = i;
-                }
-            } else if (score > best_score) {
-                best_score = score;
-                i_c = i;
-            }
+        } else if (is_human(faction)) {
+            fight = 0;
+            power = 0;
+            wealth = 0;
+            tech = 0;
+            growth = 0;
+        } else {
+            growth = PlayersData[faction].ai_growth;
+            tech = PlayersData[faction].ai_tech;
+            wealth = PlayersData[faction].ai_wealth;
+            power = PlayersData[faction].ai_power;
+            fight = PlayersData[faction].ai_fight;
         }
 
-        // Large, well-fed automatic bases late in the game also weigh specialists.
-        if (automatic && BaseCurrent->population_size >= 5
-            && (BaseCurrent->intake_2[0] > BaseCurrent->population_size * Rules.nutrient_req_citizen
-                || !max_nutrients)
-            && GameDataStateStorage.fields_.turn_current_num_ > 100) {
-            for (int s = 0; s < MaxSpecialistNum; s++) {
-                if (has_tech(Citizen[s].preq_tech, faction) && !has_tech(Citizen[s].obsol_tech, faction)) {
-                    // The Mac reads the three bonuses before the rank count (VC6
-                    // forwards `labs` to its use) and counts the other factions
-                    // ranked at most this one in tech (`bgt` skips the increment);
-                    // the count is never used, so the image keeps only the empty
-                    // walk over factions 1..7.
-                    int psych = Citizen[s].bonus[1];
-                    int econ = Citizen[s].bonus[0];
-                    int labs = Citizen[s].bonus[2];
-                    int rank = 0;
-                    for (int other = 1; other < MaxPlayerNum; other++) {
-                        if (other != faction
-                            && PlayersData[other].tech_ranking <= PlayersData[faction].tech_ranking) {
-                            rank++;
+        for (;;) {
+            i_c = 0;
+            int best_score = 0;
+            int max_nutrients = 0;
+            int worst_score = 9999;
+            int worst_position = -1;
+            BOOL replacing = BasePopulationUnassigned
+                <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
+            for (i = 1; i < 21; i++) {
+                unsigned int bit = 1 << i;
+                if (bit & ((replacing ? 0 : worked) | FarmUnavailableMask)) {
+                    continue;
+                }
+                int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+                int y = BaseCurrent->y + RadiusOffsetY[i];
+                if (!on_map(x, y)) {
+                    continue;
+                }
+                int nutrients = resource_yield(RSC_NUTRIENTS,
+                    BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+                int minerals = resource_yield(RSC_MINERALS,
+                    BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+                int energy = resource_yield(RSC_ENERGY,
+                    BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+                if (nutrients > max_nutrients) {
+                    max_nutrients = nutrients;
+                }
+                int food_bonus = 0;
+                int needed = BaseCurrent->population_size * Rules.nutrient_req_citizen;
+                if (BasePopulationUnassigned / Rules.nutrient_req_citizen + BaseCurrent->intake_2[0] < needed) {
+                    food_bonus = (BaseCurrent->intake_2[0] + BasePopulationUnassigned < needed) ? 8 : 2;
+                } else {
+                    BaseNutrientAdequate = 1;
+                }
+                // 0x004E8924: the image re-tests food_bonus (`test eax, eax` after the
+                // `add eax, 2` of the 8 : 2 select), so the test follows the join.
+                if (food_bonus) {
+                    nutrients += range(nutrients, 0, food_bonus);
+                }
+                nutrients *= 2;
+                minerals *= 2;
+                energy *= 2;
+                if (BaseCurrent->intake_2[0] <= BaseCurrent->population_size + needed && !nutrients) {
+                    minerals /= 2;
+                    energy /= 2;
+                }
+                if (!minerals && !food_bonus) {
+                    nutrients /= 2;
+                }
+                int score = (growth + 4) * nutrients * 256
+                    / range((BaseCurrent->intake_2[0] - BaseCurrent->population_size / 3 - needed
+                             + BasePopulationUnassigned) * 2 - 2, 1, 99);
+                int mineral_weight = (BaseCurrent->queue_production_id[0] < -70) ? 2 : -tech;
+                score += (fight + mineral_weight + power + wealth + 6)
+                    * BaseCurrent->population_size * minerals * 64
+                    / range((BaseCurrent->intake_2[1] - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
+                score += (wealth + tech * 2 + 1) * range(BaseCurrent->population_size - power, 1, 99)
+                    * energy * 64 / range(BaseCurrent->intake_2[2], 1, 99);
+                if (worked & bit) {
+                    if (score < worst_score) {
+                        worst_score = score;
+                        worst_position = i;
+                    }
+                } else if (score > best_score) {
+                    best_score = score;
+                    i_c = i;
+                }
+            }
+
+            // Large, well-fed automatic bases late in the game also weigh specialists.
+            if (automatic && BaseCurrent->population_size >= 5
+                && (BaseCurrent->intake_2[0] > BaseCurrent->population_size * Rules.nutrient_req_citizen
+                    || !max_nutrients)
+                && GameDataStateStorage.fields_.turn_current_num_ > 100) {
+                for (int s = 0; s < MaxSpecialistNum; s++) {
+                    if (has_tech(Citizen[s].preq_tech, faction) && !has_tech(Citizen[s].obsol_tech, faction)) {
+                        // The Mac reads the three bonuses before the rank count (VC6
+                        // forwards `labs` to its use) and counts the other factions
+                        // ranked at most this one in tech (`bgt` skips the increment);
+                        // the count is never used, so the image keeps only the empty
+                        // walk over factions 1..7.
+                        int psych = Citizen[s].bonus[1];
+                        int econ = Citizen[s].bonus[0];
+                        int labs = Citizen[s].bonus[2];
+                        int rank = 0;
+                        for (int other = 1; other < MaxPlayerNum; other++) {
+                            if (other != faction
+                                && PlayersData[other].tech_ranking <= PlayersData[faction].tech_ranking) {
+                                rank++;
+                            }
+                        }
+                        int score = psych * 64;
+                        score += (wealth + 2) * BaseCurrent->population_size * econ * 64
+                            / range(BaseCurrent->specialist_auto_count + BaseCurrent->intake_2[2], 1, 99);
+                        score += (tech + 2) * BaseCurrent->population_size * labs * 64
+                            / range(BaseCurrent->specialist_auto_count + BaseCurrent->intake_2[2], 1, 99);
+                        if (score > best_score) {
+                            best_score = score;
+                            i_c = -s - 1;
                         }
                     }
-                    int score = psych * 64;
-                    score += (wealth + 2) * BaseCurrent->population_size * econ * 64
-                        / range(BaseCurrent->specialist_auto_count + BaseCurrent->intake_2[2], 1, 99);
-                    score += (tech + 2) * BaseCurrent->population_size * labs * 64
-                        / range(BaseCurrent->specialist_auto_count + BaseCurrent->intake_2[2], 1, 99);
-                    if (score > best_score) {
-                        best_score = score;
-                        i_c = -s - 1;
+                }
+            }
+
+            if (!replacing) {
+                if (i_c < 0) {
+                    i_c = ABS(i_c);
+                    set_specialist(BaseCurrent->specialist_auto_count, i_c - 1);
+                    BaseCurrent->specialist_auto_count++;
+                } else if (i_c > 0) {
+                    worked |= 1 << i_c;
+                    farm_yield(i_c);
+                    BasePopulationUnassigned--;
+                } else {
+                    break;
+                }
+                if (BasePopulationUnassigned <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total
+                    && BaseCurrent->intake_2[0] >= BaseCurrent->population_size * Rules.nutrient_req_citizen) {
+                    break;
+                }
+            } else {
+                // Every worker is placed: try one swap of the worst worked square
+                // for the best free one, undone if the base would stop growing.
+                if (i_c > 0 && best_score > worst_score && worst_position > 0) {
+                    unsigned int worst_bit = 1 << worst_position;
+                    unsigned int best_bit = 1 << i_c;
+                    worked = (worked & ~worst_bit) | best_bit;
+                    farm_unyield(worst_position);
+                    farm_yield(i_c);
+                    if (BaseCurrent->intake_2[0]
+                        < (BaseCurrent->population_size + 1) * Rules.nutrient_req_citizen) {
+                        worked = (worked & ~best_bit) | worst_bit;
+                        farm_unyield(i_c);
+                        farm_yield(worst_position);
                     }
                 }
-            }
-        }
-
-        if (!replacing) {
-            if (i_c < 0) {
-                i_c = ABS(i_c);
-                set_specialist(BaseCurrent->specialist_auto_count, i_c - 1);
-                BaseCurrent->specialist_auto_count++;
-            } else if (i_c > 0) {
-                worked |= 1 << i_c;
-                farm_yield(i_c);
-                BasePopulationUnassigned--;
-            } else {
                 break;
             }
-            if (BasePopulationUnassigned <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total
-                && BaseCurrent->intake_2[0] >= BaseCurrent->population_size * Rules.nutrient_req_citizen) {
-                break;
-            }
-        } else {
-            // Every worker is placed: try one swap of the worst worked square
-            // for the best free one, undone if the base would stop growing.
-            if (i_c > 0 && best_score > worst_score && worst_position > 0) {
-                unsigned int worst_bit = 1 << worst_position;
-                unsigned int best_bit = 1 << i_c;
-                worked = (worked & ~worst_bit) | best_bit;
-                farm_unyield(worst_position);
-                farm_yield(i_c);
-                if (BaseCurrent->intake_2[0]
-                    < (BaseCurrent->population_size + 1) * Rules.nutrient_req_citizen) {
-                    worked = (worked & ~best_bit) | worst_bit;
-                    farm_unyield(i_c);
-                    farm_yield(worst_position);
-                }
-            }
-            break;
         }
     }
-
-assign_specialists:
     for (i = BaseCurrent->specialist_total; i < BasePopulationUnassigned; i++) {
         set_specialist(i, best_specialist());
     }
