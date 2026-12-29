@@ -22,8 +22,7 @@ enum CombatMoveWeight {
     FungusNativeBonus = 256,
     FungusMoveBonus = 8,
     FungusMovePenalty = 256,
-    AssemblyTurns = 2,
-    AssemblyStepTurns = 100
+    AssemblyTurns = 2
 };
 
 #include "win.h"
@@ -1788,7 +1787,7 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
         if (disconnected_factions <
             range(PlayersData[faction_id].ai_growth -
                       PlayersData[faction_id].ai_fight -
-                      GameDataStateStorage.fields_.turn_current_num_ / AssemblyStepTurns + 2,
+                      GameDataStateStorage.fields_.turn_current_num_ / 100 + 2,
                   0, 99)) {
             add_goal(faction_id, AI_GOAL_COLONIZE,
                      stack_check(veh_at(x, y), STACK_PLAN, PLAN_COLONIZATION,
@@ -2908,6 +2907,7 @@ int __cdecl alien_move(int veh_id) {
             kill(veh_id);
             return 1;
         }
+        int found = 0;
         for (i = 0; i < 8; i++) {
             int x_raw = x + VehMoveDeltaX[i];
             x2 = wrap_map_x(x_raw);
@@ -2918,7 +2918,8 @@ int __cdecl alien_move(int veh_id) {
             if (veh_who(x2, y2) > 0) {
                 if (is_ocean(x2, y2)) {
                     dir_selected = i;
-                    goto move_direction;
+                    found = 1;
+                    break;
                 }
                 continue;
             }
@@ -2964,15 +2965,16 @@ int __cdecl alien_move(int veh_id) {
             popp("MINDWORMSWARM", "mindworm_sm.pcx", 0);
             return 0;
         }
-        set_course(veh_id, 99, Bases[base_id].x, Bases[base_id].y);
-        if (Vehs[veh_id].order == ORDER_MOVE_TO
-            && !is_ocean(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
-            && cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) <= 1) {
-            veh_skip(veh_id);
+        if (!found) {
+            set_course(veh_id, 99, Bases[base_id].x, Bases[base_id].y);
+            if (Vehs[veh_id].order == ORDER_MOVE_TO
+                && !is_ocean(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
+                && cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) <= 1) {
+                veh_skip(veh_id);
+            }
+            return 0;
         }
-        return 0;
-    }
-    {
+    } else {
     if ((BaseFindDist >= 8 || region_at(x, y) != region) && !zoc_any(x, y, 0)
         && Vehs[veh_id].terraforming_turns > (get_triad(veh_id) ? 16 : 6)
         && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 7)) {
@@ -3169,7 +3171,6 @@ int __cdecl alien_move(int veh_id) {
         return 1;
     }
     }
-move_direction:
     if (dir_selected < 0) {
         Vehs[veh_id].order = ORDER_NONE;
         Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
