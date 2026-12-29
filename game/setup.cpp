@@ -1138,8 +1138,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
             clear();
             say_label(0x984 / 4);
             space();
-            itoa(queue + 1, number, 10);  // 5B116D: the shared number slot.
-            says(number);
+            say_num(queue + 1);
             strcpy(PlayersData[faction].saved_queue_name[queue], StringTemp);
         }
         for (int category = 0; category < 4; ++category)
