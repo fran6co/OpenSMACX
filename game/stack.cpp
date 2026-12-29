@@ -322,47 +322,24 @@ BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
         }
     }
     BOOL wants_to_wake;
-    unsigned int preferences;
     const unsigned int treaty =
         PlayersData[Vehs[veh_id].faction_id].diplo_treaties[faction_id];
     if (treaty & DTREATY_PACT) {
-        if (IsMultiplayerNet) {
-            wants_to_wake = false;
-            goto check_spotted;
-        }
-        preferences = GameDataStateStorage.fields_.game_preferences_;
-        wants_to_wake = preferences & PREF_AUTO_END_MOVE_SPOT_VEH_PACT;
+        wants_to_wake = IsMultiplayerNet ? false : GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_PACT;
     } else if (treaty & DTREATY_TREATY) {
-        if (IsMultiplayerNet) {
-            wants_to_wake = true;
-            goto check_spotted;
-        }
-        preferences = GameDataStateStorage.fields_.game_preferences_;
-        wants_to_wake = preferences & PREF_AUTO_END_MOVE_SPOT_VEH_TREATY;
+        wants_to_wake = IsMultiplayerNet ? true : GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_TREATY;
     } else if (treaty & DTREATY_TRUCE) {
-        if (IsMultiplayerNet) {
-            wants_to_wake = true;
-            goto check_spotted;
-        }
-        preferences = GameDataStateStorage.fields_.game_preferences_;
-        wants_to_wake = preferences & PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE;
+        wants_to_wake = IsMultiplayerNet ? true : GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE;
     } else {
-        if (IsMultiplayerNet) {
-            wants_to_wake = true;
-            goto check_spotted;
-        }
-        preferences = GameDataStateStorage.fields_.game_preferences_;
-        wants_to_wake = preferences & PREF_AUTO_END_MOVE_SPOT_VEH_WAR;
+        wants_to_wake = IsMultiplayerNet ? true : GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_WAR;
     }
-    if (!(preferences & PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD)) {
-        return wants_to_wake;
-    }
-check_spotted:
-    if (veh_id >= 0 && spotted_veh_id >= 0) {
-        unsigned char triad_spotted = get_triad(spotted_veh_id);
-        if (triad != triad_spotted && ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
-            != (VSTATE_PATROL | VSTATE_AUTOMATED) || triad_spotted == TRIAD_LAND)) {
-            wants_to_wake = false;
+    if (IsMultiplayerNet || (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD)) {
+        if (veh_id >= 0 && spotted_veh_id >= 0) {
+            unsigned char triad_spotted = get_triad(spotted_veh_id);
+            if (triad != triad_spotted && ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
+                != (VSTATE_PATROL | VSTATE_AUTOMATED) || triad_spotted == TRIAD_LAND)) {
+                wants_to_wake = false;
+            }
         }
     }
     return wants_to_wake;

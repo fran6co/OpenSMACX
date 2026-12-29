@@ -1422,9 +1422,7 @@ int __cdecl find_landmark(int x, int y, int radius_range_offset) {
         int y_radius = y + RadiusOffsetY[i];
         if (on_map(x_radius, y_radius)) {
             for (int lm = 0; lm < MapLandmarkCount; lm++) {
-                if (x_radius == MapLandmark[lm].x && y_radius == MapLandmark[lm].y) {
-                    return lm;
-                }
+                if (x_radius == MapLandmark[lm].x && y_radius == MapLandmark[lm].y) return lm;
             }
         }
     }
@@ -1508,28 +1506,12 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl kill_landmark(int x, int y) {
-    int landmark_to_kill = -1;
-    int radius = RadiusRange[1];
-    for (int i = 0; i < radius; i++) {
-        int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
-        int y_radius = y + RadiusOffsetY[i];
-        if (on_map(x_radius, y_radius)) {
-            for (int lm = 0; lm < MapLandmarkCount; lm++) {
-                if (x_radius == MapLandmark[lm].x && y_radius == MapLandmark[lm].y) {
-                    landmark_to_kill = lm;
-                    goto remove_landmark;
-                }
-            }
-        }
-    }
-    return;
-
-remove_landmark:
-    if (landmark_to_kill >= 0) {
-        for (int i = landmark_to_kill; i < MapLandmarkCount - 1; i++) {
+    int landmark = find_landmark(x, y, 1);
+    if (landmark >= 0) {
+        for (int i = landmark; i < MapLandmarkCount - 1; i++) {
             MapLandmark[i] = MapLandmark[i + 1];
         }
-        MapLandmarkCount -= 1;
+        MapLandmarkCount--;
     }
 }
 // ORIGINAL: 0x005927D0 ?delete_landmark@@YAXHH@Z 0x005927D0-0x00592938 BYTE_EXACT

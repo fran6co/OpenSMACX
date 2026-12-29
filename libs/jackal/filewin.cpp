@@ -436,20 +436,17 @@ int FileWin::set_def_name(char *name) {
     char *scan = working + strlen(working);
     char *tail;
     char *head;
-    while (scan != working) {
-        if (*scan == '\\') {
-            if (scan == working) break;
-            tail = scan + 1;
-            *scan = '\0';
-            head = working;
-            goto have_name;
-        }
+    while (scan != working && *scan != '\\') {
         --scan;
     }
-    tail = scan;
-    head = 0;
-
-have_name:
+    if (scan != working) {
+        tail = scan + 1;
+        *scan = '\0';
+        head = working;
+    } else {
+        tail = scan;
+        head = 0;
+    }
     clear(file_name_);
     says(file_name_, tail);
     if (head != 0 && head[1] == ':') says(head, "\\");
