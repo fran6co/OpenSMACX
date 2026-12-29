@@ -124,78 +124,7 @@ class DiploWin : public GraphicWin, public SubInterface {
   int faction_id_with_;
 
  private:
-  unsigned int field_ABC_;  // 0xABC
-  unsigned int field_AC0_;  // 0xAC0
-  unsigned int field_AC4_;  // 0xAC4
-  unsigned int field_AC8_;  // 0xAC8
-  unsigned int field_ACC_;  // 0xACC
-  unsigned int field_AD0_;  // 0xAD0
-  unsigned int field_AD4_;  // 0xAD4
-  unsigned int field_AD8_;  // 0xAD8
-  unsigned int field_ADC_;  // 0xADC
-  unsigned int field_AE0_;  // 0xAE0
-  unsigned int field_AE4_;  // 0xAE4
-  unsigned int field_AE8_;  // 0xAE8
-  unsigned int field_AEC_;  // 0xAEC
-  unsigned int field_AF0_;  // 0xAF0
-  unsigned int field_AF4_;  // 0xAF4
-  unsigned int field_AF8_;  // 0xAF8
-  unsigned int field_AFC_;  // 0xAFC
-  unsigned int field_B00_;  // 0xB00
-  unsigned int field_B04_;  // 0xB04
-  unsigned int field_B08_;  // 0xB08
-  unsigned int field_B0C_;  // 0xB0C
-  unsigned int field_B10_;  // 0xB10
-  unsigned int field_B14_;  // 0xB14
-  unsigned int field_B18_;  // 0xB18
-  unsigned int field_B1C_;  // 0xB1C
-  unsigned int field_B20_;  // 0xB20
-  unsigned int field_B24_;  // 0xB24
-  unsigned int field_B28_;  // 0xB28
-  unsigned int field_B2C_;  // 0xB2C
-  unsigned int field_B30_;  // 0xB30
-  unsigned int field_B34_;  // 0xB34
-  unsigned int field_B38_;  // 0xB38
-  unsigned int field_B3C_;  // 0xB3C
-  unsigned int field_B40_;  // 0xB40
-  unsigned int field_B44_;  // 0xB44
-  unsigned int field_B48_;  // 0xB48
-  unsigned int field_B4C_;  // 0xB4C
-  unsigned int field_B50_;  // 0xB50
-  unsigned int field_B54_;  // 0xB54
-  unsigned int field_B58_;  // 0xB58
-  unsigned int field_B5C_;  // 0xB5C
-  unsigned int field_B60_;  // 0xB60
-  unsigned int field_B64_;  // 0xB64
-  unsigned int field_B68_;  // 0xB68
-  unsigned int field_B6C_;  // 0xB6C
-  unsigned int field_B70_;  // 0xB70
-  unsigned int field_B74_;  // 0xB74
-  unsigned int field_B78_;  // 0xB78
-  unsigned int field_B7C_;  // 0xB7C
-  unsigned int field_B80_;  // 0xB80
-  unsigned int field_B84_;  // 0xB84
-  unsigned int field_B88_;  // 0xB88
-  unsigned int field_B8C_;  // 0xB8C
-  unsigned int field_B90_;  // 0xB90
-  unsigned int field_B94_;  // 0xB94
-  unsigned int field_B98_;  // 0xB98
-  unsigned int field_B9C_;  // 0xB9C
-  unsigned int field_BA0_;  // 0xBA0
-  unsigned int field_BA4_;  // 0xBA4
-  unsigned int field_BA8_;  // 0xBA8
-  unsigned int field_BAC_;  // 0xBAC
-  unsigned int field_BB0_;  // 0xBB0
-  unsigned int field_BB4_;  // 0xBB4
-  unsigned int field_BB8_;  // 0xBB8
-  unsigned int field_BBC_;  // 0xBBC
-  unsigned int field_BC0_;  // 0xBC0
-  unsigned int field_BC4_;  // 0xBC4
-  unsigned int field_BC8_;  // 0xBC8
-  unsigned int field_BCC_;  // 0xBCC
-  unsigned int field_BD0_;  // 0xBD0
-  unsigned int field_BD4_;  // 0xBD4
-  unsigned int field_BD8_;  // 0xBD8
+  unsigned int field_ABC_[72];  // 0xABC; meaning unknown
   unsigned int field_BDC_;  // 0xBDC
   unsigned int field_BE0_;  // 0xBE0
   unsigned int field_BE4_;  // 0xBE4
@@ -301,64 +230,7 @@ class DiploWin : public GraphicWin, public SubInterface {
   unsigned int field_D74_;  // 0xD74
   unsigned int field_D78_;  // 0xD78
   unsigned int field_D7C_;  // 0xD7C
-  unsigned int field_D80_;  // 0xD80
-  unsigned int field_D84_;  // 0xD84
-  unsigned int field_D88_;  // 0xD88
-  unsigned int field_D8C_;  // 0xD8C
-  unsigned int field_D90_;  // 0xD90
-  unsigned int field_D94_;  // 0xD94
-  unsigned int field_D98_;  // 0xD98
-  unsigned int field_D9C_;  // 0xD9C
-  unsigned int field_DA0_;  // 0xDA0
-  unsigned int field_DA4_;  // 0xDA4
-  unsigned int field_DA8_;  // 0xDA8
-  unsigned int field_DAC_;  // 0xDAC
-  unsigned int field_DB0_;  // 0xDB0
-  unsigned int field_DB4_;  // 0xDB4
-  unsigned int field_DB8_;  // 0xDB8
-  unsigned int field_DBC_;  // 0xDBC
-  unsigned int field_DC0_;  // 0xDC0
-  unsigned int field_DC4_;  // 0xDC4
-  unsigned int field_DC8_;  // 0xDC8
-  unsigned int field_DCC_;  // 0xDCC
-  unsigned int field_DD0_;  // 0xDD0
-  unsigned int field_DD4_;  // 0xDD4
-  unsigned int field_DD8_;  // 0xDD8
-  unsigned int field_DDC_;  // 0xDDC
-  unsigned int field_DE0_;  // 0xDE0
-  unsigned int field_DE4_;  // 0xDE4
-  unsigned int field_DE8_;  // 0xDE8
-  unsigned int field_DEC_;  // 0xDEC
-  unsigned int field_DF0_;  // 0xDF0
-  unsigned int field_DF4_;  // 0xDF4
-  unsigned int field_DF8_;  // 0xDF8
-  unsigned int field_DFC_;  // 0xDFC
-  unsigned int field_E00_;  // 0xE00
-  unsigned int field_E04_;  // 0xE04
-  unsigned int field_E08_;  // 0xE08
-  unsigned int field_E0C_;  // 0xE0C
-  unsigned int field_E10_;  // 0xE10
-  unsigned int field_E14_;  // 0xE14
-  unsigned int field_E18_;  // 0xE18
-  unsigned int field_E1C_;  // 0xE1C
-  unsigned int field_E20_;  // 0xE20
-  unsigned int field_E24_;  // 0xE24
-  unsigned int field_E28_;  // 0xE28
-  unsigned int field_E2C_;  // 0xE2C
-  unsigned int field_E30_;  // 0xE30
-  unsigned int field_E34_;  // 0xE34
-  unsigned int field_E38_;  // 0xE38
-  unsigned int field_E3C_;  // 0xE3C
-  unsigned int field_E40_;  // 0xE40
-  unsigned int field_E44_;  // 0xE44
-  unsigned int field_E48_;  // 0xE48
-  unsigned int field_E4C_;  // 0xE4C
-  unsigned int field_E50_;  // 0xE50
-  unsigned int field_E54_;  // 0xE54
-  unsigned int field_E58_;  // 0xE58
-  unsigned int field_E5C_;  // 0xE5C
-  unsigned int field_E60_;  // 0xE60
-  unsigned int field_E64_;  // 0xE64
+  unsigned int field_D80_[58];  // 0xD80; meaning unknown
   unsigned int field_E68_;  // 0xE68
   unsigned int field_E6C_;  // 0xE6C
   unsigned int field_E70_;  // 0xE70
