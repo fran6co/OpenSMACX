@@ -19,7 +19,7 @@
 #include "popup.h"
 #include "text.h"
 #include "technology.h"
-#include "xpops.h"
+#include "tutwin.h"
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -44,9 +44,8 @@
 #include "socialwin.h"
 #include "random.h"
 #include "planwin.h"
-#include "tutwin.h"
+#include "xpops.h"
 #include "diplopop.h"
-#include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "infowin.h"
 #include "mapwin.h"
 #include "time.h"
@@ -1877,31 +1876,30 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     }
     // WORKAROUND(decl): A local faction ID for these comparisons shifts
     // VC6's loop value numbers so the facility offset comes first at 0x0053AE36.
-    const int our_side = faction;
     DiploTributeDemand = (DiploExposedBaseCount + 1) * DiploTributeDemand;
-    if (DiploExposedBaseCount && !has_treaty(our_side, other, 7)) {
+    if (DiploExposedBaseCount && !has_treaty(faction, other, 7)) {
         DiploHostility = 1;
     }
     if (DiploNearEndgame && DiploRivalOutranks) {
         DiploHostility = DiploGreatSatan ? 2 : 3; // neg/sbb/add 3
     }
-    if (PlayersData[our_side].current_num_bases && PlayersData[other].current_num_bases) {
-        if (!has_treaty(other, our_side, 0x20) && !has_agenda(other, our_side, 0x200)) {
-            DiploTributeDemand -= PlayersData[our_side].energy_surplus_total / PlayersData[our_side].current_num_bases
-                * range(PlayersData[other].tech_commerce_bonus - PlayersData[our_side].tech_commerce_bonus
+    if (PlayersData[faction].current_num_bases && PlayersData[other].current_num_bases) {
+        if (!has_treaty(other, faction, 0x20) && !has_agenda(other, faction, 0x200)) {
+            DiploTributeDemand -= PlayersData[faction].energy_surplus_total / PlayersData[faction].current_num_bases
+                * range(PlayersData[other].tech_commerce_bonus - PlayersData[faction].tech_commerce_bonus
                     + PlayersData[other].ai_wealth - fight, 0, 99);
-            if (has_treaty(other, our_side, 0x2000)) {
+            if (has_treaty(other, faction, 0x2000)) {
                 DiploTributeDemand /= 2;
             }
         } else {
             DiploTributeDemand = (PlayersData[other].energy_surplus_total
-                * range(PlayersData[our_side].tech_commerce_bonus - PlayersData[other].tech_commerce_bonus
+                * range(PlayersData[faction].tech_commerce_bonus - PlayersData[other].tech_commerce_bonus
                     + fight, 0, 99)
                 / PlayersData[other].current_num_bases + DiploTributeDemand) * 2;
         }
     }
-    if (PlayersData[our_side].best_weapon_value >= PlayersData[other].best_weapon_value * 3 / 2
-        || PlayersData[our_side].best_weapon_value > PlayersData[other].best_armor_value * 2) {
+    if (PlayersData[faction].best_weapon_value >= PlayersData[other].best_weapon_value * 3 / 2
+        || PlayersData[faction].best_weapon_value > PlayersData[other].best_armor_value * 2) {
         DiploFearScale *= 2;
     }
     if (faction_history >= other_history * 2) {
@@ -2023,8 +2021,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (DiploFriction >= 15) {
         DiploHostility = 4;
     }
-    int demand = has_treaty(other, faction, 0x40);
-    if (demand) {
+    if (has_treaty(other, faction, 0x40)) {
         DiploHostility = 1;
     }
     if (!(GameDataStateStorage.fields_.game_rules_ & 0x800) && !PlayersData[other].se_alloc_labs) {
@@ -2040,7 +2037,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     // Original 53BA0F is SAR six, not a logical shift.
     int amount = ((intense ? 5 : PlayersData[faction].diff_level) + 1) * (DiploReputation + 2) * (DiploFriction + 10)
         * (ideology + 1) * DiploTributeDemand >> 6;
-    if (demand) {
+    if (has_treaty(other, faction, 0x40)) {
         amount *= 2;
     }
     int energy = PlayersData[faction].energy_reserves;
@@ -2067,7 +2064,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         DiploTributeDemand = 50;
     }
     if (DiploTributeDemand > energy && DiploTributeDemand < energy * 2
-        && energy >= (demand ? 100 : 50) && !has_treaty(faction, other, 0x40020)) {
+        && energy >= (has_treaty(other, faction, 0x40) ? 100 : 50) && !has_treaty(faction, other, 0x40020)) {
         DiploTributeDemand = (energy + 24) / 25 * 25;
     }
     if (!has_treaty(other, faction, 0x60)
@@ -2239,9 +2236,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             DiploFriction = 6;
         }
     }
-    unsigned int faction_treaty = PlayersData[faction].diplo_treaties[other];
-    if ((faction_treaty & 1) && (!(faction_treaty & 0x20) || DiploRivalWarCount > 1)
-        && (!(faction_treaty & 0x200) || DiploRivalWarCount)
+    if (has_treaty(faction, other, 1) && (!has_treaty(faction, other, 0x20) || DiploRivalWarCount > 1)
+        && (!has_treaty(faction, other, 0x200) || DiploRivalWarCount)
         && PlayersData[other].ranking < PlayersData[faction].ranking
         && ((GameDataStateStorage.fields_.game_rules_ & 0x1000) || DiploRivalWarCount)) {
         DiploHostility = 0;
@@ -2254,10 +2250,10 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             DiploHostility = 0;
         }
     }
-    if (!DiploPrevHostility && (DiploFearScale || (faction_treaty & 1)) && DiploFriction > 14) {
+    if (!DiploPrevHostility && (DiploFearScale || has_treaty(faction, other, 1)) && DiploFriction > 14) {
         DiploFriction = 14;
     }
-    if ((DiploHostility || (faction_treaty & 0x10) || has_treaty(other, faction, 0x20))
+    if ((DiploHostility || has_treaty(faction, other, 0x10) || has_treaty(other, faction, 0x20))
         && DiploFriction < 6) {
         DiploFriction = 6;
     }
