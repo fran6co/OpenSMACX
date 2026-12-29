@@ -444,13 +444,7 @@ void SocialWin::draw_social(int category) {
             }
             // Cloning Vats and the Network Backbone remove the penalties of
             // the models they neutralise.
-            if (has_project(SP_CLONING_VATS, factionID_)
-                && ((category == 2 && row == 1) || (category == 3 && row == 3))
-                && SocialCategories[category].model_effect[row].values_[effect] < 0) {
-                continue;
-            }
-            if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && row == 1
-                && SocialCategories[3].model_effect[1].values_[effect] < 0) {
+            if (immune(category, row, effect)) {
                 continue;
             }
             const int value = SocialCategories[category].model_effect[row].values_[effect];
@@ -472,13 +466,7 @@ void SocialWin::draw_social(int category) {
                 if (effect == 3) {
                     continue;
                 }
-                if (has_project(SP_CLONING_VATS, factionID_)
-                    && ((category == 2 && row == 1) || (category == 3 && row == 3))
-                    && SocialCategories[category].model_effect[row].values_[effect] < 0) {
-                    continue;
-                }
-                if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && row == 1
-                    && SocialCategories[3].model_effect[1].values_[effect] < 0) {
+                if (immune(category, row, effect)) {
                     continue;
                 }
                 const int value = SocialCategories[category].model_effect[row].values_[effect];
@@ -1039,34 +1027,14 @@ void SocialWin::draw_psych_alloc() {
 // calls     (none)
 */
 int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
-    int faction_owns_base = 0;
-    int base_id = GameDataStateStorage.fields_.secret_project_.cloning_vats();
-    if (base_id >= 0) {
-        unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (base_faction_id == factionID_);
+    if (has_project(SP_CLONING_VATS, factionID_)
+        && ((soc_category == 2 && soc_model == 1) || (soc_category == 3 && soc_model == 3))
+        && SocialCategories[soc_category].model_effect[soc_model].values_[effect_id] < 0) {
+        return 1;
     }
-    if (faction_owns_base) {
-        if ((soc_category == 2 && soc_model == 1)
-            || (soc_category == 3 && soc_model == soc_category)) {
-            if (SocialCategories[soc_category].model_effect[soc_model]
-                    .values_[effect_id] < 0) {
-                return 1;
-            }
-        }
-    }
-
-    faction_owns_base = 0;
-    base_id = GameDataStateStorage.fields_.secret_project_.network_backbone();
-    if (base_id >= 0) {
-        unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (base_faction_id == factionID_);
-    }
-    if (faction_owns_base) {
-        if (soc_category == 3 && soc_model == 1) {
-            if (SocialCategories[3].model_effect[1].values_[effect_id] < 0) {
-                return 1;
-            }
-        }
+    if (has_project(SP_NETWORK_BACKBONE, factionID_) && soc_category == 3 && soc_model == 1
+        && SocialCategories[soc_category].model_effect[soc_model].values_[effect_id] < 0) {
+        return 1;
     }
     return 0;
 }
@@ -1142,13 +1110,7 @@ void SocialWin::draw_mouseover() {
                 value = ABS(PlayersData[factionID_].soc_effect_base.values_[effect]);
                 count += value != 0;
             } else {
-                if (has_project(SP_CLONING_VATS, factionID_)
-                    && ((category == 2 && model == 1) || (category == 3 && model == 3))
-                    && SocialCategories[category].model_effect[model].values_[effect] < 0) {
-                    continue;
-                }
-                if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && model == 1
-                    && SocialCategories[3].model_effect[1].values_[effect] < 0) {
+                if (immune(category, model, effect)) {
                     continue;
                 }
                 value = ABS(SocialCategories[category].model_effect[model].values_[effect]);
@@ -1168,13 +1130,7 @@ void SocialWin::draw_mouseover() {
                 if (effect == 3) {
                     continue;
                 }
-                if (has_project(SP_CLONING_VATS, factionID_)
-                    && ((category == 2 && model == 1) || (category == 3 && model == 3))
-                    && SocialCategories[category].model_effect[model].values_[effect] < 0) {
-                    continue;
-                }
-                if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && model == 1
-                    && SocialCategories[3].model_effect[1].values_[effect] < 0) {
+                if (immune(category, model, effect)) {
                     continue;
                 }
                 int value;
