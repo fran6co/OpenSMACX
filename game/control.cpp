@@ -821,17 +821,14 @@ void __cdecl wait_2() {
 // RECOVERY_LITERAL: v1 0x0068B48C 0x0068B499 $SG68421 0x0051F2E0
 // WORKAROUND(decl): temporary spends for random_events (BACKEND 70, 70.1, 70.2).
 // Each term of a dead sum costs two compiler temporaries and emits no code.
-// The top spend (476 terms) moves the per-function symbol counter past 0x800
-// ahead of MapLongitude's memory symbol, so its key wraps small; the second
-// (505 terms, after `case 21: {`) brings the case-21 temporaries back into
-// their window. Swept: top 443..482 x second 484..520 gives the image (with
-// the case-19 store through Bases[]). Unit pads cannot replace it: the counter
-// restarts per function (0..1500 pads, no change). The original source fact
-// that numbered MapLongitude this high is unknown. One sum of 450..478
-// different terms anywhere before case 14, without the second sum, leaves only
-// the two has_fac reads of the outbreak loop (0x51FCA0), so whatever is missing
-// comes before case 14.
-#define RANDOM_EVENTS_SPEND1(v) ((v) ^ 1)
+// The top spend moves the function's symbol counter past 0x800 before the
+// tile tests of case 7 (358..400 terms do); the second one, after
+// `case 21: {`, brings that case back into its window. Written-out array
+// accesses cost the same temporaries: Bases[base_id] at every use, as the Mac
+// build has it, and the energy reserves in place took 100 terms off the top
+// sum. Bodies of expanded helpers cost next to nothing. A charge of 17 terms at
+// each use of the map and facility helpers replaces both sums, so the original
+// probably had more such accesses all over the function.
 #define RANDOM_EVENTS_SPEND8(v) (((v) ^ 1) + ((v) ^ 2) + ((v) ^ 3) + ((v) ^ 4) + ((v) ^ 5) + ((v) ^ 6) + ((v) ^ 7) + ((v) ^ 8))
 #define RANDOM_EVENTS_SPEND64(v) (RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v))
 
@@ -845,7 +842,7 @@ void __cdecl random_events(int mode) {
     (void)(MapLongitudeBounds);
     // One flag/counter home ([ebp-0x1c], varset): the ocean-tile count of the
     // landmark check and the energy-bank flag of the solar surge (rows 76 -> 38).
-    int spend = RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND1(mode) + RANDOM_EVENTS_SPEND1(mode) + RANDOM_EVENTS_SPEND1(mode) + RANDOM_EVENTS_SPEND1(mode);  // WORKAROUND(decl)
+    int spend = RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode);
     int water;
     int f;
     int j;
@@ -922,22 +919,21 @@ void __cdecl random_events(int mode) {
     if (base_id >= GameDataStateStorage.fields_.base_current_count_) {
         return;
     }
-    Base &base = Bases[base_id];
-    if (base.population_size <= 3) {
+    if (Bases[base_id].population_size <= 3) {
         return;
     }
-    if (PlayersData[base.faction_id_current].current_num_bases <= 1) {
+    if (PlayersData[Bases[base_id].faction_id_current].current_num_bases <= 1) {
         return;
     }
-    if (base.event & 0x7E00) {
+    if (Bases[base_id].event & 0x7E00) {
         return;
     }
     const int event = random(0, 22);
-    const int faction = base.faction_id_current;
-    const int x = base.x;
-    const int y = base.y;
+    const int faction = Bases[base_id].faction_id_current;
+    const int x = Bases[base_id].x;
+    const int y = Bases[base_id].y;
     parse_num(0, 10);
-    parse_says(0, base.name_string, -1, -1);
+    parse_says(0, Bases[base_id].name_string, -1, -1);
     clear();
     switch (event) {
     case 0:
@@ -946,13 +942,13 @@ void __cdecl random_events(int mode) {
             && random(0, 4)) {
             return;
         }
-        base.event |= BEVENT_BUMPER;
+        Bases[base_id].event |= BEVENT_BUMPER;
         says("BUMPER");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             POP2(StringTemp, "bump_sm.pcx", base_id);
@@ -962,13 +958,13 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].ranking < (GameDataStateStorage.fields_.turn_current_num_ >= 150 ? 5 : 4)) {
             return;
         }
-        base.event |= BEVENT_FAMINE;
+        Bases[base_id].event |= BEVENT_FAMINE;
         says("FAMINE");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             if (Players[faction].rule_flags & RFLAG_ALIEN) {
@@ -984,13 +980,13 @@ void __cdecl random_events(int mode) {
             && random(0, 4)) {
             return;
         }
-        base.event |= BEVENT_INDUSTRY;
+        Bases[base_id].event |= BEVENT_INDUSTRY;
         says("INDUSTRY");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             POP2(StringTemp, "indbm_sm.pcx", base_id);
@@ -1000,13 +996,13 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].ranking < (GameDataStateStorage.fields_.turn_current_num_ >= 150 ? 5 : 4)) {
             return;
         }
-        base.event |= BEVENT_BUST;
+        Bases[base_id].event |= BEVENT_BUST;
         says("BUST");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             POP2(StringTemp, "genwarning_sm.pcx", base_id);
@@ -1018,13 +1014,13 @@ void __cdecl random_events(int mode) {
             && random(0, 4)) {
             return;
         }
-        base.event |= BEVENT_HEAT_WAVE;
+        Bases[base_id].event |= BEVENT_HEAT_WAVE;
         says("HEATWAVE");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             POP2(StringTemp, "heat_sm.pcx", base_id);
@@ -1034,13 +1030,13 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].ranking < (GameDataStateStorage.fields_.turn_current_num_ >= 150 ? 5 : 4)) {
             return;
         }
-        base.event |= BEVENT_CLOUD_COVER;
+        Bases[base_id].event |= BEVENT_CLOUD_COVER;
         says("CLOUDCOVER");
         if (!strlen(StringTemp)) {
             return;
         }
-        if (base.event & 0x7E00) {
-            base.counters_[0] = 10;
+        if (Bases[base_id].event & 0x7E00) {
+            Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_ || IsMultiplayerPBEM) {
             POP2(StringTemp, "cloud_sm.pcx", base_id);
@@ -1055,7 +1051,7 @@ void __cdecl random_events(int mode) {
                 parse_say(1, Facility[FAC_RESEARCH_HOSPITAL].name, -1, -1);
             }
             if (faction == ConsoleGlobal.faction_id_) {
-                ConsoleGlobal.focus(base.x, base.y, ConsoleGlobal.faction_id_);
+                ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, ConsoleGlobal.faction_id_);
                 POP2("PROMETHEUS1", "biohazd_sm.pcx", base_id);
             } else if (IsMultiplayerPBEM) {
                 POP2("PROMETHEUS1", "biohazd_sm.pcx", base_id);
@@ -1071,7 +1067,7 @@ void __cdecl random_events(int mode) {
                 parse_say(1, Facility[FAC_CLINICAL_IMMORTALITY].name, -1, -1);
             }
             if (faction == ConsoleGlobal.faction_id_) {
-                ConsoleGlobal.focus(base.x, base.y, ConsoleGlobal.faction_id_);
+                ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, ConsoleGlobal.faction_id_);
                 POP2("PROMETHEUS2", "biohazd_sm.pcx", base_id);
             } else if (IsMultiplayerPBEM) {
                 POP2("PROMETHEUS2", "biohazd_sm.pcx", base_id);
@@ -1080,17 +1076,17 @@ void __cdecl random_events(int mode) {
             if (PlayersData[faction].ranking < (GameDataStateStorage.fields_.turn_current_num_ >= 150 ? 5 : 4)) {
                 return;
             }
-            int radius = (base.population_size + 1) / 2;
+            int radius = (Bases[base_id].population_size + 1) / 2;
             parse_num(1, radius);
-                        if (base.faction_id_current == ConsoleGlobal.faction_id_
-                || (base.visibility & (1 << ConsoleGlobal.faction_id_))) {
+            if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
                 seen = 1;
-                ConsoleGlobal.focus(base.x, base.y, ConsoleGlobal.faction_id_);
+                ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, ConsoleGlobal.faction_id_);
             } else {
                 seen = 0;
             }
             for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-                if (cursor_dist(Bases[i].x, Bases[i].y, base.x, base.y) <= radius
+                if (cursor_dist(Bases[i].x, Bases[i].y, Bases[base_id].x, Bases[base_id].y) <= radius
                     && !has_fac(FAC_RESEARCH_HOSPITAL, i, 0)
                     && !has_fac(FAC_NANOHOSPITAL, i, 0)
                     && !has_project(SP_HUMAN_GENOME_PROJ, Bases[i].faction_id_current)
@@ -1124,8 +1120,8 @@ void __cdecl random_events(int mode) {
         int i;
         int tx, ty;
         for (i = 0; i < 9; i++) {
-            tx = wrap_map_x(base.x + RadiusOffsetX[i]);
-            ty = base.y + RadiusOffsetY[i];
+            tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+            ty = Bases[base_id].y + RadiusOffsetY[i];
             if (on_map(tx, ty) && bonus_at(tx, ty, 0)
                 && is_known(tx, ty, faction)) {
                 int owner;
@@ -1138,8 +1134,8 @@ void __cdecl random_events(int mode) {
                 }
             }
         }
-        tx = wrap_map_x(base.x + RadiusOffsetX[pick]);
-        ty = base.y + RadiusOffsetY[pick];
+        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[pick]);
+        ty = Bases[base_id].y + RadiusOffsetY[pick];
         if (!on_map(tx, ty)) {
             return;
         }
@@ -1221,10 +1217,11 @@ void __cdecl random_events(int mode) {
         }
         parse_say(1, Resource[resource].name_plural, -1, -1);
         int ocean = is_ocean(tx, ty);
-        // The image keeps the unreferenced energy pictures: after the
-        // nutrient test the nested `resource ?` arm is folded to the minerals one.
-        const char *pic = !resource ? (ocean ? "rdneuw_sm.pcx" : "rdneul_sm.pcx")
-                        : resource ? (ocean ? "rdminw_sm.pcx" : "rdminl_sm.pcx")
+        // BUG IN THE ORIGINAL: `resource = 1` where `resource == 1` was meant,
+        // so new energy shows the minerals picture. The Mac build loads the 1
+        // and tests it; here only the unused energy pictures are left.
+        const char *pic = resource == 0 ? (ocean ? "rdneuw_sm.pcx" : "rdneul_sm.pcx")
+                        : (resource = 1) ? (ocean ? "rdminw_sm.pcx" : "rdminl_sm.pcx")
                         : (ocean ? "rdengw_sm.pcx" : "rdengl_sm.pcx");
         POP2("NEWRESOURCE", pic, -1);
         return;
@@ -1284,24 +1281,23 @@ void __cdecl random_events(int mode) {
         POP2("SUNSPOTS", "solar_sm.pcx", -1);
         return;
     case 12: {
-        int reserves = PlayersData[faction].energy_reserves;
-        if (reserves <= 1000) {
-            if (PlayersData[faction].ranking <= 4 && reserves <= 500) {
-                PlayersData[faction].energy_reserves = reserves * 2;
+        if (PlayersData[faction].energy_reserves <= 1000) {
+            if (PlayersData[faction].ranking <= 4 && PlayersData[faction].energy_reserves <= 500) {
+                PlayersData[faction].energy_reserves *= 2;
                 if (faction == ConsoleGlobal.faction_id_) {
-                    parse_num(0, reserves * 2);
+                    parse_num(0, PlayersData[faction].energy_reserves);
                     ConsoleGlobal.update_data(0);
                     POP2("ENERGYBOOM", "markbm_sm.pcx", -1);
                 }
             }
-        } else if (is_human(faction) || reserves > 2000) {
-            PlayersData[faction].energy_reserves = reserves / 4;
+        } else if (is_human(faction) || PlayersData[faction].energy_reserves > 2000) {
+            PlayersData[faction].energy_reserves /= 4;
             if (faction == ConsoleGlobal.faction_id_) {
-                parse_num(0, reserves / 4);
+                parse_num(0, PlayersData[faction].energy_reserves);
                 ConsoleGlobal.update_data(0);
                 POP2("INFLATION", "markbm_sm.pcx", -1);
             } else if (IsMultiplayerPBEM) {
-                parse_num(0, reserves / 4);
+                parse_num(0, PlayersData[faction].energy_reserves);
                 POP2("INFLATION", "markbm_sm.pcx", -1 - faction);
             }
         }
@@ -1316,8 +1312,8 @@ void __cdecl random_events(int mode) {
         }
         seen = 0;
         for (int i = 0; i < 21; i++) {
-            mode = wrap_map_x(base.x + RadiusOffsetX[i]);
-            int ty = base.y + RadiusOffsetY[i];
+            mode = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+            int ty = Bases[base_id].y + RadiusOffsetY[i];
             if (!on_map(mode, ty)) {
                 continue;
             }
@@ -1337,8 +1333,8 @@ void __cdecl random_events(int mode) {
             if (IsMultiplayerPBEM) {
                 seen = 1;
             } else if (faction == ConsoleGlobal.faction_id_
-                       || base.faction_id_current == ConsoleGlobal.faction_id_
-                       || (base.visibility & (1 << ConsoleGlobal.faction_id_))) {
+                       || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                       || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
                 if (!seen) {
                     ConsoleGlobal.focus(x, y, ConsoleGlobal.faction_id_);
                     if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) && !IsMultiplayerNet) {
@@ -1384,7 +1380,7 @@ void __cdecl random_events(int mode) {
              & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO) {
             return;
         }
-        if (cursor_dist(base.x, base.y, GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_) > 5) {
+        if (cursor_dist(Bases[base_id].x, Bases[base_id].y, GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_) > 5) {
             return;
         }
         if (!is_known(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_, faction)) {
@@ -1585,8 +1581,8 @@ void __cdecl random_events(int mode) {
             Bases[base_id].counters_[0] = 10;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            if (!ConsoleGlobal.focus(base.x, base.y, faction)) {
-                draw_radius(base.x, base.y, 2, 2);
+            if (!ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction)) {
+                draw_radius(Bases[base_id].x, Bases[base_id].y, 2, 2);
             }
         }
         if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
@@ -1652,8 +1648,8 @@ void __cdecl random_events(int mode) {
             PlayersData[faction].energy_reserves += 50;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            if (!ConsoleGlobal.focus(base.x, base.y, faction)) {
-                draw_radius(base.x, base.y, 2, 2);
+            if (!ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction)) {
+                draw_radius(Bases[base_id].x, Bases[base_id].y, 2, 2);
             }
         }
         if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
@@ -1672,7 +1668,7 @@ void __cdecl random_events(int mode) {
         if (has_fac(FAC_NETWORK_NODE, base_id, 0)) {
             PlayersData[faction].tech_accumulated = tech_rate(faction);
             if (faction == ConsoleGlobal.faction_id_) {
-                ConsoleGlobal.focus(base.x, base.y, faction);
+                ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction);
             }
             if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
                 return;
@@ -1686,7 +1682,7 @@ void __cdecl random_events(int mode) {
         PlayersData[faction].tech_accumulated = 0;
         PlayersData[faction].net_random_event = 0;
         if (faction == ConsoleGlobal.faction_id_) {
-            ConsoleGlobal.focus(base.x, base.y, faction);
+            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction);
         }
         if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
             return;
@@ -1699,11 +1695,11 @@ void __cdecl random_events(int mode) {
         }
         if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
             int count = 0;
-            while (base.surplus[RSC_NUTRIENTS] > 0) {
+            while (Bases[base_id].surplus[RSC_NUTRIENTS] > 0) {
                 if (++count >= 3) {
                     break;
                 }
-                ++base.population_size;
+                ++Bases[base_id].population_size;
                 set_base(base_id);
                 base_compute(1);
             }
@@ -1711,8 +1707,8 @@ void __cdecl random_events(int mode) {
                 return;
             }
             if (faction == ConsoleGlobal.faction_id_) {
-                if (!ConsoleGlobal.focus(base.x, base.y, faction)) {
-                    draw_tile(base.x, base.y, 2);
+                if (!ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction)) {
+                    draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
                 }
             }
             if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
@@ -1728,7 +1724,7 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].ranking < (GameDataStateStorage.fields_.turn_current_num_ >= 150 ? 5 : 4)) {
             return;
         }
-        if (base.assimilation_turns_left) {
+        if (Bases[base_id].assimilation_turns_left) {
             return;
         }
         // Through the array, not the `base` reference: the image loads
@@ -1736,7 +1732,7 @@ void __cdecl random_events(int mode) {
         // through the reference, a possible alias, would forbid.
         Bases[base_id].assimilation_turns_left = 5;
         if (faction == ConsoleGlobal.faction_id_) {
-            ConsoleGlobal.focus(base.x, base.y, faction);
+            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, faction);
         }
         if (faction != ConsoleGlobal.faction_id_ && !IsMultiplayerPBEM) {
             return;
@@ -1759,8 +1755,8 @@ void __cdecl random_events(int mode) {
         }
         seen = 0;
         for (int i = 0; i < 21; i++) {
-            int x2 = wrap_map_x(base.x + RadiusOffsetX[i]);
-            int y2 = base.y + RadiusOffsetY[i];
+            int x2 = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+            int y2 = Bases[base_id].y + RadiusOffsetY[i];
             if (!on_map(x2, y2)) {
                 continue;
             }
@@ -1781,8 +1777,8 @@ void __cdecl random_events(int mode) {
                 continue;
             }
             if (faction == ConsoleGlobal.faction_id_
-                || base.faction_id_current == ConsoleGlobal.faction_id_
-                || (base.visibility & (1 << ConsoleGlobal.faction_id_))) {
+                || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
                 if (!seen) {
                     ConsoleGlobal.focus(x, y, ConsoleGlobal.faction_id_);
                     if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) && !IsMultiplayerNet) {
@@ -1806,12 +1802,13 @@ void __cdecl random_events(int mode) {
         if (!seen) {
             return;
         }
-        parse_says(0, base.name_string, -1, -1);
+        parse_says(0, Bases[base_id].name_string, -1, -1);
         POP2("KELPWIPE", 0, faction == ConsoleGlobal.faction_id_ ? base_id : -1);
         return;
     }
     case 21: {
-        int spend2 = RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND8(mode) + RANDOM_EVENTS_SPEND1(mode);  // WORKAROUND(decl)
+        int spend2 = RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode);
+    int spend;
         if (IsMultiplayerPBEM) {
             return;
         }
@@ -1823,8 +1820,8 @@ void __cdecl random_events(int mode) {
         }
         seen = 0;
         for (int i = 0; i < 21; i++) {
-            int x2 = wrap_map_x(base.x + RadiusOffsetX[i]);
-            int y2 = base.y + RadiusOffsetY[i];
+            int x2 = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+            int y2 = Bases[base_id].y + RadiusOffsetY[i];
             if (!on_map(x2, y2)) {
                 continue;
             }
@@ -1845,8 +1842,8 @@ void __cdecl random_events(int mode) {
                 continue;
             }
             if (faction == ConsoleGlobal.faction_id_
-                || base.faction_id_current == ConsoleGlobal.faction_id_
-                || (base.visibility & (1 << ConsoleGlobal.faction_id_))) {
+                || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
                 if (!seen) {
                     ConsoleGlobal.focus(x, y, ConsoleGlobal.faction_id_);
                     if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) && !IsMultiplayerNet) {
@@ -1870,7 +1867,7 @@ void __cdecl random_events(int mode) {
         if (!seen) {
             return;
         }
-        parse_says(0, base.name_string, -1, -1);
+        parse_says(0, Bases[base_id].name_string, -1, -1);
         POP2("PLATFORMWIPE", 0, faction == ConsoleGlobal.faction_id_ ? base_id : -1);
         break;
     }
