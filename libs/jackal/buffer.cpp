@@ -257,7 +257,7 @@ Buffer::Buffer() {
         for (int entry = 0; entry < 256; ++entry) {
             dib_.bmiColors[entry].rgbRed = 0;
             dib_.bmiColors[entry].rgbGreen = 0;
-            dib_.bmiColors[entry].rgbBlue = static_cast<BYTE>(entry);
+            dib_.bmiColors[entry].rgbBlue = (BYTE)entry;
             dib_.bmiColors[entry].rgbReserved = 0;
         }
     }
@@ -546,7 +546,7 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
             return 0x12;
         }
         created->QueryInterface(IID_IDirectDrawSurface2,
-                                reinterpret_cast<void **>(&surface_));
+                                (void **)&surface_);
     }
     if (borrowed != 0) {
         surface_ = direct_draw->surface;
@@ -878,7 +878,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
     // at 0x005D7EC1, and pushes its result from EAX four instructions
     // later - which is what a local assigned before the call looks like.
     const DWORD size = GetFileSize(map.get_handle(), NULL);
-    return load_pcx(static_cast<BYTE *>(map.get_view()), size,
+    return load_pcx((BYTE *)map.get_view(), size,
                     palette, tgl, height);
 }
 
@@ -999,7 +999,7 @@ int Buffer::set_clip(RECT *rect) {
         clip.rdh.rcBound = rect1_;
         clip.rects[0] = rect1_;
 
-        clipper_->SetClipList(reinterpret_cast<LPRGNDATA>(&clip), 0);
+        clipper_->SetClipList((LPRGNDATA)&clip, 0);
         surface_->SetClipper(clipper_);
     }
     return 0;
@@ -1075,7 +1075,7 @@ void Buffer::setup_buff_sprite(int colour) {
     if (colour == -1) {
         colour = WinFillColour;
     }
-    sprite_image_.pcBits_ = static_cast<unsigned char *>(get_data());
+    sprite_image_.pcBits_ = (unsigned char *)get_data();
     sprite_image_.iSpriteWidth2_ = stride_;
     sprite_image_.iSpriteWidth_ = pixel_width();
     sprite_image_.iSpriteHeight_ = pixel_height();
@@ -1822,7 +1822,7 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
         const int x = clipped.left;
         if (x < dib_.bmiHeader.biWidth && y < -dib_.bmiHeader.biHeight) {
             unsigned char *pixel = acquire_pixels() != 0
-                ? stride_ * y + static_cast<unsigned char *>(locked_bits_) + x : 0;
+                ? stride_ * y + (unsigned char *)locked_bits_ + x : 0;
             if (pixel == 0) {
                 return 7;
             }
@@ -1894,7 +1894,7 @@ int Buffer::map_colors(RECT *area, unsigned char *table) {
         const int x = clipped.left;
         if (x < pixel_width() && y < pixel_height()) {
             unsigned char *pixel = acquire_pixels() != 0
-                ? stride_ * y + static_cast<unsigned char *>(locked_bits_) + x : 0;
+                ? stride_ * y + (unsigned char *)locked_bits_ + x : 0;
             if (pixel == 0) {
                 return 7;
             }
@@ -2599,7 +2599,7 @@ static int BufferGouraudClipRight;          //9B3A44..48
 static BufferGouraudRow BufferGouraudClipBottomY;//9B3A48..4C
 
 static int buffer_gouraud_fixed(int v) {
-    return static_cast<int>(static_cast<unsigned int>(v) << 16);
+    return (int)((unsigned int)v << 16);
 }
 
 // ORIGINAL: 0x005DB400 sub_5db400 0x005DB400-0x005DB44F FILE BYTE_EXACT
@@ -2643,7 +2643,7 @@ int Buffer::write_vertical(char *text, RECT *area) {
     // stringstruct free scaffold's +30/rect2_ saved rectangle.
     RECT saved = rect1_;
     set_clip(area);
-    int length = static_cast<int>(strlen(text));
+    int length = (int)strlen(text);
     int advance = text_line_height();
     int room = area->bottom - area->top;
     // One default-font test per pass, then the shrink test: the image
@@ -2987,7 +2987,7 @@ int Buffer::wrap_cent(Font * font_override, char * text, int x_coord,
                 breakPos = find_line_break_l(str, &wrap_width, len);
                 if (breakPos != 0) {
                     write_cent_l(str, x_coord, y, width,
-                                 static_cast<int>(breakPos - str));
+                                 (int)(breakPos - str));
                 }
                 else {
                     write_cent_l(str, x_coord, y, width, strlen(str));
@@ -3202,7 +3202,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
         cursor += segment_length + 1;
         x += run_width;
         remaining -= segment_length + 1;
-        if (static_cast<int>(field_528_) >= 0) {
+        if ((int)field_528_ >= 0) {
             SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
             release_hdc(1);
             return fonts_[font_slot]->width(text, length) + x;
@@ -3451,7 +3451,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                     if (found[-1] == ' ' || found == segment) {
                         return found;
                     }
-                    return const_cast<char *>(memrchr(text, found, ' '));
+                    return (char *)memrchr(text, found, ' ');
                 }
             } else {
                 found = fonts_[0]->find_line_break_l(
@@ -3461,7 +3461,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                     if (found[-1] == ' ' || found == segment) {
                         return found;
                     }
-                    return const_cast<char *>(memrchr(text, found, ' '));
+                    return (char *)memrchr(text, found, ' ');
                 }
             }
 
@@ -3492,7 +3492,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                 if (found[-1] == ' ' || found == segment) {
                     return found;
                 }
-                return const_cast<char *>(memrchr(text, found, ' '));
+                return (char *)memrchr(text, found, ' ');
             }
         } else {
             found = fonts_[0]->find_line_break_l(
@@ -3502,7 +3502,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                 if (found[-1] == ' ' || found == segment) {
                     return found;
                 }
-                return const_cast<char *>(memrchr(text, found, ' '));
+                return (char *)memrchr(text, found, ' ');
             }
         }
         markup_pending_ = 0;
@@ -3938,7 +3938,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
         }
         run_x = x;
         x = write_raw_l(str, x, y_coord,
-                              static_cast<int>(stop - str));
+                              (int)(stop - str));
 
         const int pending = markup_pending_;
         if (pending == 1) {
@@ -3953,15 +3953,15 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             if (close) {
                 // The label between `=` and `>` is copied out and owned.
                 if (link_count_ < 20) {
-                    const int label = static_cast<int>(close - str);
+                    const int label = (int)(close - str);
                     link_labels_[link_count_ - 1] =
-                        static_cast<char *>(mem_get(label + 1));
+                        (char *)mem_get(label + 1);
                     if (link_labels_[link_count_ - 1]) {
                         memcpy(link_labels_[link_count_ - 1], str, label);
                         link_labels_[link_count_ - 1][label] = '\0';
                     }
                 }
-                len += static_cast<int>(str - close) - 1;
+                len += (int)(str - close) - 1;
                 str = close + 1;
             }
             next_slot = 0;
@@ -3989,7 +3989,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
     // The tail reuses the loop's run_x and x (one frame slot, [ebp-4],
     // holds run_x in both; the Mac's tail has the same shape).
     run_x = x;
-    x = write_raw_l(str, x, y_coord, static_cast<int>(stop - str));
+    x = write_raw_l(str, x, y_coord, (int)(stop - str));
     if (write_font_slot_ == 3 && link_count_ < 20) {
         Font *const link_font = fonts_[3] ? fonts_[3] : fonts_[0];
         if (link_font) {
@@ -4050,7 +4050,7 @@ int Buffer::write_l(LPSTR text, int x_coord, int y_coord, int len) {
     if (!fonts_[0] || !fonts_[0]->is_initialized()) {
         return 3;
     }
-    len = max(0, min(static_cast<int>(strlen(text)), len));
+    len = max(0, min((int)strlen(text), len));
     if (len == 0) {
         return x_coord;
     }
@@ -4128,10 +4128,10 @@ int Buffer::write_l(LPSTR text, RECT *rect, int len) {
     // LEVER: the clamped count is stored back into `len`, as in
     // write_cent_l(rect). With a separate `limit` local and the in-line
     // text_height() below, VC6 swaps text and the count between EBX and EBP.
-    if (min(static_cast<int>(strlen(text)), len) < 0) {
+    if (min((int)strlen(text), len) < 0) {
         return 0;
     }
-    len = min(static_cast<int>(strlen(text)), len);
+    len = min((int)strlen(text), len);
     if (len == 0) {
         return 0;
     }
@@ -4214,7 +4214,7 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
     // 0x005DD08A. Two separate `if (...) return x_coord;` statements make
     // VC6 emit that epilogue twice; a short-circuit `||` gives it one.
     int limit;
-    limit = max(0, min(static_cast<int>(strlen(text)), len));
+    limit = max(0, min((int)strlen(text), len));
     if (limit == 0) {
         return x_coord;
     }
@@ -4322,8 +4322,8 @@ int Buffer::write_cent_l(LPSTR text, RECT *rect, int len) {
     // FIVE STRLEN CALLS: the `MIN` macro used twice, plus the measurement.
     // The Mac clamps into `len` (0 when negative) and tests it once; VC6
     // threads the negative arm straight to the zero return.
-    len = min(static_cast<int>(strlen(text)), len) < 0
-        ? 0 : min(static_cast<int>(strlen(text)), len);
+    len = min((int)strlen(text), len) < 0
+        ? 0 : min((int)strlen(text), len);
     if (len == 0) {
         return 0;
     }
@@ -4352,7 +4352,7 @@ int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
     if (fonts_[0] == 0 || fonts_[0]->font_obj_ == 0) {
         return 3;
     }
-    len = max(0, min(static_cast<int>(strlen(text)), len));
+    len = max(0, min((int)strlen(text), len));
     if (len == 0) {
         return x_coord;
     }
@@ -4411,7 +4411,7 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int field_width,
         return 3;
     }
 
-    len = max(0, min(static_cast<int>(strlen(text)), len));
+    len = max(0, min((int)strlen(text), len));
     if (len == 0) {
         return x_coord;
     }
@@ -4437,7 +4437,7 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int len) {
         return x_coord;
     }
     if ((fonts_[0] != 0) && (fonts_[0]->font_obj_ != 0)) {
-        len = max(0, min(static_cast<int>(strlen(text)), len));
+        len = max(0, min((int)strlen(text), len));
         if (len == 0) {
             return x_coord;
         }
@@ -4464,10 +4464,10 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
         if (fonts_[0] == 0 || fonts_[0]->font_obj_ == 0) {
             return 3;
         }
-        if (min(static_cast<int>(strlen(text)), len) < 0) {
+        if (min((int)strlen(text), len) < 0) {
             return 0;
         }
-        len = min(static_cast<int>(strlen(text)), len);
+        len = min((int)strlen(text), len);
         if (len == 0) {
             return 0;
         }
@@ -5125,7 +5125,7 @@ int Buffer::wrap_flying(char *text) {
 int Buffer::wrap_flying_flush() {
     const char *const text = (const char *)BufferStringWork;
     if (text[0] != '\0') {
-        write_multi_font_raw(const_cast<char *>(text), flying_x_, flying_y_);
+        write_multi_font_raw((char *)text, flying_x_, flying_y_);
         int lineAdvance = text_line_height();
         flying_y_ = flying_y_ + lineAdvance;
         field_18_ = field_18_ + 1;
@@ -5191,7 +5191,7 @@ int Buffer::wrap_cent_flying(char *text) {
         char *next;
         if (Buffer::str_height_ < Buffer::flying_width_) {
             // Native strlen occurs before BOTH live width reads.
-            int length = static_cast<int>(strlen(text));
+            int length = (int)strlen(text);
             int available = Buffer::flying_width_ - Buffer::str_height_;
             next = find_line_break_l(text, &available, length);
         } else {
@@ -5406,7 +5406,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
     int done;
     int max_x;
     if (vertices == 0) return 16; // Native does not validate lights.
-    BufferGouraudSurface = static_cast<unsigned char *>(get_data());
+    BufferGouraudSurface = (unsigned char *)get_data();
     if (BufferGouraudSurface != 0) {
         // Hand-written assembly: the rasterizer resets the FPU with FINIT.
         __asm finit
@@ -5444,7 +5444,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
             }
             if (min_y < max_y) {
                 const int pitch = BufferGouraudStride;
-                const int base = reinterpret_cast<int>(BufferGouraudSurface);
+                const int base = (int)BufferGouraudSurface;
                 GouraudLineY.coordinate = pitch * min_y + base;
                 BufferGouraudClipBottomY.coordinate =
                     BufferGouraudClipBottomY.coordinate * pitch + base;
@@ -5629,20 +5629,20 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     if (amount == 0) first_color = second_color;
     else if (amount == total) second_color = first_color;
 
-    float width_float = static_cast<float>(width);
+    float width_float = (float)width;
     const float &half_width = width_float * 0.5f;
-    float height_float = static_cast<float>(height);
+    float height_float = (float)height;
     float half_height = height_float * 0.5f;
     // The constant at 0x0066D8BC is 6.28f.
     float sweep = amount * 6.28f;
     double angle = sweep / total;
-    float sine_width = static_cast<float>(sin(angle) * width_float);
+    float sine_width = sin(angle) * width_float;
     // The image keeps cosine_width and pie_radius's height_squared on
     // the x87 stack without rounding through a memory store.
     const double &cosine = cos(angle);
     float cosine_width = cosine * width_float;
-    int wedge_x = static_cast<int>(center_x + sine_width);
-    int wedge_y = static_cast<int>(center_y - cosine_width);
+    int wedge_x = (int)(center_x + sine_width);
+    int wedge_y = (int)(center_y - cosine_width);
     float ratio = cosine_width / sine_width;
 
     RECT remap;
@@ -5656,7 +5656,7 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
         } else {
             double radius = pie_radius(amount, total, half_width, half_height, ratio);
             remap = *area;
-            remap.right = static_cast<int>(radius) + center_x;
+            remap.right = (int)radius + center_x;
         }
     }
     offset_rect(&remap, 0, thickness);
@@ -5802,11 +5802,11 @@ int Buffer::write_pcx(char *filename) {
 
     // Original5DF6BE saves the pixels before create; header fields below
     // are read again after create, rather than sharing its size snapshot.
-    const unsigned char *bits = static_cast<const unsigned char *>(locked_bits_);
+    const unsigned char *bits = (const unsigned char *)locked_bits_;
     // Mac witness (write_pcx__6BufferFPc +0x94): the size reads the
     // height field in place as width * -height * 2 + 0x80.
-    unsigned char *view = static_cast<unsigned char *>(map.create(
-        name, static_cast<unsigned int>(pixel_width() * pixel_height() * 2 + 0x80), 1));
+    unsigned char *view = (unsigned char *)map.create(
+        name, (unsigned int)(pixel_width() * pixel_height() * 2 + 0x80), 1);
     if (view == 0) {
         free_data(1);
         return 4;
@@ -5927,7 +5927,7 @@ int Buffer::write_bmp(char *filename) {
     BITMAPFILEHEADER file_header;
     BITMAPINFOHEADER info_header;
     // RECOVERY_LITERAL: v1 0x00696CF8 0x00696CFB $SG49657 0x005DF910
-    file_header.bfType = *reinterpret_cast<const WORD *>("BM");
+    file_header.bfType = *(const WORD *)("BM");
     file_header.bfSize = 0x436 - stride_ * dib_.bmiHeader.biHeight;
     file_header.bfOffBits = 0x436;
     file_header.bfReserved1 = 0;
@@ -5954,7 +5954,7 @@ int Buffer::write_bmp(char *filename) {
     // Original5DFAA5 reloads height after all three header/table writes;
     // original5DFAC7 reloads width for every row write.
     const int current_height = dib_.bmiHeader.biHeight;
-    unsigned char *row = static_cast<unsigned char *>(locked_bits_)
+    unsigned char *row = (unsigned char *)locked_bits_
         - (current_height + 1) * stride_;
     for (int i = 0; i < -current_height; i++) {
         fwrite(row, pixel_width(), 1, file);
@@ -6260,7 +6260,7 @@ int Buffer::fill(RECT *area, int color) {
         return 0;
     }
     char *destination = acquire_pixels() != 0
-        ? stride_ * top + static_cast<char *>(locked_bits_) + left : 0;
+        ? stride_ * top + (char *)locked_bits_ + left : 0;
     if (destination == 0) {
         return 0;
     }
@@ -6708,14 +6708,14 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
                 row_step = -stride;
                 height = -height;
             }
-            unsigned char *dest = static_cast<unsigned char *>(locked_bits_)
+            unsigned char *dest = (unsigned char *)locked_bits_
                 + stride_ * y1 + x1;
             if (run > height) {
                 const int quotient = run / height;
                 for (int row = 0; row <= height; ++row) {
                     for (int column = 0; column <= quotient; ++column) {
                         if (dest != 0) {
-                            *dest++ = static_cast<unsigned char>(fill_colour);
+                            *dest++ = (unsigned char)fill_colour;
                         }
                     }
                     dest += row_step;
@@ -6723,7 +6723,7 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
             } else {
                 for (int row = 0; row <= height; ++row) {
                     if (dest != 0) {
-                        *dest = static_cast<unsigned char>(fill_colour);
+                        *dest = (unsigned char)fill_colour;
                     }
                     error += run;
                     if (error > 0) {
@@ -6823,17 +6823,17 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             if (phase < 0) {
                 if (first_color != -1) {
-                    *pixel = static_cast<unsigned char>(first_color);
+                    *pixel = (unsigned char)first_color;
                 }
                 if (++phase == 0) {
                     phase = pattern_off;
                 }
             } else {
                 if (second_color != -1) {
-                    *pixel = static_cast<unsigned char>(second_color);
+                    *pixel = (unsigned char)second_color;
                 }
                 if (--phase == 0) {
                     phase = pattern_on;
@@ -6857,14 +6857,14 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                 }
                 if (phase < 0) {
                     if (first_color != -1) {
-                        *pixel = static_cast<unsigned char>(first_color);
+                        *pixel = (unsigned char)first_color;
                     }
                     if (++phase == 0) {
                         phase = pattern_off;
                     }
                 } else {
                     if (second_color != -1) {
-                        *pixel = static_cast<unsigned char>(second_color);
+                        *pixel = (unsigned char)second_color;
                     }
                     if (--phase == 0) {
                         phase = pattern_on;
@@ -6888,17 +6888,17 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             if (phase < 0) {
                 if (first_color != -1) {
-                    *pixel = static_cast<unsigned char>(first_color);
+                    *pixel = (unsigned char)first_color;
                 }
                 if (++phase == 0) {
                     phase = pattern_off;
                 }
             } else {
                 if (second_color != -1) {
-                    *pixel = static_cast<unsigned char>(second_color);
+                    *pixel = (unsigned char)second_color;
                 }
                 if (--phase == 0) {
                     phase = pattern_on;
@@ -6922,14 +6922,14 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                 }
                 if (phase < 0) {
                     if (first_color != -1) {
-                        *pixel = static_cast<unsigned char>(first_color);
+                        *pixel = (unsigned char)first_color;
                     }
                     if (++phase == 0) {
                         phase = pattern_off;
                     }
                 } else {
                     if (second_color != -1) {
-                        *pixel = static_cast<unsigned char>(second_color);
+                        *pixel = (unsigned char)second_color;
                     }
                     if (--phase == 0) {
                         phase = pattern_on;
@@ -6959,17 +6959,17 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             if (phase < 0) {
                 if (first_color != -1) {
-                    *pixel = static_cast<unsigned char>(first_color);
+                    *pixel = (unsigned char)first_color;
                 }
                 if (++phase == 0) {
                     phase = pattern_off;
                 }
             } else {
                 if (second_color != -1) {
-                    *pixel = static_cast<unsigned char>(second_color);
+                    *pixel = (unsigned char)second_color;
                 }
                 if (--phase == 0) {
                     phase = pattern_on;
@@ -6993,14 +6993,14 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                 }
                 if (phase < 0) {
                     if (first_color != -1) {
-                        *pixel = static_cast<unsigned char>(first_color);
+                        *pixel = (unsigned char)first_color;
                     }
                     if (++phase == 0) {
                         phase = pattern_off;
                     }
                 } else {
                     if (second_color != -1) {
-                        *pixel = static_cast<unsigned char>(second_color);
+                        *pixel = (unsigned char)second_color;
                     }
                     if (--phase == 0) {
                         phase = pattern_on;
@@ -7024,17 +7024,17 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             if (phase < 0) {
                 if (first_color != -1) {
-                    *pixel = static_cast<unsigned char>(first_color);
+                    *pixel = (unsigned char)first_color;
                 }
                 if (++phase == 0) {
                     phase = pattern_off;
                 }
             } else {
                 if (second_color != -1) {
-                    *pixel = static_cast<unsigned char>(second_color);
+                    *pixel = (unsigned char)second_color;
                 }
                 if (--phase == 0) {
                     phase = pattern_on;
@@ -7058,14 +7058,14 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                 }
                 if (phase < 0) {
                     if (first_color != -1) {
-                        *pixel = static_cast<unsigned char>(first_color);
+                        *pixel = (unsigned char)first_color;
                     }
                     if (++phase == 0) {
                         phase = pattern_off;
                     }
                 } else {
                     if (second_color != -1) {
-                        *pixel = static_cast<unsigned char>(second_color);
+                        *pixel = (unsigned char)second_color;
                     }
                     if (--phase == 0) {
                         phase = pattern_on;
@@ -7136,7 +7136,7 @@ void Buffer::hline(int x1, int x2, int y, int first_color, int second_color,
         return;
     }
     unsigned char *bits = acquire_pixels() != 0
-        ? stride_ * y + static_cast<unsigned char *>(locked_bits_) + x1 : 0;
+        ? stride_ * y + (unsigned char *)locked_bits_ + x1 : 0;
     if (bits == NULL) {
         return;
     }
@@ -7306,7 +7306,7 @@ void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
         return;
     }
     unsigned char *bits = acquire_pixels() != 0
-        ? stride_ * y1 + static_cast<unsigned char *>(locked_bits_) + x : 0;
+        ? stride_ * y1 + (unsigned char *)locked_bits_ + x : 0;
     if (bits == NULL) {
         return;
     }
@@ -7484,7 +7484,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             *pixel = color;
             if (x2 >= clip.right) {
                 x2 = clip.right - 1;
@@ -7519,7 +7519,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             *pixel = color;
             if (y2 >= clip.bottom) {
                 y2 = clip.bottom - 1;
@@ -7560,7 +7560,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             *pixel = color;
             if (x2 >= clip.right) {
                 x2 = clip.right - 1;
@@ -7595,7 +7595,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
             }
-            pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
+            pixel = (unsigned char *)locked_bits_ + stride_ * y1 + x1;
             *pixel = color;
             if (y2 < clip.top) {
                 y2 = clip.top;
@@ -7685,7 +7685,7 @@ void Buffer::hline(int x1, int x2, int y, int color) {
     // The address is formed only for acquired bits and then tested again:
     // the join keeps the image's second `test eax, eax`.
     char *const dest = acquire_pixels() != 0
-        ? stride_ * y + x1 + static_cast<char *>(locked_bits_) : 0;
+        ? stride_ * y + x1 + (char *)locked_bits_ : 0;
     if (dest == NULL) {
         return;
     }
@@ -7762,7 +7762,7 @@ void Buffer::vline(int x, int y1, int y2, int color) {
         return;
     }
     char *pixel = acquire_pixels() != 0
-        ? stride_ * y1 + x + static_cast<char *>(locked_bits_) : 0;
+        ? stride_ * y1 + x + (char *)locked_bits_ : 0;
     // The same unreachable check `hline` carries, at 0x005E1CF7.
     if (pixel == NULL) {
         return;
@@ -7835,7 +7835,7 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
     // destination pointer steps by two. This is what makes it dotted rather
     // than solid - `hline` memsets the whole run.
     char *dest = acquire_pixels() != 0
-        ? stride_ * y + x1 + static_cast<char *>(locked_bits_) : 0;
+        ? stride_ * y + x1 + (char *)locked_bits_ : 0;
     if (dest == NULL) {
         return;
     }
@@ -7904,7 +7904,7 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
         return;
     }
     char *dest = acquire_pixels() != 0
-        ? stride_ * y1 + x + static_cast<char *>(locked_bits_) : 0;
+        ? stride_ * y1 + x + (char *)locked_bits_ : 0;
     if (dest == NULL) {
         return;
     }
@@ -8033,7 +8033,7 @@ int Buffer::get_pixel(int x, int y) {
     if (get_data() == NULL) {
         pixel = NULL;
     } else {
-        pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y + x;
+        pixel = (unsigned char *)locked_bits_ + stride_ * y + x;
     }
     free_data(1);
 
@@ -8067,7 +8067,7 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
     }
 
     if (get_data() != NULL) {
-        unsigned char *pixel = static_cast<unsigned char *>(locked_bits_)
+        unsigned char *pixel = (unsigned char *)locked_bits_
             + stride_ * pixel_y + pixel_x;
         if (pixel != NULL) {
             *pixel = color;
@@ -8145,7 +8145,7 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
     if (map.open_read(path, TRUE) == NULL) {
         return 6;
     }
-    const char *content = static_cast<const char *>(map.get_view());
+    const char *content = (const char *)map.get_view();
     GetFileSize(map.get_handle(), NULL);
 
     if (strncmp(content, PcxAssetPrefix, strlen(PcxAssetPrefix)) == 0) {
@@ -8224,10 +8224,10 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     // 0x005E26D4 and 0x005E26E9 - once per use - and a `const size_t prefix`
     // collapses all three into one, which is two calls the image makes and we
     // did not.
-    if (strncmp(reinterpret_cast<const char *>(data), PcxAssetPrefix,
+    if (strncmp((const char *)data, PcxAssetPrefix,
                 strlen(PcxAssetPrefix)) == 0) {
         data += strlen(PcxAssetPrefix) + 1;
-        size -= static_cast<DWORD>(strlen(PcxAssetPrefix) + 1);
+        size -= (DWORD)(strlen(PcxAssetPrefix) + 1);
     }
 
     PcxHeaderView header;
@@ -8246,7 +8246,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     // The owner is fetched twice: once for the test, again for the call.
     const int sized = (is_graphicwin() != 0)
         ? is_graphicwin()->resize(width, height, 1)
-        : init(width, height, static_cast<int>(init_flags_), NULL);
+        : init(width, height, (int)init_flags_, NULL);
     if (sized != 0) {
         return sized;
     }
@@ -8258,7 +8258,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     int outstanding = row_bytes * height;
     int filled = 0;
 
-    unsigned char *pixels = static_cast<unsigned char *>(acquire_pixels());
+    unsigned char *pixels = (unsigned char *)acquire_pixels();
     if (pixels == NULL) {
         return 7;
     }
@@ -8275,8 +8275,8 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
         } else {
             run = 1;
         }
-        memset(pixels, static_cast<unsigned char>(colour_base + value),
-               static_cast<size_t>(run));
+        memset(pixels, (unsigned char)(colour_base + value),
+               (size_t)run);
         pixels += run;
         filled += run;
         outstanding -= run;
@@ -8299,7 +8299,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
         dib_.bmiColors[index].rgbBlue = *entry++;
         dib_.bmiColors[index].rgbReserved = 0;
     }
-    field_580_ = static_cast<unsigned char>(colour_base);
+    field_580_ = (unsigned char)colour_base;
 
     if (palette == NULL) {
         return 0;
@@ -8903,8 +8903,8 @@ the negated y bound, and the lock path stores `stride_` before
 unsigned char *Buffer::get_data(int x, int y) {
     if (x < dib_.bmiHeader.biWidth && y < -dib_.bmiHeader.biHeight && get_data()) {
         // The original checks only upper bounds, including negative x/y.
-        return static_cast<unsigned char *>(locked_bits_)
-            + static_cast<int>(stride_ * y) + x;
+        return (unsigned char *)locked_bits_
+            + (int)(stride_ * y) + x;
     }
     return 0;
 }
@@ -9034,7 +9034,7 @@ void Buffer::release_hdc(int count) {
 }
 
 static int buffer_gouraud_difference(int a, int b) {
-    return static_cast<int>(static_cast<unsigned int>(a) - static_cast<unsigned int>(b));
+    return (int)((unsigned int)a - (unsigned int)b);
 }
 
 static void buffer_gouraud_edge_step(EdgeScan &edge) {
@@ -9136,7 +9136,7 @@ inline int Buffer::write_multi_font_raw(char *text, int x, int y) {
     if (text == 0) {
         return x;
     }
-    return write_l(text, x, y, static_cast<int>(strlen(text)));
+    return write_l(text, x, y, (int)strlen(text));
 }
 
 // Provider evidence for the moved Font helper: the pinned image has three
@@ -9188,7 +9188,7 @@ inline int Buffer::write_cent(char *text, int x, int y, int width) {
     if (text == 0) {
         return x;
     }
-    return write_cent_l(text, x, y, width, static_cast<int>(strlen(text)));
+    return write_cent_l(text, x, y, width, (int)strlen(text));
 }
 
 // ORIGINAL: 0x005E3770 sub_5e3770 0x005E3770-0x005E37A9 FILE BYTE_EXACT
@@ -9206,6 +9206,6 @@ inline char *Buffer::find_line_break(char *text, int width) {
         return 0;
     }
     Buffer::str_height_ = 0;
-    int length = static_cast<int>(strlen(text));
+    int length = (int)strlen(text);
     return find_line_break_l(text, &width, length);
 }

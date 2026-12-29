@@ -460,19 +460,19 @@ int Caviar::init() {
     close();
 
     for (int index = 0; index < 200; ++index) {
-        slots_[index].instance_colour_ = static_cast<unsigned char *>(mem_get(1));
+        slots_[index].instance_colour_ = (unsigned char *)mem_get(1);
         if (slots_[index].instance_colour_ == 0) {
             close();
             return 4;
         }
         slots_[index].instance_vector_ =
-            static_cast<VOX_Vect *>(mem_get(0xC));
+            (VOX_Vect *)mem_get(0xC);
         if (slots_[index].instance_vector_ == 0) {
             close();
             return 4;
         }
         slots_[index].instance_matrix_ =
-            static_cast<VOX_Matrix *>(mem_get(0x24));
+            (VOX_Matrix *)mem_get(0x24);
         if (slots_[index].instance_matrix_ == 0) {
             close();
             return 4;
@@ -529,16 +529,16 @@ int Caviar::init() {
     VOX_Vect *light = &scene_context_.light_vector_;
     // WORKAROUND(volatile): VC6 must release the argument space at
     // 0x00616F7D before writing the first rotation element.
-    *static_cast<volatile float *>(&scene_context_.state_.scene_rotation_.values[0][0]) = 1.0f;
+    *(volatile float *)&scene_context_.state_.scene_rotation_.values[0][0] = 1.0f;
     scene_context_.state_.scene_rotation_.values[0][1] = 0;
 
     // WORKAROUND(type): The image loads all three words into integer
     // registers before storing x and y, then stores z at 0x00616FEF.
-    const unsigned int x = *reinterpret_cast<const unsigned int *>(&light->values[0]);
-    const unsigned int y = *reinterpret_cast<const unsigned int *>(&light->values[1]);
-    const unsigned int z = *reinterpret_cast<const unsigned int *>(&light->values[2]);
-    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[0]) = x;
-    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[1]) = y;
+    const unsigned int x = *(const unsigned int *)&light->values[0];
+    const unsigned int y = *(const unsigned int *)&light->values[1];
+    const unsigned int z = *(const unsigned int *)&light->values[2];
+    *(unsigned int *)&scene_context_.shadow_vector_.values[0] = x;
+    *(unsigned int *)&scene_context_.shadow_vector_.values[1] = y;
     scene_context_.state_.scene_rotation_.values[0][2] = 0;
     scene_context_.state_.scene_rotation_.values[1][0] = 0;
     scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
@@ -556,7 +556,7 @@ int Caviar::init() {
     camera_view_.camera_.rotation.values[2][1] = 0;
     camera_view_.camera_.rotation.values[2][2] = 1.0f;
     scene_context_.shadow_enabled_ = 1;
-    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[2]) = z;
+    *(unsigned int *)&scene_context_.shadow_vector_.values[2] = z;
     scene_context_.shadow_origin_adjustment_ = 0;
     state_flags_ |= 1;
     return 0;
@@ -853,11 +853,11 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
             if (state_flags_ & 0x20) {
                 CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, centre_x - 0x40, centre_y - 0x40, 1, 2,
-                    static_cast<unsigned char *>((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
+                    (unsigned char *)((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
             } else {
                 CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, left, top, 1, 1,
-                    static_cast<unsigned char *>((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
+                    (unsigned char *)((CaviarSceneBuffers::caviar_current_setup_).created_->shadow_table_));
             }
         }
     }
@@ -2049,7 +2049,7 @@ int Caviar::init_class() {
         return 4;
     }
 
-    CaviarSceneMemoryWords = static_cast<unsigned short *>(mem_get(0x10000 * sizeof(*CaviarSceneMemoryWords)));
+    CaviarSceneMemoryWords = (unsigned short *)mem_get(0x10000 * sizeof(*CaviarSceneMemoryWords));
     if (CaviarSceneMemoryWords == 0) {
         return 4;
     }

@@ -39,7 +39,7 @@ class FlatButton : public BaseButton {
   friend class DesignWin;
  public:
   FlatButton();
-  int visual_state() const { return static_cast<int>(visual_state_); }
+  int visual_state() const { return (int)visual_state_; }
   // DEFINED IN-CLASS so enclosing destructors can expand it, which is what
   // the image does: ??1DipEdit carries five expanded copies (the
   // 0x669754/0x66974c stage pair, `call ?close@FlatButton`, `call
@@ -60,7 +60,7 @@ class FlatButton : public BaseButton {
   // ReportIF::report writes the per-page state at FlatButton+0xAB8 before
   // redrawing its seven category controls (original 0x004A3950).
   void set_report_page_state(int state) {
-    visual_state_ = static_cast<unsigned int>(state);
+    visual_state_ = (unsigned int)state;
   }
   // Scroll60569A..6056A6 and6057A1..6057AD write the borrowed arrow
   // sprites to +AD4/+AD8/+ADC, the same run consumed by on_redraw.

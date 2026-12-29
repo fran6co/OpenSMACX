@@ -271,7 +271,7 @@ int Menu::add_menu(int menu_id, char *text, int left_justified) {
     const int slot = count_ - 1;
     entries_[slot].id = menu_id;
     if (entries_[slot].text) free_if_set(entries_[slot].text);
-    entries_[slot].text = static_cast<char *>(mem_get(strlen(text) + 3));
+    entries_[slot].text = (char *)mem_get(strlen(text) + 3);
     if (!entries_[slot].text) {
         --count_;
         return 4;
@@ -671,7 +671,7 @@ int Menu::set_entry_text(int menu_id, char *text) {
     }
 
     if (entries_[index].text) free(entries_[index].text);
-    entries_[index].text = static_cast<char *>(mem_get(strlen(text) + 3));
+    entries_[index].text = (char *)mem_get(strlen(text) + 3);
     if (!entries_[index].text) {
         --count_;
         return 4;

@@ -499,7 +499,7 @@ int Dialog::init(int left, int top, int right, int bottom, Heap *heap) {
         if (0 < list.entry_count_) {
             do {
                 list.current_ = list.head_->next;
-                StringStruct *const payload = static_cast<StringStruct *>(list.head_->payload);
+                StringStruct *const payload = (StringStruct *)list.head_->payload;
                 list.kill_entry(payload);
                 if (payload != 0) {
                     delete payload;
@@ -584,7 +584,7 @@ int Dialog::init(Heap *heap) {
         if (0 < list.entry_count_) {
             do {
                 list.current_ = list.head_->next;
-                StringStruct *const payload = static_cast<StringStruct *>(list.head_->payload);
+                StringStruct *const payload = (StringStruct *)list.head_->payload;
                 list.kill_entry(payload);
                 if (payload != 0) {
                     delete payload;
@@ -870,12 +870,12 @@ int Dialog::pos_to_id(int position) {
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/00609bf0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00609bf0; physical VC6 COFF emitted symbol ?UNK2@Dialog@@QAEXHHHH@Z."]}
 // symbol    ?forward_focus_change@Dialog@@QAEHHHHH@Z
 int Dialog::forward_focus_change(int window, int message, int wparam, int lparam) {
-    HWND hwnd = reinterpret_cast<HWND>(static_cast<LONG>(window));
-    if (static_cast<UINT>(message) >= WM_SETFOCUS &&
-        static_cast<UINT>(message) <= WM_KILLFOCUS) {
+    HWND hwnd = (HWND)((LONG)window);
+    if ((UINT)message >= WM_SETFOCUS &&
+        (UINT)message <= WM_KILLFOCUS) {
         if (!IsChild(hwnd,
-                     reinterpret_cast<HWND>(static_cast<LONG>(wparam)))) {
-            Win *owner = reinterpret_cast<Win *>(
+                     (HWND)((LONG)wparam))) {
+            Win *owner = (Win *)(
                 GetWindowLongA(hwnd, GWL_USERDATA));
             // WNDPROC-style LRESULT: the early zero reuses eax (owner == 0).
             if (owner == 0) return 0;
@@ -885,8 +885,8 @@ int Dialog::forward_focus_change(int window, int message, int wparam, int lparam
         }
     }
     return CallWindowProcA(&PrevWndFunc, hwnd, message,
-                           static_cast<WPARAM>(wparam),
-                           static_cast<LPARAM>(lparam));
+                           (WPARAM)wparam,
+                           (LPARAM)lparam);
 }
 
 // abs is a real call throughout the image (0x00644F3A, called from

@@ -423,22 +423,22 @@ int SpriteBox::calculate_dimensions() {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
         char *const label = item_list_.next_text();
-        int width = sprite->width() * static_cast<int>(scale_numerator_)
-                    / static_cast<int>(scale_denominator_);
+        int width = sprite->width() * (int)scale_numerator_
+                    / (int)scale_denominator_;
         if (sprite_width_ > width) width = sprite_width_;
         sprite_width_ = width;
-        int height = sprite->height() * static_cast<int>(scale_numerator_)
-                     / static_cast<int>(scale_denominator_);
+        int height = sprite->height() * (int)scale_numerator_
+                     / (int)scale_denominator_;
         if (sprite_height_ > height) height = sprite_height_;
         sprite_height_ = height;
         int label_width = text_width(label);
-        if (static_cast<int>(label_width_) > label_width) label_width = label_width_;
+        if ((int)label_width_ > label_width) label_width = label_width_;
         label_width_ = label_width;
     }
 
     label_height_ = text_line_height();
     int row_height = sprite_height_;
-    if (static_cast<int>(label_height_) > row_height) row_height = label_height_;
+    if ((int)label_height_ > row_height) row_height = label_height_;
     item_height_ = cell_spacing_ + row_height;
     item_width_ = label_width_ + margin_ * 2 + sprite_width_;
     row_count_ = list_.num() < max_rows_
@@ -494,19 +494,19 @@ void SpriteBox::draw_item(int position) {
     area.top = y;
     area.left = sprite_width_ + x + 4;
 
-    static_cast<GraphicWin *>(parent)->copy(
+    ((GraphicWin *)parent)->copy(
         this,
         window_x_ + x,
         window_y_ + y,
         x, y, item_width_, item_height_);
 
     y += (item_height_ -
-          current_list_sprite(list_)->height() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
+          current_list_sprite(list_)->height() * (int)scale_numerator_ / (int)scale_denominator_) / 2;
     x += (sprite_width_ -
           // This one read goes through the guarded entry helper (the head
           // test twice, as StringStruct::current_entry has it), which keeps
           // every link of the chase in eax (0x00610E1B).
-          current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
+          current_list_sprite(list_)->width() * (int)scale_numerator_ / (int)scale_denominator_) / 2;
     const int scale_numerator = scale_numerator_;
     const int scale_denominator = scale_denominator_;
     if (redraw_callback_ == 0) {
@@ -523,8 +523,8 @@ void SpriteBox::draw_item(int position) {
     }
 
     if (selected_position_ == position && highlight_selected_ != 0) {
-        box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) /
-                          static_cast<int>(scale_denominator_) - 1,
+        box(x, ++y, x + current_list_sprite(list_)->width() * (int)scale_numerator_ /
+                          (int)scale_denominator_ - 1,
             item_height_ + y - 3,
             highlight_color_, highlight_color_);
     }
@@ -826,7 +826,7 @@ Status: Source-owned member body; behavior retained, exactness not measured
 void SpriteBox::on_redraw() {
     Win *parent = win_parent_;
     if (parent != 0) {
-        static_cast<GraphicWin *>(parent)->copy(
+        ((GraphicWin *)parent)->copy(
             this, window_x_, window_y_, 0, 0,
             pixel_width(), pixel_height());
         // The original null-parent branch exits past both the blit and rows;

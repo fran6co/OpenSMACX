@@ -511,7 +511,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       }
     } else {
       is_blinking = 1;
-      if (static_cast<int>(NetDaemonProgressInterval) > 0) {
+      if ((int)NetDaemonProgressInterval > 0) {
         --NetDaemonProgressInterval;
       }
     }

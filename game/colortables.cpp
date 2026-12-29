@@ -195,7 +195,7 @@ void __cdecl colortables_init_faction(int faction_id) {
             return;
         }
         weight_by_faction[faction_id] =
-            static_cast<unsigned char>(weight_sample - 10) * 100 / 255;
+            (unsigned char)(weight_sample - 10) * 100 / 255;
     }
     {
         const unsigned char body_sample =
@@ -210,7 +210,7 @@ void __cdecl colortables_init_faction(int faction_id) {
     says(filename);
     says("vals.tmp");
     refresh_tables = 0;
-    view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
+    view = (unsigned char *)cache_file.open(StringTemp, 1);
     start_time = timeGetTime();
     // Every back edge (mismatches, the values-file create retry and the
     // table-create retry below) jumps to check_values, so there is one
@@ -237,7 +237,7 @@ check_values:
             view = NULL;
             goto check_values;
         }
-        view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0x80, 1));
+        view = (unsigned char *)cache_file.create(StringTemp, 0x80, 1);
         if (view == NULL) {
             if (timeGetTime() - start_time < 0xBB8) {
                 goto check_values;
@@ -264,7 +264,7 @@ open_tables:
     if (refresh_tables) {
         start_time = timeGetTime();
 create_tables:
-        view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0xC100, 1));
+        view = (unsigned char *)cache_file.create(StringTemp, 0xC100, 1);
         if (view == NULL && timeGetTime() - start_time < 0xBB8) {
             goto check_values;
         }
@@ -283,9 +283,9 @@ create_tables:
                 source_palette = VbpCaviarData.record_->palette_ + row * 256 + 0x302;
                 for (color = 0; color < 256; ++color) {
                     shade = g_PALETTE1.entries()[source_palette[color]];
-                    shade.peRed = shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f);
-                    shade.peGreen = shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f);
-                    shade.peBlue = shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f);
+                    shade.peRed = shade.peRed * (float)tint.peRed * (1.0f / 255.0f);
+                    shade.peGreen = shade.peGreen * (float)tint.peGreen * (1.0f / 255.0f);
+                    shade.peBlue = shade.peBlue * (float)tint.peBlue * (1.0f / 255.0f);
                     BodySideColourTables[faction_id][row][color] = g_PALETTE1.get_nearest_palette_index(
                             shade.peRed, shade.peGreen, shade.peBlue, 0);
                 }
@@ -294,7 +294,7 @@ create_tables:
         }
         cache_file.close();
     } else {
-        view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
+        view = (unsigned char *)cache_file.open(StringTemp, 1);
         if (view == NULL || GetFileSize(cache_file.get_handle(), 0) < 0xC100) {
             goto create_tables;
         }
@@ -395,18 +395,18 @@ make_basic:
         for (i = 0; i < 8; ++i) {
             text_get();
             // Original adds ten to AL, not a potentially overflowing int.
-            body_colors[i] = static_cast<unsigned char>(text_item_number() + 10);
+            body_colors[i] = (unsigned char)(text_item_number() + 10);
         }
     }
     if (text_open("system", "ARMORCOLORING") == 0) {
         for (i = 0; i < 4; ++i) {
             text_get();
-            armor_colors[i] = static_cast<unsigned char>(text_item_number() + 10);
+            armor_colors[i] = (unsigned char)(text_item_number() + 10);
         }
     }
     if (text_open("system", "ARMORCOLORING_TRANS") == 0) {
         text_get();
-        transparent_color = static_cast<unsigned char>(text_item_number() + 10);
+        transparent_color = (unsigned char)(text_item_number() + 10);
         transparent_weights[0] = text_item_number();
         transparent_weights[1] = text_item_number();
     }
@@ -423,7 +423,7 @@ make_basic:
     }
 
     regenerate = 0;
-    out = static_cast<unsigned char *>(file.open("colorvals.tmp", 1));
+    out = (unsigned char *)file.open("colorvals.tmp", 1);
     // Mac witness: every mismatch clears the view and retries the check,
     // which then falls into the create arm.
 check_values:
@@ -450,7 +450,7 @@ check_values:
         out += sizeof(transparent_color);
         if (memcmp(transparent_weights, out, sizeof(transparent_weights[0]))) { out = 0; goto check_values; }
     } else {
-    out = static_cast<unsigned char *>(file.create("colorvals.tmp", 2048, 1));
+    out = (unsigned char *)file.create("colorvals.tmp", 2048, 1);
     if (out) {
         memcpy(out, energy_colors, sizeof(energy_colors)); out += sizeof(energy_colors);
         memcpy(out, energy_weights, sizeof(energy_weights)); out += sizeof(energy_weights);
@@ -509,7 +509,7 @@ make_explosions:
     // A missing territory file alone does not invalidate body/armor tints.
     if (regenerate) {
 make_territory:
-        out = static_cast<unsigned char *>(file.create("territory.tmp", sizeof(TerritoryRemapTables), 1));
+        out = (unsigned char *)file.create("territory.tmp", sizeof(TerritoryRemapTables), 1);
         for (i = 0; i < 8; ++i) {
             g_PALETTE1.create_table_from_color(territory_colors[i], TerritoryRemapTables[i],
                 10, 236, 100 - territory_weights[i], territory_weights[i]);

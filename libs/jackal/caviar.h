@@ -465,7 +465,7 @@ class Caviar {
   void set_scene_rotation(float x, float y, float z);
   // ProdPicker::exec writes this existing one-byte state immediately after
   // initialization; keep the byte private while exposing that observed store.
-  void set_shadow_enabled(int value) { scene_context_.shadow_enabled_ = static_cast<unsigned char>(value); }
+  void set_shadow_enabled(int value) { scene_context_.shadow_enabled_ = (unsigned char)value; }
   VOX_Vect &light_vector() { return scene_context_.light_vector_; }
   VOX_Vect &shadow_vector() { return scene_context_.shadow_vector_; }
   // 0x00618DA0. The engine's per-object callback: fills the handle's colour

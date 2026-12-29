@@ -154,7 +154,7 @@ void CheckButton::on_redraw() {
         return;
     }
 
-    GraphicWin *const parent = static_cast<GraphicWin *>(win_parent_);
+    GraphicWin *const parent = (GraphicWin *)win_parent_;
     const RECT rectangle = client_rect();
     parent->copy(this,
                       rectangle.left - rect2_.left,

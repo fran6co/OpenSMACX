@@ -642,10 +642,10 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                             MapWinTable[i]->zoom_offset_, 0x22, frame);
                         MapWinTable[i]->update(&area[i], 0);
                         saved[i].copy(MapWinTable[i],
-                            static_cast<int>(position[i].x_) - margin_x[i] - area[i].left,
-                            static_cast<int>(position[i].y_) - margin_y[i] - area[i].top,
-                            static_cast<int>(position[i].x_) - margin_x[i],
-                            static_cast<int>(position[i].y_) - margin_y[i],
+                            (int)position[i].x_ - margin_x[i] - area[i].left,
+                            (int)position[i].y_ - margin_y[i] - area[i].top,
+                            (int)position[i].x_ - margin_x[i],
+                            (int)position[i].y_ - margin_y[i],
                             rect_width(&area[i]), rect_height(&area[i]));
                     }
                     position[i] += increment[i];

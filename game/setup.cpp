@@ -1288,7 +1288,7 @@ search:
                 candidate_y = y + RadiusOffsetY[offset];
                 if (on_map(candidate_x, candidate_y)) {
                     unsigned int landmark = bit2_at(candidate_x, candidate_y);
-                    if (landmark && static_cast<int>(landmark & 0xff000000) > 0) {
+                    if (landmark && (int)(landmark & 0xff000000) > 0) {
                         isolation = ring;
                         ring = 99;
                         break;
@@ -1315,7 +1315,7 @@ search:
         }
         // WORKAROUND(volatile): 0x5B1937 saves the masked flag before
         // dividing the score. The base search reloads it at 0x5B1991.
-        static_cast<volatile int &>(sea) = Players[faction].rule_flags & 0x100;
+        (volatile int &)sea = Players[faction].rule_flags & 0x100;
         if (Players[faction].rule_flags & 0x100) score /= 3;
         region = region_at(x, y);
         occupied = 0;

@@ -403,7 +403,7 @@ int AlphaNet::setup(int option) {
     if (option == 0) {
         // Original 4E3225 passes game-owned storage 689218, not the
         // value-equal but independent NetLobbyAppGuid at 697548.
-        Net::init(const_cast<GUID *>(&LobbyAppGuid), 3, 9);
+        Net::init((GUID *)&LobbyAppGuid, 3, 9);
         const int picked = pick_service(&IsMultiplayerPBEM);
         // 4E323F skips the XOR at4E32B3 and returns the raw picker error.
         if (picked != 0) return picked;

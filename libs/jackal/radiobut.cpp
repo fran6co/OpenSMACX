@@ -36,7 +36,7 @@
 // Step the list and return the new entry's flags. Provisional name.
 static inline int next_flags(StringList *list) {
     list->next_entry();
-    return list->current_ ? static_cast<int>(list->current_entry()->field_8_) : 0;
+    return list->current_ ? (int)(list->current_entry()->field_8_) : 0;
 }
 
 
@@ -456,7 +456,7 @@ void RadioButton::draw_item(int position, int state) {
             this, pos_to_id(position),
             state != 0 ? 2 : hover_index_ == position,
             &area) == 0) {
-        static_cast<GraphicWin *>(parent)->copy(
+        ((GraphicWin *)parent)->copy(
             this, window_x_ + x, window_y_ + y, x, y,
             item_width_, item_height);
 
@@ -675,7 +675,7 @@ void RadioButton::on_redraw() {
     const int handled = parent->on_dialog_back_draw(
         this);
     if (handled == 0) {
-        static_cast<GraphicWin *>(parent)->copy(
+        ((GraphicWin *)parent)->copy(
             this, window_x_, window_y_, 0, 0,
             pixel_width(),
             -dib_.bmiHeader.biHeight);

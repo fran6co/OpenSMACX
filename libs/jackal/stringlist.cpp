@@ -31,9 +31,9 @@ int StringList::fill_entry(StringStruct *payload) {
     if (pending_text_ != 0) {
         char *copy;
         if (allocator_ != 0) {
-            copy = static_cast<char *>(allocator_->get(strlen(pending_text_) + 1));
+            copy = (char *)allocator_->get(strlen(pending_text_) + 1);
         } else {
-            copy = static_cast<char *>(mem_get(strlen(pending_text_) + 1));
+            copy = (char *)mem_get(strlen(pending_text_) + 1);
         }
         payload->text = copy;
         if (copy == 0) {

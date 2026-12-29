@@ -370,10 +370,10 @@ inline int media_fixed_mul(int factor, int value) {
 // reads and writes the three reader globals directly. The bit count compares
 // unsigned (jae) in every refill.
 #define MOVIE_BITS_REFILL()                                                  \
-  if (static_cast<DWORD>(movie_media_frame_bit_count) < 0x10) {              \
+  if ((DWORD)movie_media_frame_bit_count < 0x10) {                           \
     movie_media_frame_bit_accumulator |=                                     \
-        static_cast<DWORD>(                                                  \
-            *reinterpret_cast<const unsigned short *>(                       \
+        (DWORD)(                                                             \
+            *(const unsigned short *)(                                       \
                 movie_media_frame_bit_cursor))                               \
         << (0x10 - movie_media_frame_bit_count);                             \
     movie_media_frame_bit_count += 0x10;                                     \
@@ -398,7 +398,7 @@ inline int media_fixed_mul(int factor, int value) {
 #define MOVIE_FILL_BLOCK(block, row_words)                                   \
   {                                                                          \
     const int fill = movie_media_decoder_tables.decoded_coefficient_words[0];\
-    int *row = reinterpret_cast<int *>(block);                               \
+    int *row = (int *)(block);                                               \
     for (int rows = 8; rows != 0; --rows) {                                  \
       row[0] = fill;                                                         \
       row[1] = fill;                                                         \
@@ -590,8 +590,8 @@ void __fastcall media_decode_macroblock(BYTE *coefficient_block,
     }
     MOVIE_BLOCK_CODE(horizontal)
     MOVIE_BLOCK_CODE(vertical)
-    coefficient_block = reinterpret_cast<BYTE *>(
-        reinterpret_cast<DWORD *>(coefficient_block) +
+    coefficient_block = (BYTE *)(
+        (DWORD *)coefficient_block +
         (vertical * row_width + (horizontal >> 1)));
     delta_mode = horizontal & 1;
   }
@@ -619,18 +619,18 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
                                 DWORD output_pitch, int record_kind) {
   if (DecoderPlanesAllocated == 0) {
     DecoderPlanesAllocated = 1;
-    runtime->decoder_coefficient_plane = static_cast<unsigned int *>(
+    runtime->decoder_coefficient_plane = (unsigned int *)(
         calloc(1, runtime->descriptor->output_width *
                       runtime->descriptor->output_height * sizeof(unsigned int)));
-    runtime->decoder_temporary_plane_a = static_cast<unsigned int *>(
+    runtime->decoder_temporary_plane_a = (unsigned int *)(
         calloc(1, runtime->descriptor->output_width *
                       runtime->descriptor->output_height * sizeof(unsigned int)));
-    runtime->decoder_temporary_plane_b = static_cast<unsigned int *>(
+    runtime->decoder_temporary_plane_b = (unsigned int *)(
         calloc(1, runtime->descriptor->output_width *
                       runtime->descriptor->output_height * sizeof(unsigned int)));
   }
 
-  const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
+  const MediaBlockFramePrefix *frame = (const MediaBlockFramePrefix *)compressed;
   const int bias = frame->scale_bias;
   const int record_mode = record_kind != 5;
   if (DecoderTablesInitialized == 0) {
@@ -651,11 +651,11 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     int index;
     int r;
     for (r = 0; r < short_code_count; ++r) {
-      const int length = static_cast<int>(
+      const int length = (int)(
           movie_media_decoder_static_storage.codebook_records[r].word_before_cursor);
       const unsigned int code =
           movie_media_decoder_static_storage.codebook_records[r].word_at_cursor;
-      const int selector = static_cast<int>(
+      const int selector = (int)(
           movie_media_decoder_static_storage.codebook_records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
         index = selector >> 7;
@@ -671,11 +671,11 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
       }
     }
     for (r = 0; r < extended_code_count; ++r) {
-      const int length = static_cast<int>(
+      const int length = (int)(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_before_cursor) + 8;
       const unsigned int code =
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_at_cursor;
-      const int selector = static_cast<int>(
+      const int selector = (int)(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
         index = selector >> 7;
@@ -696,17 +696,17 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     int entry;
     unsigned int *positive = block_prefix + 32;
     for (entry = 0; entry < 16; ++entry)
-      *positive++ = (static_cast<unsigned int>(entry + 1) << 22) | 6u;
+      *positive++ = ((unsigned int)(entry + 1) << 22) | 6u;
     // The standalone player fills all 16 negative entries. The game's VC6
     // build reduces this loop to the single store at 0x005D3814.
     unsigned int *negative = block_prefix + 48;
     for (entry = 0; entry < 16; ++entry)
-      *negative++ = (static_cast<unsigned int>(entry - 16) << 22) | 6u;
+      *negative++ = ((unsigned int)(entry - 16) << 22) | 6u;
     DecoderTablesInitialized = 1;
   }
 
   const DWORD accumulator =
-      (static_cast<DWORD>(frame->bitstream_high) << 16) | frame->bitstream_low;
+      ((DWORD)frame->bitstream_high << 16) | frame->bitstream_low;
   compressed += sizeof(*frame);
   movie_media_frame_bit_count = 0x20;
   movie_media_frame_bit_accumulator = accumulator;
@@ -716,12 +716,12 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   int *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
   scale_output[0] = media_fixed_mul(
-      static_cast<int>(static_cast<unsigned int>(
+      (int)((unsigned int)(
           movie_media_decoder_static_storage.transform_product_words[0]) << 15),
       movie_media_decoder_tables.scale_source_words[0]);
   for (int k = 1; k < 64; ++k) {
     scale_output[k] = media_fixed_mul(
-        static_cast<int>(static_cast<unsigned int>(
+        (int)((unsigned int)(
             movie_media_decoder_static_storage.transform_product_words[k]) * bias << 12),
         scale_source[k]);
   }
@@ -737,14 +737,14 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     DWORD width = runtime->descriptor->output_width;
     for (DWORD x = 0; x < width; x += 16) {
       const DWORD half = (width * y + x) >> 1;
-      media_decode_macroblock(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane + half),
-                 reinterpret_cast<BYTE *>(row_plane + half), width);
+      media_decode_macroblock((BYTE *)(runtime->decoder_coefficient_plane + half),
+                 (BYTE *)(row_plane + half), width);
       width = runtime->descriptor->output_width;
     }
   }
 
   for (DWORD row = 0; row < runtime->descriptor->output_height - 1; ++row) {
-    media_convert_pixels(source, reinterpret_cast<unsigned int *>(destination),
+    media_convert_pixels(source, (unsigned int *)destination,
                runtime->descriptor->output_width >> 1);
     destination += output_pitch;
     source += runtime->descriptor->output_width >> 1;

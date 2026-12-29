@@ -350,12 +350,12 @@ void WorldWin::refresh_world_map(int resize_buffers) {
     int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
 
-    map_pixel_width_ = static_cast<int>(
-        static_cast<unsigned int>(MapLongitudeBounds / 2) *
-        static_cast<unsigned int>(cell_size) * 2u);
-    map_pixel_height_ = static_cast<int>(
-        static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
-        static_cast<unsigned int>(cell_size));
+    map_pixel_width_ = (int)(
+        (unsigned int)(MapLongitudeBounds / 2) *
+        (unsigned int)cell_size * 2u);
+    map_pixel_height_ = (int)(
+        (unsigned int)(MapLatitudeBounds / 2 - 2) *
+        (unsigned int)cell_size);
     mapWin_.center_x_ = MapLongitudeBounds / 2;
     mapWin_.center_y_ = MapLatitudeBounds / 2;
     mapWin_.zoom_offset_ = -14;
@@ -368,7 +368,7 @@ void WorldWin::refresh_world_map(int resize_buffers) {
         buffer1_.resize(map_pixel_width_, map_pixel_height_);
         mapWin_.GraphicWin::fill(0);
     } else {
-        buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0,
+        buffer2_.copy((Buffer *)&mapWin_, 0, 0, 0, 0,
                       map_pixel_width_, map_pixel_height_);
     }
 
@@ -514,12 +514,12 @@ void WorldWin::draw_box() {
     }
     RECT rect;
     if (tile_to_pixel(ConsoleGlobal.view_origin_x_, ConsoleGlobal.view_origin_y_,
-                      reinterpret_cast<int *>(&rect.left), reinterpret_cast<int *>(&rect.top)) != 0 ||
+                      (int *)&rect.left, (int *)&rect.top) != 0 ||
         tile_to_pixel(ConsoleGlobal.even_row_columns_ + ConsoleGlobal.view_origin_x_ +
                           ConsoleGlobal.odd_row_columns_,
                       ConsoleGlobal.view_origin_y_ + ConsoleGlobal.rows_above_ +
                           ConsoleGlobal.rows_below_,
-                      reinterpret_cast<int *>(&rect.right), reinterpret_cast<int *>(&rect.bottom)) != 0) {
+                      (int *)&rect.right, (int *)&rect.bottom) != 0) {
         return;
     }
     const int line_left = rect.left;
@@ -555,16 +555,16 @@ void WorldWin::draw_viewport_outline() {
 
     RECT rect;
     if (tile_to_pixel(MapWinTable[1]->view_origin_x_, MapWinTable[1]->view_origin_y_,
-                      reinterpret_cast<int *>(&rect.left),
-                      reinterpret_cast<int *>(&rect.top)) != 0) {
+                      (int *)&rect.left,
+                      (int *)&rect.top) != 0) {
         return;
     }
     if (tile_to_pixel(MapWinTable[1]->even_row_columns_ + MapWinTable[1]->odd_row_columns_ +
                           MapWinTable[1]->view_origin_x_,
                       MapWinTable[1]->rows_below_ + MapWinTable[1]->rows_above_ +
                           MapWinTable[1]->view_origin_y_,
-                      reinterpret_cast<int *>(&rect.right),
-                      reinterpret_cast<int *>(&rect.bottom)) != 0) {
+                      (int *)&rect.right,
+                      (int *)&rect.bottom) != 0) {
         return;
     }
 

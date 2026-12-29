@@ -314,7 +314,7 @@ void StringBox::remove_by_id(int id) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStruct *const payload = static_cast<StringStruct *>(entry->payload);
+                    StringStruct *const payload = (StringStruct *)entry->payload;
                     list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;
@@ -348,9 +348,9 @@ void StringBox::remove_ids_outside(int first_bound, int second_bound) {
         int visited = 0;
         if (list.entry_count_ > 0) {
             do {
-                const unsigned int id = static_cast<unsigned int>(list.current_->id);
-                if (id < static_cast<unsigned int>(first_bound) &&
-                    id > static_cast<unsigned int>(second_bound)) {
+                const unsigned int id = (unsigned int)list.current_->id;
+                if (id < (unsigned int)first_bound &&
+                    id > (unsigned int)second_bound) {
                     list.current_ = list.current_->next;
                 } else {
                     list.current_->next->previous = list.current_->previous;
@@ -360,7 +360,7 @@ void StringBox::remove_ids_outside(int first_bound, int second_bound) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStruct *const payload = static_cast<StringStruct *>(entry->payload);
+                    StringStruct *const payload = (StringStruct *)entry->payload;
                     list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;

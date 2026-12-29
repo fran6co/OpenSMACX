@@ -94,7 +94,7 @@ void Credits::load() {
   if (text_open(CreditsFileLabel, CreditsSectionLabel) == 0) {
     max_line_width_ = 0;
     while (*text_get() != '#') {
-      lines_[line_count_] = static_cast<char *>(mem_get(strlen(TextBufferGetPtr) + 1));
+      lines_[line_count_] = (char *)mem_get(strlen(TextBufferGetPtr) + 1);
       char *stored = lines_[line_count_];
       if (stored != 0) {
         ++line_count_;
@@ -149,7 +149,7 @@ void Credits::exec() {
   Buffer::set_font(&font_, 0, 0, 0);
 
   time_.set_modal();
-  time_.start(Credits::timer_callback_daemon, reinterpret_cast<int>(this), 30, 5);
+  time_.start(Credits::timer_callback_daemon, (int)this, 30, 5);
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x800) != 0) {
     g_CREDITS_WAVE.play();
   }
@@ -326,7 +326,7 @@ void Credits::timer_callback_daemon() {
 // ORIGINAL: 0x00428DD0 ?timer_callback_daemon@Credits@@QAAXH@Z 0x00428DD0-0x00428DE7 BYTE_EXACT
 // symbol    ?timer_callback_daemon@Credits@@SAXH@Z
 void __cdecl Credits::timer_callback_daemon(int credits_window) {
-  Credits *credits = reinterpret_cast<Credits *>(credits_window);
+  Credits *credits = (Credits *)credits_window;
   if (credits != 0) {
     ++credits->frame_count_;
     credits->draw_credits();

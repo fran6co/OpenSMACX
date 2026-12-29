@@ -160,14 +160,14 @@ Return Value: Address of the stored string
 Status: Complete
 */
 LPSTR Strings::get(LPSTR address) {
-    const unsigned int address32 = reinterpret_cast<unsigned int>(address);
-    const unsigned int base32 = reinterpret_cast<unsigned int>(get_base());
+    const unsigned int address32 = (unsigned int)address;
+    const unsigned int base32 = (unsigned int)get_base();
     if (address32 > base32) { // checking if ptr is after base
         // The original x86 add wraps at 32 bits, and the endpoint is inclusive.
         const unsigned int end32 = base32 + get_base_size();
         return address32 <= end32 ? address : NULL;
     }
-    return static_cast<LPSTR>(get_base()); // return base
+    return (LPSTR)get_base(); // return base
 }
 
 /*

@@ -122,7 +122,7 @@ Status: Complete
 int __cdecl terraform_cost(int x, int y, int faction_id) {
     Map *const tile = map_loc(x, y);
     const unsigned int climate = tile->climate;
-    const int alt = static_cast<int>(climate >> 5);
+    const int alt = (int)(climate >> 5);
     int cost = alt - 3;
     if (cost < 0) {
         cost = 3 - alt;
@@ -130,7 +130,7 @@ int __cdecl terraform_cost(int x, int y, int faction_id) {
     cost += 2;
     cost *= cost;
     if (tile->bit & BIT_FUNGUS
-        && static_cast<int>(climate & ~0x1Fu) >= ALT_BIT_OCEAN_SHELF) {
+        && (int)(climate & ~0x1Fu) >= ALT_BIT_OCEAN_SHELF) {
         cost *= 3;
     }
     cost *= 2;

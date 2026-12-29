@@ -99,7 +99,7 @@ int MultiDebug::init(Net *net, Win *window, unsigned char *shadow_table) {
     font_.init("Times New Roman", 0xa, 0);
     fill(0);
     timer_.start(timer_callback_daemon,
-                 reinterpret_cast<int>(this), 0x3e8, 5);
+                 (int)this, 0x3e8, 5);
     return 0;
 }
 
@@ -147,7 +147,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl MultiDebug::timer_callback_daemon(int context) {
-    MultiDebug *self = reinterpret_cast<MultiDebug *>(context);
+    MultiDebug *self = (MultiDebug *)context;
     if (self != 0) {
         self->redraw();
     }

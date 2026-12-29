@@ -2049,7 +2049,7 @@ int __cdecl boom(int x, int y, int flags) {
         do {
             now = timeGetTime();
             do_non_input();
-        } while (static_cast<int>(now - last_tick) < delay);
+        } while ((int)(now - last_tick) < delay);
         last_tick = now;
 
         for (slot = 0; slot < 8; ++slot) {
@@ -2147,7 +2147,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             PlayersData[faction_id].proto_id_active[prototype_id]--;
             PlayersData[captured_faction].proto_id_active[prototype_id]++;
             Vehs[vehicle_id].dmg_incurred = 0;
-            Vehs[vehicle_id].faction_id = static_cast<unsigned char>(captured_faction);
+            Vehs[vehicle_id].faction_id = (unsigned char)captured_faction;
             Vehs[vehicle_id].order = 0;
             Vehs[vehicle_id].state &= 0xFCFFBDFFU;
             veh_drop(vehicle_id, Vehs[killer_id].x, Vehs[killer_id].y);
@@ -2864,7 +2864,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         }
         // 0x5074DD
         if (mode != 1) {
-            Vehs[veh_id].moves_expended += static_cast<unsigned char>(move_charge);
+            Vehs[veh_id].moves_expended += (unsigned char)move_charge;
         }
     }
 
@@ -3087,7 +3087,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             // 0x507E26
             g_BattleWin.pulse_timer();
             if (NetDaemonNet.action_mode_ & 2) {
-                Vehs[veh_id].moves_expended -= static_cast<unsigned char>(move_charge);
+                Vehs[veh_id].moves_expended -= (unsigned char)move_charge;
             }
             Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -3166,7 +3166,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             // 0x508301
             g_BattleWin.pulse_timer();
             if (NetDaemonNet.action_mode_ & 2) {
-                Vehs[veh_id].moves_expended -= static_cast<unsigned char>(move_charge);
+                Vehs[veh_id].moves_expended -= (unsigned char)move_charge;
             }
             Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -3287,7 +3287,7 @@ resolve_nerve_gas:
             // 0x5087EC
             if (allow_interceptor) {
                 bombard_boomed = 0;
-                Vehs[veh_id].visibility |= static_cast<unsigned char>(1 << def_faction);
+                Vehs[veh_id].visibility |= (unsigned char)(1 << def_faction);
                 BattleDrawAttacker = veh_id;
                 BattleDrawDefender = def_id;
                 if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
@@ -3306,7 +3306,7 @@ resolve_nerve_gas:
                 }
             }
             // 0x5088E6
-            Vehs[def_id].dmg_incurred += static_cast<unsigned char>(dmg);
+            Vehs[def_id].dmg_incurred += (unsigned char)dmg;
             Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
             if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
                 Vehs[def_id].terraforming_turns = 0;
@@ -3369,7 +3369,7 @@ resolve_nerve_gas:
                 zoom_refresh = 1;
             }
         }
-        Vehs[veh_id].visibility |= static_cast<unsigned char>(1 << def_faction);
+        Vehs[veh_id].visibility |= (unsigned char)(1 << def_faction);
         BattleDrawAttacker = veh_id;
         BattleDrawDefender = def_id;
         if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
@@ -3485,7 +3485,7 @@ resolve_nerve_gas:
             // 0x5091DB: the defender takes def_step
             // 0x5091F4: the stored byte is zero-extended only after the
             // display/round_div tests (no separate int copy)
-            Vehs[def_id].dmg_incurred += static_cast<unsigned char>(def_step);
+            Vehs[def_id].dmg_incurred += (unsigned char)def_step;
             if (allow_interceptor && round_div) {
                 if (Vehs[def_id].dmg_incurred / (round_div * def_step) !=
                         (Vehs[def_id].dmg_incurred - def_step) / (round_div * def_step)) {
@@ -3516,7 +3516,7 @@ resolve_nerve_gas:
                                 // Unguarded: Bases[-1] is read when base_find finds none
                                 if (Bases[home].faction_id_current == Vehs[veh_id].faction_id
                                     && Bases[home].population_size >= 3) {
-                                    Vehs[c].home_base_id = static_cast<short>(home);
+                                    Vehs[c].home_base_id = (short)home;
                                 } else {
                                     Vehs[c].home_base_id = -1;
                                 }
@@ -3608,7 +3608,7 @@ resolve_nerve_gas:
             withdraw = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
-            Vehs[veh_id].dmg_incurred += static_cast<unsigned char>(atk_step);
+            Vehs[veh_id].dmg_incurred += (unsigned char)atk_step;
             if (!allow_interceptor) continue;
             if (!round_div) continue;
             if (Vehs[veh_id].dmg_incurred / (round_div * atk_step) ==
@@ -3741,7 +3741,7 @@ resolve_nerve_gas:
         if (VehPrototypes[Vehs[def_id].proto_id].plan != PLAN_ALIEN_ARTIFACT) {
             // 0x50A29E (rand at 0x64601D; signed compare)
             if (morale_veh(veh_id, 1, 0) <= 1
-                || static_cast<int>(rnd(att_strength + def_strength, "BATTLE5")) <= def_strength) {
+                || (int)rnd(att_strength + def_strength, "BATTLE5") <= def_strength) {
                 promote(veh_id);
             }
         }
@@ -3760,7 +3760,7 @@ resolve_nerve_gas:
         if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT) {
             // 0x50A3DA
             if (morale_veh(def_id, 1, 0) <= 1
-                || static_cast<int>(rnd(att_strength + def_strength, "BATTLE6")) <= att_strength
+                || (int)rnd(att_strength + def_strength, "BATTLE6") <= att_strength
                 || (base_id >= 0 && morale_veh(def_id, 1, 0) < 4)) {
                 promote(def_id);
             }

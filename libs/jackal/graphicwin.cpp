@@ -563,7 +563,7 @@ void GraphicWin::fill(int color) {
     int origin_y = scratch.top;
     scratch = outer_rect_;
     origin_x += scratch.left;
-    GraphicWin *const parent = static_cast<GraphicWin *>(win_parent_);
+    GraphicWin *const parent = (GraphicWin *)win_parent_;
     origin_y += scratch.top;
     Buffer *const surface = this;
     // The DIB's own dimensions: biHeight is stored negative (top-down), so
@@ -606,7 +606,7 @@ int GraphicWin::fill(RECT *area, int color) {
     // before `surface`, its load is scheduled inside the copy's pushes
     // (0x005D53D2) and the Buffer upcast is `lea ecx,[eax+0x444]`.
     const int origin_x = client_rect_.left + outer_rect_.left;
-    GraphicWin *const parent = static_cast<GraphicWin *>(win_parent_);
+    GraphicWin *const parent = (GraphicWin *)win_parent_;
     const int origin_y = client_rect_.top + outer_rect_.top;
     Buffer *const surface = this;
     parent->copy(surface, area->left + origin_x, area->top + origin_y,
@@ -980,9 +980,9 @@ void GraphicWin::blit_palette_pattern_rows() {
 
     unsigned int y = 1;
     do {
-        if (static_cast<int>(y) < rows) {
-            BitBlt(window_dc, 0, static_cast<int>(y), width, 1,
-                   buffer_dc, 0, static_cast<int>(y), SRCCOPY);
+        if ((int)y < rows) {
+            BitBlt(window_dc, 0, (int)y, width, 1,
+                   buffer_dc, 0, (int)y, SRCCOPY);
         }
         if ((y & 1U) != 0) {
             y >>= 1;
@@ -992,7 +992,7 @@ void GraphicWin::blit_palette_pattern_rows() {
     } while (y != 1);
 
     Win::release_hdc();
-    Buffer::release_hdc(static_cast<int>(y));
+    Buffer::release_hdc((int)y);
 }
 
 // PrevWndFunc, 0x005D5C50. The shared window-procedure pre-filter: route the
@@ -1015,18 +1015,18 @@ extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
                                    (HWND)window, (UINT)message, (WPARAM)wparam,
                                    (LPARAM)lparam);
         }
-        Win *const owner = reinterpret_cast<Win *>(
+        Win *const owner = (Win *)(
             GetWindowLongA((HWND)window, GWL_USERDATA));
         if (owner != 0) {
             return owner->on_set_cursor(
-                reinterpret_cast<void *>(wparam),
-                static_cast<unsigned short>(lparam),
-                static_cast<unsigned short>(
-                    static_cast<unsigned int>(lparam) >> 16));
+                (void *)wparam,
+                (unsigned short)lparam,
+                (unsigned short)(
+                    (unsigned int)lparam >> 16));
         }
         return 0;
     }
-    win_forward_size((HWND)window, static_cast<unsigned int>(wparam), static_cast<short>(lparam), static_cast<short>(static_cast<unsigned int>(lparam) >> 16));
+    win_forward_size((HWND)window, (unsigned int)wparam, (short)lparam, (short)((unsigned int)lparam >> 16));
     return 0;
 }
 
@@ -1245,7 +1245,7 @@ int GraphicWin::on_set_cursor(void *window, unsigned int hit, unsigned int messa
 // symbol    ?win_forward_size@@YAXPAUHWND__@@IHH@Z
 // kind      game
 void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         owner->on_size(flags, width, height);
@@ -1258,7 +1258,7 @@ void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int heig
 // symbol    ?win_forward_mouse_move@@YAXPAUHWND__@@HHI@Z
 // kind      game
 void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys) {
-    Win *const owner = reinterpret_cast<Win *>(GetWindowLongA(hwnd, GWL_USERDATA));
+    Win *const owner = (Win *)GetWindowLongA(hwnd, GWL_USERDATA);
     if (owner != 0) {
         owner->on_mouse_move(x, y, keys, 0);
     }
@@ -1271,7 +1271,7 @@ void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys) 
 // kind      game
 int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit,
                        unsigned int message) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         return owner->on_set_cursor(cursor, hit, message);
@@ -1657,7 +1657,7 @@ void GraphicWin::load_all_nc_sprites_from_defs() {
             if ((*cursor)->is_graphicwin() != NULL) {
                 // A callback can replace the entry; the receiver is reloaded
                 // and load_nc_sprites_from_defs tests its style bits itself.
-                static_cast<GraphicWin *>(*cursor)->load_nc_sprites_from_defs();
+                ((GraphicWin *)(*cursor))->load_nc_sprites_from_defs();
             }
             ++index;
             ++cursor;

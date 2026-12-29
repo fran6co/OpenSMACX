@@ -194,11 +194,11 @@ int BaseProductionUnitCreationDisabled = 0;
 // The scoring expressions use x86 low-word arithmetic followed by signed
 // division. Express that wrapping without signed overflow or negative shifts.
 static int base_yield_signed_bits(unsigned int value) {
-    return value <= 0x7FFFFFFFu ? static_cast<int>(value)
-        : -1 - static_cast<int>(0xFFFFFFFFu - value);
+    return value <= 0x7FFFFFFFu ? (int)value
+        : -1 - (int)(0xFFFFFFFFu - value);
 }
 static int base_yield_add(int left, int right) {
-    return base_yield_signed_bits(static_cast<unsigned int>(left) + static_cast<unsigned int>(right));
+    return base_yield_signed_bits((unsigned int)left + (unsigned int)right);
 }
 
 
@@ -1155,17 +1155,17 @@ int __cdecl base_init(int faction_id, int x, int y) {
     PlayersData[faction_id].current_num_bases++;
     PlayersData[faction_id].region_total_bases[region]++;
     replay_base(0, x, y, faction_id);
-    Bases[base_id].x = static_cast<short>(x);
-    Bases[base_id].y = static_cast<short>(y);
+    Bases[base_id].x = (short)x;
+    Bases[base_id].y = (short)y;
     Bases[base_id].faction_id_current = Bases[base_id].faction_id_former
-        = static_cast<unsigned char>(faction_id);
+        = (unsigned char)faction_id;
     Bases[base_id].nerve_staple_turns_left = 0;
     Bases[base_id].assimilation_turns_left = 0;
     Bases[base_id].assembly_turns = 0;
     Bases[base_id].population_size
         = has_project(SP_PLANETARY_TRANS_SYS, faction_id) ? 3 : 1;
     Bases[base_id].visibility
-        = static_cast<unsigned char>(map_loc(x, y)->visibility | (1 << faction_id));
+        = (unsigned char)(map_loc(x, y)->visibility | (1 << faction_id));
     clear(Bases[base_id].name_string);
     name_base(faction_id, Bases[base_id].name_string, TRUE, is_ocean(x, y));
     Bases[base_id].state = 0;
@@ -1226,7 +1226,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
                 set_fac(FAC_ENERGY_BANK, base_id, TRUE);
             }
         } else {
-            Bases[base_id].population_size = static_cast<signed char>(
+            Bases[base_id].population_size = (signed char)(
                 range((GameDataStateStorage.fields_.turn_current_num_ + 49) / 50, 1, 5));
             if (GameDataStateStorage.fields_.turn_current_num_ >= 75) {
                 set_fac(FAC_RECYCLING_TANKS, base_id, TRUE);
@@ -1321,9 +1321,9 @@ void __cdecl base_kill(int base_id) {
             // Hide the dying base from the search for a new home.
             Bases[base_id].faction_id_current = 0xFF;
             int home_id = base_find(x, y, faction_id);
-            Bases[base_id].faction_id_current = static_cast<unsigned char>(faction_id);
+            Bases[base_id].faction_id_current = (unsigned char)faction_id;
             if (home_id >= 0) {
-                Vehs[veh_id].home_base_id = static_cast<short>(home_id);
+                Vehs[veh_id].home_base_id = (short)home_id;
             } else {
                 kill(veh_id);
             }
@@ -1447,11 +1447,11 @@ void __cdecl base_change(int base_id, int production_id) {
         && is_human(faction)
         && base_making(Bases[base_id].queue_production_id[0], base_id)
             != base_making(Bases[base_id].production_id_last, base_id)
-        && Bases[base_id].minerals_accumulated_2 > static_cast<int>(Rules.retool_exemption)) {
+        && Bases[base_id].minerals_accumulated_2 > (int)Rules.retool_exemption) {
         loss = Bases[base_id].minerals_accumulated_2
-             - (Bases[base_id].minerals_accumulated_2 - static_cast<int>(Rules.retool_exemption))
-                   * (100 - static_cast<int>(Rules.retool_pct_pen_prod_chg)) / 100
-             - static_cast<int>(Rules.retool_exemption);
+             - (Bases[base_id].minerals_accumulated_2 - (int)Rules.retool_exemption)
+                   * (100 - (int)Rules.retool_pct_pen_prod_chg) / 100
+             - (int)Rules.retool_exemption;
     } else {
         loss = 0;
     }
@@ -5358,7 +5358,7 @@ int __cdecl base_growth() {
         * (BaseCurrent->population_size + 1);
     if ((has_project(SP_CLONING_VATS, owner) || BaseCurrentGrowthRate >= 6)
         && Rules.nutrient_req_citizen != 0
-        && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen)
+        && BaseCurrent->surplus[RSC_NUTRIENTS] >= (int)Rules.nutrient_req_citizen
         && !population_limit(BaseIDCurrentSelected)) {
         // Population boom.
         if (BaseCurrent->population_size < 127) {
@@ -5942,7 +5942,7 @@ void __cdecl upgrade_any_prototypes(int faction_id) {
             }
             unsigned short flags = VehPrototypes[proto_id].flags;
             if ((flags & 1) != 0 && (flags & 4) != 0) {
-                const short obsolete = static_cast<short>(flags & 0x100);
+                const short obsolete = (short)(flags & 0x100);
                 if (obsolete != 0) {
                     upgrade_prototypes(faction_id, proto_id);
                 }
@@ -7673,7 +7673,7 @@ void __cdecl base_doctors() {
         && !population_limit(BaseIDCurrentSelected)
         && (((has_project(SP_CLONING_VATS, faction) || BaseCurrentGrowthRate >= 6)
              && Rules.nutrient_req_citizen != 0
-             && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen))
+             && BaseCurrent->surplus[RSC_NUTRIENTS] >= (int)Rules.nutrient_req_citizen)
             || BaseCurrent->surplus[RSC_NUTRIENTS] + BaseCurrent->nutrients_accumulated
                    >= cost_factor(faction, 0, BaseIDCurrentSelected)
                           * (BaseCurrent->population_size + 1))) {
@@ -8074,7 +8074,7 @@ void __cdecl base_ecology() {
         }
         int veh_id = veh_init(unit_id, 0, x, y);
         if (veh_id >= 0) {
-            Vehs[veh_id].order_auto_type = static_cast<unsigned char>(faction);
+            Vehs[veh_id].order_auto_type = (unsigned char)faction;
         }
         draw_tile(x, y, 2);
     }
@@ -8264,8 +8264,8 @@ int __cdecl base_upkeep(int base_id) {
         parse_says(0, get_noun(faction_id), -1, -1);
         // 0x4F7DDC reloads after parse_says(0); use that same live Base for
         // the climate tile and name_base's name pointer.
-        const int event_tile = static_cast<int>(BaseCurrent->y) *
-            static_cast<int>(MapLongitude) + (static_cast<int>(BaseCurrent->x) >> 1);
+        const int event_tile = (int)BaseCurrent->y *
+            (int)MapLongitude + ((int)BaseCurrent->x >> 1);
         const int final_name = (MapTiles[event_tile].climate & ~0x1F) < 0x60;
         name_base(faction_id, BaseCurrent->name_string, 1, final_name);
         // 0x4F7E1D reloads after name_base before parsing the renamed phrase.
@@ -8289,7 +8289,7 @@ int __cdecl base_upkeep(int base_id) {
     }
     if (BaseProductionZoomRequested != 0) {
         // stand-in: the low-byte read VC6 narrows to without the volatile below.
-        const unsigned char state_for_zoom = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
+        const unsigned char state_for_zoom = (unsigned char)GameDataStateStorage.fields_.game_state_;
         if ((state_for_zoom & 1u) == 0 || (state_for_zoom & 8u) != 0) {
             log_say("UPKEEP zoom-to-base", base_id, 0, 0);
             TutWinBaseWindow.zoom(base_id, 1);

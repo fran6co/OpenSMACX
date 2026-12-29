@@ -715,7 +715,7 @@ void TextIndex::make_index(LPCSTR source_txt) {
     if (!strchr(file_name_, '.')) {
         says(file_name_, TextFileExtension); // append extension if missing
     }
-    char *txt_addr_base = static_cast<char *>(txt_file_map.open_read(file_name_, false));
+    char *txt_addr_base = (char *)txt_file_map.open_read(file_name_, false);
     if (!txt_addr_base) {
         return;
     }
@@ -724,7 +724,7 @@ void TextIndex::make_index(LPCSTR source_txt) {
         char *eof_addr = txt_addr_base + file_size;
         heap_.init(0x8000); // maximum amount of memory per section index
         for (char *seek_addr = txt_addr_base; seek_addr < eof_addr;) {
-            char *found_addr = static_cast<char *>(memchr(seek_addr, '\n', eof_addr - seek_addr));
+            char *found_addr = (char *)memchr(seek_addr, '\n', eof_addr - seek_addr);
             if (!found_addr) {
                 break; // invalid file, no newlines
             }

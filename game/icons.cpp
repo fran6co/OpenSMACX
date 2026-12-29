@@ -3826,7 +3826,7 @@ void __cdecl load_voxels() {
     VoxelRow *const end = IndexCaviarTables + 24;
     // WORKAROUND(type): 0x4519E8 compares row addresses with a signed jl.
     for (VoxelRow *row = IndexCaviarTables;
-         reinterpret_cast<int>(row) < reinterpret_cast<int>(end);
+         (int)row < (int)end;
          ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
             (*row)[color] = num / 24;
@@ -3846,7 +3846,7 @@ VoxelRow IndexCaviarTables[24];
 void __cdecl load_palette() {
     Buffer buffer;
     Gamma gamma;
-    PrefWinGammaCorrection = 0.01f * (static_cast<float>(prefs_get("Gamma Correction", 100, 0)));
+    PrefWinGammaCorrection = 0.01f * ((float)prefs_get("Gamma Correction", 100, 0));
 
     buffer.load_pcx("PALETTE.PCX", &g_PALETTE1, 0x0A, 0xEC);
     g_PALETTE2 = g_PALETTE1;
@@ -3979,8 +3979,8 @@ void __cdecl load_terrain() {
         remap[i] = 0;
     }
     for (i = 0; i < 53; ++i) {
-        remap[static_cast<unsigned char>(TerrainCoastRemapSource[i] + 10)] =
-            static_cast<unsigned char>(i);
+        remap[(unsigned char)(TerrainCoastRemapSource[i] + 10)] =
+            (unsigned char)i;
     }
     scratch.init(170, 60, 0, 0);
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
@@ -3992,7 +3992,7 @@ void __cdecl load_terrain() {
         remap[i] = 0;
     }
     for (i = 0; i < 9; ++i) {
-        remap[static_cast<unsigned char>(nine_colors[i] + 10)] = i;
+        remap[(unsigned char)(nine_colors[i] + 10)] = i;
     }
     scratch.fill(9);
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
@@ -4434,17 +4434,17 @@ void __cdecl load_vehicles() {
                     // The first probe's result is ignored, but its call is real.
                     sheet.get_pixel(source_x + x, marker_y - 1);
                     if (sheet.get_pixel(source_x + x, marker_y) == 5)
-                        Chassis[chassis].sprite_flag_x_off[variant] = static_cast<unsigned char>(x);
+                        Chassis[chassis].sprite_flag_x_off[variant] = (unsigned char)x;
                     if (sheet.get_pixel(source_x + x, marker_y) == 2)
-                        Chassis[chassis].sprite_unk1_x_off[variant] = static_cast<unsigned char>(x);
+                        Chassis[chassis].sprite_unk1_x_off[variant] = (unsigned char)x;
                 }
             }
             for (y = 0; y < 75; ++y) {
                 for (marker_x = source_x - 2; marker_x <= source_x - 1; ++marker_x) {
                     if (sheet.get_pixel(marker_x, source_y + y) == 5)
-                        Chassis[chassis].sprite_flag_y_off[variant] = static_cast<unsigned char>(y);
+                        Chassis[chassis].sprite_flag_y_off[variant] = (unsigned char)y;
                     if (sheet.get_pixel(marker_x, source_y + y) == 2)
-                        Chassis[chassis].sprite_unk1_y_off[variant] = static_cast<unsigned char>(y);
+                        Chassis[chassis].sprite_unk1_y_off[variant] = (unsigned char)y;
                 }
             }
         }
@@ -4454,7 +4454,7 @@ void __cdecl load_vehicles() {
             for (y = border_y - 1; y <= border_y; ++y) {
                 sheet.get_pixel(918 + x, y - 1);
                 if (sheet.get_pixel(918 + x, y) == 5)
-                    Chassis[row].sprite_flag_x_off[0] = static_cast<unsigned char>(x);
+                    Chassis[row].sprite_flag_x_off[0] = (unsigned char)x;
             }
         }
         for (y = 0; y < 75; ++y) {
@@ -4463,7 +4463,7 @@ void __cdecl load_vehicles() {
                     // 4546CC indexes with the variant left over from the
                     // chassis loop (1 after chassis 18's single variant).
                     // Preserve this original asymmetry; do not normalize to 0.
-                    Chassis[row].sprite_flag_y_off[variant] = static_cast<unsigned char>(y);
+                    Chassis[row].sprite_flag_y_off[variant] = (unsigned char)y;
                 }
             }
         }
@@ -4739,7 +4739,7 @@ void __cdecl load_cycling() {
         const int colors = text_item_number();
         const unsigned long interval =
             text_item_number();
-        const int palette_first = static_cast<unsigned int>(first) + 10u;
+        const int palette_first = (unsigned int)first + 10u;
         g_PALETTE1.init_cycle(cycle, palette_first, colors, interval);
         g_PALETTE1.start_cycle(cycle);
     }

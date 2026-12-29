@@ -75,10 +75,10 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
     LRESULT result = forward_event;
     if (forward_event != 0) {
         const unsigned int packed =
-            (static_cast<unsigned int>(static_cast<unsigned short>(high_payload)) << 16)
-            | static_cast<unsigned int>(static_cast<unsigned short>(low_payload));
+            ((unsigned int)((unsigned short)high_payload) << 16)
+            | (unsigned int)((unsigned short)low_payload);
         result = DefWindowProcA(MciVideoCallbackWindow, WM_KEYDOWN, virtual_key,
-                                static_cast<LPARAM>(packed));
+                                (LPARAM)packed);
     }
     return result;
 }
@@ -91,11 +91,11 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
 LRESULT __cdecl forward_left_button(HWND, int double_click, int x, int y,
                            WPARAM keys) {
     const unsigned int packed =
-        (static_cast<unsigned int>(static_cast<unsigned short>(y)) << 16)
-        | static_cast<unsigned int>(static_cast<unsigned short>(x));
+        ((unsigned int)((unsigned short)y) << 16)
+        | (unsigned int)((unsigned short)x);
     const UINT message = (double_click != 0 ? WM_LBUTTONDBLCLK - WM_LBUTTONDOWN : 0) + WM_LBUTTONDOWN;
     return DefWindowProcA(MciVideoCallbackWindow, message, keys,
-                          static_cast<LPARAM>(packed));
+                          (LPARAM)packed);
 }
 
 // ORIGINAL: 0x005FFEC0 sub_5ffec0 0x005FFEC0-0x005FFF8B BYTE_EXACT
@@ -154,7 +154,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     const DWORD openFlags = MCI_OPEN_TYPE | MCI_OPEN_ELEMENT |
                             MCI_DGV_OPEN_WS | MCI_DGV_OPEN_PARENT;
     if (mciSendCommandA(0, MCI_OPEN, openFlags,
-                        reinterpret_cast<DWORD>(&openParams)) != 0) {
+                        (DWORD)&openParams) != 0) {
         return 1;
     }
     mciId_ = openParams.wDeviceID;
@@ -165,14 +165,14 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     statusParams.dwItem = MCI_DGV_STATUS_HWND;
     mciSendCommandA(mciId_, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD>(&statusParams));
-    window_handle_ = reinterpret_cast<HWND>(statusParams.dwReturn);
+                    (DWORD)&statusParams);
+    window_handle_ = (HWND)statusParams.dwReturn;
 
     statusParams.dwItem = MCI_DGV_STATUS_HPAL;
     mciSendCommandA(mciId_, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD>(&statusParams));
-    palette_handle_ = reinterpret_cast<HPALETTE>(statusParams.dwReturn);
+                    (DWORD)&statusParams);
+    palette_handle_ = (HPALETTE)statusParams.dwReturn;
 
     PALETTEENTRY entries[256];
     GetPaletteEntries(palette_handle_, 0, 0x100, entries);
@@ -189,7 +189,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     MCI_DGV_WHERE_PARMS sourceParams;
     mciSendCommandA(mciId_, MCI_WHERE,
                     MCI_DGV_WHERE_SOURCE,
-                    reinterpret_cast<DWORD>(&sourceParams));
+                    (DWORD)&sourceParams);
     // The source rectangle is saved as a RECT local (image [esp+0x48..0x57]:
     // left and top in memory, right and bottom enregistered), then doubled
     // in place (0x0060011E/0x00600127 store the new right and bottom back
@@ -203,11 +203,11 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     destinationParams.rc = sourceParams.rc;
     mciSendCommandA(mciId_, MCI_PUT,
                     MCI_DGV_RECT | MCI_DGV_PUT_DESTINATION,
-                    reinterpret_cast<DWORD>(&destinationParams));
+                    (DWORD)&destinationParams);
 
-    previous_window_proc_ = reinterpret_cast<WNDPROC>(SetWindowLongA(
+    previous_window_proc_ = (WNDPROC)SetWindowLongA(
         window_handle_, GWL_WNDPROC,
-        reinterpret_cast<LONG>(&MciVideoWindowProc)));
+        (LONG)&MciVideoWindowProc);
     const int width = rect_width(&rect) * 2;
     const int height = rect_height(&rect) * 2;
     blit_width_ = width;
@@ -227,15 +227,15 @@ int MCIVideo::play() {
     windowParams.nCmdShow = SW_SHOW;
     if (mciSendCommandA(mciId_, MCI_WINDOW,
                         MCI_DGV_WINDOW_STATE,
-                        reinterpret_cast<DWORD>(&windowParams)) != 0) {
+                        (DWORD)&windowParams) != 0) {
         return 1;
     }
 
     MCI_PLAY_PARMS playParams; playParams.dwTo = 0; playParams.dwFrom = 0;
-    const WORD callbackWindow = reinterpret_cast<UINT_PTR>(window_handle_);
+    const WORD callbackWindow = (UINT_PTR)window_handle_;
     playParams.dwCallback = callbackWindow;
     if (mciSendCommandA(mciId_, MCI_PLAY,
-                        MCI_NOTIFY, reinterpret_cast<DWORD>(&playParams)) != 0) {
+                        MCI_NOTIFY, (DWORD)&playParams) != 0) {
         return 1;
     }
 
@@ -251,11 +251,11 @@ void MCIVideo::stop() {
         MCI_GENERIC_PARMS closeParams;
         windowParams.nCmdShow = 0;
         mciSendCommandA(mciId_, MCI_WINDOW, MCI_DGV_WINDOW_STATE,
-                       reinterpret_cast<DWORD>(&windowParams));
+                       (DWORD)&windowParams);
         mciSendCommandA(mciId_, MCI_STOP, 0,
-                       reinterpret_cast<DWORD>(&stopParams));
+                       (DWORD)&stopParams);
         mciSendCommandA(mciId_, MCI_CLOSE, 0,
-                       reinterpret_cast<DWORD>(&closeParams));
+                       (DWORD)&closeParams);
         mciId_ = 0;
         ActiveVideoPlayer = 0;
         state_flags_ &= ~1u;
@@ -270,7 +270,7 @@ int MCIVideo::status() {
     const MCIDEVICEID device_id = mciId_;
     mciSendCommandA(device_id, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD>(&params));
+                    (DWORD)&params);
     return params.dwReturn;
 }
 

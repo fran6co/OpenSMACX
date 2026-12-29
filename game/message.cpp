@@ -69,7 +69,7 @@ void __cdecl message_veh(int opcode, int payload_10, int payload_14,
                          int target) {
     MessageVehicleRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -77,7 +77,7 @@ void __cdecl message_veh(int opcode, int payload_10, int payload_14,
     message.field_14_ = payload_14;
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x18,
+    NetDaemonNet.send_message((char *)&message, 0x18,
                               target);
     NetBusyCount--;
 }
@@ -100,7 +100,7 @@ void __cdecl message_base(int opcode, int payload_10, char *text, int target) {
     strcpy(message.text_, text);
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x2c,
+    NetDaemonNet.send_message((char *)&message, 0x2c,
                               target);
     NetBusyCount--;
 }
@@ -112,7 +112,7 @@ void __cdecl message_data(int opcode, int target, int payload_10,
                           int payload_14, int payload_18, int payload_1C) {
     MessageDataRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -122,7 +122,7 @@ void __cdecl message_data(int opcode, int target, int payload_10,
     message.payload_1C_ = payload_1C;
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x20,
+    NetDaemonNet.send_message((char *)&message, 0x20,
                               target);
     NetBusyCount--;
 }
@@ -143,7 +143,7 @@ void __cdecl send_raw_data(int opcode, int target, int payload_10,
                            int payload_2C) {
     MessageBigDataRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -157,7 +157,7 @@ void __cdecl send_raw_data(int opcode, int target, int payload_10,
     message.data_[7] = payload_2C;
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x90, target);
+    NetDaemonNet.send_message((char *)&message, 0x90, target);
     NetBusyCount--;
 }
 
@@ -182,7 +182,7 @@ void __cdecl message_big_data(int opcode, int target, int *payload,
     MessageBigDataRecord message;
     int i;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -195,7 +195,7 @@ void __cdecl message_big_data(int opcode, int target, int *payload,
     }
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x90,
+    NetDaemonNet.send_message((char *)&message, 0x90,
                               target);
     NetBusyCount--;
 }
@@ -219,7 +219,7 @@ void __cdecl message_lock(int opcode, int target, int payload_10,
                           int payload_20, int send_target) {
     MessageLockRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -231,7 +231,7 @@ void __cdecl message_lock(int opcode, int target, int payload_10,
     message.field_24_ = payload_18;
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message),
+    NetDaemonNet.send_message((char *)&message,
                               sizeof(message), send_target);
     NetBusyCount--;
 }
@@ -250,7 +250,7 @@ void __cdecl message_landmark(int opcode, int target, char *text,
                               int payload_1C) {
     MessageLandmarkRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = (short)opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -263,7 +263,7 @@ void __cdecl message_landmark(int opcode, int target, char *text,
     }
 
     NetBusyCount++;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x40, target);
+    NetDaemonNet.send_message((char *)&message, 0x40, target);
     NetBusyCount--;
 }
 
@@ -295,7 +295,7 @@ void __cdecl message_chat(int opcode, int target, char *text) {
 
     NetBusyCount++;
     message.text_[0xff] = 0;
-    NetDaemonNet.send_message(reinterpret_cast<char *>(&message), 0x110,
+    NetDaemonNet.send_message((char *)&message, 0x110,
                               target);
     NetBusyCount--;
 }

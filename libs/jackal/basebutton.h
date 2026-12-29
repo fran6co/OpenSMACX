@@ -120,7 +120,7 @@ class BaseButton : public GraphicWin {
     Buffer::set_font(font, 0, 0, 0);
     redraw();
   }
-  int selected_state() const { return static_cast<int>(toggled_); }
+  int selected_state() const { return (int)toggled_; }
   // Original BaseWin init41FB4B writes this still-unnamed button state.
   void set_field_A14(int value) { field_A14_ = value; }
   // Static defaults shared by every button; the legacy bodies are __cdecl

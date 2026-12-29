@@ -107,7 +107,7 @@ class Sound : public Patch {
   virtual int is_looping();                        // slot 22 (0x4C6690)
   virtual int is_playing();                        // slot 23 (0x4C64C0)
   // slot 24 (0x448380)
-  virtual int is_loaded() { return static_cast<int>(flags_40_ << 31) >> 31; }
+  virtual int is_loaded() { return (int)(flags_40_ << 31) >> 31; }
   // slot 25 (0x448310)
   virtual Sound *get_next() { return chain_next_; }
   // slot 26 (0x448320)
@@ -233,28 +233,28 @@ extern FARPROC SoundDllProcs[11];
 extern HMODULE SoundDllModule;
 
 inline SoundXCreateSoundProc SoundXOrdinal1CreateSound() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->create_sound;
+  return ((SoundDllEntries *)SoundDllProcs)->create_sound;
 }
 inline SoundXDeleteSoundProc SoundXOrdinal2DeleteSound() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->delete_sound;
+  return ((SoundDllEntries *)SoundDllProcs)->delete_sound;
 }
 inline SoundXWaveDeviceCreateProc SoundXOrdinal5WaveDeviceCreate() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_device_create;
+  return ((SoundDllEntries *)SoundDllProcs)->wave_device_create;
 }
 inline SoundXWaveDeviceDeleteProc SoundXOrdinal6WaveDeviceDelete() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_device_delete;
+  return ((SoundDllEntries *)SoundDllProcs)->wave_device_delete;
 }
 inline SoundXMidiDeviceCreateProc SoundXOrdinal7MidiDeviceCreate() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->midi_device_create;
+  return ((SoundDllEntries *)SoundDllProcs)->midi_device_create;
 }
 inline SoundXMidiDeviceDeleteProc SoundXOrdinal8MidiDeviceDelete() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->midi_device_delete;
+  return ((SoundDllEntries *)SoundDllProcs)->midi_device_delete;
 }
 inline SoundXWaveInDeviceCreateProc SoundXOrdinal9WaveInDeviceCreate() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_in_device_create;
+  return ((SoundDllEntries *)SoundDllProcs)->wave_in_device_create;
 }
 inline SoundXWaveInDeviceDeleteProc SoundXOrdinal10WaveInDeviceDelete() {
-  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_in_device_delete;
+  return ((SoundDllEntries *)SoundDllProcs)->wave_in_device_delete;
 }
 
 // Product wrappers around the loader-owned module/export table.

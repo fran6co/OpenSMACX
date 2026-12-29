@@ -618,7 +618,7 @@ class StringList : public ClassList<StringStruct> {
   // : 0` there (this body, inlined by CodeWarrior), and only the inline's
   // boundary lets VC6 fold the second head test as the image does.
   int current_flags() {
-    return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
+    return head_ != 0 ? (int)(current_entry()->field_8_) : 0;
   }
   // Writers for the word current_flags reads. Names inferred; with them
   // ListBox::on_left_down needs no budget stand-ins and no list pointers.
@@ -651,7 +651,7 @@ class StringList : public ClassList<StringStruct> {
   // The new entry's height in lines. Provisional name.
   int next_lines() {
     next_entry();
-    return current_ ? static_cast<int>(current_entry()->field_C_) : 0;
+    return current_ ? (int)(current_entry()->field_C_) : 0;
   }
 
   // Sort the circular list by payload text, retaining each ID with its

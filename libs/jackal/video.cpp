@@ -227,7 +227,7 @@ int Video::register_window_buffer(int x, int y, GraphicWin *window,
   close();
   viewport_x_ = x;
   decode_output_ = window;
-  decode_source_ = static_cast<Buffer *>(window);
+  decode_source_ = (Buffer *)window;
   viewport_y_ = y;
   flags_ = flags & 0xFFFF7FFFU;
   if ((flags_ & 0x20) != 0) flags_ |= 4;
@@ -276,18 +276,18 @@ int Video::load(char *filename, int unused) {
   memset(&main_header_, 0, sizeof main_header_);
   // Native uses the input chunk length, even if greater than the header.
   // No unapproved file-validation repair has been introduced here.
-  if (static_cast<LONG>(chunk.cksize) != mmioRead(media_file_, reinterpret_cast<HPSTR>(&main_header_), chunk.cksize)) goto fail;
+  if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&main_header_, chunk.cksize)) goto fail;
   if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
   if (main_header_.dwStreams > 2) goto fail;
   for (stream_index = 0;
-       stream_index < static_cast<int>(main_header_.dwStreams); ++stream_index) {
+       stream_index < (int)main_header_.dwStreams; ++stream_index) {
     chunk.fccType = mmioFOURCC('s','t','r','l');
     if (mmioDescend(media_file_, &chunk, 0, MMIO_FINDLIST) != 0) goto fail;
     chunk.ckid = mmioFOURCC('s','t','r','h');
     if (mmioDescend(media_file_, &chunk, 0, MMIO_FINDCHUNK) != 0) goto fail;
     if (chunk.cksize > sizeof stream) goto fail;
     memset(&stream, 0, sizeof stream);
-    if (static_cast<LONG>(chunk.cksize) != mmioRead(media_file_, reinterpret_cast<HPSTR>(&stream), chunk.cksize)) goto fail;
+    if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&stream, chunk.cksize)) goto fail;
     if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
     // vfw.h's MAKEAVICKID builds the stream's chunk id per branch.
     switch (stream.fccType) {
@@ -306,12 +306,12 @@ int Video::load(char *filename, int unused) {
     case streamtypeAUDIO:
       if (chunk.cksize > sizeof audio_format_) goto fail;
       memset(&audio_format_, 0, sizeof audio_format_);
-      if (static_cast<LONG>(chunk.cksize) != mmioRead(media_file_, reinterpret_cast<HPSTR>(&audio_format_), chunk.cksize)) goto fail;
+      if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&audio_format_, chunk.cksize)) goto fail;
       break;
     case streamtypeVIDEO:
       if (chunk.cksize > sizeof source_dib_) goto fail;
       memset(&source_dib_, 0, sizeof source_dib_);
-      if (static_cast<LONG>(chunk.cksize) != mmioRead(media_file_, reinterpret_cast<HPSTR>(&source_dib_), chunk.cksize)) goto fail;
+      if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&source_dib_, chunk.cksize)) goto fail;
       break;
     }
     if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
@@ -329,12 +329,12 @@ int Video::load(char *filename, int unused) {
   if (mmioDescend(media_file_, &parent_chunk_, 0, MMIO_FINDLIST) != 0) goto fail;
   chunk.ckid = mmioFOURCC('i','d','x','1');
   if (mmioDescend(media_file_, &chunk, 0, MMIO_FINDCHUNK) != 0) goto fail;
-  frame_index_table_ = static_cast<AVIINDEXENTRY *>(mem_get(chunk.cksize));
+  frame_index_table_ = (AVIINDEXENTRY *)mem_get(chunk.cksize);
   if (frame_index_table_ == 0) {
     status = 4;
     goto fail;
   }
-  if (static_cast<LONG>(chunk.cksize) != mmioRead(media_file_, reinterpret_cast<HPSTR>(frame_index_table_), chunk.cksize)) goto fail;
+  if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)frame_index_table_, chunk.cksize)) goto fail;
   current_index_record_ = frame_index_table_;
   // Native636E3B shifts the BYTE length by4, then scans16-byte records.
   // This is an observed invalid-input bound, not inferred AVI entry count.
@@ -342,8 +342,8 @@ int Video::load(char *filename, int unused) {
     // The end pointer scales the BYTE length by the record size.
     const AVIINDEXENTRY *const end = frame_index_table_ + chunk.cksize;
     while (current_index_record_ < end &&
-           static_cast<WORD>(current_index_record_->ckid) !=
-           static_cast<WORD>(video_chunk_id_)) {
+           (WORD)current_index_record_->ckid !=
+           (WORD)video_chunk_id_) {
       ++current_index_record_;
     }
   }
@@ -512,8 +512,8 @@ int Video::advance_frame() {
       const int now = timeGetTime();
       log_say("advance_frame()", "Advancing audio.", now,
               child_chunk_.cksize, 0);
-      MMIOINFO *const record = static_cast<MMIOINFO *>(
-          sound_state_.acquire_audio_buffer(static_cast<int>(child_chunk_.cksize)));
+      MMIOINFO *const record = (MMIOINFO *)(
+          sound_state_.acquire_audio_buffer((int)child_chunk_.cksize));
       if (record != 0) {
         if (child_chunk_.cksize !=
             mmioRead(media_file_, record->pchBuffer,
@@ -554,8 +554,8 @@ int Video::configure_codec() {
   if (codec_ == 0) return 1;
   Dib destination = output_buffer_.dib_;
   if (ICSendMessage(codec_, ICM_DECOMPRESS_GET_PALETTE,
-      reinterpret_cast<DWORD>(&source_dib_),
-      reinterpret_cast<DWORD>(&destination)) != 0) return 1;
+      (DWORD)&source_dib_,
+      (DWORD)&destination) != 0) return 1;
   if ((flags_ & 4) == 0 && (flags_ & 8) == 0) {
     // Native uses the output DIB's original BGR colours, not the codec's
     // palette-query result. The query result's fourth byte is preserved.
@@ -570,7 +570,7 @@ int Video::configure_codec() {
     memcpy(&destination.bmiHeader, &output_buffer_.dib_.bmiHeader,
            sizeof(BITMAPINFOHEADER));
     ICSendMessage(codec_, ICM_DECOMPRESS_SET_PALETTE,
-                  reinterpret_cast<DWORD>(&destination), 0);
+                  (DWORD)&destination, 0);
   } else if (decode_output_ != 0) {
     // The original local Dib has been initialized by the copy/query above.
     // Native passes its colour subspan even when the manual shuffle is skipped.
@@ -588,7 +588,7 @@ int Video::configure_codec() {
     codec_state_tail_.selector = 4;
     codec_state_tail_.flags = 0x80000004UL;
     codec_state_tail_.option_24 = 0;
-    if (ICSendMessage(codec_, 0x5001, reinterpret_cast<DWORD>(&codec_state_tail_), 0x2C)
+    if (ICSendMessage(codec_, 0x5001, (DWORD)&codec_state_tail_, 0x2C)
         != 0) return 1;
   }
   codec_state_.byte_size = 0x54;
@@ -597,7 +597,7 @@ int Video::configure_codec() {
   codec_state_.selector = codec_state_.mode = 2;
   codec_state_.flags = 0x80000008UL;
   codec_state_.viewport = &VideoViewportCodec;
-  if (ICSendMessage(codec_, 0x5001, reinterpret_cast<DWORD>(&codec_state_), 0x54)
+  if (ICSendMessage(codec_, 0x5001, (DWORD)&codec_state_, 0x54)
       != 0) return 1;
   if ((flags_ & 0x20) != 0) {
     codec_state_tail_.byte_size = 0x2C;
@@ -607,7 +607,7 @@ int Video::configure_codec() {
     codec_state_tail_.selector = 4;
     codec_state_tail_.flags = 0x80000008UL;
     codec_state_tail_.option_28 = 1;
-    ICSendMessage(codec_, 0x5001, reinterpret_cast<DWORD>(&codec_state_tail_), 0x2C);
+    ICSendMessage(codec_, 0x5001, (DWORD)&codec_state_tail_, 0x2C);
   }
   int width = source_dib_.bmiHeader.biWidth;
   int height = source_dib_.bmiHeader.biHeight;
@@ -717,7 +717,7 @@ int Video::decode_frame(int destination_index) {
       // vfw.h's inline ICDecompressEx fills the ICDECOMPRESSEX block.
       if (ICDecompressEx(codec_, decompress_flags,
                          &source_dib_.bmiHeader,
-                         const_cast<unsigned char *>(frame_data), 0, 0,
+                         (unsigned char *)frame_data, 0, 0,
                          source_dib_.bmiHeader.biWidth,
                          source_dib_.bmiHeader.biHeight,
                          &output_buffer_.dib_.bmiHeader,
@@ -782,7 +782,7 @@ int Video::read_frame() {
     while (remaining != 0) {
       const unsigned int chunk = min(0x10000, remaining);
       const LONG bytes_read = mmioRead(media_file_,
-          reinterpret_cast<HPSTR>(position), chunk);
+          (HPSTR)position, chunk);
       if (bytes_read == 0) {
         flags_ &= 0xFFFF7FFFU;
         return 0;

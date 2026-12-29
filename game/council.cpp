@@ -348,7 +348,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         // The `option != faction` term jumps straight to 0x52B492 (threaded into the
         // next test). If that does not reproduce, try the nested form
         // `if (option == faction) { if (score < 1) score = 1; break; }` inside.
-        if (static_cast<int>(CouncilScreen.leader_label_kind_[option]) > 0 &&  // signed jle at 0x52B3CB
+        if ((int)CouncilScreen.leader_label_kind_[option] > 0 &&  // signed jle at 0x52B3CB
             CouncilScreen.leader_label_kind_[option] != option &&
             option != faction) {
             score--;

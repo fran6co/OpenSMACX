@@ -417,7 +417,7 @@ void ReplayWin::init() {
     event_offset_ = 0;
     timer_.set_modal();
     timer_.start(&ReplayWin::timer_callback_daemon,
-                 reinterpret_cast<int>(this), 0x64, 5);
+                 (int)this, 0x64, 5);
     set_modal(0, 0, 0);
     timer_.release_modal();
 }
@@ -456,14 +456,14 @@ void ReplayWin::timer_callback() {
         }
         event_offset_ += sizeof(ReplayEventRecord);
         if (event.turn == replay_turn_) {
-            switch (static_cast<signed char>(event.type)) {
+            switch ((signed char)event.type) {
             case 0:
                 add_base_site(event.x, event.y,
-                              static_cast<signed char>(event.faction_id));
+                              (signed char)event.faction_id);
                 break;
             case 1:
                 update_base_site(event.x, event.y,
-                                 static_cast<signed char>(event.faction_id));
+                                 (signed char)event.faction_id);
                 break;
             case 2:
                 remove_base_site(event.x, event.y, 0);
@@ -501,7 +501,7 @@ void ReplayWin::timer_callback() {
 Status: Complete
 */
 void __cdecl ReplayWin::timer_callback_daemon(int context) {
-    ReplayWin *const window = reinterpret_cast<ReplayWin *>(context);
+    ReplayWin *const window = (ReplayWin *)context;
     if (window) {
         window->timer_callback();
     }

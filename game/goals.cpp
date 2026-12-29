@@ -101,7 +101,7 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
     for (int i = 0; i < MaxGoalsNum; i++) {
         if (PlayersData[faction_id].goals[i].x == x && PlayersData[faction_id].goals[i].y == y
             && PlayersData[faction_id].goals[i].type == type) {
-            PlayersData[faction_id].goals[i].priority = static_cast<short>(
+            PlayersData[faction_id].goals[i].priority = (short)(
                 max(PlayersData[faction_id].goals[i].priority, priority));
             return;
         }
@@ -168,7 +168,7 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
     for (int i = 0; i < MaxSitesNum; i++) {
         if (PlayersData[faction_id].sites[i].x == x && PlayersData[faction_id].sites[i].y == y
             && PlayersData[faction_id].sites[i].type == type) {
-            PlayersData[faction_id].sites[i].priority = static_cast<short>(
+            PlayersData[faction_id].sites[i].priority = (short)(
                 max(PlayersData[faction_id].sites[i].priority, priority));
             return;
         }
@@ -536,7 +536,7 @@ void __cdecl monolith(int veh_id) {
             bit_set(x, y, 0x02000000, 1);
         }
         Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
-        Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale + 1, 0, 6));
+        Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
         veh_skip(veh_id);
         clear();
         say_morale(veh_id, 0);
@@ -1342,7 +1342,7 @@ reroll:
             goto reroll;
         }
         if (is_sea) {
-            if (kind > static_cast<int>(GameDataStateStorage.fields_.game_state_ >> 20 & 1) + 12) goto reroll;
+            if (kind > (int)(GameDataStateStorage.fields_.game_state_ >> 20 & 1) + 12) goto reroll;
             Vehs[veh_id].moves_expended += Rules.move_rate_roads;
         }
         found = 0;

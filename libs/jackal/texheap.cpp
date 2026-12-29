@@ -19,7 +19,7 @@ inline void TexHeap::release_allocations(bool reset_sizes) {
     if (blocks_ != 0) {
         // The image re-reads count_ for the loop test at every iteration, so
         // the bound stays an expression over the field rather than a local.
-        for (int index = 0; index < static_cast<int>(count_ + 1u); ++index) {
+        for (int index = 0; index < (int)(count_ + 1u); ++index) {
             Heap *block = blocks_[index];
             if (block != 0) {
                 free(block);
@@ -91,11 +91,11 @@ int TexHeap::configure(int count) {
     // The same 32-bit count plus one feeds both allocations (0x6350B4).
     const unsigned int slots = count + 1u;
     capacity_ = slots * TexHeapAlignment;
-    base_ = static_cast<unsigned char *>(mem_get(capacity_));
+    base_ = (unsigned char *)mem_get(capacity_);
     if (base_ == 0) {
         return 4;
     }
-    blocks_ = static_cast<Heap **>(mem_get(slots * sizeof(Heap *)));
+    blocks_ = (Heap **)mem_get(slots * sizeof(Heap *));
     if (blocks_ == 0) {
         if (base_ != 0) {
             free(base_);
@@ -103,22 +103,22 @@ int TexHeap::configure(int count) {
         base_ = 0;
         return 4;
     }
-    blocks_[0] = static_cast<Heap *>(mem_get(sizeof(Heap)));
+    blocks_[0] = (Heap *)mem_get(sizeof(Heap));
     if (blocks_[0] == 0) {
         release_allocations(true);
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
-    unsigned int cursor = (reinterpret_cast<unsigned int>(base_) & ~(TexHeapAlignment - 1))
+    unsigned int cursor = ((unsigned int)base_ & ~(TexHeapAlignment - 1))
                      + TexHeapAlignment;
     new (blocks_[0]) Heap(*this, 0);
     blocks_[0]->err_flags_ = 1;
     blocks_[0]->base_ = base_;
     blocks_[0]->current_ = base_;
-    blocks_[0]->base_size_ = cursor - reinterpret_cast<unsigned int>(base_);
+    blocks_[0]->base_size_ = cursor - (unsigned int)base_;
     blocks_[0]->free_size_ = blocks_[0]->base_size_;
     for (int index = 1; index < count; ++index) {
-        blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
+        blocks_[index] = (Heap *)mem_get(sizeof(Heap));
         // WORKAROUND(decl): VC6 folds the second null check after separating
         // the immediate clears at 0x635314 and 0x63531B. The final descriptor
         // failure still clears both sizes from EDI at 0x63529F and 0x6352A2.
@@ -133,24 +133,24 @@ int TexHeap::configure(int count) {
         }
         new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
-        blocks_[index]->base_ = reinterpret_cast<void *>(cursor);
-        blocks_[index]->current_ = reinterpret_cast<void *>(cursor);
+        blocks_[index]->base_ = (void *)cursor;
+        blocks_[index]->current_ = (void *)cursor;
         blocks_[index]->base_size_ = TexHeapAlignment - 1;
         blocks_[index]->free_size_ = TexHeapAlignment - 1;
         cursor += TexHeapAlignment;
     }
     // With count==0 the original overwrites (and leaks) descriptor zero.
-    blocks_[count] = static_cast<Heap *>(mem_get(sizeof(Heap)));
+    blocks_[count] = (Heap *)mem_get(sizeof(Heap));
     if (blocks_[count] == 0) {
         release_allocations(true);
         return 4;
     }
     new (blocks_[count]) Heap(*this, count);
     blocks_[count]->err_flags_ = 1;
-    blocks_[count]->base_ = reinterpret_cast<void *>(cursor);
-    blocks_[count]->current_ = reinterpret_cast<void *>(cursor);
-    blocks_[count]->base_size_ = capacity_ - cursor + reinterpret_cast<unsigned int>(base_);
-    blocks_[count]->free_size_ = capacity_ - cursor + reinterpret_cast<unsigned int>(base_);
+    blocks_[count]->base_ = (void *)cursor;
+    blocks_[count]->current_ = (void *)cursor;
+    blocks_[count]->base_size_ = capacity_ - cursor + (unsigned int)base_;
+    blocks_[count]->free_size_ = capacity_ - cursor + (unsigned int)base_;
     return 0;
 }
 
@@ -173,8 +173,8 @@ Status: Promoted from src/recovered/units/00635370.cpp.
 */
 void *TexHeap::get_tex_mem(int size) {
     if (base_ != 0) {
-        for (int index = 0; index < static_cast<int>(count_ + 1u); ++index) {
-            if ((reinterpret_cast<unsigned int>(blocks_[index]->current_) & (TexHeapAlignment - 1)) == 0 &&
+        for (int index = 0; index < (int)(count_ + 1u); ++index) {
+            if (((unsigned int)blocks_[index]->current_ & (TexHeapAlignment - 1)) == 0 &&
                 blocks_[index]->free_size_ >= size) {
                 return blocks_[index]->get(size);
             }
@@ -202,7 +202,7 @@ only reaches here when a caller passed a heap at all.
 */
 void *TexHeap::get_mem(int size) {
     if (base_ != 0) {
-        for (int index = 0; index < static_cast<int>(count_ + 1u); ++index) {
+        for (int index = 0; index < (int)(count_ + 1u); ++index) {
             if (blocks_[index]->free_size_ >= size) {
                 return blocks_[index]->get(size);
             }

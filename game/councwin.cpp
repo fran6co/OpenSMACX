@@ -151,23 +151,23 @@ int CouncWin::make_resolution(int resolve) {
         if (leader_label_kind_[faction] == 0) {
             return 0;
         }
-        if (static_cast<int>(leader_label_kind_[faction]) < -2) {
+        if ((int)leader_label_kind_[faction] < -2) {
             continue;
         }
         if (((1 << faction) & GameDataStateStorage.fields_.lock_masks_.alive_mask_) == 0) {
             continue;
         }
-        vote_total += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
+        vote_total += (int)proposal_id_ > 1 ? 1 : leader_tech_[faction];
         if (leader_label_kind_[faction] == -1) {
-            votes_for += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
+            votes_for += (int)proposal_id_ > 1 ? 1 : leader_tech_[faction];
         } else {
-            votes_other += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
+            votes_other += (int)proposal_id_ > 1 ? 1 : leader_tech_[faction];
             if (faction == GameDataStateStorage.fields_.governor_faction_ &&
-                static_cast<int>(proposal_id_) > 1) {
+                (int)proposal_id_ > 1) {
                 governor_objection = 1;
             }
         }
-        if (static_cast<int>(leader_label_kind_[faction]) > 0) {
+        if ((int)leader_label_kind_[faction] > 0) {
             option_votes[leader_label_kind_[faction]] += leader_tech_[faction];
         }
     }
@@ -307,7 +307,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
 // Every living human faction is seated in the council (field_A44_ bits).
 static int council_humans_present(unsigned int seated) {
-    return (static_cast<int>(seated) & GameDataStateStorage.fields_.lock_masks_.alive_mask_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+    return ((int)seated & GameDataStateStorage.fields_.lock_masks_.alive_mask_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         == GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
 
@@ -772,7 +772,7 @@ void CouncWin::draw_leader(int factionID) {
         }
     }
 
-    if (static_cast<int>(proposal_id_) <= 1 && leader_tech_[factionID] != 0 &&
+    if ((int)proposal_id_ <= 1 && leader_tech_[factionID] != 0 &&
         is_alive(factionID) &&
         PlayersData[factionID].major_atrocities == 0) {
         clear();
@@ -886,7 +886,7 @@ redraw:
         for (int voter = 1; voter < MaxPlayerNum; ++voter) {
             if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
                 && leader_label_kind_[voter] == -1) {
-                votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
+                votes += (int)proposal_id_ > 1 ? 1 : leader_tech_[voter];
             }
         }
         MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
@@ -900,7 +900,7 @@ redraw:
         for (voter = 1; voter < MaxPlayerNum; ++voter) {
             if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
                 && leader_label_kind_[voter] == -2) {
-                votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
+                votes += (int)proposal_id_ > 1 ? 1 : leader_tech_[voter];
             }
         }
         MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
@@ -966,7 +966,7 @@ void CouncWin::on_redraw() {
     ++rect.top;
     ++rect.bottom;
 
-    switch (static_cast<int>(resolution_result_)) {
+    switch ((int)resolution_result_) {
     case 1:
         if (proposal_id_ != 0) {
             set_text_color(0xfa, -1, 1, 1);

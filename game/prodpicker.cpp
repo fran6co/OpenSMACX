@@ -1146,14 +1146,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             flatButtons_[1].init(StringTemp, 7, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - (int)button_width_;
             clear();
             says(label_text(101));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, -1, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - (int)button_width_;
         } else {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                     & (1 << BaseCurrent->faction_id_current))
@@ -1166,7 +1166,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 flatButtons_[6].init(StringTemp, 6, x, yFixed,
                                      button_width_, 0x14,
                                      this, 0);
-                x += -3 - static_cast<int>(button_width_);
+                x += -3 - (int)button_width_;
             }
 
             clear();
@@ -1175,14 +1175,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             flatButtons_[2].init(StringTemp, -1, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - (int)button_width_;
             clear();
             says(label_text(621));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, 1, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - (int)button_width_;
         }
 
         footer.left = x;

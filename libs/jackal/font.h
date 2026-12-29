@@ -86,8 +86,8 @@ class Font {
   int line_advance() const {
     const int adjustment = height_offset_;
     return adjustment >= 0
-        ? static_cast<int>(static_cast<unsigned int>(height_)
-                           + static_cast<unsigned int>(adjustment))
+        ? (int)((unsigned int)height_
+                           + (unsigned int)adjustment)
         : line_height_;
   }
 

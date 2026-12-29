@@ -127,23 +127,23 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
                               instance.instance_matrix_[step].values,
                               part.values);
 
-        offset.values[0] = static_cast<float>(shape.offset_x_) * scale;
-        offset.values[1] = static_cast<float>(shape.offset_y_) * scale;
-        offset.values[2] = static_cast<float>(shape.offset_z_) * scale;
+        offset.values[0] = (float)shape.offset_x_ * scale;
+        offset.values[1] = (float)shape.offset_y_ * scale;
+        offset.values[2] = (float)shape.offset_z_ * scale;
         VOX_MatVect(part.values, offset.values, pivot.values);
         VOX_VectAdd(pivot.values, centre.values, corner.values);
 
         // The three axes the box is built from are the part rotation's
         // columns, each scaled by its own shape axis.
-        axis = static_cast<float>(shape.axis_x_) * scale;
+        axis = (float)shape.axis_x_ * scale;
         centre.values[0] = part.values[0][0] * axis;
         centre.values[1] = part.values[1][0] * axis;
         centre.values[2] = part.values[2][0] * axis;
-        axis = static_cast<float>(shape.axis_y_) * scale;
+        axis = (float)shape.axis_y_ * scale;
         axis_y.values[0] = part.values[0][1] * axis;
         axis_y.values[1] = part.values[1][1] * axis;
         axis_y.values[2] = part.values[2][1] * axis;
-        axis = static_cast<float>(shape.axis_z_) * scale;
+        axis = (float)shape.axis_z_ * scale;
         axis_z.values[0] = part.values[0][2] * axis;
         axis_z.values[1] = part.values[1][2] * axis;
         axis_z.values[2] = part.values[2][2] * axis;
@@ -309,7 +309,7 @@ void __cdecl set_pentium_callbacks(VoxRenderRecord *record) {
 
     switch (type) {
     case 1:
-        if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
+        if (((unsigned char)typed->setup_id_ & 1u) != 0) {
             typed->part_contained_ = &caviar_s1o_contained;
             typed->part_clipped_ = &caviar_s1o_clipped;
             typed->setup_callback_ = &vox_render_setup_ib;
@@ -320,7 +320,7 @@ void __cdecl set_pentium_callbacks(VoxRenderRecord *record) {
         }
         break;
     case 2:
-        if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
+        if (((unsigned char)typed->setup_id_ & 1u) != 0) {
             typed->part_contained_ = &caviar_s2o_contained;
             typed->part_clipped_ = &caviar_s2o_clipped;
             typed->setup_callback_ = &vox_render_setup_hb;
@@ -353,7 +353,7 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
 
     switch (type) {
     case 1:
-        if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
+        if (((unsigned char)typed->setup_id_ & 1u) != 0) {
             typed->part_contained_ = &caviar_s1o_contained;
             typed->part_clipped_ = &caviar_s1o_clipped;
             typed->setup_callback_ = &vox_render_setup_ib;
@@ -364,7 +364,7 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
         }
         break;
     case 2:
-        if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
+        if (((unsigned char)typed->setup_id_ & 1u) != 0) {
             typed->part_contained_ = &caviar_s2o_contained;
             typed->part_clipped_ = &caviar_s2o_clipped;
             typed->setup_callback_ = &vox_render_setup_hb;

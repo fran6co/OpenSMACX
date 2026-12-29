@@ -86,25 +86,25 @@ int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
                  int (__cdecl *callback)()) {
     Popup popup;
     if (strcmp(caption, ScriptPopupFile) && strcmp(caption, "SCRIPT.txt")) {
-        popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+        popup.start((char *)caption, label, -1, NULL, flags);
     } else if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) && ExpansionEnabled) {
         if (file_exists("alienIscript.txt", "rb")) {
             if (popup.start(PopupStartAltFile1, label, -1, NULL, flags)) {
-                popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+                popup.start((char *)caption, label, -1, NULL, flags);
             }
         } else {
-            popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+            popup.start((char *)caption, label, -1, NULL, flags);
         }
     } else if (ExpansionEnabled && is_other_alien_faction(PopupDialogFactionID)) {
         if (file_exists("alienuscript.txt", "rb")) {
             if (popup.start(PopupStartAltFile2, label, -1, NULL, flags)) {
-                popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+                popup.start((char *)caption, label, -1, NULL, flags);
             }
         } else {
-            popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+            popup.start((char *)caption, label, -1, NULL, flags);
         }
     } else {
-        popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
+        popup.start((char *)caption, label, -1, NULL, flags);
     }
     if (picture) {
         popup_load_picture(popup, picture);
@@ -198,7 +198,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
         }
         if (picture_file != 0
             && Buffer::get_pcx_dimensions(picture_file, &width, &height) == 0) {
-            if (popup.owned_picture().init(const_cast<char *>(picture_file),
+            if (popup.owned_picture().init((char *)picture_file,
                                            width, height) == 0) {
                 popup.select_owned_picture();
             }
@@ -271,7 +271,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
 void __cdecl veh_sprite_draw(Sprite *, GraphicWin *owner, int vehicle,
                            int x, int y) {
     const int scale = (Sprite::scale_numerator_ << 4) / Sprite::scale_denominator_ - 16;
-    veh_draw(owner ? static_cast<Buffer *>(owner) : NULL,
+    veh_draw(owner ? (Buffer *)owner : NULL,
                     vehicle, x, y, scale, 0, 0);
 }
 

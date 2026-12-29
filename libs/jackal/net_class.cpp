@@ -410,8 +410,8 @@ void Net::broadcast_player_table() {
     }
     const int size = count * 0x2C + 4;
     NetPeerPlayerTable *const packet =
-        static_cast<NetPeerPlayerTable *>(mem_get(size));
-    packet->count_ = static_cast<unsigned char>(count);
+        (NetPeerPlayerTable *)mem_get(size);
+    packet->count_ = (unsigned char)count;
     for (int index = 0; index < count; index++) {
         packet->records_[index].id_ = players_[index].player_id_;
         clear(packet->records_[index].name_);
@@ -712,7 +712,7 @@ int Net::check_for_lobby(char *app_name, _GUID *guid, int option_a,
                     != DPERR_BUFFERTOOSMALL) {
                     return 0;
                 }
-                address = static_cast<char *>(mem_get(address_size));
+                address = (char *)mem_get(address_size);
                 if (address == 0) {
                     close();
                     return 0;
@@ -753,7 +753,7 @@ have_lobby:
         return 0;
     }
 
-    buffer = static_cast<char *>(mem_get(address_size));
+    buffer = (char *)mem_get(address_size);
     if (buffer == 0) {
         return 0;
     }
@@ -761,16 +761,16 @@ have_lobby:
     if (lobby->GetConnectionSettings(0, buffer, &address_size) != 0) {
         goto fail;
     }
-    status = (reinterpret_cast<DPLCONNECTION *>(buffer)->dwFlags
+    status = (((DPLCONNECTION *)buffer)->dwFlags
               != DPOPEN_CREATE) + 1;
-    if (reinterpret_cast<DPLCONNECTION *>(buffer)->lpSessionDesc == 0) {
+    if (((DPLCONNECTION *)buffer)->lpSessionDesc == 0) {
         goto fail;
     }
-    reinterpret_cast<DPLCONNECTION *>(buffer)->lpSessionDesc->dwFlags =
+    ((DPLCONNECTION *)buffer)->lpSessionDesc->dwFlags =
         DPSESSION_MIGRATEHOST;
-    reinterpret_cast<DPLCONNECTION *>(buffer)->lpSessionDesc->dwMaxPlayers = 7;
+    ((DPLCONNECTION *)buffer)->lpSessionDesc->dwMaxPlayers = 7;
     if (lobby->SetConnectionSettings(
-            0, 0, reinterpret_cast<DPLCONNECTION *>(buffer)) != 0) {
+            0, 0, (DPLCONNECTION *)buffer) != 0) {
         goto fail;
     }
     if (lobby->Connect(0, &direct_play, 0) != 0) {
@@ -779,7 +779,7 @@ have_lobby:
     // The image publishes the interface pointer to the receive record
     // before testing QueryInterface's result.
     queried = direct_play->QueryInterface(
-        IID_IDirectPlay2A, reinterpret_cast<void **>(&NetDirectPlay));
+        IID_IDirectPlay2A, (void **)&NetDirectPlay);
     thread_info_.direct_play_ = NetDirectPlay;
     if (queried != 0) {
 fail:
@@ -799,7 +799,7 @@ fail:
     }
     join_session(
         0,
-        reinterpret_cast<DPLCONNECTION *>(buffer)->lpPlayerName->lpszShortNameA,
+        ((DPLCONNECTION *)buffer)->lpPlayerName->lpszShortNameA,
         0);
     free(buffer);
     return status;
@@ -1090,7 +1090,7 @@ int Net::join_service(ServiceStruct *service) {
     // QueryInterface for the Ansi IDirectPlay2 the rest of Net dispatches
     // through, publish it, and release the creator either way.
     result = direct_play->QueryInterface(
-        IID_IDirectPlay2A, reinterpret_cast<void **>(&NetDirectPlay));
+        IID_IDirectPlay2A, (void **)&NetDirectPlay);
     thread_info_.direct_play_ = NetDirectPlay;
     if (result != 0) {
         direct_play->Release();
@@ -1206,7 +1206,7 @@ int Net::enumerate_sessions(SessionList *ledger, const char *password) {
     descriptor.dwSize = sizeof(descriptor);
     descriptor.guidApplication = *guid_6E8_;
     descriptor.lpszPasswordA = password != 0 && *password != 0
-        ? const_cast<char *>(password) : 0;
+        ? (char *)password : 0;
     SessionEnumTarget = ledger;
     const HRESULT result = NetDirectPlay->EnumSessions(
         &descriptor, 0, enumerate_session_callback, 0, 1);
@@ -1282,8 +1282,8 @@ int Net::join_session(SessionStruct *session, char *player_name,
 
         DWORD descriptor_size;  // uninitialised in the image (0x0062E6E1)
         NetDirectPlay->GetSessionDesc(0, &descriptor_size);
-        DPSESSIONDESC2 *descriptor = static_cast<DPSESSIONDESC2 *>(
-            mem_get(static_cast<int>(descriptor_size)));
+        DPSESSIONDESC2 *descriptor = (DPSESSIONDESC2 *)(
+            mem_get((int)descriptor_size));
         // Native control reaches the common return without freeing this block on
         // either allocation/read failure or a version mismatch. Keep that
         // lifetime defect visible; successful version comparison frees it below.
@@ -1303,14 +1303,14 @@ int Net::join_session(SessionStruct *session, char *player_name,
         // teardown the image lays out after close() (0x0062EA28); written as
         // separate returns they shared one pop_caption tail and the teardown
         // moved to the first failure site.
-        if (static_cast<int>(descriptor->dwUser1) > static_cast<int>(session_version_)) {
+        if ((int)descriptor->dwUser1 > (int)session_version_) {
             parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
             older_version_shadow.init("Times New Roman", 0xE, 2);
             pop_caption("jackal.txt", "CLIENTOLDERVERSION", 0);
             NetDirectPlay->Close();
-        } else if (static_cast<int>(descriptor->dwUser1) < static_cast<int>(session_version_)) {
+        } else if ((int)descriptor->dwUser1 < (int)session_version_) {
             parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
@@ -1326,7 +1326,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             player_descriptor.lpszLongNameA = player_name;
 
             unsigned char player_data =
-                static_cast<unsigned char>((voice_flags_D8_ >> 0x10) & 1);
+                (unsigned char)((voice_flags_D8_ >> 0x10) & 1);
             if ((voice_flags_D8_ & 2) != 0) {
                 player_data |= 2;
             }
@@ -1351,8 +1351,8 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (NetDirectPlay != 0 && host_flag != 0) {
                 DWORD live_size;  // uninitialised in the image (0x0062E879)
                 NetDirectPlay->GetSessionDesc(0, &live_size);
-                DPSESSIONDESC2 *live = static_cast<DPSESSIONDESC2 *>(
-                    mem_get(static_cast<int>(live_size)));
+                DPSESSIONDESC2 *live = (DPSESSIONDESC2 *)(
+                    mem_get((int)live_size));
                 NetDirectPlay->GetSessionDesc(live, &live_size);
                 live->dwFlags |= DPSESSION_JOINDISABLED;
                 NetDirectPlay->SetSessionDesc(live, 0);
@@ -1362,14 +1362,14 @@ int Net::join_session(SessionStruct *session, char *player_name,
             }
 
             if (local_player_id_ == host_player_id_) {
-                add_player(player_name, static_cast<int>(local_player_id_),
-                           static_cast<unsigned char>(player_data & 0xFF));
+                add_player(player_name, (int)local_player_id_,
+                           (unsigned char)(player_data & 0xFF));
             }
 
             // The image reuses descriptor_size's slot, again uninitialised.
             NetDirectPlay->GetSessionDesc(0, &descriptor_size);
-            DPSESSIONDESC2 *live = static_cast<DPSESSIONDESC2 *>(
-                mem_get(static_cast<int>(descriptor_size)));
+            DPSESSIONDESC2 *live = (DPSESSIONDESC2 *)(
+                mem_get((int)descriptor_size));
             if (live == 0) {
                 return 0;
             }
@@ -1382,19 +1382,19 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (live->lpszSessionNameA != 0) {
                 const size_t length = strlen(live->lpszSessionNameA) + 1;
                 allocation_node_.session_name_ =
-                    static_cast<char *>(mem_get(static_cast<int>(length)));
+                    (char *)mem_get((int)length);
                 *allocation_node_.session_name_ = 0;
                 says(allocation_node_.session_name_, live->lpszSessionNameA);
             } else {
                 // The Mac twin stores mem_get(1) into the field and then 0
                 // (the image drops the dead first store).
-                allocation_node_.session_name_ = static_cast<char *>(mem_get(1));
+                allocation_node_.session_name_ = (char *)mem_get(1);
                 allocation_node_.session_name_ = 0;
             }
             if (password != 0 && password[0] != 0) {
                 const size_t length = strlen(password) + 1;
                 allocation_node_.password_ =
-                    static_cast<char *>(mem_get(static_cast<int>(length)));
+                    (char *)mem_get((int)length);
                 *allocation_node_.password_ = 0;
                 says(allocation_node_.password_, password);
             }
@@ -1414,7 +1414,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (player_count_ == 0) {
                 close();
             } else {
-                return static_cast<int>(local_player_id_);
+                return (int)local_player_id_;
             }
         }
     }
@@ -1510,7 +1510,7 @@ SessionStruct *Net::create_session(char *name, int max_players, char *password) 
         return 0;
     }
 
-    DPSESSIONDESC2 *live = static_cast<DPSESSIONDESC2 *>(mem_get(size));
+    DPSESSIONDESC2 *live = (DPSESSIONDESC2 *)mem_get(size);
     if (live == 0) {
         return 0;
     }
@@ -1519,12 +1519,12 @@ SessionStruct *Net::create_session(char *name, int max_players, char *password) 
     }
 
     allocation_node_.session_name_ =
-        static_cast<char *>(mem_get(strlen(name) + 1));
+        (char *)mem_get(strlen(name) + 1);
     *allocation_node_.session_name_ = 0;
     says(allocation_node_.session_name_, name);
     if (password != 0 && *password != 0) {
         allocation_node_.password_ =
-            static_cast<char *>(mem_get(strlen(password) + 1));
+            (char *)mem_get(strlen(password) + 1);
         *allocation_node_.password_ = 0;
         says(allocation_node_.password_, password);
     }
@@ -1630,10 +1630,10 @@ int Net::add_to_group(long group, unsigned long member) {
 // interface, otherwise the DeletePlayerFromGroup HRESULT unchanged.
 int __stdcall remove_player_from_group(int first, int second) {
   IDirectPlay2 *const direct_play = NetDirectPlay;
-  int result = reinterpret_cast<int>(direct_play);
+  int result = (int)direct_play;
   if (direct_play != 0) {
-    result = static_cast<int>(direct_play->DeletePlayerFromGroup(
-        static_cast<DPID>(first), static_cast<DPID>(second)));
+    result = (int)direct_play->DeletePlayerFromGroup(
+        (DPID)first, (DPID)second);
   }
   return result;
 }
@@ -1714,11 +1714,11 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
     {
     const int allocation_size = size + 0x0C;
     unsigned char *const packet =
-        static_cast<unsigned char *>(mem_get(allocation_size));
+        (unsigned char *)mem_get(allocation_size);
     if (packet == 0) return 0;
 
     NetPacketEnvelope *const header =
-        reinterpret_cast<NetPacketEnvelope *>(packet);
+        (NetPacketEnvelope *)packet;
     if ((flags & 1) != 0) {
         header->sequence_4_ = ++next_sequence_;
     } else {
@@ -1892,13 +1892,13 @@ int Net::send_group_flagged(void *data, int size, long target,
 
     if ((type & 0xFFF0) == 0 &&
         ((voice_flags_D8_ & 1) != 0 || (flags & 4) != 0)) {
-        if (target == static_cast<long>(local_player_id_)) {
-            queue_10c_.add(data, static_cast<unsigned long>(size),
+        if (target == (long)local_player_id_) {
+            queue_10c_.add(data, (unsigned long)size,
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(next_sequence_);
+            return (int)next_sequence_;
         }
         if (target == 0) {
-            queue_10c_.add(data, static_cast<unsigned long>(size),
+            queue_10c_.add(data, (unsigned long)size,
                            local_player_id_, target, 0xFFFFFFFFUL);
             if (player_count_ < 2)
                 goto finish;
@@ -1908,23 +1908,23 @@ int Net::send_group_flagged(void *data, int size, long target,
     {
     const int allocation_size = size + 0x0C;
     unsigned char *const packet =
-        static_cast<unsigned char *>(mem_get(allocation_size));
+        (unsigned char *)mem_get(allocation_size);
     if (packet == 0) return 0;
 
     NetPacketEnvelope *const header =
-        reinterpret_cast<NetPacketEnvelope *>(packet);
+        (NetPacketEnvelope *)packet;
     if ((flags & 1) != 0) {
         header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
-    if (data != 0) memcpy(packet + 8, data, static_cast<size_t>(size));
+    if (data != 0) memcpy(packet + 8, data, (size_t)size);
 
     if ((flags & 1) != 0 && (voice_flags_D8_ & 0x10000000U) == 0) {
         // Unconfirmed reliable send. The callback marks only group members
         // whose NetPlayer flags include bit 1. NetPlayerTable is shared
         // callback context, published exactly as native.
-        header->type_flags_ = static_cast<WORD>(type | 4);
+        header->type_flags_ = (WORD)(type | 4);
         for (index = 0; index < 16; ++index) {
             players_[index].sending_ = 0;
         }
@@ -1933,7 +1933,7 @@ int Net::send_group_flagged(void *data, int size, long target,
             free(packet);
             return 0;
         }
-        NetDirectPlay->EnumGroupPlayers(static_cast<DPID>(target), 0,
+        NetDirectPlay->EnumGroupPlayers((DPID)target, 0,
             net_group_player_callback, 0, 0);
 
         DWORD wait_timeout = 0xFFFFFFFFU;
@@ -1960,9 +1960,9 @@ int Net::send_group_flagged(void *data, int size, long target,
             }
             sent_at[0] = timeGetTime();
             for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
-            if (NetDirectPlay->Send(local_player_id_, static_cast<DPID>(target),
+            if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                     0, packet,
-                                    static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                    (DWORD)allocation_size) != DP_OK) {
                 free(packet);
                 return 0;
             }
@@ -1993,7 +1993,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
                                     players_[index].player_id_, 0, packet,
-                                    static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                    (DWORD)allocation_size) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
                                 free(packet);
@@ -2049,9 +2049,9 @@ int Net::send_group_flagged(void *data, int size, long target,
             free(packet);
             return 0;
         }
-        if (NetDirectPlay->Send(local_player_id_, static_cast<DPID>(target),
+        if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                 send_flags, packet,
-                                static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                (DWORD)allocation_size) != DP_OK) {
             free(packet);
             return 0;
         }
@@ -2060,7 +2060,7 @@ done:
     free(packet);
     }
 finish:
-    return static_cast<int>(next_sequence_);
+    return (int)next_sequence_;
 }
 
 
@@ -2112,12 +2112,12 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
 
     if ((packet_type & 0xFFF0) == 0 && (flags & 4) != 0) {
         if (target == local_player_id_) {
-            queue_10c_.add(data, static_cast<unsigned long>(data_size),
+            queue_10c_.add(data, (unsigned long)data_size,
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(next_sequence_);
+            return (int)next_sequence_;
         }
         if (target == 0) {
-            queue_10c_.add(data, static_cast<unsigned long>(data_size),
+            queue_10c_.add(data, (unsigned long)data_size,
                            local_player_id_, target, 0xFFFFFFFFUL);
             if (player_count_ < 2)
                 goto finish;
@@ -2127,20 +2127,20 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     {
     const int allocation_size = data_size + 0x0C;
     unsigned char *const packet =
-        static_cast<unsigned char *>(mem_get(allocation_size));
+        (unsigned char *)mem_get(allocation_size);
     if (packet == 0) return 0;
 
     NetPacketEnvelope *const header =
-        reinterpret_cast<NetPacketEnvelope *>(packet);
+        (NetPacketEnvelope *)packet;
     if ((flags & 1) != 0) {
         header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
-    if (data != 0) memcpy(packet + 8, data, static_cast<size_t>(data_size));
+    if (data != 0) memcpy(packet + 8, data, (size_t)data_size);
 
     if ((flags & 1) != 0 && (voice_flags_D8_ & 0x10000000U) == 0) {
-        header->type_flags_ = static_cast<WORD>(packet_type | 4);
+        header->type_flags_ = (WORD)(packet_type | 4);
         DWORD wait_timeout;
         DWORD interval_start;
         if (target != 0) {
@@ -2165,8 +2165,8 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
 
             for (;;) {
                 sent_at[selected] = timeGetTime();
-                if (NetDirectPlay->Send(local_player_id_, static_cast<DPID>(target), 0,
-                                        packet, static_cast<DWORD>(allocation_size)) != DP_OK) {
+                if (NetDirectPlay->Send(local_player_id_, (DPID)target, 0,
+                                        packet, (DWORD)allocation_size) != DP_OK) {
                     MessageBoxA(0, "Oh no!! Send failed!",
                                 "Message from the Net Underworld", 0);
                     free(packet);
@@ -2191,7 +2191,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                         sent_at[selected] = timeGetTime();
                         if (NetDirectPlay->Send(local_player_id_,
                                 players_[selected].player_id_, 0, packet,
-                                static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                (DWORD)allocation_size) != DP_OK) {
                             MessageBoxA(0, "Oh no!! Send failed!",
                                         "Message from the Net Underworld", 0);
                             free(packet);
@@ -2254,7 +2254,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
             sent_at[0] = timeGetTime();
             for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
             if (NetDirectPlay->Send(local_player_id_, 0, 0, packet,
-                                    static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                    (DWORD)allocation_size) != DP_OK) {
                 MessageBoxA(0, "Oh no!! Send failed!",
                             "Message from the Net Underworld", 0);
                 free(packet);
@@ -2284,7 +2284,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
                                     players_[index].player_id_, 0, packet,
-                                    static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                    (DWORD)allocation_size) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
                                 free(packet);
@@ -2333,13 +2333,13 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
             return 0;
         }
     } else {
-        header->type_flags_ = static_cast<WORD>(packet_type);
+        header->type_flags_ = (WORD)packet_type;
         DWORD send_flags;
         if ((flags & 1) != 0) send_flags = DPSEND_GUARANTEED; else send_flags = 0;
         if (NetDirectPlay == 0) { free(packet); return 0; }
-        if (NetDirectPlay->Send(local_player_id_, static_cast<DPID>(target),
+        if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                 send_flags, packet,
-                                static_cast<DWORD>(allocation_size)) != DP_OK) {
+                                (DWORD)allocation_size) != DP_OK) {
             free(packet);
             return 0;
         }
@@ -2348,7 +2348,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     free(packet);
     }
 finish:
-    return static_cast<int>(next_sequence_);
+    return (int)next_sequence_;
 }
 
 
@@ -2393,10 +2393,10 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
     {
     const int allocation_size = data_size + 0x0C;
     unsigned char *const packet =
-        static_cast<unsigned char *>(mem_get(allocation_size));
+        (unsigned char *)mem_get(allocation_size);
     if (packet == 0) return 0;
     NetPacketEnvelope *const header =
-        reinterpret_cast<NetPacketEnvelope *>(packet);
+        (NetPacketEnvelope *)packet;
     if ((flags & 1) != 0) {
         header->sequence_4_ = ++next_sequence_;
     } else {
@@ -2669,7 +2669,7 @@ void *Net::peek_received_from(int key, int *length_out) {
   if (key == 0) {
     return 0;
   }
-  int got = queue_10c_.peek_key(NetGetScratch, static_cast<unsigned int>(key),
+  int got = queue_10c_.peek_key(NetGetScratch, (unsigned int)key,
                              0, length_out);
   return got != 0 ? NetGetScratch : 0;
 }
@@ -2823,7 +2823,7 @@ void Net::receive_directplay_messages(int player_id) {
             // even though Receive writes through this same local.
             DWORD size = max_packet_size_;
             DPID counterpart = local_player_id_;
-            working_id = static_cast<DPID>(player_id);
+            working_id = (DPID)player_id;
             if (player_id == 0) {
                 result = NetDirectPlay->Receive(&working_id, &counterpart, 3,
                                                 NetGetScratch, &size);
@@ -2908,10 +2908,10 @@ int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name
     DWORD data_size = 1;
     NetDirectPlay->GetPlayerData(player_id, &data, &data_size, 0);
 
-    NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<unsigned char>(data);
+    NetPlayerTable[NetPlayerWriteIndex].flags_14_ = (unsigned char)data;
 
     if (ActiveNet != 0 && (ActiveNet->voice_flags_D8_ & 2) != 0) {
-        NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<unsigned char>(
+        NetPlayerTable[NetPlayerWriteIndex].flags_14_ = (unsigned char)(
             NetPlayerTable[NetPlayerWriteIndex].flags_14_ | 2);
     }
 
@@ -3310,7 +3310,7 @@ void Net::close_game() {
     // needed byte count without touching a buffer.
     unsigned long size;
     NetDirectPlay->GetSessionDesc(0, &size);
-    DPSESSIONDESC2 *desc = static_cast<DPSESSIONDESC2 *>(mem_get(size));
+    DPSESSIONDESC2 *desc = (DPSESSIONDESC2 *)mem_get(size);
     NetDirectPlay->GetSessionDesc(desc, &size);
     // The flags dword at desc+4: the whole dword is read back, bit 5 set, and
     // the dword stored - a byte `or` inside a dword read-modify-write.
@@ -3454,7 +3454,7 @@ void Net::enable_join() {
     }
     unsigned long size;
     NetDirectPlay->GetSessionDesc(0, &size);
-    DPSESSIONDESC2 *desc = static_cast<DPSESSIONDESC2 *>(mem_get(size));
+    DPSESSIONDESC2 *desc = (DPSESSIONDESC2 *)mem_get(size);
     NetDirectPlay->GetSessionDesc(desc, &size);
     // Bit 5 of the low byte, exactly like close_game sets it - `and al, 0xdf`.
     desc->dwFlags &= ~DPSESSION_JOINDISABLED;
@@ -3620,16 +3620,16 @@ Return Value: the DirectPlay GetPlayerData failure or SetPlayerData result; 0 wh
 Status: Complete
 */
 int Net::set_player_host_flag(int is_host) {
-    int result = reinterpret_cast<int>(NetDirectPlay);
+    int result = (int)NetDirectPlay;
     if (NetDirectPlay != 0) {
         unsigned char data;
         DWORD size = 1;
         result = NetDirectPlay->GetPlayerData(local_player_id_, &data, &size, 0);
         if (result == 0) {
             if (is_host != 0) {
-                data = static_cast<unsigned char>(data | 2);
+                data = (unsigned char)(data | 2);
             } else {
-                data = static_cast<unsigned char>(data & 0xFD);
+                data = (unsigned char)(data & 0xFD);
             }
             result = NetDirectPlay->SetPlayerData(local_player_id_, &data, 1, 2);
         }
@@ -3837,7 +3837,7 @@ struct NetPeerDropPlayerMessage {
 // symbol    ?net_receive_thread@@YAXPAX@Z
 static void __cdecl net_receive_thread(void *argument) {
     NetThreadInfo *const thread_info =
-        static_cast<NetThreadInfo *>(argument);
+        (NetThreadInfo *)argument;
     HANDLE events[2];
     events[0] = thread_info->events_[2];
     events[1] = thread_info->events_[3];
@@ -3864,7 +3864,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
 
     // 6327FD retains this pointer across Receive, even if the provider changes
     // the record's buffer member while filling the originally supplied block.
-    unsigned char *const bytes = static_cast<unsigned char *>(thread_info->buffer_);
+    unsigned char *const bytes = (unsigned char *)thread_info->buffer_;
     DWORD size = net->max_packet_size_;
     DWORD from = 0;
     DWORD to = net->local_player_id_;
@@ -3880,7 +3880,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
 
         size -= 0x0C;
         NetPacketEnvelope *const packet =
-            reinterpret_cast<NetPacketEnvelope *>(bytes);
+            (NetPacketEnvelope *)bytes;
         ClassList<JackalVoiceRx> &receivers = net->jackal_voice_rx_;
         int index;
         switch (packet->type_flags_ & ~4) {
@@ -3917,7 +3917,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
             MMIOINFO voice_packet;
             memset(&voice_packet, 0, sizeof(voice_packet));
             voice_packet.cchBuffer = size;
-            voice_packet.pchBuffer = reinterpret_cast<HPSTR>(bytes + 8);
+            voice_packet.pchBuffer = (HPSTR)(bytes + 8);
             voice_packet.pchNext = voice_packet.pchBuffer;
             voice_packet.pchEndRead = voice_packet.pchBuffer + voice_packet.cchBuffer;
             if (net->jackal_voice_rx_.seek_id(from)) {
@@ -3989,18 +3989,18 @@ int Net::add_player(char *text, int id, int flag) {
     while (index < 16) {
         const unsigned int row_id = players_[index].player_id_;
         if (row_id == 0) break;
-        if (row_id == static_cast<unsigned int>(id)) {
-            return static_cast<int>(row_id);
+        if (row_id == (unsigned int)id) {
+            return (int)row_id;
         }
         ++index;
     }
 
     if (index < 16) {
-        players_[index].player_id_ = static_cast<unsigned int>(id);
+        players_[index].player_id_ = (unsigned int)id;
         players_[index].flags_14_ = flag;
         clear(players_[index].name_and_tail_);
         says(players_[index].name_and_tail_, text);
-        if ((flag & 1) != 0) host_player_id_ = static_cast<unsigned int>(id);
+        if ((flag & 1) != 0) host_player_id_ = (unsigned int)id;
     }
 
     ++player_count_;
@@ -4011,7 +4011,7 @@ int Net::add_player(char *text, int id, int flag) {
     on_player_added(players_[index].name_and_tail_, players_[index].player_id_);
     // The virtual notification may have changed the ID (0x632D6E).
     ClassList<JackalVoiceRx> &receivers = jackal_voice_rx_;
-    receivers.add(static_cast<int>(players_[index].player_id_));
+    receivers.add((int)players_[index].player_id_);
 
     return receivers.current_entry()->init(0x1000, 0, 0);
 }
@@ -4064,11 +4064,11 @@ void Net::handle_sys_msg() {
             const unsigned char flags = NetGetScratch[0];
             if ((flags & 0x80) != 0) {
                 const NetPeerDropPlayerMessage *const message =
-                    reinterpret_cast<const NetPeerDropPlayerMessage *>(NetGetScratch);
+                    (const NetPeerDropPlayerMessage *)NetGetScratch;
                 drop_player(message->id_, 1);
             } else if ((flags & 0x10) != 0) {
                 NetPeerPlayerTableMessage *const message =
-                    reinterpret_cast<NetPeerPlayerTableMessage *>(NetGetScratch);
+                    (NetPeerPlayerTableMessage *)NetGetScratch;
                 // Original632E3D reloads the count byte after each insertion
                 // (byte test on entry); the loop index is an integer.
                 for (int seen = 0; seen < message->table_.count_; ++seen) {
@@ -4081,28 +4081,28 @@ void Net::handle_sys_msg() {
             continue;
         }
         const DPMSG_GENERIC *const generic =
-            reinterpret_cast<const DPMSG_GENERIC *>(NetGetScratch);
+            (const DPMSG_GENERIC *)NetGetScratch;
         switch (generic->dwType) {
         case 3:
             // Refresh one player's name: only while the two timer words name
             // the same target and the payload word agrees to re-read it.
             if (local_player_id_ == host_player_id_) {
                 const DPMSG_CREATEPLAYERORGROUP *const message =
-                    reinterpret_cast<const DPMSG_CREATEPLAYERORGROUP *>(NetGetScratch);
+                    (const DPMSG_CREATEPLAYERORGROUP *)NetGetScratch;
                 if (message->dwPlayerType != 1) break;
                 unsigned long size = 0x100;
                 NetDirectPlay->GetPlayerName(message->dpId,
                                              NetPlayerNameRecord, &size);
                 unsigned char *text =
-                    static_cast<unsigned char *>(message->lpData);
+                    (unsigned char *)message->lpData;
                 int first = text != 0 ? text[0] : 0;
-                add_player(reinterpret_cast<DPNAME *>(NetPlayerNameRecord)->lpszLongNameA, message->dpId,
+                add_player(((DPNAME *)NetPlayerNameRecord)->lpszLongNameA, message->dpId,
                     first);
             }
             break;
         case 5: {
             const DPMSG_DESTROYPLAYERORGROUP *const message =
-                reinterpret_cast<const DPMSG_DESTROYPLAYERORGROUP *>(NetGetScratch);
+                (const DPMSG_DESTROYPLAYERORGROUP *)NetGetScratch;
             if (message->dwPlayerType == 1) {
                 drop_player(message->dpId, 1);
             }
@@ -4115,7 +4115,7 @@ void Net::handle_sys_msg() {
             break;
         case 0x102: {
             const DPMSG_SETPLAYERORGROUPDATA *const message =
-                reinterpret_cast<const DPMSG_SETPLAYERORGROUPDATA *>(NetGetScratch);
+                (const DPMSG_SETPLAYERORGROUPDATA *)NetGetScratch;
             // Stamp the named player's slot byte from the message's own text.
             int index = 0;
             while (index < 0x10 && players_[index].player_id_ != message->dpId) {
@@ -4125,7 +4125,7 @@ void Net::handle_sys_msg() {
                 break;
             }
             unsigned char *text =
-                static_cast<unsigned char *>(message->lpData);
+                (unsigned char *)message->lpData;
             if (text == 0) {
                 break;
             }
@@ -4134,7 +4134,7 @@ void Net::handle_sys_msg() {
         }
         case 0x103: {
             const DPMSG_SETPLAYERORGROUPNAME *const message =
-                reinterpret_cast<const DPMSG_SETPLAYERORGROUPNAME *>(NetGetScratch);
+                (const DPMSG_SETPLAYERORGROUPNAME *)NetGetScratch;
             on_name_changed(message->dpnName.lpszLongNameA, message->dpId);
             break;
         }

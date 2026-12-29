@@ -117,7 +117,7 @@ void __cdecl list_was_dblclicked(int faction_id) {
 // header probably had one inline covering the whole reset.
 struct PickWinListAccess : ListBox {
   static void set_win_flags(PickWin *window, unsigned int flags) {
-    static_cast<PickWinListAccess &>(window->listBox_).iFlags_ = flags;
+    ((PickWinListAccess &)window->listBox_).iFlags_ = flags;
   }
 };
 
@@ -686,7 +686,7 @@ int PickWin::on_dialog_item_back_draw(GraphicWin *window, int, int index,
     return 0;
   }
 
-  Buffer &canvas = static_cast<Buffer &>(*window);
+  Buffer &canvas = (Buffer &)(*window);
   canvas.restore_clip();
   RECT local = *area;
   canvas.box_sprite(&local, &BoxKinds[27 + index]);

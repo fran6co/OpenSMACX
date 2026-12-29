@@ -120,7 +120,7 @@ Purpose: Append one label/pattern pair to the double-NUL filter buffer.
 */
 int FileBox::add_filter(char *pattern, char *label) {
     if (pattern != 0 && label != 0) {
-        if (static_cast<int>(0x104 - strlen(pattern) - strlen(label)) <
+        if ((int)(0x104 - strlen(pattern) - strlen(label)) <
             filter_cursor_ - filter_) {
             return 4;
         }

@@ -201,7 +201,7 @@ int __cdecl init_sound(void *window, unsigned long backends) {
         return loadResult;
     }
     if (SoundDllModule != 0) {
-        reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->init_timer(0, 0);
+        ((SoundDllEntries *)SoundDllProcs)->init_timer(0, 0);
     }
     int result = WaveOutput.init(window, backends);
     if (result != 0) {
@@ -230,7 +230,7 @@ int __cdecl release_sound() {
         return 1;
     }
 
-    reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->release_sound();
+    ((SoundDllEntries *)SoundDllProcs)->release_sound();
 
     while (SoundChainHead != 0) {
         Sound *sound = SoundChainHead;
@@ -384,7 +384,7 @@ int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution) {
     if (SoundDllModule == 0) {
         return 4;
     }
-    return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->init_timer(timer, resolution);
+    return ((SoundDllEntries *)SoundDllProcs)->init_timer(timer, resolution);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -394,7 +394,7 @@ int __cdecl get_sound_version() {
     if (SoundDllModule == 0) {
         return 0;
     }
-    return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->version();
+    return ((SoundDllEntries *)SoundDllProcs)->version();
 }
 
 // Ordinal 1 is the device-creation callback already typed by
@@ -618,7 +618,7 @@ int Sound::load(const char *fname) {
         flags_40_ &= ~1u;
     }
     char *const copy =
-        static_cast<char *>(operator new(strlen(resolved) + 1));
+        (char *)(operator new(strlen(resolved) + 1));
     strcpy(copy, resolved);
     if (fname_) {
         operator delete(fname_);
@@ -1413,7 +1413,7 @@ Status: Complete
 */
 int Wave::play(int effect) {
     if (device_) {
-        return static_cast<Wave *>(device_)->play(effect);
+        return ((Wave *)device_)->play(effect);
     }
     return 0x14;
 }
@@ -1604,7 +1604,7 @@ Status: Complete
 */
 int Wave::is_hwbuffer() {
     if (device_) {
-        return static_cast<Wave *>(device_)->is_hwbuffer();
+        return ((Wave *)device_)->is_hwbuffer();
     }
     return 0;
 }
@@ -1703,7 +1703,7 @@ int Wave::set_fname(const char *fname) {
         if (fname_) {
             operator delete(fname_);
         }
-        fname_ = static_cast<char *>(operator new(strlen(fname) + 1));
+        fname_ = (char *)(operator new(strlen(fname) + 1));
         strcpy(fname_, fname);
         return 0;
     }
@@ -1827,9 +1827,9 @@ int Wave::load(const char *fname) {
     if (loaded) {
         return loaded;
     }
-    ms_length_ = static_cast<Wave *>(device_)->get_ms_length();
+    ms_length_ = ((Wave *)device_)->get_ms_length();
     device_->set_volume(volume_);
-    static_cast<Wave *>(device_)->set_pitch(pitch_);
+    ((Wave *)device_)->set_pitch(pitch_);
     device_->set_pan(pan_8_);
     return 0;
 }
@@ -1915,7 +1915,7 @@ int Wave::load() {
         // dispatch here would recurse into Wave's filename overload.
         result = Sound::load(fname);
         if (result == 0) {
-            ms_length_ = static_cast<Wave *>(device_)->get_ms_length();
+            ms_length_ = ((Wave *)device_)->get_ms_length();
         }
     } else {
         result = 8;
@@ -2010,7 +2010,7 @@ int Wave::reload() {
             attribs |= 2;
         }
         device_->set_attrib(attribs);
-        result = static_cast<Wave *>(device_)->reload();
+        result = ((Wave *)device_)->reload();
         // The image's every exit - the reload error, the already-loaded bit,
         // the loop-flag jump and this fall-through - merges into ONE tail.
         // `if (result) return result;` lets VC6 prove the final return is a
@@ -2109,7 +2109,7 @@ int Wave::set_pitch(int requested_pitch) {
     if (device_) {
         // The typed external call keeps the signed, clamped value in the
         // provider's declared argument type.
-        static_cast<Wave *>(device_)->set_pitch(pitch);
+        ((Wave *)device_)->set_pitch(pitch);
     }
     return 0;
 }
@@ -2233,7 +2233,7 @@ Status: Complete
 */
 int Wave::get_time(unsigned int format) {
     if (device_) {
-        return static_cast<Wave *>(device_)->get_time(format);
+        return ((Wave *)device_)->get_time(format);
     }
     return 0;
 }
@@ -2255,7 +2255,7 @@ Status: Complete
 */
 int Wave::get_current_marker() {
     if (device_) {
-        return static_cast<Wave *>(device_)->get_current_marker();
+        return ((Wave *)device_)->get_current_marker();
     }
     return -1;
 }
@@ -2299,7 +2299,7 @@ Status: Complete
 */
 int Wave::get_ndevices() {
     if (device_) {
-        return static_cast<Wave *>(device_)->get_ndevices();
+        return ((Wave *)device_)->get_ndevices();
     }
     return 0;
 }
@@ -2324,7 +2324,7 @@ Status: Complete
 */
 int Wave::get_device_description(char *buffer, int buffer_size, int device_id) {
     if (device_) {
-        return static_cast<Wave *>(device_)->get_device_description(buffer, buffer_size, device_id);
+        return ((Wave *)device_)->get_device_description(buffer, buffer_size, device_id);
     }
     if (device_id) {
         *buffer = '\0';
@@ -2387,7 +2387,7 @@ Status: Complete
 int Wave::set_reverb_mix(float mix) {
     reverb_mix_ = mix;
     if (device_) {
-        return static_cast<Wave *>(device_)->set_reverb_mix(mix);
+        return ((Wave *)device_)->set_reverb_mix(mix);
     }
     return 0x14;
 }
@@ -2553,7 +2553,7 @@ void Wave::set_volume(int volume) {
         const double reciprocal = 1.0 / 127.0;
         double scaled = volume;
         scaled *= reciprocal;
-        level = scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume);
+        level = scaled * (double)WaveOutput.groups_[group_slot_].volume;
     }
     if (device_) {
         device_->set_volume(level);
@@ -2578,7 +2578,7 @@ Status: Complete
 */
 int Wave::set_position3d(float x, float y, float z) {
     if (device_) {
-        return static_cast<Wave *>(device_)->set_position3d(x, y, z);
+        return ((Wave *)device_)->set_position3d(x, y, z);
     }
     return 0x14;
 }
@@ -2601,7 +2601,7 @@ Status: Complete
 */
 int Wave::set_xpos(float x) {
     if (device_) {
-        return static_cast<Wave *>(device_)->set_xpos(x);
+        return ((Wave *)device_)->set_xpos(x);
     }
     return 0x14;
 }
@@ -2624,7 +2624,7 @@ Status: Complete
 */
 int Wave::set_ypos(float y) {
     if (device_) {
-        return static_cast<Wave *>(device_)->set_ypos(y);
+        return ((Wave *)device_)->set_ypos(y);
     }
     return 0x14;
 }
@@ -2647,7 +2647,7 @@ Status: Complete
 */
 int Wave::set_zpos(float z) {
     if (device_) {
-        return static_cast<Wave *>(device_)->set_zpos(z);
+        return ((Wave *)device_)->set_zpos(z);
     }
     return 0x14;
 }
@@ -2679,7 +2679,7 @@ bool Wave::is_3d() {
     // Historical TRIED: narrowing only the zero expression while retaining an
     // int return did not change the function's return contract.
     if (device_) {
-        return static_cast<Wave *>(device_)->is_3d();
+        return ((Wave *)device_)->is_3d();
     }
     return false;
 }
@@ -2783,7 +2783,7 @@ void NameTable::set_name(char *name) {
     if (name_ != 0) {
         ::operator delete(name_);
     }
-    name_ = static_cast<char *>(::operator new(strlen(name) + 1));
+    name_ = (char *)(::operator new(strlen(name) + 1));
     strcpy(name_, name);
 }
 // ORIGINAL: 0x004C74F0 sub_4c74f0 0x004C74F0-0x004C75A0 BYTE_EXACT
@@ -2921,7 +2921,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::play() {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->play();
     }
@@ -2932,7 +2932,7 @@ int Midi::play() {
 // ORIGINAL: 0x004C7780 ?set_volume@Midi@@QAEXH@Z 0x004C7780-0x004C77AC BYTE_EXACT
 // symbol    ?set_volume@Midi@@UAEXH@Z
 void Midi::set_volume(int volume) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         delegate->set_volume(volume);
     }
@@ -2943,7 +2943,7 @@ void Midi::set_volume(int volume) {
 // symbol    ?switch_state@Midi@@UAEH_N@Z
 // NO RETURN on the null path, deliberately: the original leaves eax alone.
 int Midi::switch_state(bool on) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->switch_state(on);
     }
@@ -2964,7 +2964,7 @@ Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
 int Midi::set_switch_type(unsigned long switch_type) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_switch_type(switch_type);
     }
@@ -2986,7 +2986,7 @@ Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
 int Midi::add_switch_range(unsigned long first, unsigned long last) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->add_switch_range(first, last);
     }
@@ -3008,7 +3008,7 @@ Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
 int Midi::set_nswitch_threads(unsigned long thread_count) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_nswitch_threads(thread_count);
     }
@@ -3030,7 +3030,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::map_patch(char *name, unsigned long bank, unsigned long patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->map_patch(name, bank, patch);
     }
@@ -3052,7 +3052,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::map_patch(char *name, unsigned long patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->map_patch(name, patch);
     }
@@ -3062,7 +3062,7 @@ int Midi::map_patch(char *name, unsigned long patch) {
 // ORIGINAL: 0x004C78C0 ?set_base_path@Midi@@QAEHPBD@Z 0x004C78C0-0x004C78DA BYTE_EXACT
 // symbol    ?set_base_path@Midi@@UAEHPBD@Z
 int Midi::set_base_path(const char *path) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_base_path(path);
     }
@@ -3083,7 +3083,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::clear_patch(unsigned long patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->clear_patch(patch);
     }
@@ -3104,7 +3104,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::reset() {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->reset();
     }
@@ -3126,7 +3126,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_track(unsigned char *tracks, unsigned long count) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_track(tracks, count);
     }
@@ -3148,7 +3148,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::mute_track(unsigned long track) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->mute_track(track);
     }
@@ -3170,7 +3170,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::unmute_track(unsigned long track) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->unmute_track(track);
     }
@@ -3192,7 +3192,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_active_tracks(unsigned long low_mask, unsigned long high_mask) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_active_tracks(low_mask, high_mask);
     }
@@ -3214,7 +3214,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_active_tracks(unsigned int mask) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_active_tracks(mask);
     }
@@ -3236,7 +3236,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::play_trackset(unsigned int trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->play_trackset(trackset);
     }
@@ -3258,7 +3258,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::xpose_trackset(unsigned int trackset, int transpose) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->xpose_trackset(trackset, transpose);
     }
@@ -3280,7 +3280,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::stop_trackset(unsigned int trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->stop_trackset(trackset);
     }
@@ -3290,7 +3290,7 @@ int Midi::stop_trackset(unsigned int trackset) {
 // ORIGINAL: 0x004C7AB0 ?is_trackset_playing@Midi@@QAE_NI@Z 0x004C7AB0-0x004C7AD0 BYTE_EXACT
 // symbol    ?is_trackset_playing@Midi@@UAE_NI@Z
 bool Midi::is_trackset_playing(unsigned int trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->is_trackset_playing(trackset);
     }
@@ -3312,7 +3312,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::add_active_trackset(TrackSet *trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->add_active_trackset(trackset);
     }
@@ -3334,7 +3334,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_active_range_lo(unsigned int first, unsigned int last) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_active_range_lo(first, last);
     }
@@ -3356,7 +3356,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_active_range_hi(unsigned int first, unsigned int last) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_active_range_hi(first, last);
     }
@@ -3378,7 +3378,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::remove_active_trackset(unsigned int trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->remove_active_trackset(trackset);
     }
@@ -3400,7 +3400,7 @@ Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
 int Midi::get_trackset(unsigned int trackset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->get_trackset(trackset);
     }
@@ -3421,7 +3421,7 @@ Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
 int Midi::get_ntracks() {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->get_ntracks();
     }
@@ -3443,7 +3443,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::load_patch(unsigned int patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->load_patch(patch);
     }
@@ -3465,7 +3465,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::unload_patch(unsigned int patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->unload_patch(patch);
     }
@@ -3487,7 +3487,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_patch(unsigned int channel, unsigned int patch) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_patch(channel, patch);
     }
@@ -3541,7 +3541,7 @@ Status: Complete
 */
 int Midi::init(char *source_name, unsigned long init_flags) {
     set_fname(source_name);
-    return reinterpret_cast<int>(
+    return (int)(
         memset(&field_54_, 0, 1));
 }
 
@@ -3551,11 +3551,11 @@ int Midi::init(char *source_name, unsigned long init_flags) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7cc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_mode@Midi@@QAEHE@Z
 int Midi::set_mode(unsigned char mode) {
-    field_54_ ^= (field_54_ ^ static_cast<unsigned char>(mode)) & 1;
+    field_54_ ^= (field_54_ ^ (unsigned char)mode) & 1;
     // The native body recurses on the object pointer stored at +0x3C; it does
     // not dispatch a Midi provider virtual. This cast preserves the same
     // receiver without asserting that the external provider is a game Midi.
-    Midi *const child = static_cast<Midi *>(device_);
+    Midi *const child = (Midi *)device_;
     if (child) child->set_mode(mode);
     return 0;
 }
@@ -3600,7 +3600,7 @@ int Midi::set_fname(const char *fname) {
             operator delete(fname_);
         }
         fname_ = NULL;
-        fname_ = static_cast<char *>(operator new(strlen(fname) + 1));
+        fname_ = (char *)(operator new(strlen(fname) + 1));
         strcpy(fname_, fname);
         return 0;
     }
@@ -3622,7 +3622,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_tempo(unsigned long tempo) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_tempo(tempo);
     }
@@ -3814,7 +3814,7 @@ Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
 int Midi::get_time(unsigned long format) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->get_time(format);
     }
@@ -3835,7 +3835,7 @@ Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
 int Midi::get_control_track() {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->get_control_track();
     }
@@ -3857,7 +3857,7 @@ Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
 int Midi::get_total_track_ticks(unsigned long track) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->get_total_track_ticks(track);
     }
@@ -3879,7 +3879,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_channel_ctrl(ChannelCtrl *control) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_channel_ctrl(control);
     }
@@ -3901,7 +3901,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_program_ctrl(ProgramCtrl *control) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_program_ctrl(control);
     }
@@ -3923,7 +3923,7 @@ Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
 int Midi::set_track_ctrl(TrackCtrl *control) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_track_ctrl(control);
     }
@@ -3934,7 +3934,7 @@ int Midi::set_track_ctrl(TrackCtrl *control) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7f70.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_track_loop_state@Midi@@UAEHHH@Z
 int Midi::set_track_loop_state(int track, int loop_state) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) return delegate->set_track_loop_state(track, loop_state);
     return 0x14;
 }
@@ -3942,7 +3942,7 @@ int Midi::set_track_loop_state(int track, int loop_state) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fa0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?get_track_loop_state@Midi@@UAE_NI@Z
 bool Midi::get_track_loop_state(unsigned int track) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) return delegate->get_track_loop_state(track);
     return false;
 }
@@ -3950,7 +3950,7 @@ bool Midi::get_track_loop_state(unsigned int track) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?get_track_velocity_offset@Midi@@UAEHHH@Z
 int Midi::get_track_velocity_offset(int track, int channel) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) return delegate->get_track_velocity_offset(track, channel);
     return 0x14;
 }
@@ -3958,7 +3958,7 @@ int Midi::get_track_velocity_offset(int track, int channel) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7ff0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_track_velocity_offset@Midi@@UAEHHH@Z
 int Midi::set_track_velocity_offset(int track, int offset) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) return delegate->set_track_velocity_offset(track, offset);
     return 0x14;
 }
@@ -3966,7 +3966,7 @@ int Midi::set_track_velocity_offset(int track, int offset) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004c8020.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?add_keymap@Midi@@UAEHH@Z
 int Midi::add_keymap(int keymap) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) return delegate->add_keymap(keymap);
     return 0x14;
 }
@@ -3993,7 +3993,7 @@ int Midi::add_keymap(int keymap) {
       //   because ecx still holds it, so callers read a pointer as the int result.
 //   Historical reproduction claim is unverified; see the correction above.
 int Midi::set_play_type(unsigned int type) {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate != NULL) {
         return delegate->set_play_type(type);
     }
@@ -4104,7 +4104,7 @@ NineWordSentinelState *NineWordSentinelState::reset() {
 // symbol    ?set_lower_endpoint@TimeRangeReceiverView@@QAEXH@Z
 // kind      game
 void TimeRangeReceiverView::set_lower_endpoint(int value) {
-    if (static_cast<DWORD>(upper_bound_C_) < static_cast<DWORD>(value)) {
+    if ((DWORD)upper_bound_C_ < (DWORD)value) {
         upper_bound_C_ = value;
     }
     lower_bound_8_ = value;
@@ -4145,7 +4145,7 @@ void TimeRangeReceiverView::set_lower_endpoint(int value) {
 // symbol    ?set_upper_endpoint@TimeRangeReceiverView@@QAEXH@Z
 // kind      game
 void TimeRangeReceiverView::set_upper_endpoint(int value) {
-    if (static_cast<DWORD>(lower_bound_8_) > static_cast<DWORD>(value)) {
+    if ((DWORD)lower_bound_8_ > (DWORD)value) {
         lower_bound_8_ = value;
     }
     upper_bound_C_ = value;
@@ -4252,7 +4252,7 @@ void PathRecord::set_directory(char *directory) {
         ++length;
     }
     ++length;
-    directory_ = static_cast<char *>(::operator new(length));
+    directory_ = (char *)(::operator new(length));
     strcpy(directory_, buffer);
 
     if (path_ != 0) {
@@ -4296,7 +4296,7 @@ void PathRecord::set_path(char *path) {
     } else {
         strcpy(buffer, path);
     }
-    path_ = static_cast<char *>(::operator new(strlen(buffer) + 1));
+    path_ = (char *)(::operator new(strlen(buffer) + 1));
     strcpy(path_, buffer);
 }
 
@@ -4320,13 +4320,13 @@ int TimeRangeReceiverView::sample() {
     // Unsigned DWORD arithmetic keeps the x86 32-bit range and result wrap.
     DWORD range;
     if (lower_bound_8_ > upper_bound_C_) {
-        range = static_cast<DWORD>(lower_bound_8_) - upper_bound_C_ + 1;
+        range = (DWORD)lower_bound_8_ - upper_bound_C_ + 1;
     } else {
-        range = static_cast<DWORD>(upper_bound_C_) - lower_bound_8_ + 1;
+        range = (DWORD)upper_bound_C_ - lower_bound_8_ + 1;
     }
     DWORD sample = timeGetTime() % range;
     sample += upper_bound_C_;
-    return static_cast<int>(sample);
+    return (int)sample;
 }
 
 // ORIGINAL: 0x004C83A0 sub_4c83a0 0x004C83A0-0x004C83EB BYTE_EXACT
@@ -4339,7 +4339,7 @@ void PathRecord::set_name(char *name) {
     if (name != 0) {
         const unsigned int length = strlen(name) + 1;
         void *fresh = ::operator new(length);
-        name_ = static_cast<char *>(fresh);
+        name_ = (char *)fresh;
         strcpy(name_, name);
     } else {
         name_ = 0;
@@ -4468,7 +4468,7 @@ int Ambience::load(const char *filename) {
     }
     // The pinned mode5 factory returns the common Sound object whose shared
     // constructor and 75-slot table match Midi; the child address is unchanged.
-    static_cast<Midi *>(device_)->set_mode(field_54_ & 1);
+    ((Midi *)device_)->set_mode(field_54_ & 1);
     return Sound::load(found);
 }
 
@@ -4476,7 +4476,7 @@ int Ambience::load(const char *filename) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004c85f0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?unload@Ambience@@UAEHXZ
 int Ambience::unload() {
-    Midi *const delegate = static_cast<Midi *>(device_);
+    Midi *const delegate = (Midi *)device_;
     if (delegate) delegate->unload();
     detach();
     device_ = NULL;
@@ -4500,7 +4500,7 @@ VideoSoundState::VideoSoundState() : Sound() {
 // TRIED: literal `call 0x64557f`/SEH __try/__finally reproduction - the span at 0x004C8450-0x004C8457 is COMDAT-folded with src/wave.cpp's Wave::~Wave and src/ambience.cpp's Ambience::~Ambience (both list it in their own spans too), so classify_body reports SHARED_TAIL for this address regardless of body content - no per-function verdict is well defined here, confirmed by running the bare verifier against the empty placeholder before writing anything.
 VideoSoundState::~VideoSoundState() {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     delete device;
     device_ = 0;
@@ -4525,7 +4525,7 @@ int VideoSoundState::configure_streams(const void *audio_stream,
 
   // Re-read the owned device after the factory branch, as at 0x004C87E9.
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
 
   // Native 0x4C87E9..0x4C87ED allows success without a device object.
   if (device == 0) return result;
@@ -4546,12 +4546,12 @@ int VideoSoundState::configure_streams(const void *audio_stream,
 // LEVER: the g_0090db28 function pointer is __cdecl, not __stdcall - the original has `add esp,4` after that call; __stdcall dropped it and cost a MISMATCH at the trailing `add`/`jmp`.
 int VideoSoundState::release() {
   if (device_ != 0) {
-    if (static_cast<VideoSoundState *>(device_)->is_playing() == 0) {
+    if (((VideoSoundState *)device_)->is_playing() == 0) {
       soundx_delete_sound(device_);
     } else {
       // The query can call back into the owner. Native 4C886B re-reads
       // the field; do not retain the pre-query device across that callback.
-      static_cast<VideoSoundState *>(device_)->release();
+      ((VideoSoundState *)device_)->release();
     }
     device_ = 0;
   }
@@ -4563,7 +4563,7 @@ int VideoSoundState::release() {
 // symbol    ?set_target_frame@VideoSoundState@@UAEHH@Z
 int VideoSoundState::set_target_frame(int frame) {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     device->set_target_frame(frame);
   }
@@ -4575,7 +4575,7 @@ int VideoSoundState::set_target_frame(int frame) {
 // symbol    ?stop@VideoSoundState@@UAEHXZ
 int VideoSoundState::stop() {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     device->stop();
   }
@@ -4586,7 +4586,7 @@ int VideoSoundState::stop() {
 // symbol    ?acquire_audio_buffer@VideoSoundState@@UAEPAXH@Z
 void *VideoSoundState::acquire_audio_buffer(int bytes) {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     return device->acquire_audio_buffer(bytes);
   }
@@ -4597,7 +4597,7 @@ void *VideoSoundState::acquire_audio_buffer(int bytes) {
 // symbol    ?submit_audio_buffer@VideoSoundState@@UAEHPAX@Z
 int VideoSoundState::submit_audio_buffer(void *record) {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     return device->submit_audio_buffer(record);
   }
@@ -4613,7 +4613,7 @@ int VideoSoundState::submit_audio_buffer(void *record) {
 // interpretation above is retained, not a current boundary proof.
 int VideoSoundState::current_frame() {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     return device->current_frame();
   }
@@ -4625,7 +4625,7 @@ int VideoSoundState::current_frame() {
 // symbol    ?frame_status@VideoSoundState@@UAEHXZ
 int VideoSoundState::frame_status() {
   VideoSoundState *const device =
-      static_cast<VideoSoundState *>(device_);
+      (VideoSoundState *)device_;
   if (device != 0) {
     return device->frame_status();
   }
@@ -4648,7 +4648,7 @@ int VideoSoundState::get_time() {
 // symbol    ?get_nbuffers@VoiceRx@@UAEHXZ
 inline int VoiceRx::get_nbuffers() {
     if (device_ != 0) {
-        return static_cast<VoiceRx *>(device_)->get_nbuffers();
+        return ((VoiceRx *)device_)->get_nbuffers();
     }
     return 0;
 }
@@ -4660,7 +4660,7 @@ inline int VoiceRx::get_nbuffers() {
 VoiceRx::VoiceRx() {
     char name[] = "Voice Rx";
     Sound::set_type(6);
-    fname_ = static_cast<char *>(::operator new(0xA));
+    fname_ = (char *)(::operator new(0xA));
     strcpy(fname_, name);
 }
 
@@ -4668,7 +4668,7 @@ VoiceRx::VoiceRx() {
 // symbol    ??1VoiceRx@@UAE@XZ
 VoiceRx::~VoiceRx() {
     if (device_ != 0) {
-        delete static_cast<VoiceRx *>(device_);
+        delete (VoiceRx *)device_;
         device_ = 0;
     }
     if (fname_ != 0) {
@@ -4689,7 +4689,7 @@ int VoiceRx::init(unsigned long size, void *context, unsigned long flags) {
         }
     }
     VoiceRx *const provider =
-        static_cast<VoiceRx *>(device_);
+        (VoiceRx *)device_;
     if (provider == 0) {
         return result;
     }
@@ -4738,7 +4738,7 @@ Status: Complete
 */
 int VoiceRx::start() {
     if (device_ != 0) {
-        static_cast<VoiceRx *>(device_)->start();
+        ((VoiceRx *)device_)->start();
     }
     return 0;
 }
@@ -4805,7 +4805,7 @@ Status: Complete
 */
 int VoiceRx::add_buffer(_MMIOINFO *buffer) {
     if (device_ != 0) {
-        return static_cast<VoiceRx *>(device_)->add_buffer(buffer);
+        return ((VoiceRx *)device_)->add_buffer(buffer);
     }
     return 0x13;
 }
@@ -4826,7 +4826,7 @@ Status: Complete
 */
 int VoiceRx::get_buffer_size() {
     if (device_ != 0) {
-        return static_cast<VoiceRx *>(device_)->get_buffer_size();
+        return ((VoiceRx *)device_)->get_buffer_size();
     }
     return 0;
 }
@@ -4879,7 +4879,7 @@ Status: Complete
 VoiceTx::VoiceTx() {
     memset(&flags_54_, 0, sizeof(flags_54_));
     char name[] = "Voice Tx";
-    fname_ = static_cast<char *>(::operator new(0xA));
+    fname_ = (char *)(::operator new(0xA));
     strcpy(fname_, name);
     Sound::set_type(7);
 }
@@ -4956,7 +4956,7 @@ int VoiceTx::start() {
         result = InputWaveDevice.start_record();
         if (result != 0) return result;
         if (device_ != 0) {
-            result = static_cast<VoiceTx *>(device_)->start();
+            result = ((VoiceTx *)device_)->start();
             if (result != 0) return result;
         }
         flags_54_ |= 1;
@@ -5037,7 +5037,7 @@ int VoiceTx::init(unsigned long size, void *context, unsigned long flags) {
         result = soundx_create_sound(&device_, 0, 7);
     }
     if (result == 0 && device_ != 0) {
-        result = static_cast<VoiceTx *>(device_)->init(size, context, flags);
+        result = ((VoiceTx *)device_)->init(size, context, flags);
         if (result != 0 && result != 0x10) {
             soundx_delete_sound(device_);
             device_ = 0;
@@ -5065,7 +5065,7 @@ Status: Complete
 */
 int VoiceTx::get_nbuffers() {
     if (device_ != 0) {
-        return static_cast<VoiceTx *>(device_)->get_nbuffers();
+        return ((VoiceTx *)device_)->get_nbuffers();
     }
     return 0;
 }
@@ -5086,7 +5086,7 @@ Status: Complete
 */
 _MMIOINFO *VoiceTx::get_next_buffer() {
     if (device_ != 0) {
-        return static_cast<VoiceTx *>(device_)->get_next_buffer();
+        return ((VoiceTx *)device_)->get_next_buffer();
     }
     return 0;
 }
@@ -5108,7 +5108,7 @@ Status: Complete
 */
 int VoiceTx::return_buffer(_MMIOINFO *buffer) {
     if (device_ != 0) {
-        return static_cast<VoiceTx *>(device_)->return_buffer(buffer);
+        return ((VoiceTx *)device_)->return_buffer(buffer);
     }
     return 0x13;
 }

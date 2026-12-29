@@ -156,7 +156,7 @@ class Popup : public BasePop {
 inline void popup_load_picture(Popup &popup, const char *file) {
   int size[2];
   if (Buffer::get_pcx_dimensions(file, &size[1], &size[0]) == 0
-      && popup.owned_picture().init(const_cast<char *>(file), size[1], size[0]) == 0) {
+      && popup.owned_picture().init((char *)file, size[1], size[0]) == 0) {
     popup.select_owned_picture();
   }
 }

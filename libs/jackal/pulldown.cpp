@@ -212,7 +212,7 @@ int PullDown::add_item(int id, char *text) {
         *separator = '\0';
     }
 
-    items_[slot].text = static_cast<char *>(mem_get(strlen(text) + 1));
+    items_[slot].text = (char *)mem_get(strlen(text) + 1);
     if (items_[slot].text == NULL) {
         items_[slot].id = -1;
         --item_count_;
@@ -239,7 +239,7 @@ int PullDown::add_item(int id, char *text) {
 
     if (separator != NULL) {
         items_[slot].right_text =
-            static_cast<char *>(mem_get(strlen(separator + 1) + 1));
+            (char *)mem_get(strlen(separator + 1) + 1);
         if (items_[slot].right_text == NULL) {
             items_[slot].id = -1;
             --item_count_;
@@ -483,7 +483,7 @@ int PullDown::rename_item(int id, char *text) {
         items_[index].right_text = NULL;
     }
 
-    items_[index].text = static_cast<char *>(mem_get(strlen(text) + 1));
+    items_[index].text = (char *)mem_get(strlen(text) + 1);
     if (items_[index].text == NULL) {
         return 4;
     }
@@ -508,7 +508,7 @@ int PullDown::rename_item(int id, char *text) {
 
     if (separator != NULL) {
         items_[index].right_text =
-            static_cast<char *>(mem_get(strlen(separator + 1) + 1));
+            (char *)mem_get(strlen(separator + 1) + 1);
         if (items_[index].right_text == NULL) {
             return 4;
         }
@@ -602,7 +602,7 @@ void PullDown::free_items() {
             free(cursor[0]);
             cursor[0] = NULL;
         }
-        cursor[1] = reinterpret_cast<char *>(-1);
+        cursor[1] = (char *)(-1);
         cursor[2] = NULL;
         cursor += sizeof(PullDownItem) / sizeof(char *);
     } while (--count != 0);

@@ -1498,7 +1498,7 @@ int DiploWin::on_iface_dialog_item_back_draw(GraphicWin *window, int, int item,
   if (window == 0 || rect == 0) {
     return 0;
   }
-  Buffer &canvas = static_cast<Buffer &>(*window);
+  Buffer &canvas = (Buffer &)(*window);
   canvas.restore_clip();
   RECT local = *rect;
 

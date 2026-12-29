@@ -498,7 +498,7 @@ int Flic::advance_to_frame(int target_frame) {
         } while (frame_ <= target_frame);
     }
 
-    if (static_cast<int>(pending_frame) < frame_) {
+    if ((int)pending_frame < frame_) {
         frame_ = pending_frame;
         fseek(file_, pending_pos, SEEK_SET);
 
@@ -598,7 +598,7 @@ void Flic::decode_byte_run() {
         fread(&count, 1, 1, file_);
         while (remaining > 0) {
             fread(&count, 1, 1, file_);
-            if (static_cast<signed char>(count) > 0) {
+            if ((signed char)count > 0) {
                 unsigned char value;
                 fread(&value, 1, 1, file_);
                 if (palette_offset_ != 0) {
@@ -609,12 +609,12 @@ void Flic::decode_byte_run() {
                 // The image byte-stores abs(signed opcode), then masks the
                 // length to 0xff before fread: opcode 0x80 means 128
                 // literal bytes, rather than a sign-extended -128.
-                count = abs(static_cast<signed char>(count));
+                count = abs((signed char)count);
                 if (palette_offset_ == 0) {
                     fread(row_dst, 1, count, file_);
                 } else {
                     fread(scratch, 1, count, file_);
-                    unsigned char *src = static_cast<unsigned char *>(scratch);
+                    unsigned char *src = (unsigned char *)scratch;
                     for (int i = 0; i < count; i++) {
                         row_dst[i] = src[i] + palette_offset_;
                     }
@@ -705,7 +705,7 @@ void Flic::decode_delta_flc() {
             fread(&line_hdr, 2, 1, file_);
             if ((line_hdr & 0xc000) == 0xc000) {
                 int stride = destination_buffer_->stride_;
-                row += stride * abs(static_cast<short>(line_hdr));
+                row += stride * abs((short)line_hdr);
                 continue;
             }
             if (line_index == 0) {
@@ -734,27 +734,27 @@ void Flic::decode_delta_flc() {
                         min_touched = dst - row;
                     }
                     fread(&run_count, 1, 1, file_);
-                    if (static_cast<signed char>(run_count) > 0) {
+                    if ((signed char)run_count > 0) {
                         if (palette_offset_ == 0) {
                             fread(dst, 2, run_count, file_);
                         } else {
                             fread(work_buf, 2, run_count, file_);
-                            unsigned char *src = static_cast<unsigned char *>(work_buf);
+                            unsigned char *src = (unsigned char *)work_buf;
                             for (int i = 0; i < run_count * 2; i++) {
                                 dst[i] = src[i] + palette_offset_;
                             }
                         }
                         dst += run_count * 2;
-                    } else if (static_cast<signed char>(run_count) < 0) {
+                    } else if ((signed char)run_count < 0) {
                         fread(&word, 2, 1, file_);
-                        run_count = abs(static_cast<signed char>(run_count));
-                        word = (static_cast<unsigned char>(
-                                 static_cast<unsigned char>(word >> 8) +
+                        run_count = abs((signed char)run_count);
+                        word = ((unsigned char)(
+                                 (unsigned char)(word >> 8) +
                                  palette_offset_)
                              << 8) +
-                            static_cast<unsigned char>(word + palette_offset_);
+                            (unsigned char)(word + palette_offset_);
                         for (int i = 0; i < run_count; i++) {
-                            *reinterpret_cast<unsigned short *>(dst) = word;
+                            *(unsigned short *)dst = word;
                             dst += 2;
                         }
                     }
@@ -873,7 +873,7 @@ void Flic::decode_fli_copy() {
             fread(dst, 1, decoded_width_, file_);
         } else {
             fread(scratch, 1, decoded_width_, file_);
-            unsigned char *src = static_cast<unsigned char *>(scratch);
+            unsigned char *src = (unsigned char *)scratch;
             for (int i = 0; i < decoded_width_; i++) {
                 dst[i] = src[i] + palette_offset_;
             }
@@ -1090,7 +1090,7 @@ void Flic::decode_byte_run_trans() {
                              decoded_width_, decoded_height_);
 
     unsigned char *row_dst = destination_buffer_->get_data(origin_x_, origin_y_);
-    unsigned char *row_src = static_cast<unsigned char *>(background_buffer_.get_data());
+    unsigned char *row_src = (unsigned char *)background_buffer_.get_data();
 
     for (int row = 0; row < decoded_height_; row++) {
         unsigned char *dst = row_dst;
@@ -1101,7 +1101,7 @@ void Flic::decode_byte_run_trans() {
         fread(&count, 1, 1, file_);
         while (remaining > 0) {
             fread(&count, 1, 1, file_);
-            if (static_cast<signed char>(count) > 0) {
+            if ((signed char)count > 0) {
                 fread(&value, 1, 1, file_);
                 value += palette_offset_;
                 if (value != transparent_index_) {
@@ -1112,7 +1112,7 @@ void Flic::decode_byte_run_trans() {
                 dst += count;
                 src += count;
             } else {
-                count = abs(static_cast<signed char>(count));
+                count = abs((signed char)count);
                 for (int i = 0; i < count; i++) {
                     fread(&value, 1, 1, file_);
                     value += palette_offset_;
@@ -1174,14 +1174,14 @@ void Flic::decode_delta_flc_trans() {
     max_y = 0;
     min_y = -1;
     dst = destination_buffer_->get_data(origin_x_, origin_y_);
-    src = static_cast<unsigned char *>(background_buffer_.get_data());
+    src = (unsigned char *)background_buffer_.get_data();
     fread(&line_count, 2, 1, file_);
     row = 0;
     if (line_count > 0) {
         for (;;) {
             fread(&opcode, 2, 1, file_);
             if ((opcode & 0xc000) == 0xc000) {
-                opcode = abs(static_cast<short>(opcode));
+                opcode = abs((short)opcode);
                 dst += destination_buffer_->stride_ * opcode;
                 src += background_buffer_.stride_ * opcode;
                 continue;
@@ -1195,7 +1195,7 @@ void Flic::decode_delta_flc_trans() {
                 max_y = (dst - destination_buffer_->get_data(origin_x_, origin_y_)) / stride;
             }
             if (opcode & 0x8000) {
-                opcode = static_cast<unsigned char>(palette_offset_ + opcode);
+                opcode = (unsigned char)(palette_offset_ + opcode);
                 if (opcode != transparent_index_) {
                     dst[decoded_width_ - 1] = opcode;
                 } else {
@@ -1216,7 +1216,7 @@ void Flic::decode_delta_flc_trans() {
                         min_x = out - dst;
                     }
                     fread(&run, 1, 1, file_);
-                    if (static_cast<signed char>(run) > 0) {
+                    if ((signed char)run > 0) {
                         run = run * 2;
                         int i = 0;
                         if (run != 0) {
@@ -1233,25 +1233,25 @@ void Flic::decode_delta_flc_trans() {
                                 i++;
                             } while (i < run);
                         }
-                    } else if (static_cast<signed char>(run) < 0) {
+                    } else if ((signed char)run < 0) {
                         fread(&word, 2, 1, file_);
-                        run = abs(static_cast<signed char>(run));
-                        word = (static_cast<unsigned char>(
-                                 static_cast<unsigned char>(word >> 8) +
+                        run = abs((signed char)run);
+                        word = ((unsigned char)(
+                                 (unsigned char)(word >> 8) +
                                  palette_offset_)
                              << 8) +
-                            static_cast<unsigned char>(word + palette_offset_);
+                            (unsigned char)(word + palette_offset_);
                         // BUG IN THE ORIGINAL (preserved): the half-
                         // transparent cases store the opaque byte into the
                         // wrong half of the pixel pair.
-                        if (static_cast<unsigned char>(word) != transparent_index_ &&
-                            static_cast<unsigned char>(word >> 8) != transparent_index_) {
+                        if ((unsigned char)word != transparent_index_ &&
+                            (unsigned char)(word >> 8) != transparent_index_) {
                             for (int i = 0; i < run; i++) {
-                                *reinterpret_cast<unsigned short *>(out) = word;
+                                *(unsigned short *)out = word;
                                 out += 2;
                                 in += 2;
                             }
-                        } else if (static_cast<unsigned char>(word) != transparent_index_) {
+                        } else if ((unsigned char)word != transparent_index_) {
                             value = word;
                             for (int i = 0; i < run; i++) {
                                 *out = *in;
@@ -1260,7 +1260,7 @@ void Flic::decode_delta_flc_trans() {
                                 *out = value;
                                 out++;
                             }
-                        } else if (static_cast<unsigned char>(word >> 8) != transparent_index_) {
+                        } else if ((unsigned char)(word >> 8) != transparent_index_) {
                             value = word >> 8;
                             for (int i = 0; i < run; i++) {
                                 *out = value;
@@ -1272,8 +1272,8 @@ void Flic::decode_delta_flc_trans() {
                             }
                         } else {
                             for (int i = 0; i < run; i++) {
-                                *reinterpret_cast<unsigned short *>(out) =
-                                    *reinterpret_cast<unsigned short *>(in);
+                                *(unsigned short *)out =
+                                    *(unsigned short *)in;
                                 in += 2;
                                 out += 2;
                             }
@@ -1355,7 +1355,7 @@ void Flic::decode_fli_copy_trans() {
                              decoded_width_, decoded_height_);
 
     unsigned char *dst = destination_buffer_->get_data(origin_x_, origin_y_);
-    unsigned char *src = static_cast<unsigned char *>(background_buffer_.get_data());
+    unsigned char *src = (unsigned char *)background_buffer_.get_data();
 
     for (int row = 0; row < decoded_height_; row++) {
         for (int i = 0; i < decoded_width_; i++) {

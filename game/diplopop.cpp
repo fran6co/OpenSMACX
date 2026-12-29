@@ -179,7 +179,7 @@ void DiploPop::bioscan_anim() {
 // symbol    ?timer_callback_daemon@DiploPop@@SAXHPAX@Z
 void __cdecl DiploPop::timer_callback_daemon(int, void *context) {
     if (!context) return;
-    static_cast<DiploPop *>(context)->bioscan_anim();
+    ((DiploPop *)context)->bioscan_anim();
 }
 
 // ORIGINAL: 0x0043F250 ?timer_callback_daemon2@DiploPop@@QAAXHH@Z 0x0043F250-0x0043F288 FILE BYTE_EXACT
@@ -187,7 +187,7 @@ void __cdecl DiploPop::timer_callback_daemon(int, void *context) {
 // symbol    ?timer_callback_daemon2@DiploPop@@SAXHPAX@Z
 void __cdecl DiploPop::timer_callback_daemon2(int, void *context) {
     if (!context) return;
-    static_cast<DiploPop *>(context)->portrait_anim();
+    ((DiploPop *)context)->portrait_anim();
 }
 
 // ORIGINAL: 0x0043F290 ?on_button_clicked@DiploPop@@QAEXH@Z 0x0043F290-0x0043F2AD FILE BYTE_EXACT
@@ -239,7 +239,7 @@ void DiploPop::start(int faction_id) {
             says(Players[faction_id].is_leader_female ? "f_" : "m_");
         }
         const int mood = range(
-            static_cast<int>(static_cast<unsigned int>(DiploFriction) * 3) / 20, 0, 2);
+            (int)((unsigned int)DiploFriction * 3) / 20, 0, 2);
         say_num(mood);
         says(".flc");
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
@@ -328,7 +328,7 @@ static inline int write_l_text(MainInterface &canvas, char *text, int x, int y) 
     if (text == 0) {
         return 0;
     }
-    return canvas.write_l(text, x, y, static_cast<int>(strlen(text)));
+    return canvas.write_l(text, x, y, (int)strlen(text));
 }
 
 void DiploPop::draw_portrait() {

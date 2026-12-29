@@ -251,7 +251,7 @@ int EditGroup::edit(char *label_text, char *initial_text, int limit_value) {
             free_if_set(text_buffers_[index]);
         }
         text_buffers_[index] =
-            static_cast<char *>(mem_get(strlen(initial_text) + 1));
+            (char *)mem_get(strlen(initial_text) + 1);
         if (text_buffers_[index] == 0) {
             return 4;
         }
@@ -363,7 +363,7 @@ int EditGroup::set_default(char *default_text, int index) {
         free_if_set(text_buffers_[index]);
     }
     text_buffers_[index] =
-        static_cast<char *>(mem_get(strlen(default_text) + 1));
+        (char *)mem_get(strlen(default_text) + 1);
     if (text_buffers_[index] == 0) {
         return 4;
     }
@@ -433,7 +433,7 @@ void EditGroup::on_redraw() {
     Win *const parent = win_parent_;
     if (parent == 0) return;
     callback_window_ = parent;
-    static_cast<GraphicWin *>(parent)->copy(
+    ((GraphicWin *)parent)->copy(
         this, window_x_, window_y_, 0, 0,
         pixel_width(),
         -dib_.bmiHeader.biHeight);

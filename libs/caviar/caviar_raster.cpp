@@ -111,12 +111,12 @@ void __cdecl VXR_RenderPartDirect(
         box[3] = -0x7fff;
         box[4] = 0;
         box[5] = 0;
-        item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+        item = (const CvrRasterItemHeaderCandidate *)(
             shape->item_stream_);
         for (visited_items = 0; visited_items < shape->item_count_;) {
-            point[0] = static_cast<float>(item->endpoint_[0] + item->base_[0]);
-            point[1] = static_cast<float>(item->endpoint_[1] + item->base_[1]);
-            point[2] = static_cast<float>(item->endpoint_[2] + item->base_[2]);
+            point[0] = (float)(item->endpoint_[0] + item->base_[0]);
+            point[1] = (float)(item->endpoint_[1] + item->base_[1]);
+            point[2] = (float)(item->endpoint_[2] + item->base_[2]);
             VOX_MatVect(part_matrix->values, point, transformed);
             VOX_VectAdd(position->values, transformed, point);
             delta[0] = item->endpoint_[3] - item->base_[0];
@@ -126,8 +126,8 @@ void __cdecl VXR_RenderPartDirect(
             px = VOX_ROUND_PROJECTED(point[0]);
             py = VOX_ROUND_PROJECTED(point[1]);
             pz = VOX_ROUND_PROJECTED(point[2]);
-            ox = static_cast<int>(point[0]);
-            oy = static_cast<int>(point[1]);
+            ox = (int)point[0];
+            oy = (int)point[1];
             if (box[4] != 0 && box[5] != 0) {
                 box[0] += ox;
                 box[1] += oy;
@@ -157,10 +157,10 @@ void __cdecl VXR_RenderPartDirect(
             }
             visited_items += item->item_count_;
             if (item->flags_ & 1)
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + item->item_count_ * 3);
         }
     } else {
@@ -169,9 +169,9 @@ void __cdecl VXR_RenderPartDirect(
             py = VOX_ROUND_PROJECTED(position->values[1]);
             pz = VOX_ROUND_PROJECTED(position->values[2]);
         } else {
-            point[0] = static_cast<float>(shape->raster_origin_[0]);
-            point[1] = static_cast<float>(shape->raster_origin_[1]);
-            point[2] = static_cast<float>(shape->raster_origin_[2]);
+            point[0] = (float)shape->raster_origin_[0];
+            point[1] = (float)shape->raster_origin_[1];
+            point[2] = (float)shape->raster_origin_[2];
             VOX_MatVect(part_matrix->values, point, transformed);
             VOX_VectAdd(position->values, transformed, point);
             px = VOX_ROUND_PROJECTED(point[0]);
@@ -179,8 +179,8 @@ void __cdecl VXR_RenderPartDirect(
             pz = VOX_ROUND_PROJECTED(point[2]);
         }
         // 63EEB5: the flat box offset is the untransformed position.
-        ox = static_cast<int>(position->values[0]);
-        oy = static_cast<int>(position->values[1]);
+        ox = (int)position->values[0];
+        oy = (int)position->values[1];
         find_box_ex(&shape->offset_x_, &shape->axis_x_, box);
         if (box[4] != 0 && box[5] != 0) {
             box[0] += ox;
@@ -275,7 +275,7 @@ void __cdecl VXR_RenderShadowDirect(
         box[3] = -0x7fff;
         box[4] = 0;
         box[5] = 0;
-        item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+        item = (const CvrRasterItemHeaderCandidate *)(
             shape->item_stream_);
         for (visited_items = 0; visited_items < shape->item_count_;) {
             point[0] = (float)(item->endpoint_[0] + item->base_[0]);
@@ -322,10 +322,10 @@ void __cdecl VXR_RenderShadowDirect(
             }
             visited_items += item->item_count_;
             if (item->flags_ & 1)
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + item->item_count_ * 3);
         }
     } else {
@@ -426,7 +426,7 @@ void __cdecl VXR_GetObjectDirtyRect(VoxRenderRecord *record,
         box[3] = -0x7fff;
         box[4] = 0;
         box[5] = 0;
-        item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+        item = (const CvrRasterItemHeaderCandidate *)(
             shape->item_stream_);
         for (visited_items = 0; visited_items < shape->item_count_;) {
             point[0] = (float)(item->endpoint_[0] + item->base_[0]);
@@ -469,10 +469,10 @@ void __cdecl VXR_GetObjectDirtyRect(VoxRenderRecord *record,
             }
             visited_items += item->item_count_;
             if (item->flags_ & 1)
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
-                item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
+                item = (const CvrRasterItemHeaderCandidate *)(
                     item->inline_payload_ + item->item_count_ * 3);
         }
     } else {
@@ -564,30 +564,30 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
     if (typed->ramp_b_ptr_ != 0) {
         vox_free_slot(typed->ramp_b_ptr_);
     }
-    typed->ramp_a_ptr_ = static_cast<unsigned short **>(
-        vox_alloc_slot(static_cast<unsigned int>(
+    typed->ramp_a_ptr_ = (unsigned short **)(
+        vox_alloc_slot((unsigned int)(
             typed->setup_block_->height_) << 2));
-    typed->ramp_b_ptr_ = static_cast<int *>(
-        vox_alloc_slot(static_cast<unsigned int>(
+    typed->ramp_b_ptr_ = (int *)(
+        vox_alloc_slot((unsigned int)(
             typed->setup_block_->height_) << 2));
     if (typed->ramp_a_ptr_ != 0 && typed->ramp_b_ptr_ != 0) {
         CaviarSceneSetupDescriptorCandidate *const info = typed->setup_block_;
-        unsigned int base_bits = static_cast<unsigned int>(
-            reinterpret_cast<unsigned int>(info->depth_buffer_));
+        unsigned int base_bits = (unsigned int)(
+            (unsigned int)info->depth_buffer_);
         if (base_bits == 0) {
             return 0;
         }
         const unsigned int step_bits =
-            static_cast<unsigned int>(info->depth_row_step_) << 1;
+            (unsigned int)info->depth_row_step_ << 1;
         unsigned int accum_bits = 0;
         int index = 0;
         if (info->height_ > 0) {
             do {
-                typed->ramp_a_ptr_[index] = reinterpret_cast<unsigned short *>(
-                    static_cast<unsigned int>(base_bits));
+                typed->ramp_a_ptr_[index] = (unsigned short *)(
+                    (unsigned int)base_bits);
                 base_bits += step_bits;
-                typed->ramp_b_ptr_[index] = static_cast<int>(accum_bits);
-                accum_bits += static_cast<unsigned int>(
+                typed->ramp_b_ptr_[index] = (int)accum_bits;
+                accum_bits += (unsigned int)(
                     typed->setup_block_->colour_row_step_);
                 ++index;
             } while (index < typed->setup_block_->height_);
@@ -705,10 +705,10 @@ void __cdecl set_light(
         ? raw_azimuth - CaviarProjectionAngleWrap
         : raw_azimuth;
 
-    const int polar_index = static_cast<int>(
+    const int polar_index = (int)(
         CaviarProjectionRoundAbove - polar_angle *
             CaviarProjectionPolarScale);
-    int azimuth_index = static_cast<int>(
+    int azimuth_index = (int)(
         CaviarProjectionRoundAbove - azimuth_angle *
             CaviarProjectionAzimuthScale);
     if (azimuth_index == 0x59) azimuth_index = 0;
@@ -750,13 +750,13 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).
-    vox_render_state.component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[0] = (int)(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_render_state.component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[1] = (int)(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_render_state.component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[2] = (int)(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
 
@@ -819,13 +819,13 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).
-    vox_render_state.component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[0] = (int)(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_render_state.component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[1] = (int)(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_render_state.component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[2] = (int)(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
 

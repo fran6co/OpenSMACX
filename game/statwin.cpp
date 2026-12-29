@@ -1709,8 +1709,8 @@ void StatusWin::on_left_click(int x, int y) {
 // a plain `Facility[id].name` (offset in a round-robin temporary) is not.
 static inline LPSTR facility_name(int id) {
     const int offset = id * sizeof(RulesFacility);
-    return table_text(reinterpret_cast<RulesFacility *>(
-        reinterpret_cast<char *>(Facility) + offset)->name);
+    return table_text(((RulesFacility *)(
+        (char *)Facility + offset))->name);
 }
 
 // on_right_click's space() calls (strings.h) push the shared " " COMDAT that

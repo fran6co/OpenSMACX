@@ -224,7 +224,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
   directory_list_handle_ = CreateWindowExA(
       0, "LISTBOX", FileWinListWindowTitle, 0x40000040,
       0, 0, CW_USEDEFAULT, CW_USEDEFAULT, HandleMain,
-      reinterpret_cast<HMENU>(1), Win::instance_, 0);
+      (HMENU)(1), Win::instance_, 0);
   return directory_list_handle_ == 0 ? 1 : 0;
 }
 
@@ -548,11 +548,11 @@ int FileWin::populate_directory(char *directory) {
         GetLastError();
         return 1;
     }
-    int count = static_cast<int>(
+    int count = (int)(
         SendMessageA(directory_list_handle_, LB_GETCOUNT, 0, 0));
     for (int i = 0; i < count; ++i) {
         SendMessageA(directory_list_handle_, LB_GETTEXT, i,
-                     reinterpret_cast<LPARAM>(entry));
+                     (LPARAM)entry);
         if (strcmp(entry, "[..]") != 0) {
             entry[strlen(entry) - 1] = 0;
             FindClose(FindFirstFileA(entry + 1, &found));
@@ -568,11 +568,11 @@ int FileWin::populate_directory(char *directory) {
         GetLastError();
         return 1;
     }
-    count = static_cast<int>(
+    count = (int)(
         SendMessageA(directory_list_handle_, LB_GETCOUNT, 0, 0));
     for (int file_index = 0; file_index < count; ++file_index) {
         SendMessageA(directory_list_handle_, LB_GETTEXT, file_index,
-                     reinterpret_cast<LPARAM>(entry));
+                     (LPARAM)entry);
         const char *suffix = memrchr(entry, entry + strlen(entry), '.');
         if (suffix == 0) {
             continue;
@@ -613,7 +613,7 @@ void FileWin::accept_name() {
     // order typed_name takes ebp and the edit box ebx as at 0x006146C8.
     Win *entry_focus = (Win *)modal_window_->list_.current_id();
     char *const typed_name = edit_box_.text_;
-    const int edit_focused = entry_focus == static_cast<Win *>(&edit_box_);
+    const int edit_focused = entry_focus == (Win *)&edit_box_;
 
     edit_box_.select_all();
     purge_spaces(typed_name);
@@ -627,7 +627,7 @@ void FileWin::accept_name() {
         clear(name_buffer);
         says(name_buffer, typed_name);
         // Native 0x614755/0x6147AC call memrchr (0x628AF0), not strrchr.
-        char *const suffix = const_cast<char *>(
+        char *const suffix = (char *)(
             memrchr(name_buffer, name_buffer + strlen(name_buffer), '.'));
         // status = 0 in both arms (VC6 merges the two stores ahead of the
         // test): the image's frame gives status the first slot, below the
@@ -640,7 +640,7 @@ void FileWin::accept_name() {
             for (int extension_index = 0;
                  extension_index < extension_count_; ++extension_index) {
                 if (suffix == 0) {
-                    char *const appended_suffix = const_cast<char *>(
+                    char *const appended_suffix = (char *)(
                         memrchr(name_buffer, name_buffer + strlen(name_buffer), '.'));
                     if (appended_suffix != 0) *appended_suffix = 0;
                     says(name_buffer, extension_filters_[extension_index]);
@@ -819,21 +819,21 @@ void __cdecl FileWin::filebox_draw(GraphicWin *window, int item_kind, int,
     }
     switch (item_kind) {
     case 0: {
-        Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
+        Buffer *canvas = window ? (Buffer *)window : 0;
         s_folder_glyph_.draw(canvas, s_folder_glyph_.transparent_index(),
                             x + s_folder_glyph_.width() / 4,
                             y + (height - s_folder_glyph_.height()) / 2, 1, 1);
         break;
     }
     case 1: {
-        Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
+        Buffer *canvas = window ? (Buffer *)window : 0;
         regular_file_glyph_.draw(canvas, regular_file_glyph_.transparent_index(),
                             x + s_folder_glyph_.width() / 4,
                             y + (height - regular_file_glyph_.height()) / 2, 1, 1);
         break;
     }
     case 2: {
-        Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
+        Buffer *canvas = window ? (Buffer *)window : 0;
         up_glyph_.draw(canvas, up_glyph_.transparent_index(),
                             x + s_folder_glyph_.width() / 4,
                             y + (height - up_glyph_.height()) / 2, 1, 1);
@@ -881,7 +881,7 @@ int __cdecl FileWin::init_class() {
         free_if_set(s_filewin_text_ptr);
         s_filewin_text_ptr = NULL;
     }
-    s_filewin_text_ptr = static_cast<char *>(mem_get(strlen(str) + 1));
+    s_filewin_text_ptr = (char *)mem_get(strlen(str) + 1);
     if (s_filewin_text_ptr == NULL) {
         return 4;
     }

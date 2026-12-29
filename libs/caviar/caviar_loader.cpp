@@ -290,7 +290,7 @@ Return Value: the node the walk stopped at.
 */
 extern "C" CvrShape *__cdecl vox_walk_scaled_chain(CvrShape *node, float scale) {
     CvrShape *cursor = node;
-    unsigned char flags = static_cast<unsigned char>(cursor->field_0_);
+    unsigned char flags = (unsigned char)cursor->field_0_;
     while (flags & 1) {
         // The extent is read into its own local first: the image loads the
         // node's extent into st(0) and multiplies by the caller's factor, so
@@ -301,14 +301,14 @@ extern "C" CvrShape *__cdecl vox_walk_scaled_chain(CvrShape *node, float scale) 
         if (extent * scale >= vox_sqrt_two) {
             break;
         }
-        CvrShape *next = reinterpret_cast<CvrShape *>(
-            reinterpret_cast<unsigned char *>(cursor) + cursor->next_shape_offset_);
+        CvrShape *next = (CvrShape *)(
+            (unsigned char *)cursor + cursor->next_shape_offset_);
         float next_extent = next->scale_;
         // The second image gate accepts C0 or C3, including unordered.
         if (next_extent * scale > vox_sqrt_two) {
             break;
         }
-        flags = static_cast<unsigned char>(next->field_0_);
+        flags = (unsigned char)next->field_0_;
         cursor = next;
     }
     return cursor;
@@ -894,7 +894,7 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
             // The new size first, read from the field (image: lea edx,[ecx+eax]).
             unsigned int new_size = shape->byte_size_ + prefix.byte_size_;
             unsigned int old_size = shape->byte_size_;
-            unsigned char *bytes = reinterpret_cast<unsigned char *>(shape);
+            unsigned char *bytes = (unsigned char *)shape;
             // The original CRT target copies backward when these ranges
             // overlap; the patch prefix need not exceed the old shape size.
             memmove(bytes + prefix.byte_size_, bytes, old_size);

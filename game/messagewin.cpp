@@ -240,7 +240,7 @@ void MessageWin::clear() {
 void __cdecl MessageWin::listbox_draw(GraphicWin *target, int, int, int left,
                                        int top, int height) {
     Sprite &arrow = g_IFACE_GREEN_RIGHT_ARROW_SPRITE[0];
-    arrow.draw(static_cast<Buffer *>(target), arrow.transparent_index(),
+    arrow.draw((Buffer *)target, arrow.transparent_index(),
                left + 4, top + (height - arrow.height()) / 2, 1, 1);
 }
 
@@ -283,7 +283,7 @@ void MessageWin::on_selected(int code, int) {
         menu_busy = 1;
         if (code & 0x40000000) {
             const unsigned int base_id = code & 0xBFFFFFFF;
-            if (static_cast<int>(base_id) >= 0 &&
+            if ((int)base_id >= 0 &&
                 Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_) {
                 ConsoleGlobal.set_center(Bases[base_id].x, Bases[base_id].y, 1);
                 if (!ConsoleGlobal.cursor_active_) {
@@ -359,7 +359,7 @@ int MessageWin::init() {
     RECT *rect = &bounds_;
     *rect = MainInterfaceGlobal.message_bounds_;
 
-    listBox_.init(rect, static_cast<Heap *>(0));
+    listBox_.init(rect, (Heap *)(0));
     listBox_.Dialog::top_inset_ = 3;
     listBox_.Dialog::bottom_inset_ = 3;
     listBox_.Dialog::set_edit_fill_color(0);

@@ -78,8 +78,8 @@ Status: Complete
 void __cdecl go_to(int veh_id, char type, int x, int y) {
     Vehs[veh_id].order = ORDER_MOVE_TO;
     Vehs[veh_id].move_to_ai_type = type;
-    Vehs[veh_id].waypoint_x[0] = static_cast<short>(x);
-    Vehs[veh_id].waypoint_y[0] = static_cast<short>(y);
+    Vehs[veh_id].waypoint_x[0] = (short)x;
+    Vehs[veh_id].waypoint_y[0] = (short)y;
     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION) {
         Vehs[veh_id].terraforming_turns = 0;
     }
@@ -3703,7 +3703,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
                         && base_who(target_x = Vehs[unit_id].x, target_y = Vehs[unit_id].y) < 0
                         && !(bit_at(target_x, target_y) & BIT_AIRBASE)
-                        && !stack_check(escort_id = static_cast<const volatile int &>(unit_id),
+                        && !stack_check(escort_id = (const volatile int &)unit_id,
                                         STACK_ABILITY, ABL_CARRIER, -1, -1)
                         && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
                         && !stack_check(escort_id, STACK_PLAN, PLAN_AIR_SUPERIORITY, -1, -1)
@@ -3736,7 +3736,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 } else {
                     // WORKAROUND(volatile): reload at 0x5696D4. The flags branch carries
                     // ecx into has_treaty, while the close and visible paths reload at 0x56970A.
-                    treaty_faction = static_cast<const volatile int &>(faction_id);
+                    treaty_faction = (const volatile int &)faction_id;
                     if (Vehs[unit_id].faction_id != treaty_faction
                         || (Vehs[unit_id].flags & 0x440) == 0x440) {
                         if (!(Vehs[unit_id].visibility & (1 << treaty_faction))) {
@@ -4717,8 +4717,8 @@ int __cdecl enemy_move(int veh_id) {
                     Vehs[veh_id].waypoint_y[w] = Vehs[veh_id].waypoint_y[w + 1];
                 }
                 // BUG(original): stores at slot waypoint_count, not count - 1.
-                Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<short>(tx);
-                Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<short>(ty);
+                Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)tx;
+                Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)ty;
                 Vehs[veh_id].state &= ~0x10000;
                 if (Vehs[veh_id].waypoint_x[0] == tx && Vehs[veh_id].waypoint_y[0] == ty
                     && Vehs[veh_id].waypoint_count == 1) {
@@ -8784,7 +8784,7 @@ review_move_order:
                 if (!has_treaty(faction_id, owner, 0x20))
                     continue;
                 if (has_treaty(faction_id, owner, 2)
-                    && static_cast<int>(rnd(6, "ENEMY4"))
+                    && (int)rnd(6, "ENEMY4")
                            - PlayersData[faction_id].ai_fight
                        > reputation(owner, faction_id))
                     continue;

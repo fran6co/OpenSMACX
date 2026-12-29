@@ -97,7 +97,7 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
     runtime->decoder_packet_value_62c = index_width;
 
     if (motion_count != 0) {
-        if (static_cast<int>(motion_count) > runtime->decoder_capacity_630) {
+        if ((int)motion_count > runtime->decoder_capacity_630) {
             if (runtime->motion_coordinates != 0) {
                 free(runtime->motion_coordinates);
                 runtime->motion_coordinates = 0;
@@ -109,12 +109,12 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
             }
         }
         if (runtime->motion_coordinates == 0) {
-            runtime->motion_coordinates = static_cast<MediaMotionCoordinate *>(
+            runtime->motion_coordinates = (MediaMotionCoordinate *)(
                 malloc(motion_count * 8));
             runtime->decoder_capacity_630 = motion_count;
         }
         if (runtime->motion_pixel_offsets == 0) {
-            runtime->motion_pixel_offsets = static_cast<int *>(
+            runtime->motion_pixel_offsets = (int *)(
                 malloc(motion_count * 4));
             runtime->decoder_capacity_630 = motion_count;
         }
@@ -131,7 +131,7 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
         }
         if (runtime->decoded_pixel_blocks == 0) {
             runtime->decoded_pixel_blocks =
-                static_cast<MediaDecodedPixelBlock4x4 *>(malloc(block_count << 4));
+                (MediaDecodedPixelBlock4x4 *)malloc(block_count << 4);
             runtime->decoder_capacity_634 = block_count;
         }
         if (runtime->decoded_pixel_blocks == 0) return 0;
@@ -147,7 +147,7 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
         // homes both at [ebp-8] (0x5D3C29 reads the header size, 0x5D3C61 stores
         // the packed size there); slot model 5 -> 2 membership moves.
         int bytes =
-            (static_cast<int>(motion_count * 20 + 0x1f) >> 3) & ~3;
+            ((int)(motion_count * 20 + 0x1f) >> 3) & ~3;
         const DWORD component_count = motion_count * 2;
         // A payload cursor distinct from the packet parameter stays in edx
         // through both motion loops. Keep advancing that same cursor through
@@ -155,10 +155,10 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
         // pointer whose longer register lifetime displaces the packed count.
         unsigned char *data = packet + 0xc;
         DWORD bit_position = component_count * 10 - 10;
-        int *component = reinterpret_cast<int *>(runtime->motion_coordinates) +
+        int *component = (int *)runtime->motion_coordinates +
                          component_count;
         for (DWORD remaining = component_count; remaining > 0; --remaining) {
-            int value = *reinterpret_cast<const DWORD *>(
+            int value = *(const DWORD *)(
                             data + (bit_position >> 3)) >> (bit_position & 7);
             bit_position -= 10;
             value &= 0x3ff;
@@ -168,7 +168,7 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
 
         const int *const rows = runtime->motion_row_offsets +
                                 runtime->descriptor->output_height;
-        for (int i = 0; i < static_cast<int>(motion_count); ++i) {
+        for (int i = 0; i < (int)motion_count; ++i) {
             runtime->motion_pixel_offsets[i] =
                 rows[runtime->motion_coordinates[i].y] +
                 runtime->motion_coordinates[i].x;
@@ -186,8 +186,8 @@ int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *
         if (bytes != 0) {
             MediaDecodedPixelBlock4x4 *block = runtime->decoded_pixel_blocks + blocks;
             const unsigned char *run = data;
-            for (int k = 0; k < static_cast<int>(packed_count); ++k) {
-                DWORD selectors = *reinterpret_cast<const DWORD *>(run + 4);
+            for (int k = 0; k < (int)packed_count; ++k) {
+                DWORD selectors = *(const DWORD *)(run + 4);
                 block->pixels[0xf] = run[selectors & 3];
                 selectors >>= 2;
                 block->pixels[0xe] = run[selectors & 3];
@@ -282,23 +282,23 @@ int __fastcall media_start_motion_frame(MediaRuntime *runtime, unsigned char *fr
     runtime->motion_block_indices = 0;
   }
 
-  runtime->owned_heap_638 = static_cast<unsigned char *>(malloc(allocation_size));
-  runtime->owned_heap_63c = static_cast<unsigned char *>(malloc(allocation_size));
-  runtime->motion_row_offsets = static_cast<int *>(
+  runtime->owned_heap_638 = (unsigned char *)malloc(allocation_size);
+  runtime->owned_heap_63c = (unsigned char *)malloc(allocation_size);
+  runtime->motion_row_offsets = (int *)(
       malloc(runtime->descriptor->output_height << 3));
-  runtime->motion_block_indices = static_cast<unsigned int *>(
+  runtime->motion_block_indices = (unsigned int *)(
       malloc(allocation_size / 16 << 2));
 
   if (runtime->owned_heap_638 != 0 && runtime->owned_heap_63c != 0 &&
       runtime->motion_row_offsets != 0 && runtime->motion_block_indices != 0) {
-    int value = -static_cast<int>(runtime->descriptor->output_width *
+    int value = -(int)(runtime->descriptor->output_width *
                                   runtime->descriptor->output_height);
     for (DWORD index = 0;
          index < runtime->descriptor->output_height * 2; ++index) {
       runtime->motion_row_offsets[index] = value;
       value += runtime->descriptor->output_width;
     }
-    media_refpack_decode(reinterpret_cast<unsigned short *>(
+    media_refpack_decode((unsigned short *)(
                    frame_base + (saved_index + 4) * 3),
                runtime->owned_heap_638, 1);
     result = 1;
@@ -357,8 +357,8 @@ void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *d
     if (runtime->descriptor->pixel_format.total_component_bits == 8) {
         unsigned char *d8 = dest;
         if ((runtime->descriptor->flags & 0x40) != 0) {
-            media_double_pixels(reinterpret_cast<unsigned int *>(src), d8,
-                       static_cast<int>(runtime->descriptor->output_width *
+            media_double_pixels((unsigned int *)src, d8,
+                       (int)(runtime->descriptor->output_width *
                                         runtime->descriptor->output_height));
             return;
         }
@@ -372,7 +372,7 @@ void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *d
 
     const DWORD *const clut = runtime->descriptor->palette_lookup.entries;
     if ((runtime->descriptor->flags & 0x40) != 0) {
-        DWORD *out = reinterpret_cast<DWORD *>(dest);
+        DWORD *out = (DWORD *)dest;
         for (row = 0; row < runtime->descriptor->output_height; ++row) {
             for (DWORD column = 0;
                  column < runtime->descriptor->output_width; column += 8) {
@@ -392,18 +392,18 @@ void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *d
         return;
     }
 
-    unsigned short *out = reinterpret_cast<unsigned short *>(dest);
+    unsigned short *out = (unsigned short *)dest;
     for (row = 0; row < runtime->descriptor->output_height; ++row) {
         for (DWORD column = 0;
              column < runtime->descriptor->output_width; column += 8) {
-            out[0] = static_cast<unsigned short>(clut[src[0]]);
-            out[1] = static_cast<unsigned short>(clut[src[1]]);
-            out[2] = static_cast<unsigned short>(clut[src[2]]);
-            out[3] = static_cast<unsigned short>(clut[src[3]]);
-            out[4] = static_cast<unsigned short>(clut[src[4]]);
-            out[5] = static_cast<unsigned short>(clut[src[5]]);
-            out[6] = static_cast<unsigned short>(clut[src[6]]);
-            out[7] = static_cast<unsigned short>(clut[src[7]]);
+            out[0] = (unsigned short)(clut[src[0]]);
+            out[1] = (unsigned short)(clut[src[1]]);
+            out[2] = (unsigned short)(clut[src[2]]);
+            out[3] = (unsigned short)(clut[src[3]]);
+            out[4] = (unsigned short)(clut[src[4]]);
+            out[5] = (unsigned short)(clut[src[5]]);
+            out[6] = (unsigned short)(clut[src[6]]);
+            out[7] = (unsigned short)(clut[src[7]]);
             src += 8;
             out += 8;
         }

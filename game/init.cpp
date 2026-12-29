@@ -2310,17 +2310,17 @@ void FactionProfileWin::show_profile() {
     says("BLURB");
   }
   FactionDiplomacyPortraits[faction_id_]->draw(
-      static_cast<Buffer *>(this),
+      (Buffer *)this,
       FactionDiplomacyPortraits[faction_id_]->transparent_index(), 0, 2);
 
   const int popup_width = width_ - 0xA9;
   popup_.start(Players[faction_id_].filename, StringTemp, -1, 0, 0x400,
-               static_cast<GraphicWin *>(this));
+               (GraphicWin *)this);
   if (profile_mode_ != 0) {
     clear();
     says("DATALINKS2");
     popup_.start(Players[faction_id_].filename, StringTemp, -1, 0, 0x80,
-                 static_cast<GraphicWin *>(this));
+                 (GraphicWin *)this);
   }
 
   Popup *const popup = &popup_;
@@ -2526,7 +2526,7 @@ int __cdecl init_opening(const char *filename) {
         }
     }
     OpeningWindow->fill(0);
-    change_opening(const_cast<char *>(filename));
+    change_opening((char *)filename);
     g_PALETTE1.set();
     OpeningWindow->show(0);
     do_all_draws();

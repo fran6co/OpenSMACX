@@ -2574,7 +2574,7 @@ void SocialWin::init(int faction_id) {
             MapWin *window = MapWinTable[0];
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
-                ? 0 : static_cast<GraphicWin *>(window);
+                ? 0 : (GraphicWin *)window;
 // RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG61985 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);

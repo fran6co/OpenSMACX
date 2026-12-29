@@ -352,12 +352,12 @@ void __cdecl read_tamper() {
         DWORD byte_count = 4;
 // RECOVERY_LITERAL: v1 0x0068ADD0 0x0068ADD4 $SG67688 0x0051E000
         RegQueryValueExA(key, "MVM", 0, &value_type,
-                         reinterpret_cast<LPBYTE>(&TamperRegistryCursor),
+                         (LPBYTE)&TamperRegistryCursor,
                          &byte_count);
         byte_count = 0x4B0;
 // RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG67690 0x0051E000
         RegQueryValueExA(key, "MVB", 0, &value_type,
-                         reinterpret_cast<LPBYTE>(SaveTamperRecordEntries),
+                         (LPBYTE)SaveTamperRecordEntries,
                          &byte_count);
         RegCloseKey(key);
     }
@@ -374,10 +374,10 @@ void __cdecl set_tamper() {
     if (status == ERROR_SUCCESS) {
 // RECOVERY_LITERAL: v1 0x0068AE20 0x0068AE24 $SG67700 0x0051E090
         RegSetValueExA(key, "MVM", 0, REG_BINARY,
-                       reinterpret_cast<const BYTE *>(&TamperRegistryCursor), 4);
+                       (const BYTE *)&TamperRegistryCursor, 4);
 // RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG67702 0x0051E090
         RegSetValueExA(key, "MVB", 0, REG_BINARY,
-                       reinterpret_cast<const BYTE *>(SaveTamperRecordEntries),
+                       (const BYTE *)SaveTamperRecordEntries,
                        0x4B0);
         RegCloseKey(key);
     }
@@ -2251,7 +2251,7 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
     }
     parse_num(1, game_year(turn) - game_year(0));
     if (id == 20) {
-        parse_num(1, static_cast<int>(game_year(turn) - game_year(0)) / 100);
+        parse_num(1, (int)(game_year(turn) - game_year(0)) / 100);
     }
     parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
     parse_says(1, get_name(ConsoleGlobal.faction_id_), -1, -1);
@@ -2745,7 +2745,7 @@ RECT DemoScreenFourthArea;
 // Historical matching used GraphicWinSub::sub_5242c0 with raw receiver offsets;
 // the observed Demo fields now own those accesses and the virtual redraw slot.
 void Demo::redraw() {
-    Buffer *const buffer = static_cast<Buffer *>(this);
+    Buffer *const buffer = (Buffer *)this;
     const int frame = timer_phase_ == 0 ? 1 : 0;
     Sprite &sprite = splash_sprites_[frame];
     RECT &area = splash_rects_[0];
@@ -2794,7 +2794,7 @@ void Demo::toggle_and_repaint() {
 // Replaces _fn_00524340's manual slot-62 dispatch. Time passes an integer
 // receiver payload and ignores a return value; redraw remains virtual.
 void __cdecl Demo::timer_callback(int self) {
-    Demo *demo = reinterpret_cast<Demo *>(self);
+    Demo *demo = (Demo *)self;
     demo->timer_phase_ = (demo->timer_phase_ == 0);
     demo->redraw();
 }
@@ -2869,7 +2869,7 @@ int Demo::init() {
 
     const int large_layout = Win::screen_width_ != 0x320;
     GraphicWin::init(0, 0, Win::screen_width_, Win::screen_height_, 0, 0);
-    load_pcx(const_cast<char *>(
+    load_pcx((char *)(
         large_layout ? "demosplash1024.pcx" : "demosplash800.pcx"), 0, 10, 0xEC);
 
     char *foreground;
@@ -2890,7 +2890,7 @@ int Demo::init() {
     local_buffer.load_pcx(foreground, 0, 10, 0xEC);
 
     // Both sprites are cut from the first RECT, reloaded after each call.
-    demo_extract(&splash_sprites_[0], static_cast<Buffer *>(this),
+    demo_extract(&splash_sprites_[0], (Buffer *)this,
                  splash_rects_[0].left, splash_rects_[0].top,
                  rect_width(&splash_rects_[0]),
                  rect_height(&splash_rects_[0]));
@@ -2899,7 +2899,7 @@ int Demo::init() {
                  rect_width(&splash_rects_[0]),
                  rect_height(&splash_rects_[0]));
     local_buffer.close();
-    timer_.start(&Demo::timer_callback, reinterpret_cast<int>(this), 600, 5);
+    timer_.start(&Demo::timer_callback, (int)this, 600, 5);
 
     selected_link_ = 0;
     timer_phase_ = 0;
@@ -4572,7 +4572,7 @@ void __cdecl net_upkeep() {
                 const int faction = i / 64;
                 const int faction_bit = 1 << faction;
                 if ((VehPrototypes[i].obsolete_factions & faction_bit) == 0 &&
-                    static_cast<short>(proto_flags & 0x100u) != 0) {
+                    (short)(proto_flags & 0x100u) != 0) {
                     flags = 1;
                     VehPrototypes[i].flags = proto_flags & 0xFEFFu;
                     if (faction == ConsoleGlobal.faction_id_ &&
@@ -5237,7 +5237,7 @@ int __cdecl directplay_install_is_complete() {
     char valueBuf[12];
     DWORD valueSize = 10;
     status = RegQueryValueExA(key, "Complete", 0, &valueType,
-        reinterpret_cast<BYTE *>(valueBuf), &valueSize);
+        (BYTE *)valueBuf, &valueSize);
     if (status == 0) {
         if (stricmp(valueBuf, "Yes") == 0) {
             result = 1;

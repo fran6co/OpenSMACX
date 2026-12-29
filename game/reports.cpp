@@ -646,7 +646,7 @@ void ReportWin::init() {
         make_rect(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
             rect1_.bottom, "",
-            0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
+            0x1000000, (Win *)&ConsoleGlobal, 0, 0);
     } else {
         rect1_.bottom += 200;
         rect1_.left = (screen_width_ - rect1_.right) / 2;
@@ -655,7 +655,7 @@ void ReportWin::init() {
         make_rect(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
             rect1_.bottom, "",
-            0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
+            0x1000000, (Win *)&ConsoleGlobal, 0, 0);
     }
     report_line_height_ = font_line_advance(*ReportIfGlobal.font12_);
 }
@@ -933,7 +933,7 @@ void ReportWin::on_left_click(int x, int y) {
             ReportIfGlobal.animation_y_ -= 5;
             ReportIfGlobal.animation_state_ = -1;
             ReportIfGlobal.bl_anim();
-            time1_.init(bl_daemon, reinterpret_cast<int>(&ReportIfGlobal), 150, 5);
+            time1_.init(bl_daemon, (int)&ReportIfGlobal, 150, 5);
             time1_.start();
             break;
         }
@@ -954,7 +954,7 @@ void ReportWin::on_left_click(int x, int y) {
             ReportIfGlobal.animation_y_ -= 5;
             ReportIfGlobal.animation_state_ = -1;
             ReportIfGlobal.bl_anim();
-            time1_.init(bl_daemon, reinterpret_cast<int>(&ReportIfGlobal), 150, 5);
+            time1_.init(bl_daemon, (int)&ReportIfGlobal, 150, 5);
             time1_.start();
             break;
         }
@@ -2368,7 +2368,7 @@ void ReportWin::draw_labs() {
                     // WORKAROUND(volatile): reload the selected tech before the model
                     // prerequisite, then compare the prerequisite against it (0x49AF91).
                     if (SocialCategories[v_4].preq_tech[j]
-                        == static_cast<const volatile int &>(tech)) {
+                        == (const volatile int &)tech) {
                         if (!StringTemp[0]) {
                             say_label(70);
                             say_colon();
@@ -2442,8 +2442,8 @@ void ReportWin::draw_labs() {
 // symbol    ?on_button_passover@ReportWin@@UAEXHH@Z
 void ReportWin::on_button_passover(int button_id, int state) {
     GraphicWin *host = SubInterfaceSlots[ActiveIfaceIdStorage] == 8
-        ? static_cast<GraphicWin *>(&DatalinkMain)
-        : static_cast<GraphicWin *>(this);
+        ? (GraphicWin *)&DatalinkMain
+        : (GraphicWin *)this;
     if (ReportIfGlobal.report_category_ != 2 || button_id < 0x378) return;
 
     button_id -= 0x378;
@@ -2542,18 +2542,18 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     if (SubInterfaceSlots[ActiveIfaceIdStorage] != 8) host = this;
     // The row centre is its own local (VC6 packs it into the dead
     // line-height parameter's slot); the half height is one CSE.
-    center_y = static_cast<int>(lab_y_[0]) + (line_height / 2);
+    center_y = (int)lab_y_[0] + (line_height / 2);
 
-    if (first_id == static_cast<int>(lab_x_[1])) {
+    if (first_id == (int)lab_x_[1]) {
         // 0x49B49D. The midpoint reuses first_id: the image keeps it in that
         // parameter's slot in both halves (0x49B4BE, 0x49B735).
-        first_id = (static_cast<int>(lab_x_[0])
-            + static_cast<int>(lab_x_[1]) + x_offset) / 2 - 2;
-        if (branch_id != static_cast<int>(lab_y_[4])
-            && branch_id != static_cast<int>(lab_y_[5])) {
+        first_id = ((int)lab_x_[0]
+            + (int)lab_x_[1] + x_offset) / 2 - 2;
+        if (branch_id != (int)lab_y_[4]
+            && branch_id != (int)lab_y_[5]) {
             // 0x49B4D3
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_x_[0]) + x_offset - 4, center_y,
+                (int)lab_x_[0] + x_offset - 4, center_y,
                 first_id + 7, center_y + 20);
             expand_rect(&report_work_rect_, -7, 0);
             report_work_rect_.bottom -= 7;
@@ -2569,10 +2569,10 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         } else {
             // 0x49B57C
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_x_[0]) + x_offset + 3,
-                static_cast<int>(lab_y_[4]) + (line_height / 2), first_id,
-                static_cast<int>(lab_y_[5]) + (line_height / 2));
-            if (branch_id == static_cast<int>(lab_y_[4])) {
+                (int)lab_x_[0] + x_offset + 3,
+                (int)lab_y_[4] + (line_height / 2), first_id,
+                (int)lab_y_[5] + (line_height / 2));
+            if (branch_id == (int)lab_y_[4]) {
                 report_work_rect_.bottom = center_y;
             } else {
                 report_work_rect_.top = center_y + 1;
@@ -2584,9 +2584,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // on_iface_button_clicked through unit coupling; the earlier
             // ternary stays.
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_x_[0]) + x_offset - 4,
-                static_cast<int>(lab_y_[4]) + (line_height / 2), first_id,
-                static_cast<int>(lab_y_[5]) + (line_height / 2));
+                (int)lab_x_[0] + x_offset - 4,
+                (int)lab_y_[4] + (line_height / 2), first_id,
+                (int)lab_y_[5] + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
@@ -2597,7 +2597,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49B62F
         set_rect(&report_work_rect_,
             first_id - 7, center_y,
-            static_cast<int>(lab_x_[1]) + 4, center_y + 20);
+            (int)lab_x_[1] + 4, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2611,27 +2611,27 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
         // 0x49B6C1
         TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                           static_cast<int>(lab_x_[1]) - 10,
-                           static_cast<int>(lab_y_[0]) + (line_height / 2) - 6);
+                           (int)lab_x_[1] - 10,
+                           (int)lab_y_[0] + (line_height / 2) - 6);
         return;
     }
 
     // 0x49B710
-    first_id = (lab_text_width_ + static_cast<int>(lab_x_[2])
-        + static_cast<int>(lab_x_[1])) / 2 - 2;
-    if (second_id != static_cast<int>(lab_y_[1])
-        && second_id != static_cast<int>(lab_y_[2])) {
-        if (second_id != static_cast<int>(lab_y_[3])
-            && second_id != static_cast<int>(lab_y_[6])) {
-            if (second_id != static_cast<int>(lab_y_[4])
-                && second_id != static_cast<int>(lab_y_[5])) {
+    first_id = (lab_text_width_ + (int)lab_x_[2]
+        + (int)lab_x_[1]) / 2 - 2;
+    if (second_id != (int)lab_y_[1]
+        && second_id != (int)lab_y_[2]) {
+        if (second_id != (int)lab_y_[3]
+            && second_id != (int)lab_y_[6]) {
+            if (second_id != (int)lab_y_[4]
+                && second_id != (int)lab_y_[5]) {
                 // 0x49B77A: the arrow is drawn before the line.
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_x_[2]) - 10,
+                                   (int)lab_x_[2] - 10,
                                    center_y - 6);
                 set_rect(&report_work_rect_,
                     first_id - 7, center_y,
-                    static_cast<int>(lab_x_[2]) + 4, center_y + 20);
+                    (int)lab_x_[2] + 4, center_y + 20);
                 expand_rect(&report_work_rect_, -7, 0);
                 report_work_rect_.bottom -= 7;
                 host->Buffer::set_clip(&report_work_rect_);
@@ -2647,24 +2647,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 // 0x49B836
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_y_[4]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
-                    static_cast<int>(lab_y_[5]) + (line_height / 2));
-                if (second_id == static_cast<int>(lab_y_[4])) {
+                    (int)lab_y_[4] + (line_height / 2), (int)lab_x_[2] - 3,
+                    (int)lab_y_[5] + (line_height / 2));
+                if (second_id == (int)lab_y_[4]) {
                     report_work_rect_.bottom = center_y;
                     TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                       static_cast<int>(lab_x_[2]) - 10,
-                                       static_cast<int>(lab_y_[4]) + (line_height / 2) - 6);
+                                       (int)lab_x_[2] - 10,
+                                       (int)lab_y_[4] + (line_height / 2) - 6);
                 } else {
                     report_work_rect_.top = center_y + 1;
                     TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                       static_cast<int>(lab_x_[2]) - 10,
-                                       static_cast<int>(lab_y_[5]) + (line_height / 2) - 7);
+                                       (int)lab_x_[2] - 10,
+                                       (int)lab_y_[5] + (line_height / 2) - 7);
                 }
                 host->Buffer::set_clip(&report_work_rect_);
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_y_[4]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
-                    static_cast<int>(lab_y_[5]) + (line_height / 2));
+                    (int)lab_y_[4] + (line_height / 2), (int)lab_x_[2] + 4,
+                    (int)lab_y_[5] + (line_height / 2));
                 if (style_select) {
                     host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
                 } else {
@@ -2676,24 +2676,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // 0x49B95C
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_y_[3]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
-                static_cast<int>(lab_y_[6]) + (line_height / 2));
-            if (second_id == static_cast<int>(lab_y_[3])) {
+                (int)lab_y_[3] + (line_height / 2), (int)lab_x_[2] - 3,
+                (int)lab_y_[6] + (line_height / 2));
+            if (second_id == (int)lab_y_[3]) {
                 report_work_rect_.bottom = center_y;
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_x_[2]) - 10,
-                                   static_cast<int>(lab_y_[3]) + (line_height / 2) - 6);
+                                   (int)lab_x_[2] - 10,
+                                   (int)lab_y_[3] + (line_height / 2) - 6);
             } else {
                 report_work_rect_.top = center_y + 1;
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_x_[2]) - 10,
-                                   static_cast<int>(lab_y_[6]) + (line_height / 2) - 7);
+                                   (int)lab_x_[2] - 10,
+                                   (int)lab_y_[6] + (line_height / 2) - 7);
             }
             host->Buffer::set_clip(&report_work_rect_);
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_y_[3]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
-                static_cast<int>(lab_y_[6]) + (line_height / 2));
+                (int)lab_y_[3] + (line_height / 2), (int)lab_x_[2] + 4,
+                (int)lab_y_[6] + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
@@ -2705,24 +2705,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49BA82
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_y_[1]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
-            static_cast<int>(lab_y_[2]) + (line_height / 2));
-        if (second_id == static_cast<int>(lab_y_[1])) {
+            (int)lab_y_[1] + (line_height / 2), (int)lab_x_[2] - 3,
+            (int)lab_y_[2] + (line_height / 2));
+        if (second_id == (int)lab_y_[1]) {
             report_work_rect_.bottom = center_y;
             TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                               static_cast<int>(lab_x_[2]) - 10,
-                               static_cast<int>(lab_y_[1]) + (line_height / 2) - 6);
+                               (int)lab_x_[2] - 10,
+                               (int)lab_y_[1] + (line_height / 2) - 6);
         } else {
             report_work_rect_.top = center_y + 1;
             TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                               static_cast<int>(lab_x_[2]) - 10,
-                               static_cast<int>(lab_y_[2]) + (line_height / 2) - 7);
+                               (int)lab_x_[2] - 10,
+                               (int)lab_y_[2] + (line_height / 2) - 7);
         }
         host->Buffer::set_clip(&report_work_rect_);
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_y_[1]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
-            static_cast<int>(lab_y_[2]) + (line_height / 2));
+            (int)lab_y_[1] + (line_height / 2), (int)lab_x_[2] + 4,
+            (int)lab_y_[2] + (line_height / 2));
         if (style_select) {
             host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         } else {
@@ -2735,7 +2735,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     // hoisted above the test, [esi+8], [esi+0xc] in each arm).
     if (style_select) {
         set_rect(&report_work_rect_,
-            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, center_y,
+            lab_text_width_ + (int)lab_x_[1] - 4, center_y,
             first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
@@ -2746,7 +2746,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
     } else {
         set_rect(&report_work_rect_,
-            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, center_y,
+            lab_text_width_ + (int)lab_x_[1] - 4, center_y,
             first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
@@ -3979,12 +3979,11 @@ void ReportWin::draw_sat() {
         radius_x[satellite_index_] = lab_height_ / 2 - 10;
         radius_y[satellite_index_] = radius_x[satellite_index_];
         // Mac witness: rx*rx + ry*ry from the two arrays (0x0049FC23 imul/lea).
-        satellite_acceleration_[satellite_index_] = static_cast<float>(sqrt(static_cast<double>(
-            radius_x[satellite_index_] * radius_x[satellite_index_] + radius_y[satellite_index_] * radius_y[satellite_index_])));
-        satellite_acceleration_[satellite_index_] = static_cast<float>(
-            sqrt(1.0 / (satellite_acceleration_[satellite_index_]
-                        * satellite_acceleration_[satellite_index_]
-                        * satellite_acceleration_[satellite_index_]))) * 700.0f;
+        satellite_acceleration_[satellite_index_] = (float)sqrt((double)(
+            radius_x[satellite_index_] * radius_x[satellite_index_] + radius_y[satellite_index_] * radius_y[satellite_index_]));
+        satellite_acceleration_[satellite_index_] = (float)sqrt(1.0 / (satellite_acceleration_[satellite_index_]
+            * satellite_acceleration_[satellite_index_]
+            * satellite_acceleration_[satellite_index_])) * 700.0f;
         phase_x[satellite_index_] = satellite_index_ * 0.0625f;
         {
             const float angle = phase_x[satellite_index_];
@@ -3994,15 +3993,15 @@ void ReportWin::draw_sat() {
         }
         // A double add: the image loads the acceleration before the spilled
         // phase (0x0049FCDB); a float add puts the spill first.
-        satellite_x_[satellite_index_] = static_cast<float>(
-            cos(static_cast<double>(satellite_acceleration_[satellite_index_]) + phase_x[satellite_index_])
+        satellite_x_[satellite_index_] = (float)(
+            cos((double)satellite_acceleration_[satellite_index_] + phase_x[satellite_index_])
             * radius_x[satellite_index_]);
-        satellite_y_[satellite_index_] = static_cast<float>(
+        satellite_y_[satellite_index_] = (float)(
             sin(satellite_acceleration_[satellite_index_] + phase_y[satellite_index_])
             * radius_y[satellite_index_]);
-        satellite_dx_[satellite_index_] = static_cast<float>(
+        satellite_dx_[satellite_index_] = (float)(
             (sin(satellite_acceleration_[satellite_index_] + phase_x[satellite_index_]) * (float)-radius_x[satellite_index_]) * satellite_acceleration_[satellite_index_]);
-        satellite_dy_[satellite_index_] = static_cast<float>(
+        satellite_dy_[satellite_index_] = (float)(
             cos(satellite_acceleration_[satellite_index_] + phase_y[satellite_index_])
             * satellite_acceleration_[satellite_index_] * radius_y[satellite_index_]);
         {
@@ -4015,7 +4014,7 @@ void ReportWin::draw_sat() {
         ++satellite_index_;
     } while (satellite_index_ < 16);
     sat_anim();
-    time2_.init(sat_anim_daemon, reinterpret_cast<int>(this), 4000, 5);
+    time2_.init(sat_anim_daemon, (int)this, 4000, 5);
     time2_.start();
 }
 
@@ -4058,12 +4057,12 @@ void ReportWin::sat_anim() {
         ++satellite_index_;
     } while (satellite_index_ < 16);
     flic_.decode_stored_frame();
-    buffer2_.draw(static_cast<Buffer *>(this), 9, sat_flic_x_, sat_flic_y_);
+    buffer2_.draw((Buffer *)this, 9, sat_flic_x_, sat_flic_y_);
     satellite_index_ = 0;
     do {
         if (satellite_live_[satellite_index_] != 0) {
-            fill(static_cast<int>(satellite_x_[satellite_index_]) + sat_center_x_,
-                 static_cast<int>(satellite_y_[satellite_index_]) + sat_center_y_,
+            fill((int)satellite_x_[satellite_index_] + sat_center_x_,
+                 (int)satellite_y_[satellite_index_] + sat_center_y_,
                  2, 2, 0xFF);
         }
         ++satellite_index_;
@@ -4084,7 +4083,7 @@ void ReportWin::sat_anim() {
 Status: Complete
 */
 void __cdecl sat_anim_daemon(int context) {
-    ReportWin *const window = reinterpret_cast<ReportWin *>(context);
+    ReportWin *const window = (ReportWin *)context;
     window->sat_anim();
 }
 
@@ -4103,8 +4102,8 @@ void ReportWin::start_attack(int attacker, int target, int type, int base_id) {
         const int index = counter % 16;
         if (counter < 16) satellite_live_[index] = 0;
         sat_anim();
-        const int top = static_cast<int>(satellite_y_[index]) + sat_center_y_ - 23;
-        const int left = static_cast<int>(satellite_x_[index]) + sat_center_x_ - 21;
+        const int top = (int)satellite_y_[index] + sat_center_y_ - 23;
+        const int left = (int)satellite_x_[index] + sat_center_x_ - 21;
         explosion_rect_.top = top;
         explosion_rect_.left = left;
         explosion_rect_.right = left + 43;
@@ -4113,7 +4112,7 @@ void ReportWin::start_attack(int attacker, int target, int type, int base_id) {
         copy(&buffer1_, explosion_rect_.left,
             explosion_rect_.top, 0, 0, 43, 47);
         time3_.init(sat_expl_daemon,
-                    reinterpret_cast<int>(&ReportWinGlobal), 50, 5);
+                    (int)&ReportWinGlobal, 50, 5);
         time3_.start();
     }
 }
@@ -4126,16 +4125,16 @@ void ReportWin::exp_anim() {
         time3_.stop();
         if (attack_applied_ == 0) {
             attack_applied_ = 1;
-            buffer1_.draw(static_cast<Buffer *>(this), 9,
+            buffer1_.draw((Buffer *)this, 9,
                           explosion_rect_.left, explosion_rect_.top);
             update(&explosion_rect_, 0);
             action_sat_attack(attack_faction_, attack_target_, attack_type_, attack_base_);
         }
     } else {
-        buffer1_.draw(static_cast<Buffer *>(this), 9,
+        buffer1_.draw((Buffer *)this, 9,
                       explosion_rect_.left, explosion_rect_.top);
         Sprite *const bank = &LargeBoomVehicleSmallImages[48];  // fourth 16-frame bank
-        bank[attack_frame_].draw_multi_table_dest(static_cast<Buffer *>(this),
+        bank[attack_frame_].draw_multi_table_dest((Buffer *)this,
             explosion_rect_.left, explosion_rect_.top, ExplosionRemaps[1]);
         if (++attack_frame_ >= 16) attack_done_ = 1;
         update(&explosion_rect_, 0);
@@ -4156,7 +4155,7 @@ void ReportWin::exp_anim() {
 Status: Complete
 */
 void __cdecl sat_expl_daemon(int context) {
-    ReportWin *const window = reinterpret_cast<ReportWin *>(context);
+    ReportWin *const window = (ReportWin *)context;
     window->exp_anim();
 }
 
@@ -5151,7 +5150,7 @@ void ReportIF::on_redraw() {
 Status: Complete
 */
 void __cdecl bl_daemon(int context) {
-    ReportIF *const report = reinterpret_cast<ReportIF *>(context);
+    ReportIF *const report = (ReportIF *)context;
     report->bl_anim();
 }
 
@@ -5166,7 +5165,7 @@ void ReportIF::bl_anim() {
     case 0:
     case 8:
     case 9: {
-        Buffer *destination = static_cast<Buffer *>(&WorldClimateWorldWin);
+        Buffer *destination = (Buffer *)&WorldClimateWorldWin;
         Sprite *sprite = &spritesB_[0];
         sprite->draw(destination,
                      sprite->transparent_index(), animation_x_, animation_y_);
@@ -5175,7 +5174,7 @@ void ReportIF::bl_anim() {
     }
     case 3:
     case 5: {
-        Buffer *destination = static_cast<Buffer *>(&WorldClimateWorldWin);
+        Buffer *destination = (Buffer *)&WorldClimateWorldWin;
         Sprite *sprite = &spritesB_[3];
         sprite->draw(destination,
                      sprite->transparent_index(), animation_x_, animation_y_);
@@ -5185,7 +5184,7 @@ void ReportIF::bl_anim() {
     case 2:
     case 4:
     case 6: {
-        Buffer *destination = static_cast<Buffer *>(&WorldClimateWorldWin);
+        Buffer *destination = (Buffer *)&WorldClimateWorldWin;
         Sprite *sprite = &spritesB_[2];
         sprite->draw(destination,
                      sprite->transparent_index(), animation_x_, animation_y_);
@@ -5194,7 +5193,7 @@ void ReportIF::bl_anim() {
     }
     case 1:
     case 7: {
-        Buffer *destination = static_cast<Buffer *>(&WorldClimateWorldWin);
+        Buffer *destination = (Buffer *)&WorldClimateWorldWin;
         Sprite *sprite = &spritesB_[1];
         sprite->draw(destination,
                      sprite->transparent_index(), animation_x_, animation_y_);
@@ -5582,7 +5581,7 @@ void ReportIF::on_status(int mode) {
                     || PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
                            + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
                            // WORKAROUND(volatile): reload the pod count before satellites_[2] (0x4A5840).
-                           + static_cast<volatile int &>(survey_pods)
+                           + (volatile int &)survey_pods
                     || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
                     clear();
                     says(get_noun(other));
@@ -6460,7 +6459,7 @@ void ReportIF::draw_labs() {
     draw_height_ -= line_advance_;
     MainInterfaceGlobal.set_text_color3(0xE1, -1, 1, 1);
     draw_height_ -= 2;
-    const int bar_height = static_cast<int>(draw_height_) / 4 - 15;
+    const int bar_height = (int)draw_height_ / 4 - 15;
     draw_x_ += 3;
     draw_width_ -= 6;
     int explore_total = 0;
@@ -6515,13 +6514,13 @@ void ReportIF::draw_labs() {
     says("%");
     says("]");
     MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
-        (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
+        (bar_height - (int)line_advance_) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
-    draw_workspace_rect_.right = static_cast<int>(draw_width_) * discover_owned / discover_total + draw_x_;
+    draw_workspace_rect_.right = (int)draw_width_ * discover_owned / discover_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[39]);
@@ -6537,13 +6536,13 @@ void ReportIF::draw_labs() {
     says("%");
     says("]");
     MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
-        (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
+        (bar_height - (int)line_advance_) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
-    draw_workspace_rect_.right = static_cast<int>(draw_width_) * build_owned / build_total + draw_x_;
+    draw_workspace_rect_.right = (int)draw_width_ * build_owned / build_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[42]);
@@ -6559,13 +6558,13 @@ void ReportIF::draw_labs() {
     says("%");
     says("]");
     MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
-        (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
+        (bar_height - (int)line_advance_) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
-    draw_workspace_rect_.right = static_cast<int>(draw_width_) * conquer_owned / conquer_total + draw_x_;
+    draw_workspace_rect_.right = (int)draw_width_ * conquer_owned / conquer_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[45]);
@@ -6581,7 +6580,7 @@ void ReportIF::draw_labs() {
     says("%");
     says("]");
     MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
-        (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
+        (bar_height - (int)line_advance_) / 2 + draw_y_);
 }
 
 // ORIGINAL: 0x004A8440 ?labs_write@@YAXPAUGraphicWin@@HHPAURECT@@PAD@Z 0x004A8440-0x004A846E FILE BYTE_EXACT

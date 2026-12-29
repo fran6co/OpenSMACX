@@ -142,7 +142,7 @@ void NewTechWin::on_redraw() {
     this->box_sprite(&title_rect_, &BoxKinds[0]);
 
     clear();
-    says(StringTable.get(static_cast<int>(other_faction_id_) <= 0
+    says(StringTable.get((int)other_faction_id_ <= 0
                                            ? Labels.strings_ptr[541]
                                            : Labels.strings_ptr[542]));
     CharUpperA(StringTemp);

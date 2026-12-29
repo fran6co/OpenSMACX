@@ -67,7 +67,7 @@
 // RECOVERY_IMPORT: v1 __imp__MapVirtualKeyA@8 USER32.dll name:MapVirtualKeyA
 
 static int listbox_frame_edge_count(unsigned int stored_count) {
-    return static_cast<int>(stored_count);
+    return (int)stored_count;
 }
 
 
@@ -267,18 +267,18 @@ void ListBox::set_selected_pos(int position, int notify) {
                 first_visible_ = 0;
             }
         }
-        if (item_list_.num() <= static_cast<int>(visible_count_)) {
+        if (item_list_.num() <= (int)visible_count_) {
             first_visible_ = 0;
         } else {
             while (selected_position_ >=
-                   static_cast<int>(first_visible_ + visible_count_)) {
+                   (int)(first_visible_ + visible_count_)) {
                 first_visible_ += column_count_ > 1 ? row_count_ : 1;
                 moved = 1;
             }
         }
 
         if (moved != 0 &&
-            item_list_.num() > static_cast<int>(visible_count_)) {
+            item_list_.num() > (int)visible_count_) {
             if (column_count_ > 1) {
                 set_horz_pos(first_visible_);
             } else {
@@ -381,7 +381,7 @@ int ListBox::calculate_dimensions() {
         } else {
             unsigned int numerator = laid_out_width_ - margin_ * 2u
                                + cell_spacing_;
-            item_width_ = (static_cast<int>(numerator) / divisor)
+            item_width_ = ((int)numerator / divisor)
                 - cell_spacing_;
             unsigned int width_bits = (item_width_ + cell_spacing_)
                                 * requested_columns_
@@ -411,17 +411,17 @@ int ListBox::calculate_dimensions() {
         laid_out_height_ = tmp;
         unsigned int rows_numerator = laid_out_height_ - bottom_inset_
                                 - Dialog::top_inset_ + cell_spacing_;
-        row_count_ = static_cast<int>(rows_numerator)
+        row_count_ = (int)rows_numerator
                           / item_height_;
         if ((iFlags_ & 0x40) == 0) {
             int columns = column_count_;
             unsigned int product = row_count_
                              * column_count_;
-            if (static_cast<int>(product) < static_cast<int>(content_extent_)) {
+            if ((int)product < (int)content_extent_) {
                 if (columns > 1) {
                     laid_out_height_ = requested_height_
                                      - ScrollBarThickness;
-                    row_count_ = static_cast<int>(laid_out_height_)
+                    row_count_ = (int)laid_out_height_
                                       / item_height_;
                 } else {
                     laid_out_width_ = requested_width_
@@ -438,13 +438,13 @@ int ListBox::calculate_dimensions() {
                               - Dialog::top_inset_ + cell_spacing_;
     unsigned int height_denominator = item_height_ + cell_spacing_;
     if (item_list_.num()
-        <= static_cast<int>(height_numerator)
-           / static_cast<int>(height_denominator)) {
+        <= (int)height_numerator
+           / (int)height_denominator) {
         if (style_bits(2) != 0) {
             unsigned int width_numerator = laid_out_width_
                                      - margin_ * 2u
                                      + margin;
-            item_width_ = (static_cast<int>(width_numerator)
+            item_width_ = ((int)width_numerator
                 / column_count_)
                 - margin;
         } else {
@@ -456,7 +456,7 @@ int ListBox::calculate_dimensions() {
                         * column_count_;
     visible_count_ = total_bits;
     int total = total_bits;
-    if (static_cast<int>(content_extent_) > total) {
+    if ((int)content_extent_ > total) {
         if (1 < column_count_) {
             if ((iFlags_ & 0x40) == 0)
                 laid_out_height_ += ScrollBarThickness;
@@ -516,7 +516,7 @@ int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int w
     window_x_ = origin_x;
     window_y_ = origin_y;
 
-    if (static_cast<int>(content_extent_) > static_cast<int>(visible_count_)) {
+    if ((int)content_extent_ > (int)visible_count_) {
         if (column_count_ > 1) {
             flags |= 4;
         } else {
@@ -552,12 +552,12 @@ int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int w
         first_visible_ = 0;
     } else {
         while (selected_position_
-               >= static_cast<int>(first_visible_ + visible_count_)) {
+               >= (int)(first_visible_ + visible_count_)) {
             first_visible_ += column_count_ > 1 ? row_count_ : 1;
         }
     }
 
-    if (static_cast<int>(content_extent_) > static_cast<int>(visible_count_)) {
+    if ((int)content_extent_ > (int)visible_count_) {
         if (column_count_ > 1) {
             set_horz_pos(first_visible_);
         } else {
@@ -647,7 +647,7 @@ void ListBox::on_right_down(int mouse_x, int mouse_y) {
 // The current entry's line count, or zero when the list head is null.
 static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     if (list->head_) {
-        return static_cast<int>(list->current_entry()->field_C_);
+        return (int)(list->current_entry()->field_C_);
     }
     return 0;
 }
@@ -768,7 +768,7 @@ int ListBox::on_key_down(int key) {
             return 1;
         }
         selected_position_ = selected_position_ - 1;
-        if (static_cast<int>(visible_count_) < count
+        if ((int)visible_count_ < count
             && selected_position_ < first_visible_) {
             if (column_count_ == 1) {
                 first_visible_ = selected_position_;
@@ -780,7 +780,7 @@ int ListBox::on_key_down(int key) {
 
     case VK_DOWN:
     case VK_NUMPAD2:
-        if (static_cast<int>(visible_count_) < count) {
+        if ((int)visible_count_ < count) {
             if (column_count_ == 1) {
                 if (selected_position_ + 1 > old_top + row_count_ - 1
                     || selected_position_ == count - 1) {
@@ -815,7 +815,7 @@ int ListBox::on_key_down(int key) {
         if (selected_position_ >= row_count_) {
             selected_position_ = selected_position_ - row_count_;
         }
-        if (static_cast<int>(visible_count_) < count
+        if ((int)visible_count_ < count
             && selected_position_ < first_visible_) {
             first_visible_ -= row_count_;
         }
@@ -826,7 +826,7 @@ int ListBox::on_key_down(int key) {
         if (column_count_ == 1) {
             return 0;
         }
-        if (static_cast<int>(visible_count_) < count) {
+        if ((int)visible_count_ < count) {
             if (selected_position_ >= (column_count_ - 1) * row_count_
                                     + old_top) {
                 if (old_top + row_count_ <= count - 1) {
@@ -867,7 +867,7 @@ int ListBox::on_key_down(int key) {
     }
 
     if (selected_position_ < first_visible_
-        || selected_position_ >= static_cast<int>(visible_count_ + first_visible_)) {
+        || selected_position_ >= (int)(visible_count_ + first_visible_)) {
         first_visible_ = selected_position_;
     }
     set_vert_pos(first_visible_);
@@ -1025,7 +1025,7 @@ void ListBox::draw_item(int index) {
             if (callback_result == 0) {
                 GraphicWin *live_parent;
                 if ((iFlags_ & 0x80000) != 0
-                    && (live_parent = static_cast<GraphicWin *>(get_parent())) != 0) {
+                    && (live_parent = (GraphicWin *)get_parent()) != 0) {
                     live_parent->copy(this, window_x_, window_y_, 0, 0,
                                       pixel_width(), pixel_height());
                 } else {
@@ -1036,7 +1036,7 @@ void ListBox::draw_item(int index) {
     }
     if (callback_result == 0) {
         RECT border = *buffer_working_rect();
-        for (int edge = 0; edge < static_cast<int>(frame_width_); ++edge) {
+        for (int edge = 0; edge < (int)frame_width_; ++edge) {
             box(&border, frame_color1_,
                         frame_color2_);
             expand_rect(&border, -1, -1);
@@ -1143,7 +1143,7 @@ void ListBox::draw_item(int index) {
         row.left -= glyph_width_;
         set_clip(&row);
         if (callback_result == 0) {
-            for (int edge = 0; edge < static_cast<int>(frame_thickness_); ++edge) {
+            for (int edge = 0; edge < (int)frame_thickness_; ++edge) {
                 box(&row, selected_frame_upper_,
                             selected_frame_lower_);
                 expand_rect(&row, -1, -1);
@@ -1165,7 +1165,7 @@ void ListBox::shift_rows(int direction) {
     // The image restores the clip before dispatching, so an out-of-range
     // direction still restores it and then copies nothing.
     Buffer::restore_clip();
-    const int inset = static_cast<int>(Dialog::margin_);
+    const int inset = (int)Dialog::margin_;
     // 60C20A..60C21C: the image copies the margin (`mov ebp, ecx`), subtracts
     // 2*inset from the copy, and builds span on the item width's load (eax),
     // keeping item_width itself in memory. span starts as the load, item_width
@@ -1174,19 +1174,19 @@ void ListBox::shift_rows(int direction) {
     // item_width_ read in the sum, VC6 reassociates to width - 2*inset +
     // margin (142 instructions).
     const int inner = Dialog::margin_ - (inset << 1);
-    int span = static_cast<int>(Dialog::item_width_);
+    int span = (int)Dialog::item_width_;
     const int item_width = span;
     span += inner;
     int height;
     int row_height;
     int columns;
     if (direction == 0 || direction == 2) {
-        row_height = static_cast<int>(Dialog::item_height_);
+        row_height = (int)Dialog::item_height_;
         height = (Dialog::row_count_ - 1) * row_height;
         columns = Dialog::column_count_ - 1;
         span += columns * item_width;
     } else {
-        row_height = static_cast<int>(Dialog::item_height_);
+        row_height = (int)Dialog::item_height_;
         height = Dialog::row_count_ * row_height;
         columns = Dialog::column_count_ - 2;
         span += columns * item_width;
@@ -1224,7 +1224,7 @@ void ListBox::on_redraw() {
     if ((fill_callback_ == 0 || fill_callback_(this, 0, 0, 0) == 0)
         && parent->on_dialog_back_draw(this) == 0) {
         if ((iFlags_ & 0x80000u) != 0 && (parent = get_parent()) != 0) {
-            static_cast<GraphicWin *>(parent)->copy(this,
+            ((GraphicWin *)parent)->copy(this,
                 window_x_, window_y_, 0, 0,
                 pixel_width(), pixel_height());
         } else {
@@ -1528,7 +1528,7 @@ int ListBox::update_changes() {
 
     if (old_child_count != scroll_axes_) {
         int flags = iFlags_;
-        GraphicWin *parent = static_cast<GraphicWin *>(get_parent());
+        GraphicWin *parent = (GraphicWin *)get_parent();
         int result = this->ListBox::attach(
             parent, window_x_, window_y_, flags);
         if (result != 0) {

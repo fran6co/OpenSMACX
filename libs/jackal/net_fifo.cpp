@@ -77,14 +77,14 @@ int NetFifo::add(void *data, unsigned long size, unsigned long key, int type,
   // The empty/nonempty choice precedes allocation. Subsequent stores use
   // the live tail again, including after payload allocation/copy.
   if (head_ == 0) {
-    head_ = static_cast<NetFifoNode *>(mem_get(0x18));
+    head_ = (NetFifoNode *)mem_get(0x18);
     if (head_ == 0) {
       LeaveCriticalSection(&lock_);
       return 4;
     }
     tail_ = head_;
   } else {
-    NetFifoNode *const allocated = static_cast<NetFifoNode *>(mem_get(0x18));
+    NetFifoNode *const allocated = (NetFifoNode *)mem_get(0x18);
     tail_->next_ = allocated;
     if (tail_->next_ == 0) {
       LeaveCriticalSection(&lock_);
@@ -97,7 +97,7 @@ int NetFifo::add(void *data, unsigned long size, unsigned long key, int type,
   tail_->key_ = key;
   tail_->caller_value_ = type;
   // Fifth argument is the result DWORD at +8; +14 remains the link.
-  tail_->result_ = static_cast<int>(extra);
+  tail_->result_ = (int)extra;
 
   if (size != 0) {
     void *const payload = mem_get(size);
@@ -142,7 +142,7 @@ int NetFifo::add_head(const void *data, unsigned int size, unsigned int key, int
 
     if (this->head_ == 0) {
         NetFifo::NetFifoNode *const node =
-            static_cast<NetFifo::NetFifoNode *>(mem_get(sizeof(NetFifo::NetFifoNode)));
+            (NetFifo::NetFifoNode *)mem_get(sizeof(NetFifo::NetFifoNode));
         this->head_ = node;
         if (node == 0) {
             LeaveCriticalSection(&this->lock_);
@@ -152,7 +152,7 @@ int NetFifo::add_head(const void *data, unsigned int size, unsigned int key, int
         node->next_ = 0;
     } else {
         NetFifo::NetFifoNode *const node =
-            static_cast<NetFifo::NetFifoNode *>(mem_get(sizeof(NetFifo::NetFifoNode)));
+            (NetFifo::NetFifoNode *)mem_get(sizeof(NetFifo::NetFifoNode));
         if (node == 0) {
             LeaveCriticalSection(&this->lock_);
             return 4;
@@ -501,7 +501,7 @@ int NetFifo::peek_key(void *data, unsigned int key, int *caller_value_out, int *
         return 0;
     }
     while (node != 0) {
-      if (node->key_ == static_cast<unsigned int>(key)) break;
+      if (node->key_ == (unsigned int)key) break;
         node = node->next_;
       if (node == 0) {
         LeaveCriticalSection(&lock_);
@@ -514,7 +514,7 @@ int NetFifo::peek_key(void *data, unsigned int key, int *caller_value_out, int *
     }
 
     if (size_out != 0) {
-        *size_out = static_cast<int>(node->data_size_);
+        *size_out = (int)node->data_size_;
     }
     if (node->data_ != 0 && data != 0) {
         memcpy(data, node->data_, node->data_size_);
@@ -608,7 +608,7 @@ int NetFifo::peek_head(void *data, unsigned int *key_out, int *caller_value_out,
         return 0;
     }
     if (size_out != 0) {
-        *size_out = static_cast<int>(node->data_size_);
+        *size_out = (int)node->data_size_;
     }
     // Unlike the searched peeks, 63422F/634256/634265/63426B reload this
     // receiver's head after each preceding output/copy, not the entry node.

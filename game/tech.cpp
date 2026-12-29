@@ -1098,7 +1098,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     } else {
         PlayersData[faction_id].flags |= 2;
     }
-    TechnologyHelpEntryName = reinterpret_cast<LPSTR>(-1);
+    TechnologyHelpEntryName = (LPSTR)(-1);
     TechnologyHelpEntryKind = -1;
 
     if (faction_id == ConsoleGlobal.faction_id_ || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
@@ -1913,7 +1913,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
 
     clear();
     says("MIL");
-    const int roll = force_roll != 0 ? 3 : static_cast<int>(random(0, 3));
+    const int roll = force_roll != 0 ? 3 : (int)random(0, 3);
     say_num(roll);
     first_popup->start(TechWizardPopupFile, StringTemp, -1, 0, 0x80, 0);
     first_popup->exec(0, 0);
@@ -2315,8 +2315,8 @@ int __cdecl tech_rate(int faction_id) {
     // (tech_stagnation | 0x40) is 64 or 96; the image forms it once and shifts
     // copies (shr), with no separate rule_factor local.
     diff_factor += range(
-        player_factor - (GameDataStateStorage.fields_.turn_current_num_ / static_cast<int>((tech_stagnation | 0x40) >> 3)),
-        0, (diff_factor * static_cast<int>((tech_stagnation | 0x40) >> 5)) >> 1);
+        player_factor - (GameDataStateStorage.fields_.turn_current_num_ / (int)((tech_stagnation | 0x40) >> 3)),
+        0, (diff_factor * (int)((tech_stagnation | 0x40) >> 5)) >> 1);
     diff_factor -= range((top_factor - diff_lvl - player_factor + 7) / (8 - diff_lvl),
             0, diff_lvl * diff_factor / 10 + 1);
     diff_factor *= range(player_factor

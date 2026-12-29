@@ -517,7 +517,7 @@ int __fastcall MediaRuntime::read_payload(int size, int kind) {
     input_ring_current = input_ring_base;
 
   const LONG read = mmioRead(descriptor->stream,
-                             reinterpret_cast<HPSTR>(input_ring_current), size);
+                             (HPSTR)input_ring_current, size);
   if (read == 0) { stream_eof = 1; return -1; }
   if (read == -1) return -2;
 
@@ -525,8 +525,8 @@ int __fastcall MediaRuntime::read_payload(int size, int kind) {
   // them at every use (0x005CA295, 0x005CA2C4) and loads the record count
   // before the slot index.
   read_records[read_producer_cursor % 0x18].payload = input_ring_current;
-  read_records[read_producer_cursor % 0x18].kind = static_cast<DWORD>(kind);
-  read_records[read_producer_cursor % 0x18].sequence = static_cast<DWORD>(read_counter);
+  read_records[read_producer_cursor % 0x18].kind = (DWORD)kind;
+  read_records[read_producer_cursor % 0x18].sequence = (DWORD)read_counter;
   input_ring_current += size;
   InterlockedIncrement((LONG *)&read_producer_cursor);
   InterlockedIncrement((LONG *)&pending_read_records);
@@ -1160,17 +1160,17 @@ int __fastcall MediaRuntime::update_overlay(int show) {
   // The pinned call passes the runtime output rectangle as lpDestRect and
   // the whole overlay surface (0,0,width-1,height-1) as lpSrcRect.
   RECT destination_rectangle;
-  destination_rectangle.top = static_cast<LONG>(output_rect_top);
-  destination_rectangle.left = static_cast<LONG>(output_rect_left);
-  destination_rectangle.bottom = static_cast<LONG>(output_rect_top + output_rect_height);
-  destination_rectangle.right = static_cast<LONG>(output_rect_left + output_rect_extent);
+  destination_rectangle.top = (LONG)output_rect_top;
+  destination_rectangle.left = (LONG)output_rect_left;
+  destination_rectangle.bottom = (LONG)(output_rect_top + output_rect_height);
+  destination_rectangle.right = (LONG)(output_rect_left + output_rect_extent);
 
   MediaDescriptor *const output = descriptor;
   RECT source_rectangle;
   source_rectangle.top = 0;
   source_rectangle.left = 0;
-  source_rectangle.right = static_cast<LONG>(output->output_width - 1U);
-  source_rectangle.bottom = static_cast<LONG>(output->output_height - 1U);
+  source_rectangle.right = (LONG)(output->output_width - 1U);
+  source_rectangle.bottom = (LONG)(output->output_height - 1U);
 
   const HRESULT result = output->surface_1c->UpdateOverlay(
       &source_rectangle, output->surface_14, &destination_rectangle, flags, &effects);
@@ -1767,7 +1767,7 @@ extern "C" void __fastcall media_present_record(MediaRuntime *runtime,
   case 5:
   case 6:
   case 7: {
-    const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(packet);
+    const MediaBlockFramePrefix *frame = (const MediaBlockFramePrefix *)packet;
     runtime->descriptor->output_width = frame->width;
     runtime->descriptor->output_height = frame->height;
     break;
@@ -2574,18 +2574,18 @@ int __fastcall media_create_offscreen_surface(IDirectDraw2 *provider,
   memset(&description, 0, 0x6c);
   description.dwSize = 0x6c;
   description.dwFlags = 0x1007;
-  description.dwWidth = static_cast<DWORD>(width);
-  description.dwHeight = static_cast<DWORD>(height);
+  description.dwWidth = (DWORD)width;
+  description.dwHeight = (DWORD)height;
   description.ddsCaps.dwCaps = 0x4040;
   description.ddpfPixelFormat.dwSize = 0x20;
   description.ddpfPixelFormat.dwFlags = DDPF_FOURCC;
-  description.ddpfPixelFormat.dwFourCC = static_cast<DWORD>(format_tail);
+  description.ddpfPixelFormat.dwFourCC = (DWORD)format_tail;
 
   IDirectDrawSurface2 *queried;
   IDirectDrawSurface *created;
   if (provider->CreateSurface(&description, &created, 0) == DD_OK) {
     if (created->QueryInterface(IID_IDirectDrawSurface2,
-                                reinterpret_cast<void **>(&queried)) == DD_OK) {
+                                (void **)&queried) == DD_OK) {
       *out_slot = queried;
       return 0; // Preserve the original success-path reference/leak behavior.
     }
@@ -2781,10 +2781,10 @@ extern "C" void __cdecl media_audio_thread(void *argument) {
             r->playback_cursor =
                 (LONG)(r->playback_cursor + record->byte_count) %
                 (LONG)r->playback_buffer_bytes;
-            InterlockedIncrement(const_cast<LONG *>(&r->output_consumer_cursor));
-            InterlockedExchange(const_cast<LONG *>(&r->output_lock_word),
+            InterlockedIncrement((LONG *)&r->output_consumer_cursor);
+            InterlockedExchange((LONG *)&r->output_lock_word,
                                 (LONG)record->sequence);
-            InterlockedDecrement(const_cast<LONG *>(&r->pending_output_records));
+            InterlockedDecrement((LONG *)&r->pending_output_records);
             record->payload = 0;
             record->byte_count = 0;
           } else {
@@ -2799,7 +2799,7 @@ extern "C" void __cdecl media_audio_thread(void *argument) {
             r->playback_cursor =
                 (LONG)(r->playback_cursor + (DWORD)available) %
                 (LONG)r->playback_buffer_bytes;
-            InterlockedIncrement(const_cast<LONG *>(&r->output_lock_word));
+            InterlockedIncrement((LONG *)&r->output_lock_word);
           }
         }
       }

@@ -2274,7 +2274,7 @@ void Win::set_caption(char * text) {
     if (text != 0) {
         // The Mac twin tests the field itself after the store (lwz 0xE0 at
         // +0x54), with no length or buffer local.
-        caption_ = static_cast<char *>(mem_get(strlen(text) + 1));
+        caption_ = (char *)mem_get(strlen(text) + 1);
         if (caption_ == 0) {
             return;
         }
@@ -3540,8 +3540,8 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     }
     sync_palette();
 
-    int tile_width = static_cast<int>(tile->dib_.bmiHeader.biWidth);
-    int neg_tile_height = -static_cast<int>(tile->dib_.bmiHeader.biHeight);
+    int tile_width = (int)tile->dib_.bmiHeader.biWidth;
+    int neg_tile_height = -(int)tile->dib_.bmiHeader.biHeight;
 
     RECT clip_rect;
     make_rect(&clip_rect, clip_left, clip_top, clip_width,
@@ -3577,8 +3577,8 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
             tile->copy_to_window(this, 0, 0, cur_x, cur_y,
-                                 static_cast<int>(tile->dib_.bmiHeader.biWidth),
-                                 -static_cast<int>(tile->dib_.bmiHeader.biHeight));
+                                 (int)tile->dib_.bmiHeader.biWidth,
+                                 -(int)tile->dib_.bmiHeader.biHeight);
             cur_x += tile_width;
         }
         cur_x = clip_left - x_origin;
@@ -3969,7 +3969,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.hInstance = instance_;
     wndclass.hIcon = LoadIconA(NULL, IDI_APPLICATION);
     wndclass.hCursor = NULL;
-    wndclass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+    wndclass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wndclass.lpszMenuName = NULL;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
@@ -4069,7 +4069,7 @@ void Win::update_menus() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int __stdcall Win::adjust_menus(HWND hwnd, LPARAM unused) {
-    Win *obj = reinterpret_cast<Win *>(
+    Win *obj = (Win *)(
         // 0x0066934C: the image calls `[0x66934c]` at 0x005F0548.
         GetWindowLongA(hwnd, -0x15));
     if (obj != 0) {
@@ -4130,7 +4130,7 @@ Return Value: n/a
 Status: Complete
 */
 void Win::set_field_128(int value) {
-    bevel_width_ = static_cast<unsigned int>(value);
+    bevel_width_ = (unsigned int)value;
 }
 
 // ===== homed from src/recovered/units/005f05d0.cpp =====
@@ -4283,10 +4283,10 @@ LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
         HANDLE_MSG(window, WM_LBUTTONDBLCLK, OnLButtonDown);
         HANDLE_MSG(window, WM_LBUTTONUP, OnLButtonUp);
     case WM_MOUSEWHEEL:
-        dispatch_mouse_wheel(reinterpret_cast<int>(window), wParam,
+        dispatch_mouse_wheel((int)window, wParam,
                              HIWORD(wParam),
-                             static_cast<short>(LOWORD(lParam)),
-                             static_cast<short>(HIWORD(lParam)));
+                             (short)LOWORD(lParam),
+                             (short)HIWORD(lParam));
         return 0;
         HANDLE_MSG(window, WM_PALETTECHANGED, OnPaletteChanged);
         HANDLE_MSG(window, WM_QUERYNEWPALETTE, OnQueryNewPalette);
@@ -4299,7 +4299,7 @@ LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
         // outside `Time` (see time.h): `SetTimer` has no one-shot mode, so
         // a `pulse()` that went through it arrives here repeating, and the
         // second tick is what stops it.
-        Time *const timer = reinterpret_cast<Time *>(wParam);
+        Time *const timer = (Time *)wParam;
         timer->tick_posted_ = 0;
         if (MsgStatus == 0) {
             if (timer->is_one_shot()) {
@@ -4458,13 +4458,13 @@ void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
 // symbol    ?win_window_pos_changing@@YAJPAUHWND__@@J@Z
 // kind      game
 LRESULT __cdecl win_window_pos_changing(HWND hwnd, LPARAM parameter) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         if (HandleMain == hwnd) {
             return DefWindowProcA(hwnd, 0x46, 0, parameter);
         }
-        return owner->on_window_pos_changing(reinterpret_cast<WINDOWPOS *>(parameter));
+        return owner->on_window_pos_changing((WINDOWPOS *)parameter);
     }
     return DefWindowProcA(hwnd, 0x46, 0, parameter);
 }
@@ -4477,8 +4477,8 @@ LRESULT __cdecl win_window_pos_changing(HWND hwnd, LPARAM parameter) {
 LRESULT __cdecl win_window_pos_changed(HWND hwnd, LPARAM parameter) {
     LRESULT window_data = GetWindowLongA(hwnd, GWL_USERDATA);
     if (window_data != 0) {
-        Win *const owner = reinterpret_cast<Win *>(window_data);
-        window_data = owner->on_window_pos_changed(reinterpret_cast<WINDOWPOS *>(parameter));
+        Win *const owner = (Win *)window_data;
+        window_data = owner->on_window_pos_changed((WINDOWPOS *)parameter);
     }
     return window_data;
 }
@@ -4495,7 +4495,7 @@ LRESULT __cdecl win_window_pos_changed(HWND hwnd, LPARAM parameter) {
 // symbol    ?win_window_moved@@YAXPAUHWND__@@HH@Z
 // kind      game
 void __cdecl win_window_moved(HWND hwnd, int x, int y) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         owner->on_move(x, y);
@@ -4509,7 +4509,7 @@ void __cdecl win_window_moved(HWND hwnd, int x, int y) {
 // kind      game
 void __cdecl win_window_sized(HWND hwnd, unsigned int flags,
                                     int width, int height) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         owner->on_size(flags, width, height);
@@ -4524,7 +4524,7 @@ void __cdecl win_window_sized(HWND hwnd, unsigned int flags,
 void __cdecl win_window_nonclient_sized(HWND hwnd,
                                                unsigned int flags,
                                                int width, int height) {
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0) {
         owner->on_size_nc(flags, width, height);
@@ -4580,7 +4580,7 @@ void __cdecl Win::OnPaint(HWND hwnd) {
 // kind      game
 // A void callback: the image's early exits leave EAX unset.
 void __cdecl win_window_nc_paint(HWND hwnd) {
-  Win *owner = reinterpret_cast<Win *>(GetWindowLongA(hwnd, GWL_USERDATA));
+  Win *owner = (Win *)GetWindowLongA(hwnd, GWL_USERDATA);
   if (owner == 0) return;
   PAINTSTRUCT paint;
   if (BeginPaint(hwnd, &paint) == 0) return;
@@ -4617,12 +4617,12 @@ long __cdecl OnNCHitTest(HWND hwnd, int x, int y) {
                                                unsigned int, long);
     long p = GetWindowLongA(hwnd, -0x15);
     if (p != 0) {
-        return reinterpret_cast<Win *>(p)->on_nc_hittest(x, y);
+        return ((Win *)p)->on_nc_hittest(x, y);
     }
     return DefWindowProcA(
         hwnd, 0x84, 0,
-        (static_cast<unsigned short>(y) << 16)
-            | static_cast<unsigned short>(x));
+        ((unsigned short)y << 16)
+            | (unsigned short)x);
 }
 
 // ORIGINAL: 0x005F1480 ?OnActivate@Win@@QAAJPAXIPAXJ@Z 0x005F1480-0x005F15B6 FILE BYTE_EXACT
@@ -4651,7 +4651,7 @@ void __cdecl Win::OnActivate(void *hwnd, unsigned int state, void *other,
         Win::pointer_owner1_ = NULL;
         Win::pointer_owner2_ = NULL;
     }
-    DefWindowProcA(reinterpret_cast<HWND__ *>(hwnd), 6, ((static_cast<unsigned int>(minimized) & 0xffff) * 0x10000) | (state & 0xffff),reinterpret_cast<long>(other));
+    DefWindowProcA((HWND__ *)hwnd, 6, (((unsigned int)minimized & 0xffff) * 0x10000) | (state & 0xffff),(long)other);
 }
 
 // ORIGINAL: 0x005F15C0 ?OnKey@Win@@QAAXPAXIJHI@Z 0x005F15C0-0x005F1657 FILE BYTE_EXACT
@@ -4809,7 +4809,7 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         if (window == 0) {
             restore_flip_sprite(1);
             flip_sprite_ = 0;
-            return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
+            return (int)SetCursor(LoadCursorA(0, IDC_ARROW));
         }
     }
 
@@ -4954,13 +4954,13 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             }
             flip_sprite_ = 0;
             if (window->cursor_handle_ != 0 && *window->cursor_handle_ != 0) {
-                return reinterpret_cast<int>(SetCursor(*window->cursor_handle_));
+                return (int)SetCursor(*window->cursor_handle_);
             }
             if (window->cursor_name() != 0) {
-                return reinterpret_cast<int>(SetCursor(LoadCursorA(
-                    0, reinterpret_cast<const char *>(window->cursor_name()))));
+                return (int)SetCursor(LoadCursorA(
+                    0, (const char *)window->cursor_name()));
             }
-            return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
+            return (int)SetCursor(LoadCursorA(0, IDC_ARROW));
         }
     }
     // NO RETURN STATEMENT (C4715): the image returns whatever eax holds -
@@ -5170,7 +5170,7 @@ int Win::OnSetCursor(void *, void *, unsigned int, unsigned int) {
 // taking the Sound (Win::play_if_idle).
 void __cdecl Win::OnSysCommand(HWND hwnd, unsigned int command, int x,
                                int y) {
-    Win *self = reinterpret_cast<Win *>(
+    Win *self = (Win *)(
         GetWindowLongA(hwnd, -0x15));
     if (self == 0) {
         return;
@@ -5178,8 +5178,8 @@ void __cdecl Win::OnSysCommand(HWND hwnd, unsigned int command, int x,
     if (command != 0xf060) {
         DefWindowProcA(
             hwnd, 0x112, command,
-            (static_cast<unsigned int>(static_cast<unsigned short>(y)) << 16)
-                | static_cast<unsigned short>(x));
+            ((unsigned int)((unsigned short)y) << 16)
+                | (unsigned short)x);
         return;
     }
     self->publish_callback_window();
@@ -5915,7 +5915,7 @@ void Win::copy_edges_to_buffer(Buffer *target, int x, int y) {
         GetWindowRect(HandleMain, &source_rect);
         if (IntersectRect(&intersection, &source_rect, &damage)) {
             // The getter is a predicate here; native reads this object's Buffer base.
-        static_cast<GraphicWin *>(this)->Buffer::copy(
+        ((GraphicWin *)this)->Buffer::copy(
                 target, intersection.left - source_rect.left,
                 intersection.top - source_rect.top,
                 intersection.left - damage.left,
@@ -5985,7 +5985,7 @@ void Win::copy_border_buffers_to_window(Win *target, RECT *clip, int mode) {
 
     if (target->is_graphicwin() != 0 &&
         (target->iFlags_ & 0x40000000) != 0) {
-        target_graphic = static_cast<GraphicWin *>(target);
+        target_graphic = (GraphicWin *)target;
         GetWindowRect(HandleMain, &screen_rect);
     }
 
@@ -6057,7 +6057,7 @@ void Win::copy_border_buffers_to_window(Win *target, RECT *clip, int mode) {
     if (graphic != 0) {
         GetWindowRect(HandleMain, &edge_rect);
         // Native uses this+Buffer-base, independently of the getter result.
-        COPY_EDGE_TO_TARGET(static_cast<GraphicWin *>(this), edge_rect);
+        COPY_EDGE_TO_TARGET((GraphicWin *)this, edge_rect);
     }
 #undef COPY_EDGE_TO_TARGET
 }
@@ -6178,7 +6178,7 @@ void __cdecl Win::update() {
 // symbol    ?win_reparent_window@@YGHPAUHWND__@@H@Z
 int __stdcall win_reparent_window(HWND hwnd, int unused) {
     (void)unused;
-    Win *const owner = reinterpret_cast<Win *>(
+    Win *const owner = (Win *)(
         GetWindowLongA(hwnd, GWL_USERDATA));
     if (owner != 0 &&
         (owner->iFlags_ & WinFlagClipToParent) == 0) {
@@ -6542,7 +6542,7 @@ long Win::on_window_pos_changing(WINDOWPOS * pos) {
     if (pos->hwndInsertAfter == 0) {
         PostMessageA(HandleMain, 3, 0, 0);
     }
-    return DefWindowProcA(HandleMain, 0x46, 0, reinterpret_cast<LPARAM>(pos));
+    return DefWindowProcA(HandleMain, 0x46, 0, (LPARAM)pos);
 }
 
 // ===== homed from src/recovered/units/005f5480.cpp =====
@@ -6562,7 +6562,7 @@ typedef long (__stdcall *SendMsgFn)(int, int, int, void*);
 LRESULT Win::on_window_pos_changed(WINDOWPOS* pos) {
     this->set_rects();
     return DefWindowProcA(HandleMain, 0x47, 0,
-                          reinterpret_cast<LPARAM>(pos));
+                          (LPARAM)pos);
 }
 
 
@@ -6869,8 +6869,8 @@ long Win::on_activate(unsigned int state, void * other, long minimized) {
         }
     }
     return DefWindowProcA(HandleMain, 6,
-        ((static_cast<unsigned int>(minimized) & 0xffff) * 0x10000) |
-            (state & 0xffff), reinterpret_cast<long>(other));
+        (((unsigned int)minimized & 0xffff) * 0x10000) |
+            (state & 0xffff), (long)other);
 }
 
 // ===== homed from src/recovered/units/005f5d10.cpp =====
@@ -6905,7 +6905,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
         }
         if (key == net->voice_hotkey_4c_) {
             if (flags != 0) {
-                net->start_voice(static_cast<long>(net->voice_active_));
+                net->start_voice((long)net->voice_active_);
             } else {
                 net->stop_voice();
             }
@@ -7192,9 +7192,9 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
     GraphicWin *hitTest = this->is_graphicwin();
     int idx;
     if (hitTest == 0 ||
-        static_cast<GraphicWin *>(this)->spot_.check(x, y, &idx, 0) < 0 ||
-        static_cast<GraphicWin *>(this)->on_link_clicked(
-            idx, static_cast<GraphicWin *>(this)->link_labels_[idx]) != 0) {
+        ((GraphicWin *)this)->spot_.check(x, y, &idx, 0) < 0 ||
+        ((GraphicWin *)this)->on_link_clicked(
+            idx, ((GraphicWin *)this)->link_labels_[idx]) != 0) {
         this->left_down_event(x, y, from_parent);
     }
 }
@@ -7490,7 +7490,7 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
         return window;
     }
     {
-        unsigned char pixel = static_cast<GraphicWin *>(window)->get_pixel(*x, *y);
+        unsigned char pixel = ((GraphicWin *)window)->get_pixel(*x, *y);
         if (pixel == WinFillColour) {
             goto tail;
         }

@@ -375,9 +375,9 @@ Status: Complete
 void CALLBACK Time::TimerProc(HWND UNUSED(hwnd), unsigned int UNUSED(msg), UINT_PTR id_timer, 
                      DWORD UNUSED(elapsed)) {
     if (id_timer && (!TimeModal || id_timer == (UINT_PTR)TimeModal)
-        && !reinterpret_cast<Time *>(id_timer)->tick_posted_) {
+        && !((Time *)id_timer)->tick_posted_) {
         PostMessageA(HandleMain, WM_USER + 1, id_timer, 0);
-        reinterpret_cast<Time *>(id_timer)->tick_posted_ = 1;
+        ((Time *)id_timer)->tick_posted_ = 1;
     }
 }
 
@@ -398,9 +398,9 @@ Status: Complete
 void CALLBACK Time::MultimediaProc(unsigned int UNUSED(timer_id), unsigned int UNUSED(msg), DWORD user,
                           DWORD UNUSED(dw1), DWORD UNUSED(dw2)) {
     if (user && (!TimeModal || user == (DWORD)TimeModal) 
-        && !reinterpret_cast<Time *>(user)->tick_posted_) {
+        && !((Time *)user)->tick_posted_) {
         PostMessageA(HandleMain, WM_USER + 1, user, 0);
-        reinterpret_cast<Time *>(user)->tick_posted_ = 1;
+        ((Time *)user)->tick_posted_ = 1;
     }
 }
 

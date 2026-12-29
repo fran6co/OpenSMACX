@@ -480,7 +480,7 @@ void DeletionList::ack(int owner, int faction) {
     DeletionRecord &record = records_[slot];
     // Preserve the pinned VC6 byte shift by CL, including its original count behavior.
     // The selected compiler output, rather than portable out-of-range C++ shifts, is the evidence.
-    record.acknowledgements_ |= static_cast<unsigned char>(1u << faction);
+    record.acknowledgements_ |= (unsigned char)(1u << faction);
     // The mask is read in place, not cached in a local: with the local,
     // process_message's inlined copy keeps it in cl across the inlined owner
     // search, where the image re-reads it per record (0x535E20). This body
@@ -547,9 +547,9 @@ int DeletionList::add_deletion(int veh_id) {
     }
 
     const int old_count = records_[slot].count_;
-    records_[slot].vehicle_ids_[old_count] = static_cast<short>(veh_id);
+    records_[slot].vehicle_ids_[old_count] = (short)veh_id;
     ++records_[slot].count_;
-    return static_cast<int>(records_[slot].count_) - 1;
+    return (int)records_[slot].count_ - 1;
 }
 
 // ORIGINAL: 0x0052DF30 ?init@NetDaemon@@QAEHH@Z 0x0052DF30-0x0052E041 BYTE_EXACT
@@ -630,14 +630,14 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
 
     if (player_count_ < 7 && primary_state_.session_phase_ < 2) {
         ++player_count_;
-        process_slots_[player_count_].pid_ = static_cast<unsigned int>(id);
+        process_slots_[player_count_].pid_ = (unsigned int)id;
         // Both calls can expose the owner: native reloads the count after each.
         char *player_name = get_player_name(id);
         strcpy(process_slots_[player_count_].name_, player_name);
 
         NetWinLobbyRows.rows_[player_count_].difficulty_ = NetWinSessionOptions.fields_.difficulty_;
-        NetWinLobbyRows.rows_[player_count_].identity_ = static_cast<signed char>(player_count_);
-        process_slots_[player_count_].state_.identity_ = static_cast<signed char>(player_count_);
+        NetWinLobbyRows.rows_[player_count_].identity_ = (signed char)player_count_;
+        process_slots_[player_count_].state_.identity_ = (signed char)player_count_;
 
         int duplicate_host = 0;
         const int count = player_count_;
@@ -661,7 +661,7 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
 
             const unsigned char difficulty = NetWinSessionOptions.fields_.difficulty_;
             NetWinLobbyRows.rows_[slot].faction_ = -1;
-            NetWinLobbyRows.rows_[slot].identity_ = static_cast<signed char>(player_count_);
+            NetWinLobbyRows.rows_[slot].identity_ = (signed char)player_count_;
             NetWinLobbyRows.rows_[slot].difficulty_ = difficulty;
             NetWinLobbyRows.rows_[slot].ready_ = 0;
 
@@ -765,7 +765,7 @@ player_found:
     }
 
     log_say(ParseStrBuffer[0].str, "Dropped *************************",
-            static_cast<int>(id), slot, 0);
+            (int)id, slot, 0);
     process_slots_[slot].state_.clear();
     if (NetDaemonNet.primary_state_.session_phase_ < 2) {
         NetWinLobbyRows.rows_[slot].identity_ = -1;
@@ -776,7 +776,7 @@ player_found:
     for (; slot <= player_count_ - 1; ++slot) {
         process_slots_[slot] = process_slots_[slot + 1];
         NetWinLobbyRows.rows_[slot] = NetWinLobbyRows.rows_[slot + 1];
-        NetWinLobbyRows.rows_[slot].identity_ = static_cast<signed char>(slot);
+        NetWinLobbyRows.rows_[slot].identity_ = (signed char)slot;
     }
     --player_count_;
     primary_state_.leading_words_[0] = local_player_id_ == host_player_id_;
@@ -972,7 +972,7 @@ int NetDaemon::send_files() {
     NetDaemonNet.transfer_aborted_ = 0;
     const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     NetDaemonNet.file_index_records_ =
-        static_cast<NetDaemonFileIndexRecord *>(mem_get(0x11C00));
+        (NetDaemonFileIndexRecord *)mem_get(0x11C00);
 
     char executable_path[0x104];
     GetModuleFileNameA(0, executable_path, sizeof executable_path);
@@ -985,7 +985,7 @@ int NetDaemon::send_files() {
         for (int index = 0; index < NetDaemonNet.player_count_; ++index) {
             if (local_index != index + 1) send_mask |= 1U << (index + 1);
             process_slots_[index + 1].state_.status_ =
-                static_cast<unsigned char>(local_index == index + 1 ? 2 : 0);
+                (unsigned char)(local_index == index + 1 ? 2 : 0);
         }
     }
 
@@ -1001,7 +1001,7 @@ int NetDaemon::send_files() {
         path_message.opcode = FilePath;
         clear(path_message.path);
         says(path_message.path, NetTransferFilePath);
-        send_message(reinterpret_cast<char *>(&path_message), 0x11C, 0);
+        send_message((char *)&path_message, 0x11C, 0);
         NetDaemonFileTransferAckMask = 0;
         while (NetDaemonFileTransferAckMask != send_mask) {
             receive();
@@ -1013,7 +1013,7 @@ int NetDaemon::send_files() {
         control.opcode = FilePathReceived;
         control.source_player = local_index;
         send(&control, 0x20,
-            static_cast<unsigned long>(host_player_id_), 1);
+            (unsigned long)host_player_id_, 1);
         clear(SaveNameBuffer);
         says(SaveNameBuffer, executable_path);
         says(SaveNameBuffer, NetTransferFilePath);
@@ -1039,7 +1039,7 @@ int NetDaemon::send_files() {
                     NetDaemonNet.file_index_records_[file_count].chunk_count =
                         (found_file.nFileSizeLow + NET_CHUNK_SIZE) >> 11;
                     NetDaemonNet.file_index_records_[file_count].file_index =
-                        static_cast<unsigned char>(file_count);
+                        (unsigned char)file_count;
                     NetDaemonNet.file_index_records_[file_count].file_size =
                         found_file.nFileSizeLow;
                     NetDaemonNet.file_index_records_[file_count].checksum =
@@ -1047,7 +1047,7 @@ int NetDaemon::send_files() {
                     clear(NetDaemonNet.file_index_records_[file_count].filename);
                     char *const filename = NetDaemonNet.file_index_records_[file_count].filename;
                     says(filename, found_file.cFileName);
-                    send_message(reinterpret_cast<char *>(
+                    send_message((char *)(
                         &NetDaemonNet.file_index_records_[file_count]), 0x11C, 0);
                     ++file_count;
                 }
@@ -1056,7 +1056,7 @@ int NetDaemon::send_files() {
 
         control.opcode = FilePhase;
         control.state = 2;
-        send_message(reinterpret_cast<char *>(&control), 0x20, 0);
+        send_message((char *)&control, 0x20, 0);
         FindClose(find_handle);
 
         int ready = 0;
@@ -1077,7 +1077,7 @@ int NetDaemon::send_files() {
             if (NetDaemonNet.file_index_records_[i].ready_flags != 0) ++ready_count;
 
         NetDaemonFileChunkPacket *send_buffer =
-            static_cast<NetDaemonFileChunkPacket *>(mem_get(0x820));
+            (NetDaemonFileChunkPacket *)mem_get(0x820);
         send_buffer->opcode = FileData;
         // Named once per buffer: the loop's payload address is then no hoisted
         // send_buffer reference, so source outranks send_buffer for esi (0x52F2CB).
@@ -1112,15 +1112,15 @@ int NetDaemon::send_files() {
                 // below compressed_capacity's, so capacity is the base of the end
                 // pointer's `lea eax,[edx+esi]` (0x52F2F2; BACKEND 36).
                 unsigned char *compressed =
-                    static_cast<unsigned char *>(mem_get(static_cast<int>(compressed_capacity =
-                        static_cast<unsigned long>(GetFileSize(filemap.get_handle(), 0) * 1.01f))));
+                    (unsigned char *)mem_get((int)(compressed_capacity =
+                        (unsigned long)(GetFileSize(filemap.get_handle(), 0) * 1.01f)));
                 // Named first: the image calls GetFileSize through a cached
                 // import pointer (`mov ebx,[imp]; call ebx` twice, 0x52F299)
                 // and reads the view after the call; the nested call leaves
                 // the view load hoisted into ebx and the import uncached.
                 const DWORD file_size = GetFileSize(filemap.get_handle(), 0);
                 compress(compressed, &compressed_capacity,
-                         static_cast<unsigned char *>(filemap.get_view()), file_size);
+                         (unsigned char *)filemap.get_view(), file_size);
                 send_buffer->compressed_size = compressed_capacity;
 
                 unsigned char *const end = compressed + compressed_capacity;
@@ -1162,7 +1162,7 @@ int NetDaemon::send_files() {
         }
         control.opcode = FilePhase;
         control.state = 3;
-        send_message(reinterpret_cast<char *>(&control), 0x20, 0);
+        send_message((char *)&control, 0x20, 0);
     } else {
         while (NetDaemonFileTransferMode != 3
                && NetDaemonNet.transfer_aborted_ == 0) {
@@ -1183,7 +1183,7 @@ cleanup:
     if (NetDaemonNet.file_index_records_ != 0) free(NetDaemonNet.file_index_records_);
     NetDaemonNet.file_index_records_ = 0;
     NetDaemonFileTransferMode = 0;
-    return static_cast<int>(NetDaemonNet.transfer_aborted_);
+    return (int)NetDaemonNet.transfer_aborted_;
 }
 
 unsigned int __cdecl random(int min, int max);
@@ -1629,7 +1629,7 @@ int NetDaemon::receive() {
     if (result == 0) {
         return 0;
     }
-    process_message(static_cast<char *>(result), second, static_cast<int>(first));
+    process_message((char *)result, second, (int)first);
     return 1;
 }
 
@@ -1647,8 +1647,8 @@ void NetDaemon::net_tasks() {
   unsigned long channel;
   void *result = NetDaemonNet.get(&sender, &channel);
   if (result != 0) {
-    process_message(static_cast<char *>(result), channel,
-                    static_cast<int>(sender));
+    process_message((char *)result, channel,
+                    (int)sender);
   }
   locks_.check_global();
   check_spock();
@@ -2061,7 +2061,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     if (IsMultiplayerNet == 0) return 0;
 
     log_say("Getting auto lock", *veh_id,
-            static_cast<int>(static_cast<signed char>(Vehs[*veh_id].order)), 0);
+            (int)((signed char)(Vehs[*veh_id].order)), 0);
     ++NetBusyCount;
     DWORD retry_time = timeGetTime();
     const DWORD initial_time = retry_time;
@@ -2088,7 +2088,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     }
     if (awaiting_orders) NetMsgPrimary.close();
     log_say("Got auto lock", *veh_id,
-            static_cast<int>(static_cast<signed char>(Vehs[*veh_id].order)), 0);
+            (int)((signed char)(Vehs[*veh_id].order)), 0);
     automated_lock_active_ = 0;
     --NetBusyCount;
     return ExitTurnLoop;
@@ -2506,7 +2506,7 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
     int result = IsMultiplayerNet;
     if (result) {
         int value;
-        SyncHeaderPrefix *const header = reinterpret_cast<SyncHeaderPrefix *>(message);
+        SyncHeaderPrefix *const header = (SyncHeaderPrefix *)message;
         const unsigned short flags = header->flags;
         if (flags & 0x4000) {
             header->timestamp = timeGetTime();
@@ -2836,7 +2836,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
 
     if (!IsMultiplayerNet) return;
 
-    header = reinterpret_cast<SyncHeaderPrefix *>(packet);
+    header = (SyncHeaderPrefix *)packet;
     switch (opcode) {
     case SyncGameData:
         if (!outgoing && primary_state_.trailing_words_[1] >= 0) {
@@ -3151,81 +3151,81 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
 
         switch (opcode) {
         case SyncGameData:
-            address += reinterpret_cast<int>(&GameDataStateStorage);
+            address += (int)&GameDataStateStorage;
             break;
         case SyncLockMasks:
-            address += reinterpret_cast<int>(&GameDataStateStorage.fields_.lock_masks_);
+            address += (int)&GameDataStateStorage.fields_.lock_masks_;
             break;
         case SyncTurnPhase:
-            address += reinterpret_cast<int>(&ControlTurnPhase);
+            address += (int)&ControlTurnPhase;
             break;
         case SyncScenario:
-            address += reinterpret_cast<int>(&ScenarioSave);
+            address += (int)&ScenarioSave;
             break;
         case SyncMap:
-            address += reinterpret_cast<int>(MapTiles);
+            address += (int)MapTiles;
             break;
         case SyncContinents:
-            address += reinterpret_cast<int>(Continents);
+            address += (int)Continents;
             break;
         case SyncPlayerData:
             // VC6 allocates this arm before merging it with 0x17. Sharing
             // the labels changes the registers from 0x533499 through 0x53358B.
-            address += reinterpret_cast<int>(&PlayersData[first_value]);
+            address += (int)&PlayersData[first_value];
             break;
         case SyncPlayer:
-            address += reinterpret_cast<int>(&Players[first_value]);
+            address += (int)&Players[first_value];
             break;
         case SyncAISettings:
-            address += reinterpret_cast<int>(&PlayersData[first_value].ai_fight);
+            address += (int)&PlayersData[first_value].ai_fight;
             break;
         case SyncResearchProgress:
-            address += reinterpret_cast<int>(&PlayersData[first_value].tech_accumulated);
+            address += (int)&PlayersData[first_value].tech_accumulated;
             break;
         case SyncResearchTarget:
-            address += reinterpret_cast<int>(&PlayersData[first_value].tech_id_researching);
+            address += (int)&PlayersData[first_value].tech_id_researching;
             break;
         case SyncEnergyReserves:
-            address += reinterpret_cast<int>(&PlayersData[first_value].energy_reserves);
+            address += (int)&PlayersData[first_value].energy_reserves;
             break;
         case SyncPsychAllocation:
-            address += reinterpret_cast<int>(&PlayersData[first_value].se_alloc_psych);
+            address += (int)&PlayersData[first_value].se_alloc_psych;
             break;
         case SyncPendingSocial:
-            address += reinterpret_cast<int>(&PlayersData[first_value].soc_category_pending);
+            address += (int)&PlayersData[first_value].soc_category_pending;
             break;
         case SyncPrototype:
-            address += reinterpret_cast<int>(&VehPrototypes[first_value]);
+            address += (int)&VehPrototypes[first_value];
             break;
         case SyncPrototypes:
-            address += reinterpret_cast<int>(&VehPrototypes[first_value]);
+            address += (int)&VehPrototypes[first_value];
             break;
         case SyncObsoleteFactions:
-            address += reinterpret_cast<int>(&VehPrototypes[first_value].obsolete_factions);
+            address += (int)&VehPrototypes[first_value].obsolete_factions;
             break;
         case SyncVehicle:
             x = Vehs[first_value].x;
             y = Vehs[first_value].y;
-            address += reinterpret_cast<int>(&Vehs[first_value]);
+            address += (int)&Vehs[first_value];
             break;
         case SyncVehicles:
-            address += reinterpret_cast<int>(Vehs);
+            address += (int)Vehs;
             break;
         case SyncBase:
             x = Bases[first_value].x;
             y = Bases[first_value].y;
-            address += reinterpret_cast<int>(&Bases[first_value]);
+            address += (int)&Bases[first_value];
             break;
         case SyncBases:
-            address += reinterpret_cast<int>(Bases);
+            address += (int)Bases;
             break;
         case SyncBaseRadius:
-            address += reinterpret_cast<int>(&Bases[first_value].resource_sqr_radius);
+            address += (int)&Bases[first_value].resource_sqr_radius;
             break;
         case SyncDiplomacy:
             faction1 = first_value;
             faction2 = second_value;
-            address = reinterpret_cast<int>(&wire);
+            address = (int)&wire;
             size = sizeof(wire);
             if (outgoing) {
                 wire.patience[0] = PlayersData[first_value].diplo_patience[second_value];
@@ -3249,139 +3249,139 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
             }
             break;
         case SyncPlayerWord:
-            address += reinterpret_cast<int>(&PlayersData[first_value]);
+            address += (int)&PlayersData[first_value];
             break;
         case SyncPlayerBlock:
-            address += reinterpret_cast<int>(&PlayersData[first_value].unk_37);
+            address += (int)&PlayersData[first_value].unk_37;
             break;
         case SyncRankingScores:
-            address += reinterpret_cast<int>(FactionRankingScores);
+            address += (int)FactionRankingScores;
             break;
         case SyncRankingHistory:
-            address += reinterpret_cast<int>(FactionRankingHistory);
+            address += (int)FactionRankingHistory;
             break;
         case SyncReplaySize:
-            address = reinterpret_cast<int>(&ReplayEventBytes);
+            address = (int)&ReplayEventBytes;
             break;
         case SyncReplayEvents:
-            address += reinterpret_cast<int>(ReplayEvents);
+            address += (int)ReplayEvents;
             break;
         case SyncVehicleCount:
-            address = reinterpret_cast<int>(&GameDataStateStorage.fields_.vehicle_current_count_);
+            address = (int)&GameDataStateStorage.fields_.vehicle_current_count_;
             break;
         case SyncBaseCount:
-            address = reinterpret_cast<int>(&GameDataStateStorage.fields_.base_current_count_);
+            address = (int)&GameDataStateStorage.fields_.base_current_count_;
             break;
         case SyncEmpty:
-            address = reinterpret_cast<int>(StringTemp);
+            address = (int)StringTemp;
             break;
         case SyncFilePath:
-            address = reinterpret_cast<int>(NetTransferFilePath);
+            address = (int)NetTransferFilePath;
             break;
         case SyncBungList:
-            address += reinterpret_cast<int>(BungList);
+            address += (int)BungList;
             break;
         case SyncMapRows:
             y = map_rows * first_value;
-            address += reinterpret_cast<int>(&MapTiles[MapLongitude * y]);
+            address += (int)(&MapTiles[MapLongitude * y]);
             break;
         case SyncTechnology:
             if (outgoing) {
-                address += reinterpret_cast<int>(Technology);
+                address += (int)Technology;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncTerraforming:
             if (outgoing) {
-                address += reinterpret_cast<int>(Terraforming);
+                address += (int)Terraforming;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncTimeControl:
             if (outgoing) {
-                address += reinterpret_cast<int>(TimeControl);
+                address += (int)TimeControl;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncChassis:
             if (outgoing) {
-                address += reinterpret_cast<int>(Chassis);
+                address += (int)Chassis;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncReactor:
             if (outgoing) {
-                address += reinterpret_cast<int>(Reactor);
+                address += (int)Reactor;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncWeapon:
             if (outgoing) {
-                address += reinterpret_cast<int>(Weapon);
+                address += (int)Weapon;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncArmor:
             if (outgoing) {
-                address += reinterpret_cast<int>(Armor);
+                address += (int)Armor;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncAbility:
             if (outgoing) {
-                address += reinterpret_cast<int>(Ability);
+                address += (int)Ability;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncFacility:
             if (outgoing) {
-                address += reinterpret_cast<int>(Facility);
+                address += (int)Facility;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncCitizen:
             if (outgoing) {
-                address += reinterpret_cast<int>(Citizen);
+                address += (int)Citizen;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncSocialCategories:
             if (outgoing) {
-                address += reinterpret_cast<int>(SocialCategories);
+                address += (int)SocialCategories;
             } else {
-                address += reinterpret_cast<int>(RulesReceiveBuffer);
+                address += (int)RulesReceiveBuffer;
             }
             break;
         case SyncRules:
-            address = reinterpret_cast<int>(&RulesStorage);
+            address = (int)&RulesStorage;
             break;
         case SyncWorldBuilder:
-            address = reinterpret_cast<int>(&WorldBuilder);
+            address = (int)&WorldBuilder;
             break;
         case SyncResourceInfo:
-            address = reinterpret_cast<int>(ResourceInfo);
+            address = (int)ResourceInfo;
             break;
         case SyncMapMetadata:
         case SyncMapMetadataAlt:
-            address += reinterpret_cast<int>(&MapStorage.metadata_);
+            address += (int)&MapStorage.metadata_;
             break;
         }
 
-        char *src = reinterpret_cast<char *>(address);
+        char *src = (char *)address;
         if (outgoing) {
             const int packet_length = size + sizeof(SyncHeaderPrefix);
             SyncHeaderPrefix *message =
-                static_cast<SyncHeaderPrefix *>(mem_get(packet_length));
+                (SyncHeaderPrefix *)mem_get(packet_length);
             // header takes the buffer right after mem_get: total then gets an eax copy
             // preference and the loop head gives total eax, i esi and second_value edx (BACKEND 90.37).
             header = message;
@@ -3394,9 +3394,9 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
             message->argument_2 = first_value;
             message->argument_3 = second_value;
             message->argument_4 = third_value;
-            message->index = static_cast<short>(i);
+            message->index = (short)i;
             if (size) memcpy(message + 1, src, size);
-            send_message(reinterpret_cast<char *>(message), packet_length, 0);
+            send_message((char *)message, packet_length, 0);
             if (message) free(header);
             continue;
         }
@@ -3406,12 +3406,12 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
         if (size) {
             if (opcode == 0x11) {
                 if (total == 1 &&
-                    (reinterpret_cast<Veh *>(payload)->x != reinterpret_cast<Veh *>(src)->x ||
-                     reinterpret_cast<Veh *>(payload)->y != reinterpret_cast<Veh *>(src)->y)) {
-                    parse_num(0, reinterpret_cast<Veh *>(payload)->x);
-                    parse_num(1, reinterpret_cast<Veh *>(payload)->y);
-                    parse_num(2, reinterpret_cast<Veh *>(src)->x);
-                    parse_num(3, reinterpret_cast<Veh *>(src)->y);
+                    (((Veh *)payload)->x != ((Veh *)src)->x ||
+                     ((Veh *)payload)->y != ((Veh *)src)->y)) {
+                    parse_num(0, ((Veh *)payload)->x);
+                    parse_num(1, ((Veh *)payload)->y);
+                    parse_num(2, ((Veh *)src)->x);
+                    parse_num(3, ((Veh *)src)->y);
                     parse_num(4, Vehs[first_value].faction_id);
                     parse_num(5, Vehs[first_value].proto_id);
                     parse_num(6, first_value);
@@ -3438,12 +3438,12 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 }
             } else if (opcode == 0x13) {
                 if (total == 1 &&
-                    (reinterpret_cast<Base *>(payload)->x != reinterpret_cast<Base *>(src)->x ||
-                     reinterpret_cast<Base *>(payload)->y != reinterpret_cast<Base *>(src)->y)) {
-                    parse_num(0, reinterpret_cast<Base *>(payload)->x);
-                    parse_num(1, reinterpret_cast<Base *>(payload)->y);
-                    parse_num(2, reinterpret_cast<Base *>(src)->x);
-                    parse_num(3, reinterpret_cast<Base *>(src)->y);
+                    (((Base *)payload)->x != ((Base *)src)->x ||
+                     ((Base *)payload)->y != ((Base *)src)->y)) {
+                    parse_num(0, ((Base *)payload)->x);
+                    parse_num(1, ((Base *)payload)->y);
+                    parse_num(2, ((Base *)src)->x);
+                    parse_num(3, ((Base *)src)->y);
                     parse_num(4, first_value);
                     parse_says(0, payload + 0x13, -1, -1);
                     parse_says(1, src + 0x13, -1, -1);
@@ -3477,7 +3477,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
         if (header->index == total - 1) {
             switch (opcode) {
             case SyncTechnology: {
-                RulesTechnology *stage = reinterpret_cast<RulesTechnology *>(RulesReceiveBuffer);
+                RulesTechnology *stage = (RulesTechnology *)RulesReceiveBuffer;
                 for (k = 0; k < MaxTechnologyNum; k++, stage++) {
                     Technology[k].flags = stage->flags;
                     Technology[k].growth_value = stage->growth_value;
@@ -3490,7 +3490,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncTerraforming: {
-                RulesTerraforming *stage = reinterpret_cast<RulesTerraforming *>(RulesReceiveBuffer);
+                RulesTerraforming *stage = (RulesTerraforming *)RulesReceiveBuffer;
                 for (k = 0; k < MaxTerrainNum; k++, stage++) {
                     for (j = 0; j < 2; j++) {
                         Terraforming[k].prerequisite_tech[j] = stage->prerequisite_tech[j];
@@ -3502,7 +3502,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncTimeControl: {
-                RulesTimeControl *stage = reinterpret_cast<RulesTimeControl *>(RulesReceiveBuffer);
+                RulesTimeControl *stage = (RulesTimeControl *)RulesReceiveBuffer;
                 for (k = 0; k < MaxTimeControlNum; k++, stage++) {
                     LPSTR name = TimeControl[k].name;
                     TimeControl[k] = *stage;
@@ -3511,7 +3511,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncChassis: {
-                RulesChassis *stage = reinterpret_cast<RulesChassis *>(RulesReceiveBuffer);
+                RulesChassis *stage = (RulesChassis *)RulesReceiveBuffer;
                 for (k = 0; k < MaxChassisNum; k++, stage++) {
                     Chassis[k].speed = stage->speed;
                     Chassis[k].triad = stage->triad;
@@ -3524,14 +3524,14 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncReactor: {
-                RulesReactor *stage = reinterpret_cast<RulesReactor *>(RulesReceiveBuffer);
+                RulesReactor *stage = (RulesReactor *)RulesReceiveBuffer;
                 for (k = 0; k < MaxReactorNum; k++, stage++) {
                     Reactor[k].preq_tech = stage->preq_tech;
                 }
                 break;
             }
             case SyncWeapon: {
-                RulesWeapon *stage = reinterpret_cast<RulesWeapon *>(RulesReceiveBuffer);
+                RulesWeapon *stage = (RulesWeapon *)RulesReceiveBuffer;
                 for (k = 0; k < MaxWeaponNum; k++, stage++) {
                     Weapon[k].offense_rating = stage->offense_rating;
                     Weapon[k].icon = stage->icon;
@@ -3542,7 +3542,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncArmor: {
-                RulesArmor *stage = reinterpret_cast<RulesArmor *>(RulesReceiveBuffer);
+                RulesArmor *stage = (RulesArmor *)RulesReceiveBuffer;
                 for (k = 0; k < MaxArmorNum; k++, stage++) {
                     Armor[k].defense_rating = stage->defense_rating;
                     Armor[k].mode = stage->mode;
@@ -3552,7 +3552,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncAbility: {
-                RulesAbility *stage = reinterpret_cast<RulesAbility *>(RulesReceiveBuffer);
+                RulesAbility *stage = (RulesAbility *)RulesReceiveBuffer;
                 for (k = 0; k < MaxAbilityNum; k++, stage++) {
                     Ability[k].cost_factor = stage->cost_factor;
                     Ability[k].unk_1 = stage->unk_1;
@@ -3562,7 +3562,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncFacility: {
-                RulesFacility *stage = reinterpret_cast<RulesFacility *>(RulesReceiveBuffer);
+                RulesFacility *stage = (RulesFacility *)RulesReceiveBuffer;
                 for (k = 0; k < MaxFacilityNum; k++, stage++) {
                     LPSTR name = Facility[k].name;
                     LPSTR effect = Facility[k].effect;
@@ -3573,7 +3573,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 break;
             }
             case SyncCitizen: {
-                RulesCitizen *stage = reinterpret_cast<RulesCitizen *>(RulesReceiveBuffer);
+                RulesCitizen *stage = (RulesCitizen *)RulesReceiveBuffer;
                 for (k = 0; k < MaxCitizenNum; k++, stage++) {
                     Citizen[k].preq_tech = stage->preq_tech;
                     Citizen[k].obsol_tech = stage->obsol_tech;
@@ -3589,7 +3589,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
                 // like the neighbouring cases, for both copies. stage steps before k: the
                 // image stores the stage pointer, then the k*0xD4 offset (0x533F5E/0x533F61).
-                RulesSocialCategory *stage = reinterpret_cast<RulesSocialCategory *>(RulesReceiveBuffer);
+                RulesSocialCategory *stage = (RulesSocialCategory *)RulesReceiveBuffer;
                 for (k = 0; k < MaxSocialCatNum; stage++, k++) {
                     for (j = 0; j < 4; j++) {
                         SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
@@ -3626,8 +3626,8 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
     } else if (opcode == 0x11) {
         TutWinBaseWindow.check_veh(first_value);
     } else if (opcode == SyncDiplomacy) {
-        PlayersData[faction1].diplo_patience[faction2] = static_cast<char>(wire.patience[0]);
-        PlayersData[faction2].diplo_patience[faction1] = static_cast<char>(wire.patience[1]);
+        PlayersData[faction1].diplo_patience[faction2] = (char)wire.patience[0];
+        PlayersData[faction2].diplo_patience[faction1] = (char)wire.patience[1];
         PlayersData[faction1].diplo_friction[faction2] = wire.friction[0];
         PlayersData[faction2].diplo_friction[faction1] = wire.friction[1];
         PlayersData[faction1].global_reputation = wire.reputation[0];
@@ -3673,15 +3673,15 @@ struct EntityCommandPrefix {
 // calls     0x0052DDC0
 
 int NetDaemon::fixup_message(char * message) {
-    EntityCommandPrefix *command = reinterpret_cast<EntityCommandPrefix *>(message);
+    EntityCommandPrefix *command = (EntityCommandPrefix *)message;
     int code = command->opcode_;
     switch (code) {
     case 0x2101: {
-        SyncHeaderPrefix *header = reinterpret_cast<SyncHeaderPrefix *>(message);
+        SyncHeaderPrefix *header = (SyncHeaderPrefix *)message;
         if (header->opcode == 0x11) {
             header->argument_2 = deletion_list_.convert(
                 header->argument_2, header->sequence);
-            Veh *vehicle = reinterpret_cast<Veh *>(message + sizeof(SyncHeaderPrefix));
+            Veh *vehicle = (Veh *)(message + sizeof(SyncHeaderPrefix));
             if (vehicle->order == 1 && vehicle->waypoint_x[0] >= 0) {
                 vehicle->waypoint_x[0] = deletion_list_.convert(
                     vehicle->waypoint_x[0], header->sequence);
@@ -3732,7 +3732,7 @@ static inline bool acknowledge_lock(PlayerLock &record, int who) {
 
 // The lobby packet carries one row, or rows 1 through 7 for slot -1.
 static inline NetWinLobbyRow *lobby_row(char *message) {
-    return reinterpret_cast<NetWinLobbyRow *>(message + offsetof(MessageDataRecord, payload_10_));
+    return (NetWinLobbyRow *)(message + offsetof(MessageDataRecord, payload_10_));
 }
 
 // Dispatcher operands identify each message string through its terminator.
@@ -3908,7 +3908,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     Popup popup;
     Filemap filemap;
     int who = pid_2_who(sender_id);
-    MessageDataRecord *packet = reinterpret_cast<MessageDataRecord *>(message);
+    MessageDataRecord *packet = (MessageDataRecord *)message;
     int sequence = packet->sequence_;
     int faction = packet->faction_;
     unsigned short type = packet->opcode_;
@@ -4555,7 +4555,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         unsigned int old_pending = pending_faction_mask_;
         pending_faction_mask_ = (1 << packet->faction_) | old_pending;
         // A synchronization request: the same header synch() builds and reads.
-        synch(reinterpret_cast<SyncHeaderPrefix *>(message)->opcode,
+        synch(((SyncHeaderPrefix *)message)->opcode,
               packet->payload_14_, packet->payload_18_, packet->payload_1C_,
               message, 0, 0x2101);
         if (old_pending) {

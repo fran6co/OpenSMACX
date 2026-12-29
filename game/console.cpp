@@ -356,9 +356,9 @@ void __cdecl auto_play_callback(int) {
     SetCursorPos(x, y);
 
     PostMessageA(HandleMain, WM_LBUTTONDOWN, 0,
-                 static_cast<unsigned short>((y & 0xff) << 8) | (x & 0xff));
+                 (unsigned short)((y & 0xff) << 8) | (x & 0xff));
     PostMessageA(HandleMain, WM_LBUTTONUP, 0,
-                 static_cast<unsigned short>((y & 0xff) << 8) | (x & 0xff));
+                 (unsigned short)((y & 0xff) << 8) | (x & 0xff));
 }
 
 // Key-cycle dword read/written at 0x5185CE-0x518674, initially -2 in the pinned PE. Adjacent DiploKnownTechColor is independent; full allocation and lifetime remain unverified.
@@ -471,7 +471,7 @@ void __cdecl blink_timer(int timer_id) {
     const int blink_col = HIBYTE(GetAsyncKeyState(1));
     // The image reads Win::instance_ into esi before GetFocus (0x0050EB28).
     const HINSTANCE instance = Win::instance_;
-    if (reinterpret_cast<HINSTANCE>(GetWindowLongA(GetFocus(), GWL_HINSTANCE))
+    if ((HINSTANCE)GetWindowLongA(GetFocus(), GWL_HINSTANCE)
         != instance) {
         return;
     }
@@ -838,7 +838,7 @@ void __cdecl go_timer(int selection_mode) {
     MapWin *&window = MapWinTable[MapWinSelectedSlot];
     window->get_mouse_pos(&mouse_x, &mouse_y);
 
-    const unsigned char control_down = static_cast<unsigned short>(GetAsyncKeyState(VK_CONTROL)) >> 8;
+    const unsigned char control_down = (unsigned short)GetAsyncKeyState(VK_CONTROL) >> 8;
     // The key branch defaults to cursor 1. With Control held and no active
     // cursor, a clear 0x23D1C selects cursor 9; map-wait mode also forces 9.
     int mode = control_down && ConsoleGlobal.cursor_active_ == 0 &&
@@ -989,7 +989,7 @@ Console::Console()
     // compiler calls with the rest of the members - installs both of its
     // vtables (the Win-part table at +0 and the Buffer-part table at +0x444).
 
-    field_23BC8_ = static_cast<unsigned int>(-1);
+    field_23BC8_ = (unsigned int)(-1);
     cursor_active_ = 0;
     field_23BE4_ = 0;
     player_turn_active_ = 0;
@@ -1352,12 +1352,12 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
 
     if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
         update(0, ConsoleDragLineY,
-                           static_cast<int>(pixel_width()), 1, NULL);
+                           (int)pixel_width(), 1, NULL);
         update(ConsoleDragLineX, 0, 1,
                            -dib_.bmiHeader.biHeight, NULL);
-        window_line_raw(static_cast<int>(pixel_width()), line_y,
+        window_line_raw((int)pixel_width(), line_y,
                         0, line_y, 0, 1, 0);
-        window_line_raw(line_x, -static_cast<int>(dib_.bmiHeader.biHeight),
+        window_line_raw(line_x, -(int)dib_.bmiHeader.biHeight,
                         line_x, 0, 0, 1, 0);
         ConsoleDragLineX = line_x;
         ConsoleDragLineY = line_y;
@@ -1591,7 +1591,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
     } else {
         mask = (faction_id != ConsoleGlobal.faction_id_) ? 0x40000000U : 0x20000000U;
     }
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 0; slot < (int)MapWinTableSlots; ++slot) {
         // 0x005108DE `mov eax, [esi*4 + 0x7d3c3c]`. Re-read every iteration,
         // do NOT hoist: cursor_next, MapWin::focus and MapWin::draw_map below
         // can republish the table, and later slots must see that.
@@ -3377,7 +3377,7 @@ void Console::retire_game() { // 0x00514B30
 
     if (IsMultiplayerPBEM) {
         GameDataStateStorage.fields_.lock_masks_.human_mask_ &=
-            static_cast<unsigned char>(~(1u << ConsoleGlobal.faction_id_));
+            (unsigned char)(~(1u << ConsoleGlobal.faction_id_));
         save_game(0);
     }
 
@@ -4766,7 +4766,7 @@ void Console::governor_directives() { // 0x00516DA0
                 }
                 break;
             case 5:
-                BaseCurrent->governor = static_cast<unsigned int>(
+                BaseCurrent->governor = (unsigned int)(
                     PlayersData[faction_id_].base_governor_adv);
                 say_label(703);
                 break;
@@ -5683,14 +5683,14 @@ int Console::on_key_click(int typed_char, int key_code) {
             // Bases[base_id] / Vehs[veh_id] to the pointer of the direct
             // field reads (no reference local; the Mac re-derives them too).
             for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
-                int value = checksum(reinterpret_cast<char *>(&Bases[base_id]), 7, 0);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].nutrients_accumulated), 4, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].minerals_accumulated), 4, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].queue_size), 4, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].queue_production_id[0]), 4, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].resource_sqr_radius), 4, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].spec[0]), 8, value);
-                value = checksum(reinterpret_cast<char *>(&Bases[base_id].facilities_built[0]), 9, value);
+                int value = checksum((char *)&Bases[base_id], 7, 0);
+                value = checksum((char *)&Bases[base_id].nutrients_accumulated, 4, value);
+                value = checksum((char *)&Bases[base_id].minerals_accumulated, 4, value);
+                value = checksum((char *)&Bases[base_id].queue_size, 4, value);
+                value = checksum((char *)&Bases[base_id].queue_production_id[0], 4, value);
+                value = checksum((char *)&Bases[base_id].resource_sqr_radius, 4, value);
+                value = checksum((char *)&Bases[base_id].spec[0], 8, value);
+                value = checksum((char *)&Bases[base_id].facilities_built[0], 9, value);
                 ::clear();
                 say_num(value);
                 says(" Base ");
@@ -5789,12 +5789,12 @@ int Console::on_key_click(int typed_char, int key_code) {
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("UNIT CHECKSUMS", 0, 0, 0, 0);
             for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
-                int value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].x), 2, 0);
-                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].y), 2, value);
-                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].proto_id), 3, value);
-                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].morale), 1, value);
-                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].moves_expended), 1, value);
-                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].home_base_id), 2, value);
+                int value = checksum((char *)&Vehs[veh_id].x, 2, 0);
+                value = checksum((char *)&Vehs[veh_id].y, 2, value);
+                value = checksum((char *)&Vehs[veh_id].proto_id, 3, value);
+                value = checksum((char *)&Vehs[veh_id].morale, 1, value);
+                value = checksum((char *)&Vehs[veh_id].moves_expended, 1, value);
+                value = checksum((char *)&Vehs[veh_id].home_base_id, 2, value);
                 ::clear();
                 say_num(value);
                 says(" Veh ");
@@ -5813,12 +5813,12 @@ int Console::on_key_click(int typed_char, int key_code) {
                 Map *tile = MapTiles;
                 for (y = 0; y < MapLatitudeBounds; ++y) {
                     for (x = y & 1; x < MapLongitudeBounds; x += 2) {
-                        int value = checksum(reinterpret_cast<char *>(&tile->climate), 1, 0);
-                        value = checksum(reinterpret_cast<char *>(&tile->region), 1, value);
-                        value = checksum(reinterpret_cast<char *>(&tile->bit), 4, value);
-                        value = checksum(reinterpret_cast<char *>(&tile->contour), 1, value);
-                        value = checksum(reinterpret_cast<char *>(&tile->territory), 1, value);
-                        value = checksum(reinterpret_cast<char *>(&tile->visible[0]), 1, value);
+                        int value = checksum((char *)&tile->climate, 1, 0);
+                        value = checksum((char *)&tile->region, 1, value);
+                        value = checksum((char *)&tile->bit, 4, value);
+                        value = checksum((char *)&tile->contour, 1, value);
+                        value = checksum((char *)&tile->territory, 1, value);
+                        value = checksum((char *)&tile->visible[0], 1, value);
                         ::clear();
                         say_num(value);
                         says(" (");
@@ -6188,7 +6188,7 @@ int Console::on_key_click(int typed_char, int key_code) {
         zoom(0x207, 0);
         // WORKAROUND(volatile): this arm already checked consumed. A separate
         // read here lets VC6 merge the key loads into EDX at 0x51B081.
-        raw = static_cast<const volatile int &>(key_code);
+        raw = (const volatile int &)key_code;
         goto direction_keys;
     case 0x20051:
         goto quit_confirm;  // WORKAROUND(decl): see 0x10051; the original spelling is unknown

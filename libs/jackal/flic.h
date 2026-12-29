@@ -105,13 +105,13 @@ class Flic {
   // Diplomacy animation methods decode at these stored coordinates and pass
   // the corresponding destination bounds to their owner window.
   int decode_stored_frame() {
-    return decode_frame(static_cast<int>(origin_x_),
-                        static_cast<int>(origin_y_));
+    return decode_frame((int)origin_x_,
+                        (int)origin_y_);
   }
   RECT *update_rect() { return &update_rect_; }
-  int decoded_width() const { return static_cast<int>(decoded_width_); }
-  int decoded_height() const { return static_cast<int>(decoded_height_); }
-  int frame_count() const { return static_cast<int>(header_.frames_); }
+  int decoded_width() const { return (int)decoded_width_; }
+  int decoded_height() const { return (int)decoded_height_; }
+  int frame_count() const { return (int)header_.frames_; }
   void set_transparent_index(unsigned char index) { transparent_index_ = index; }
   unsigned int header_interval() const { return header_.field_10_; }
 

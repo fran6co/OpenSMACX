@@ -318,7 +318,7 @@ void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner,
                               int unused, int x, int y) {
     x -= 5;
     y -= 6;
-    Buffer *buffer = owner ? static_cast<Buffer *>(owner) : 0;
+    Buffer *buffer = owner ? (Buffer *)owner : 0;
     const unsigned char transparent = sprite->transparent_index();
     sprite->draw(buffer, transparent, x, y, 1, 1);
 }

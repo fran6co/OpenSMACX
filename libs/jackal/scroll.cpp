@@ -309,9 +309,9 @@ Scroll::Scroll() {
     scroll_flags_ = ScrollDefaultFlags;
     border_color_ = ScrollCloseStaticDefaults.border_color;
     range_reversed_ = 0;
-    range_minimum_ = static_cast<int>(ScrollDefaultPosition);
+    range_minimum_ = (int)ScrollDefaultPosition;
     range_maximum_ = ScrollCloseStaticDefaults.range_maximum;
-    position_ = static_cast<int>(ScrollDefaultPosition);
+    position_ = (int)ScrollDefaultPosition;
     repeat_delay_ = ScrollCloseStaticDefaults.field_A30;
     drag_position_ = 0xFFFFFFFFU;
     last_step_time_ = 0;
@@ -469,8 +469,8 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
     }
 
     close();
-    scroll_flags_ |= static_cast<unsigned int>(options);
-    scroll_id_ = static_cast<unsigned int>(setting);
+    scroll_flags_ |= (unsigned int)options;
+    scroll_id_ = (unsigned int)setting;
     range_minimum_ = 0;
 
     Sprite **first_icons;
@@ -1217,23 +1217,23 @@ void Scroll::on_mouse_move(int x, int y) {
         }
 
         if (pixel_width() > pixel_height()) {
-            if (x > thumb_rect_.right && static_cast<int>(page_direction_) > 0) {
+            if (x > thumb_rect_.right && (int)page_direction_ > 0) {
                 position_ += paging_;
                 if (position_ > range_maximum_) {
                     position_ = range_maximum_;
                 }
-            } else if (x < thumb_rect_.left && static_cast<int>(page_direction_) < 0) {
+            } else if (x < thumb_rect_.left && (int)page_direction_ < 0) {
                 position_ -= paging_;
                 if (position_ < range_minimum_) {
                     position_ = range_minimum_;
                 }
             }
-        } else if (y > thumb_rect_.bottom && static_cast<int>(page_direction_) > 0) {
+        } else if (y > thumb_rect_.bottom && (int)page_direction_ > 0) {
             position_ += paging_;
             if (position_ > range_maximum_) {
                 position_ = range_maximum_;
             }
-        } else if (y < thumb_rect_.top && static_cast<int>(page_direction_) < 0) {
+        } else if (y < thumb_rect_.top && (int)page_direction_ < 0) {
             position_ -= paging_;
             if (position_ < range_minimum_) {
                 position_ = range_minimum_;
@@ -1513,7 +1513,7 @@ void Scroll::on_redraw() {
     fill(track_color_);
 
     if (border_color_ != -1) {
-        const int color = static_cast<unsigned char>(border_color_);
+        const int color = (unsigned char)border_color_;
         box(&rect2_, color, color);
     }
 
@@ -1540,7 +1540,7 @@ void Scroll::on_redraw() {
 
     // Native6067F2/6067FC and60684B use signed comparisons. The stored
     // word can retain a negative set_bevel_thickness(int) bit pattern.
-    for (int layer = 0; layer < static_cast<LONG>(bevel_thickness_); ++layer) {
+    for (int layer = 0; layer < (LONG)bevel_thickness_; ++layer) {
         box(&thumb, bevel_upper_, bevel_lower_);
         ++thumb.left;
         --thumb.right;
@@ -1581,7 +1581,7 @@ int Scroll::on_button_pressed(int button_id) {
     if (win_parent_ != NULL) {
         const DWORD start_time = timeGetTime();
         if (last_step_time_ == 0 ||
-            static_cast<int>(timeGetTime() - static_cast<DWORD>(last_step_time_)) >=
+            (int)(timeGetTime() - (DWORD)last_step_time_) >=
                 repeat_delay_) {
             if (last_step_time_ == 0) {
                 last_step_time_ = timeGetTime();
@@ -1797,20 +1797,20 @@ void Scroll::compute_thumb_rect(RECT *rect) {
             const LONG far_edge = rect->left + extent;
             drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
-                drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_width() - far_edge));
+                drag_position_ = max(0, min((LONG)drag_position_, pixel_width() - far_edge));
                 offset_rect(rect, drag_position_, 0);
             } else {
-                drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_height() - far_edge));
+                drag_position_ = max(0, min((LONG)drag_position_, pixel_height() - far_edge));
                 offset_rect(rect, 0, drag_position_);
             }
         } else {
             const LONG far_edge = rect->left + extent;
             drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
-                drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_width() - (far_edge << 1)));
+                drag_position_ = max(far_edge, min((LONG)drag_position_, pixel_width() - (far_edge << 1)));
                 offset_rect(rect, drag_position_, 0);
             } else {
-                drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_height() - (far_edge << 1)));
+                drag_position_ = max(far_edge, min((LONG)drag_position_, pixel_height() - (far_edge << 1)));
                 offset_rect(rect, 0, drag_position_);
             }
         }

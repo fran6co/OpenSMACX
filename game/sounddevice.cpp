@@ -352,7 +352,7 @@ Status: Complete
 */
 int Wave_Device::set_hwnd(void *hwnd) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_hwnd(hwnd);
+        return ((Wave_Device *)device_14_)->set_hwnd(hwnd);
     }
     return 0x13;
 }
@@ -373,7 +373,7 @@ Status: Complete
 */
 int Wave_Device::get_hw_mem_size() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_hw_mem_size();
+        return ((Wave_Device *)device_14_)->get_hw_mem_size();
     }
     return 0;
 }
@@ -615,7 +615,7 @@ Status: Complete
 */
 IDirectSound *Wave_Device::get_ds() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_ds();
+        return ((Wave_Device *)device_14_)->get_ds();
     }
     return 0;
 }
@@ -674,7 +674,7 @@ Status: Complete
 */
 int Wave_Device::enable() {
     if (device_14_) {
-        static_cast<Wave_Device *>(device_14_)->enable();
+        ((Wave_Device *)device_14_)->enable();
     }
     return 0;
 }
@@ -696,7 +696,7 @@ Status: Complete
 */
 int Wave_Device::disable() {
     if (device_14_) {
-        static_cast<Wave_Device *>(device_14_)->disable();
+        ((Wave_Device *)device_14_)->disable();
     }
     return 0;
 }
@@ -717,7 +717,7 @@ Status: Complete
 */
 int Wave_Device::is_disabled() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->is_disabled();
+        return ((Wave_Device *)device_14_)->is_disabled();
     }
     return 1;
 }
@@ -739,7 +739,7 @@ Status: Complete
 */
 int Wave_Device::start_raw_dump(char *path) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->start_raw_dump(path);
+        return ((Wave_Device *)device_14_)->start_raw_dump(path);
     }
     return 3;
 }
@@ -760,7 +760,7 @@ Status: Complete
 */
 int Wave_Device::stop_raw_dump() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->stop_raw_dump();
+        return ((Wave_Device *)device_14_)->stop_raw_dump();
     }
     return 3;
 }
@@ -1171,7 +1171,7 @@ Status: Complete
 */
 bool Wave_Device::is_eax() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->is_eax();
+        return ((Wave_Device *)device_14_)->is_eax();
     }
     return false;
 }
@@ -1193,7 +1193,7 @@ Status: Complete
 */
 int Wave_Device::set_eax(EAX_REVERB_PROPERTIES *properties) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_eax(properties);
+        return ((Wave_Device *)device_14_)->set_eax(properties);
     }
     return 0x14;
 }
@@ -1215,7 +1215,7 @@ Status: Complete
 */
 int Wave_Device::set_eax(unsigned long properties) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_eax(properties);
+        return ((Wave_Device *)device_14_)->set_eax(properties);
     }
     return 0x14;
 }
@@ -1237,7 +1237,7 @@ Status: Complete
 */
 int Wave_Device::set_eax_mix(float mix) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_eax_mix(mix);
+        return ((Wave_Device *)device_14_)->set_eax_mix(mix);
     }
     return 0x14;
 }
@@ -1259,7 +1259,7 @@ Status: Complete
 */
 bool Wave_Device::is_3d() {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->is_3d();
+        return ((Wave_Device *)device_14_)->is_3d();
     }
     return false;
 }
@@ -1281,7 +1281,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_position(float x, float y, float z) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_listener_position(x, y, z);
+        return ((Wave_Device *)device_14_)->set_listener_position(x, y, z);
     }
     return 0x14;
 }
@@ -1303,7 +1303,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_position(float *x, float *y, float *z) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_listener_position(x, y, z);
+        return ((Wave_Device *)device_14_)->get_listener_position(x, y, z);
     }
     return 0x14;
 }
@@ -1325,7 +1325,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_xpos(float x) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_listener_xpos(x);
+        return ((Wave_Device *)device_14_)->set_listener_xpos(x);
     }
     return 0x14;
 }
@@ -1347,7 +1347,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_xpos(float *x) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_listener_xpos(x);
+        return ((Wave_Device *)device_14_)->get_listener_xpos(x);
     }
     return 0x14;
 }
@@ -1369,7 +1369,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_ypos(float y) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_listener_ypos(y);
+        return ((Wave_Device *)device_14_)->set_listener_ypos(y);
     }
     return 0x14;
 }
@@ -1391,7 +1391,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_ypos(float *y) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_listener_ypos(y);
+        return ((Wave_Device *)device_14_)->get_listener_ypos(y);
     }
     return 0x14;
 }
@@ -1413,7 +1413,7 @@ Status: Complete
 */
 int Wave_Device::set_listener_zpos(float z) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->set_listener_zpos(z);
+        return ((Wave_Device *)device_14_)->set_listener_zpos(z);
     }
     return 0x14;
 }
@@ -1435,7 +1435,7 @@ Status: Complete
 */
 int Wave_Device::get_listener_zpos(float *z) {
     if (device_14_) {
-        return static_cast<Wave_Device *>(device_14_)->get_listener_zpos(z);
+        return ((Wave_Device *)device_14_)->get_listener_zpos(z);
     }
     return 0x14;
 }
@@ -1827,7 +1827,7 @@ Return Value: n/a
 Status: Complete
 */
 int Midi_Device::enable() {
-    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
+    Midi_Device *device = (Midi_Device *)device_14_;
     if (device) {
         device->enable();
     }
@@ -1852,7 +1852,7 @@ Return Value: n/a
 Status: Complete
 */
 int Midi_Device::disable() {
-    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
+    Midi_Device *device = (Midi_Device *)device_14_;
     if (device) {
         device->disable();
     }
@@ -1877,7 +1877,7 @@ Return Value: the device's answer, or 1 when none is wrapped
 Status: Complete
 */
 int Midi_Device::is_disabled() {
-    Midi_Device *device = static_cast<Midi_Device *>(device_14_);
+    Midi_Device *device = (Midi_Device *)device_14_;
     // THE DEVICE PATH FIRST AND THE DEFAULT LAST, which is the opposite of
     // what a guard clause writes: the image does `je` FORWARD to the
     // `mov eax, 1` and falls through into the call.
@@ -2007,7 +2007,7 @@ int Wave_In_Device::release() {
 // calls     (none)
 // indirect  0x004C5A90
 int Wave_In_Device::set_codec(unsigned long codec) {
-    Wave_In_Device *const delegate = static_cast<Wave_In_Device *>(device_14_);
+    Wave_In_Device *const delegate = (Wave_In_Device *)device_14_;
     if (delegate != 0) {
         return delegate->set_codec(codec);
     }
@@ -2035,7 +2035,7 @@ int Wave_In_Device::set_codec(unsigned long codec) {
 // calls     (none)
 // indirect  0x004C5AB0
 int Wave_In_Device::set_vxw_key(signed char *key) {
-    Wave_In_Device *const delegate = static_cast<Wave_In_Device *>(device_14_);
+    Wave_In_Device *const delegate = (Wave_In_Device *)device_14_;
     if (delegate != 0) {
         return delegate->set_vxw_key(key);
     }
@@ -2224,7 +2224,7 @@ Return Value: 0, always
 Status: Complete
 */
 int Wave_In_Device::start_record() {
-    Wave_In_Device *device = static_cast<Wave_In_Device *>(device_14_);
+    Wave_In_Device *device = (Wave_In_Device *)device_14_;
     if (device) {
         device->start_record();
     }
@@ -2247,7 +2247,7 @@ Return Value: 0, always
 Status: Complete
 */
 int Wave_In_Device::end_record() {
-    Wave_In_Device *device = static_cast<Wave_In_Device *>(device_14_);
+    Wave_In_Device *device = (Wave_In_Device *)device_14_;
     if (device) {
         device->end_record();
     }

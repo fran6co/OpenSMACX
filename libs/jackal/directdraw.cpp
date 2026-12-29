@@ -94,14 +94,14 @@ int DirectDrawSelectionCancelled = 0;
 // kind game
 BOOL CALLBACK direct_draw_device_callback(GUID *guid, LPSTR description,
                                          LPSTR /*driver_name*/, LPVOID context) {
-    BasePop *popup = static_cast<BasePop *>(context);
+    BasePop *popup = (BasePop *)context;
     popup->dialogs().item(description, DirectDrawDeviceCount);
     if (guid == 0) {
         DirectDrawDriverGUIDs[DirectDrawDeviceCount] = 0;
         ++DirectDrawDeviceCount;
         return 1;
     }
-    GUID *allocated = static_cast<GUID *>(mem_get(16));
+    GUID *allocated = (GUID *)mem_get(16);
     DirectDrawDriverGUIDs[DirectDrawDeviceCount] = allocated;
     if (allocated != 0) {
         ++DirectDrawDeviceCount;
@@ -135,11 +135,11 @@ GUID *__cdecl select_direct_draw_device() {
 // kind game
 HRESULT CALLBACK choose_display_mode(LPDDSURFACEDESC description, LPVOID context) {
     const DWORD density = (description->dwBackBufferCount + 1u) *
-        static_cast<DWORD>(description->lPitch) * description->dwHeight * 2u;
+        (DWORD)description->lPitch * description->dwHeight * 2u;
     if (density < DirectDrawDensityLimit) {
         const DWORD width = description->dwWidth;
         if (width <= 0x400u) {
-            DWORD *selected_width = static_cast<DWORD *>(context);
+            DWORD *selected_width = (DWORD *)context;
             if (width > *selected_width) {
                 *selected_width = width;
             }
@@ -165,7 +165,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         return 0x12;
     }
     if (created->QueryInterface(IID_IDirectDraw2,
-                               reinterpret_cast<void **>(&BufferDirectDraw)) != 0) {
+                               (void **)&BufferDirectDraw) != 0) {
         created->Release();
         return 0x12;
     }
@@ -188,7 +188,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         return 0x12;
     }
     DirectDrawDensityLimit = (description.dwBackBufferCount + 1u) *
-        description.dwHeight * static_cast<DWORD>(description.lPitch) +
+        description.dwHeight * (DWORD)description.lPitch +
         DirectDrawDriverCaps.dwVidMemFree;
 
     {
@@ -217,7 +217,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         }
         // VC6's signed (width * 3) / 4, even if a callback supplied a
         // width outside the ordinary 0..1024 callback range.
-        const int product = static_cast<int>(selected_width * 3u);
+        const int product = (int)(selected_width * 3u);
         if (BufferDirectDraw->SetDisplayMode(selected_width, product / 4,
                                             bit_depth, 0, 0) != 0) {
             BufferDirectDraw->Release();
@@ -229,7 +229,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         DirectDrawClipRect.left = 0;
         DirectDrawClipRect.top = 0;
         DirectDrawClipRect.bottom =
-            static_cast<int>(selected_width * 3u) / 4;
+            (int)(selected_width * 3u) / 4;
 
         IDirectDrawSurface *primary;
         IDirectDrawSurface *backbuffer;
@@ -250,14 +250,14 @@ int __cdecl init_direct_draw(int bit_depth) {
             return 0x12;
         }
         primary->QueryInterface(IID_IDirectDrawSurface2,
-                               reinterpret_cast<void **>(&DirectDrawSurface));
+                               (void **)&DirectDrawSurface);
         backbuffer->QueryInterface(IID_IDirectDrawSurface2,
-                                  reinterpret_cast<void **>(&DirectDrawBackBuffer));
+                                  (void **)&DirectDrawBackBuffer);
         if (bit_depth == 8 &&
             BufferDirectDraw->CreatePalette(
                 // Native forwards the Palette's proven entries_ prefix (+0),
                 // including a null PaletteActive; no null-this accessor call.
-                4, reinterpret_cast<PALETTEENTRY *>(PaletteActive),
+                4, (PALETTEENTRY *)PaletteActive,
                 &DirectDrawPalette, 0) != 0) {
             BufferDirectDraw->Release();
             BufferDirectDraw = 0;
@@ -329,7 +329,7 @@ void __cdecl unused_stub_253() {
 // kind game
 HDC __cdecl get_direct_draw_dc() {
     HDC handle = DirectDrawHdc;
-    Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(Win::hdc_ref_count_) + 1u);
+    Win::hdc_ref_count_ = (int)((DWORD)Win::hdc_ref_count_ + 1u);
     IDirectDrawSurface2 *surface = DirectDrawSurface;
     if (surface != 0 && handle == 0) {
         surface->GetDC(&DirectDrawHdc);
@@ -345,7 +345,7 @@ HDC __cdecl get_direct_draw_dc() {
 void __cdecl release_direct_draw_dc() {
     const int count = Win::hdc_ref_count_;
     IDirectDrawSurface2 *surface = DirectDrawSurface;
-    Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(count) - 1u);
+    Win::hdc_ref_count_ = (int)((DWORD)count - 1u);
     if (surface != 0) {
         HDC handle = DirectDrawHdc;
         if (handle != 0) {
@@ -385,7 +385,7 @@ void __cdecl set_back_buffer_clip(RECT *clip_rect) {
     region.header.nRgnSize = 0x10;
     region.header.rcBound = intersection;
     region.rectangle = intersection;
-    DirectDrawClipper->SetClipList(reinterpret_cast<RGNDATA *>(&region), 0);
+    DirectDrawClipper->SetClipList((RGNDATA *)&region, 0);
     // Both globals are reloaded after SetClipList, not cached before it.
     DirectDrawBackBuffer->SetClipper(DirectDrawClipper);
 }
@@ -411,7 +411,7 @@ void __cdecl reset_back_buffer_clip() {
         region.header.nRgnSize = 0x10;
         region.header.rcBound = intersection;
         region.rectangle = intersection;
-        DirectDrawClipper->SetClipList(reinterpret_cast<RGNDATA *>(&region), 0);
+        DirectDrawClipper->SetClipList((RGNDATA *)&region, 0);
         DirectDrawBackBuffer->SetClipper(DirectDrawClipper);
     }
 }

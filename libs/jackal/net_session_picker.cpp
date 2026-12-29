@@ -166,9 +166,9 @@ Status: Complete
 */
 
 int NetSessionPickerWin::scale_client_width(int factor) {
-    const unsigned int product = static_cast<unsigned int>(tail_.client_width_) *
-                             static_cast<unsigned int>(factor);
-    return static_cast<int>(product) / 600;
+    const unsigned int product = (unsigned int)tail_.client_width_ *
+                             (unsigned int)factor;
+    return (int)product / 600;
 }
 
 /*
@@ -191,9 +191,9 @@ Status: Complete
 */
 
 int NetSessionPickerWin::scale_client_height(int factor) {
-    const unsigned int product = static_cast<unsigned int>(tail_.client_height_) *
-                             static_cast<unsigned int>(factor);
-    return static_cast<int>(product) / 440;
+    const unsigned int product = (unsigned int)tail_.client_height_ *
+                             (unsigned int)factor;
+    return (int)product / 440;
 }
 
 // WORKAROUND(decl): a captioned GraphicWin::init overload without menu and
@@ -212,8 +212,8 @@ static inline int graphic_init(GraphicWin *win, int x, int y, int width,
 
 static inline int button_bottom(Font *font, const NetSessionPickerTail &client) {
   // The sevenfold product wraps before the signed division.
-  const unsigned int product = static_cast<unsigned int>(font->pixel_height()) * 7;
-  return static_cast<int>(product) / 4 + client.client_height_;
+  const unsigned int product = (unsigned int)font->pixel_height() * 7;
+  return (int)product / 4 + client.client_height_;
 }
 
 static inline void position_buttons(RECT *rect, int width, int height,
@@ -326,7 +326,7 @@ int NetSessionPickerWin::start_refresh_timer() {
   // Native 0x63C340 passes this owner through Time's existing integer
   // callback-context ABI; the old Win attribution read beyond sizeof(Win).
   if (refresh_timer_.start(refresh_timer_callback,
-                           static_cast<int>(reinterpret_cast<unsigned int>(this)),
+                           (int)((unsigned int)this),
                            1000, 5) != 0) {
     return 0;
   }
@@ -340,7 +340,7 @@ int NetSessionPickerWin::start_refresh_timer() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?refresh_if_focused@NetSessionPickerWin@@QAEXXZ
 void NetSessionPickerWin::refresh_if_focused() {
-  if (Win::focus_window_ == static_cast<Win *>(this)) refresh_player_list();
+  if (Win::focus_window_ == (Win *)this) refresh_player_list();
 }
 
 // ORIGINAL: 0x0063C3A0 sub_63c3a0 0x0063C3A0-0x0063C4D6 FILE BYTE_EXACT
@@ -371,9 +371,9 @@ void NetSessionPickerWin::on_button_clicked(int action) {
 void __cdecl NetSessionPickerWin::refresh_timer_callback(int context) {
   // Keep the image's int payload ABI and the nonzero/focus guard order.
   if (context == 0) return;
-  NetSessionPickerWin *owner = reinterpret_cast<NetSessionPickerWin *>(
-      static_cast<unsigned int>(static_cast<unsigned int>(context)));
-  if (Win::focus_window_ == static_cast<Win *>(owner)) owner->refresh_player_list();
+  NetSessionPickerWin *owner = (NetSessionPickerWin *)(
+      (unsigned int)((unsigned int)context));
+  if (Win::focus_window_ == (Win *)owner) owner->refresh_player_list();
 }
 
 // ORIGINAL: 0x0063C500 nullsub_175 0x0063C500-0x0063C503 BYTE_EXACT
@@ -499,7 +499,7 @@ void NetSessionPickerWin::refresh_player_list() {
         char *text = list->current_ != 0
             ? list->current_entry()->session_name_
             : 0;
-        view->item(text, static_cast<int>(reinterpret_cast<unsigned int>(item_id)));
+        view->item(text, (int)((unsigned int)item_id));
         ++index;
       } while (index < sessions_.entry_count_);
     }
@@ -565,12 +565,12 @@ void NetSessionPickerWin::draw_selected_rows() {
 
   // ListBox::item stores the given ID in Dialog::item_list_; the refresh
   // operation passes the exact SessionStruct* payload as that ID.
-  SessionStruct *selected = reinterpret_cast<SessionStruct *>(
-      static_cast<unsigned int>(static_cast<unsigned int>(selected_id)));
+  SessionStruct *selected = (SessionStruct *)(
+      (unsigned int)((unsigned int)selected_id));
   PlayerList &list = selected->players();
 
   rect = *rows;
-  rect.top += static_cast<int>(selected->max_players_) * tail_.row_height_;
+  rect.top += (int)selected->max_players_ * tail_.row_height_;
   Buffer::change_color(&rect, tail_.selected_row_color_,
                        tail_.selected_text_color_a_);
 
@@ -590,7 +590,7 @@ void NetSessionPickerWin::draw_selected_rows() {
       char *text = payload->text;
       if (text != 0) {
         Buffer::write_l(text, &rect,
-                        static_cast<unsigned int>(strlen(text)));
+                        (unsigned int)strlen(text));
       }
     }
     rect.top += tail_.row_height_;
@@ -677,11 +677,11 @@ Status: Complete
 void __cdecl draw_picker_blank(GraphicWin *window, void *gate_context, int unused,
                        int x, int top, int region_height) {
   if (gate_context != 0 &&
-      *reinterpret_cast<const unsigned int *>(
-          static_cast<const unsigned char *>(gate_context) + 8) != 0) {
+      *(const unsigned int *)(
+          (const unsigned char *)gate_context + 8) != 0) {
     Buffer *destination;
     if (window != 0) {
-      destination = static_cast<Buffer *>(window);
+      destination = (Buffer *)window;
     } else {
       destination = 0;
     }

@@ -49,9 +49,9 @@ int ServiceList::fill_entry(ServiceStruct *payload) {
         char *copy;
         if (allocator_ != 0) {
             const size_t length = strlen(text) + 1;
-            copy = static_cast<char *>(allocator_->get(length));
+            copy = (char *)allocator_->get(length);
         } else {
-            copy = static_cast<char *>(mem_get(strlen(text) + 1));
+            copy = (char *)mem_get(strlen(text) + 1);
         }
         payload->name_ = copy;
         if (copy == 0) return 4;
@@ -86,9 +86,9 @@ int SessionList::fill_entry(SessionStruct *payload) {
         payload->session_name_ = 0;
     } else {
         if (allocator_ != 0) {
-            payload->session_name_ = static_cast<char *>(allocator_->get(strlen(session_name_) + 1));
+            payload->session_name_ = (char *)allocator_->get(strlen(session_name_) + 1);
         } else {
-            payload->session_name_ = static_cast<char *>(mem_get(strlen(session_name_) + 1));
+            payload->session_name_ = (char *)mem_get(strlen(session_name_) + 1);
         }
         if (payload->session_name_ == 0) {
             return 4;
@@ -100,9 +100,9 @@ int SessionList::fill_entry(SessionStruct *payload) {
         payload->password_ = 0;
     } else {
         if (allocator_ != 0) {
-            payload->password_ = static_cast<char *>(allocator_->get(strlen(password_) + 1));
+            payload->password_ = (char *)allocator_->get(strlen(password_) + 1);
         } else {
-            payload->password_ = static_cast<char *>(mem_get(strlen(password_) + 1));
+            payload->password_ = (char *)mem_get(strlen(password_) + 1);
         }
         if (payload->password_ == 0) {
             return 4;
@@ -208,9 +208,9 @@ int PlayerList::fill_entry(PlayerStruct *payload) {
         if (allocator_ != 0) {
             size_t const length = strlen(source_text_) + 1;
             // Native 5D4C73 reloads allocator_ AFTER the strlen call.
-            payload->text = static_cast<char *>(allocator_->get(length));
+            payload->text = (char *)allocator_->get(length);
         } else {
-            payload->text = static_cast<char *>(mem_get(strlen(source_text_) + 1));
+            payload->text = (char *)mem_get(strlen(source_text_) + 1);
         }
         if (payload->text == 0) {
             return 4;

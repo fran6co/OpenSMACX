@@ -65,7 +65,7 @@ class StringBox : public GraphicWin {
       if (win_parent_ == 0 || win_parent_->is_graphicwin() == 0) {
           return 1;
       }
-      return static_cast<GraphicWin *>(win_parent_)->on_link_clicked(id, link);
+      return ((GraphicWin *)win_parent_)->on_link_clicked(id, link);
   }
 
   int add(char *text, int index, int flag);

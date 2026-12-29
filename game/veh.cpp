@@ -657,8 +657,8 @@ Status: Complete
 */
 
 void __cdecl fill_eight_bytes_ff(void *target) {
-    *static_cast<unsigned int *>(target) = 0xFFFFFFFFU;
-    unsigned char *const bytes = static_cast<unsigned char *>(target);
+    *(unsigned int *)target = 0xFFFFFFFFU;
+    unsigned char *const bytes = (unsigned char *)target;
     const unsigned char fill = 0xFF;
     bytes[4] = fill;
     bytes[5] = fill;
@@ -2955,7 +2955,7 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
     const int vehicle = veh_fake(prototype, WorkshopDesignFaction);
     if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopDesignFaction))
         Vehs[vehicle].order = 1;
-    veh_draw(window ? static_cast<Buffer *>(window) : 0,
+    veh_draw(window ? (Buffer *)window : 0,
              vehicle, x, y, zoom, 0x2044, 0);
     // The original publishes unity, rather than restoring the previous scale.
     Sprite::set_global_scale(1, 1);

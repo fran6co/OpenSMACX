@@ -323,10 +323,10 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
     delta *= 128.0f;
     if (position->values[0] < -delta) return true;
     if (position->values[0] >
-        static_cast<float>(view->bounds_.values_[4]) + delta) return true;
+        (float)view->bounds_.values_[4] + delta) return true;
     if (position->values[1] < -delta) return true;
     if (position->values[1] >
-        static_cast<float>(view->bounds_.values_[5]) + delta) return true;
+        (float)view->bounds_.values_[5] + delta) return true;
     return false;
 }
 

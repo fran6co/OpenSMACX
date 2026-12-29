@@ -60,7 +60,7 @@
 // Step the list and return the new entry's flags. Provisional name.
 static inline int next_flags(StringList *list) {
     list->next_entry();
-    return list->current_ ? static_cast<int>(list->current_entry()->field_8_) : 0;
+    return list->current_ ? (int)(list->current_entry()->field_8_) : 0;
 }
 
 
@@ -313,7 +313,7 @@ void CheckBox::flip_position(int pos) {
     // virtual base - the compiler's member access walks the vbtable exactly
     // where the old hand walk read it.
     int *const selected = &selected_position_;
-    const unsigned int mask = 1U << static_cast<unsigned int>(pos);
+    const unsigned int mask = 1U << (unsigned int)pos;
     if (*selected & mask) {
         *selected &= ~mask;
     } else {
@@ -404,8 +404,8 @@ Return Value: the state word masked to the requested bit
 Status: Complete
 */
 int CheckBox::is_position_checked(int pos) {
-    const unsigned int mask = 1U << static_cast<unsigned int>(pos);
-    return static_cast<int>(selected_position_ & mask);
+    const unsigned int mask = 1U << (unsigned int)pos;
+    return (int)(selected_position_ & mask);
 }
 
 
@@ -549,7 +549,7 @@ void CheckBox::draw_item(int position, int state, int) {
             this, pos_to_id(position),
             state != 0 ? 2 : hover_index_ == position,
             &area) == 0) {
-        static_cast<GraphicWin *>(parent)->copy(
+        ((GraphicWin *)parent)->copy(
             this, window_x_ + x, window_y_ + y, x, y,
             item_width_, item_height);
 
@@ -757,7 +757,7 @@ void CheckBox::on_redraw() {
     const int handled = parent->on_dialog_back_draw(
         this);
     if (handled == 0) {
-        static_cast<GraphicWin *>(parent)->copy(
+        ((GraphicWin *)parent)->copy(
             this, window_x_, window_y_, 0, 0,
             pixel_width(),
             -dib_.bmiHeader.biHeight);

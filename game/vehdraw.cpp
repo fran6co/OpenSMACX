@@ -625,9 +625,9 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     const int draw_x = x + by_zoom(50, zoom);
     const int draw_y = y + by_zoom(50, zoom);
     VehCaviarModel.render(buffer, draw_x, draw_y,
-        ((static_cast<unsigned int>(flags) >> 12) & 2) | 1);
+        (((unsigned int)flags >> 12) & 2) | 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y,
-        (static_cast<unsigned int>(flags) >> 12) & 2);
+        ((unsigned int)flags >> 12) & 2);
 }
 
 
@@ -700,7 +700,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     vehdraw_construct_vehicle(vehicle_id, &VehCaviarModel);
     const int rotation = (frame - 3) & 7;
     VehCaviarModel.set_scene_rotation(
-        static_cast<float>(rotation) * 0.785375f
+        (float)rotation * 0.785375f
             - VehDrawCameraOrientation.values[0],
         0.0f, 0.0f);
 
@@ -1084,7 +1084,7 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
         renderer->add_object(&VctpCaviarModel, body_colors, 0);
         renderer->add_object(&g_VCTB_CAVIARDATA, VehDrawAnimationStep % 15);
         if (TutWinDesWindow.is_visible())
-            VehDrawAnimationStep = static_cast<int>(static_cast<unsigned int>(VehDrawAnimationStep) + 1u);
+            VehDrawAnimationStep = (int)((unsigned int)VehDrawAnimationStep + 1u);
         if (armor_grade == 0) renderer->add_object(&VCT0Mesh[0], body_colors, armor_grade);
         break;
     case 8:

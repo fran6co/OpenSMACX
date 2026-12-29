@@ -185,9 +185,9 @@ int BaseButton::init_with_font(Font *font, char *name, int id, int x, int y,
                      int width, Win *parent, int style_flag) {
     if (font == 0) return 3;
     // The product wraps to 32 bits before the signed division by four.
-    const unsigned int font_height = static_cast<unsigned int>(font->height_);
+    const unsigned int font_height = (unsigned int)font->height_;
     const int result = init(name, id, x, y, width,
-        static_cast<int>(font_height * 7u) / 4,
+        (int)(font_height * 7u) / 4,
         parent, style_flag);
     if (result != 0) return result;
     set_font(font, 0, 0, 0);
@@ -247,7 +247,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         // name_ is overwritten without being freed first. The slot-0x168 close
         // above is what released and zeroed the previous string, and the
         // original relies on that instead of repeating set_name's guard.
-        LPSTR const allocated = static_cast<LPSTR>(mem_get(static_cast<int>(len)));
+        LPSTR const allocated = (LPSTR)mem_get((int)len);
         name_ = allocated;
         if (!allocated) {
             return 4;
@@ -272,7 +272,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         return status;
     }
 
-    button_id_ = static_cast<unsigned int>(id);
+    button_id_ = (unsigned int)id;
 
     // Slot s tier t of the shared default table lives at
     // 0x00697060 + s * 0xC + t * 4, so tier 0 reads 0x00697060, 0x0069706C,
@@ -280,14 +280,14 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
     // construction, so a set_def_text_color issued between construct and init
     // is the one that lands.
     Buffer::set_text_color(
-        static_cast<int>(BaseButtonDefaults[5]), static_cast<int>(BaseButtonDefaults[8]),
-        static_cast<int>(BaseButtonDefaults[11]), static_cast<int>(BaseButtonDefaults[14]));
+        (int)BaseButtonDefaults[5], (int)BaseButtonDefaults[8],
+        (int)BaseButtonDefaults[11], (int)BaseButtonDefaults[14]);
     Buffer::set_text_color2(
-        static_cast<int>(BaseButtonDefaults[6]), static_cast<int>(BaseButtonDefaults[9]),
-        static_cast<int>(BaseButtonDefaults[12]), static_cast<int>(BaseButtonDefaults[15]));
+        (int)BaseButtonDefaults[6], (int)BaseButtonDefaults[9],
+        (int)BaseButtonDefaults[12], (int)BaseButtonDefaults[15]);
     Buffer::set_text_color3(
-        static_cast<int>(BaseButtonDefaults[7]), static_cast<int>(BaseButtonDefaults[10]),
-        static_cast<int>(BaseButtonDefaults[13]), static_cast<int>(BaseButtonDefaults[16]));
+        (int)BaseButtonDefaults[7], (int)BaseButtonDefaults[10],
+        (int)BaseButtonDefaults[13], (int)BaseButtonDefaults[16]);
 
     // The fourth font slot is a literal null pushed at 0x00607335, not a
     // fourth default. set_font's result is discarded, so an uninitialised
@@ -882,7 +882,7 @@ Status: Complete
 // The context is borrowed from the owning button's live timer registration.
 void __cdecl BaseButton::timer_callback_daemon(int stage, void *context) {
     if (context) {
-        static_cast<BaseButton *>(context)->timer_callback(stage);
+        ((BaseButton *)context)->timer_callback(stage);
     }
 }
 

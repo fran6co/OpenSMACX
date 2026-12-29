@@ -306,7 +306,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         if (action == 0) {
             return 0;
         }
-        Vehs[veh_id].probe_action = static_cast<unsigned char>(action);
+        Vehs[veh_id].probe_action = (unsigned char)action;
     } else {
         action = Vehs[veh_id].probe_action;
     }

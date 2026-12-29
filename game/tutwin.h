@@ -67,7 +67,7 @@ class TutWin : public Popup {
   void tour();
   // DesignWin's modal setup advances the tutorial before opening its callout.
   // Keep the stage in its existing, image-pinned dword at 0x53C0.
-  void set_tour_stage(int stage) { tour_stage_ = static_cast<unsigned int>(stage); }
+  void set_tour_stage(int stage) { tour_stage_ = (unsigned int)stage; }
   // Console::turn_hints tests the existing tutorial guard before any callout.
   bool tutorial_blocked() const { return popup_closed_ != 0; }
   void on_button_clicked(int button_id);

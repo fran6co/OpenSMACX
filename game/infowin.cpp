@@ -612,7 +612,7 @@ void InfoWin::setup_text() {
                     for (turn = 1; turn <= GameDataStateStorage.fields_.turn_current_num_;
                          turn += step) {
                         int plot_y = rect.bottom
-                            - static_cast<short>(FactionRankingHistory[turn * MaxPlayerNum + k])
+                            - (short)(FactionRankingHistory[turn * MaxPlayerNum + k])
                                 / y_divisor - 1;
                         if (turn > 1) {
                             // strcmp, not strstr (0x00457D0C): every faction but

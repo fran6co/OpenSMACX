@@ -65,8 +65,8 @@ Sprite::Sprite() {
     // The image interleaves the accounting update between the first two
     // field stores; plain member stores give that order.
     ppszFileName_ = 0;
-    Sprite::memory_used_ = static_cast<int>(
-        static_cast<unsigned int>(Sprite::memory_used_) + sizeof(Sprite));
+    Sprite::memory_used_ = (int)(
+        (unsigned int)Sprite::memory_used_ + sizeof(Sprite));
     pcBits_ = 0;
     iSpriteWidth2_ = 0;
     iSpriteWidth_ = 0;
@@ -152,7 +152,7 @@ int Sprite::init(char *filename, int width, int height) {
     iLeftOffset_ = 0;
     iTopOffset_ = 0;
     fObj1Exists_ = 0;
-    ppszFileName_ = static_cast<char *>(mem_get(strlen(filename) + 1));
+    ppszFileName_ = (char *)mem_get(strlen(filename) + 1);
     if (ppszFileName_ == 0) {
         return 4;
     }
@@ -258,15 +258,15 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         if (height == 0) {
             return 3;
         }
-        if (left + width > static_cast<int>(buffer->dib_.bmiHeader.biWidth)) {
+        if (left + width > (int)buffer->dib_.bmiHeader.biWidth) {
             return 3;
         }
-        if (top + height > -static_cast<int>(buffer->dib_.bmiHeader.biHeight)) {
+        if (top + height > -(int)buffer->dib_.bmiHeader.biHeight) {
             return 3;
         }
 
         transparent &= 0xff;
-        cTransparentIndex_ = static_cast<unsigned char>(transparent);
+        cTransparentIndex_ = (unsigned char)transparent;
         iWidth_ = width;
         iHeight_ = height;
         pixels = buffer->get_data(left, top);
@@ -367,14 +367,14 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         // else comes off the CRT as plain owned memory.
         pcBits_ = 0;
         if (heap != 0) {
-            pcBits_ = static_cast<unsigned char *>(heap->get_mem(iSpriteHeight_ * iSpriteWidth_));
+            pcBits_ = (unsigned char *)heap->get_mem(iSpriteHeight_ * iSpriteWidth_);
             if (pcBits_ != 0) {
                 fObj1Exists_ = 1;
             }
         }
         do_sound();
         if (pcBits_ == 0) {
-            pcBits_ = static_cast<unsigned char *>(mem_get(iSpriteWidth_ * iSpriteHeight_));
+            pcBits_ = (unsigned char *)mem_get(iSpriteWidth_ * iSpriteHeight_);
             if (pcBits_ == 0) {
                 if (ppszFileName_ != 0) {
                     free_if_set(ppszFileName_);
@@ -584,7 +584,7 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -593,7 +593,7 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
         Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
         Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
     }
-    SpriteRasterColorIndex = static_cast<unsigned char>(color);
+    SpriteRasterColorIndex = (unsigned char)color;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -615,7 +615,7 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
         // logical width, while later rows advance by the pitch.
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * iSpriteWidth_;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -726,10 +726,10 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -740,7 +740,7 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -1712,7 +1712,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
     if (scale_numerator_ != scale_denominator_
         && (cached_scale_numerator_ != scale_numerator_
             || cached_scale_denominator_ != scale_denominator_)) {
-        scaling_ratio_ = static_cast<float>(scale_numerator_) / scale_denominator_;
+        scaling_ratio_ = (float)scale_numerator_ / scale_denominator_;
         if (scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -1721,7 +1721,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
         cached_scale_numerator_ = scale_numerator_;
         cached_scale_denominator_ = scale_denominator_;
     }
-    transparent = static_cast<unsigned char>(transparent);
+    transparent = (unsigned char)transparent;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -1741,7 +1741,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -1869,7 +1869,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (scale_numerator_ < scale_denominator_) {
@@ -2770,7 +2770,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -2779,7 +2779,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
         Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
         Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
     }
-    transparent = static_cast<unsigned char>(transparent);
+    transparent = (unsigned char)transparent;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -2799,7 +2799,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -2949,10 +2949,10 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -2963,7 +2963,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -4060,7 +4060,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -4088,7 +4088,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -4209,10 +4209,10 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -4223,7 +4223,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -5188,7 +5188,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -5216,7 +5216,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -5338,10 +5338,10 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -5352,7 +5352,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -6352,7 +6352,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -6361,7 +6361,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
         Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
         Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
     }
-    transparent = static_cast<unsigned char>(transparent);
+    transparent = (unsigned char)transparent;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -6381,7 +6381,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -6515,10 +6515,10 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -6529,7 +6529,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -7620,7 +7620,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -7629,7 +7629,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
         Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
         Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
     }
-    transparent = static_cast<unsigned char>(transparent);
+    transparent = (unsigned char)transparent;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -7649,7 +7649,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -7775,10 +7775,10 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                             pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -7789,7 +7789,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -8753,7 +8753,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
     if (Sprite::scale_numerator_ != Sprite::scale_denominator_
         && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
             || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
+        Sprite::scaling_ratio_ = (float)Sprite::scale_numerator_ / Sprite::scale_denominator_;
         if (Sprite::scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
@@ -8762,7 +8762,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
         Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
         Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
     }
-    transparent = static_cast<unsigned char>(transparent);
+    transparent = (unsigned char)transparent;
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
@@ -8782,7 +8782,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
         }
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterOutputRowCount = rect_height(&rc_clip);
         SpriteRasterDestinationWidth = rect_width(&rc_clip);
@@ -8904,10 +8904,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -8918,7 +8918,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+        dest_ptr = (unsigned char *)destination->locked_bits_ + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
@@ -10152,10 +10152,10 @@ int Sprite::change_color(int old_color, int new_color) {
     unsigned char *pixels;
     int group_count;
     int tail_count;
-    old_color = static_cast<unsigned char>(old_color);
+    old_color = (unsigned char)old_color;
     pixels = pcBits_;
     group_count = (iSpriteHeight_ * iSpriteWidth2_) >> 2;
-    new_color = static_cast<unsigned char>(new_color);
+    new_color = (unsigned char)new_color;
     tail_count = (iSpriteHeight_ * iSpriteWidth2_) - (group_count << 2);
     // Hand-written assembly: unrolled compare chains with `loop`, `and ecx,ecx` tests, mov ah writes.
     // A zero group count skips the tail too; a negative product wraps the LOOP count.
@@ -10262,7 +10262,7 @@ int Sprite::copy(Sprite *destination) {
     destination->fObj1Exists_ = 0;
     unsigned int size = iSpriteWidth2_;
     size *= iSpriteHeight_;
-    unsigned char *pixels = static_cast<unsigned char *>(mem_get(size));
+    unsigned char *pixels = (unsigned char *)mem_get(size);
     destination->pcBits_ = pixels;
     if (pixels == 0) {
         return 4;
@@ -10319,7 +10319,7 @@ int Sprite::create_blank(int width, int height, int depth) {
     iHeight_ = height;
     iTopOffset_ = 0;
     cTransparentIndex_ = depth;
-    pcBits_ = static_cast<unsigned char *>(mem_get(1));
+    pcBits_ = (unsigned char *)mem_get(1);
     return pcBits_ ? 0 : 4;
 }
 
@@ -10339,23 +10339,23 @@ int Sprite::save(const char *filename) {
     if (pcBits_ == 0) {
         return 7;
     }
-    SpriteFileHeader *header = static_cast<SpriteFileHeader *>(fm.create(
+    SpriteFileHeader *header = (SpriteFileHeader *)fm.create(
         filename,
-        static_cast<unsigned int>(iSpriteWidth_) *
-            static_cast<unsigned int>(iSpriteHeight_) + 0x2cu, 1));
+        (unsigned int)iSpriteWidth_ *
+            (unsigned int)iSpriteHeight_ + 0x2cu, 1);
     if (header == 0) {
         return 4;
     }
-    SpriteFileInt *cursor = reinterpret_cast<SpriteFileInt *>(header);
+    SpriteFileInt *cursor = (SpriteFileInt *)header;
     cursor++->value = iSpriteWidth_;
     cursor++->value = iSpriteHeight_;
     cursor++->value = iWidth_;
     cursor++->value = iHeight_;
     cursor++->value = iLeftOffset_;
     cursor++->value = iTopOffset_;
-    unsigned char *byte_cursor = reinterpret_cast<unsigned char *>(cursor);
+    unsigned char *byte_cursor = (unsigned char *)cursor;
     *byte_cursor++ = cTransparentIndex_;
-    cursor = reinterpret_cast<SpriteFileInt *>(byte_cursor);
+    cursor = (SpriteFileInt *)byte_cursor;
     cursor++->value = iSpriteWidth2_;
     memcpy(cursor, pcBits_,
            iSpriteHeight_ * iSpriteWidth2_);
@@ -10378,12 +10378,12 @@ int Sprite::load(const char *filename) {
     Filemap fm;
     // Sprite::close, expanded by /Ob2 as in extract.
     close();
-    const SpriteFileHeader *header = static_cast<const SpriteFileHeader *>(
+    const SpriteFileHeader *header = (const SpriteFileHeader *)(
         fm.open(filename, 1));
     if (header == 0) {
         return 6;
     }
-    const SpriteFileInt *cursor = reinterpret_cast<const SpriteFileInt *>(header);
+    const SpriteFileInt *cursor = (const SpriteFileInt *)header;
     iSpriteWidth_ = cursor++->value;
     iSpriteHeight_ = cursor++->value;
     iWidth_ = cursor++->value;
@@ -10393,9 +10393,9 @@ int Sprite::load(const char *filename) {
     // No named byte cursor: the byte is read and the cursor stepped in place.
     // A `byte_cursor` local cost the image's stride copy (mov edx, ecx at
     // 0x005EB1BF) before the stride store (3 -> 0 fe rows).
-    cTransparentIndex_ = *reinterpret_cast<const unsigned char *>(cursor);
-    cursor = reinterpret_cast<const SpriteFileInt *>(
-        reinterpret_cast<const unsigned char *>(cursor) + 1);
+    cTransparentIndex_ = *(const unsigned char *)cursor;
+    cursor = (const SpriteFileInt *)(
+        (const unsigned char *)cursor + 1);
     iSpriteWidth2_ = cursor++->value;
     memcpy(pcBits_, cursor, iSpriteWidth2_ * iSpriteHeight_);
     fm.close();
@@ -10456,9 +10456,9 @@ int SpriteList::fill_entry(SpriteStruct *payload) {
     } else {
         char *copy;
         if (allocator_ != 0) {
-            copy = static_cast<char *>(allocator_->get(strlen(pending_label_) + 1));
+            copy = (char *)allocator_->get(strlen(pending_label_) + 1);
         } else {
-            copy = static_cast<char *>(mem_get(strlen(pending_label_) + 1));
+            copy = (char *)mem_get(strlen(pending_label_) + 1);
         }
         payload->label_ = copy;
         if (copy == 0) return 4;

@@ -49,7 +49,7 @@ static int animation_frame_x() {
 }
 
 static void wait_for_animation_frame(DWORD started) {
-  while (timeGetTime() - started < static_cast<DWORD>(WindowAnimationFrameDelay)) {
+  while (timeGetTime() - started < (DWORD)WindowAnimationFrameDelay) {
     do_sound();
   }
 }

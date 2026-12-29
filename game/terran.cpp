@@ -458,7 +458,7 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
         return 0;
     }
 
-    const int event_kind = static_cast<int>(event) >> 24;
+    const int event_kind = (int)event >> 24;
     switch (event_kind) {
     case 0:
     case 8: {
@@ -691,7 +691,7 @@ int __cdecl X_pop(char *caption, const char *label,
 int __cdecl X_pop(char *caption, const char *label, char *text, int value,
                   int (__cdecl *callback)()) {
     if (text == NULL) return -1;
-    return X_pop(caption, label, static_cast<int>(strlen(text)), text,
+    return X_pop(caption, label, (int)strlen(text), text,
                  value, callback);
 }
 
@@ -818,7 +818,7 @@ Status: Complete
 int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_buffer, int popup_flags,
                   int (__cdecl *callback)()) {
 
-    char *const label2 = const_cast<char *>(label);
+    char *const label2 = (char *)label;
     // THE ALIEN FLAG, not a "spying" flag: 0x00946F58 is &Players[0].
     // rule_flags (the old binding's own address proves it - Players sits at
     // 0x00946A50 and rule_flags walks to +0x508), and bit 0x80 is
@@ -835,7 +835,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != NULL) {
                     fclose(fp);
-                    int const result = pop_full(const_cast<char *>(PopupStartAltFile1), label2, max_length, input_buffer, popup_flags, callback);
+                    int const result = pop_full((char *)PopupStartAltFile1, label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
                         return result;
                     }
@@ -850,7 +850,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != NULL) {
                 fclose(fp);
-                int const result = pop_full(const_cast<char *>(PopupStartAltFile2), label2, max_length, input_buffer, popup_flags, callback);
+                int const result = pop_full((char *)PopupStartAltFile2, label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
                     return result;
                 }
@@ -1015,7 +1015,7 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
     if (text == NULL) {
         return -1;
     }
-    const int length = static_cast<int>(strlen(text));
+    const int length = (int)strlen(text);
     return X_pops(caption, label, length, text, value, sprite, 1, 1,
                   callback);
 }
@@ -1036,7 +1036,7 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
     if (text == NULL) {
         return -1;
     }
-    return X_pops(caption, label, static_cast<int>(strlen(text)), text,
+    return X_pops(caption, label, (int)strlen(text), text,
                   value, sprite, flag1, flag2, callback);
 }
 
@@ -1240,7 +1240,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
                    char *text, int value, Sprite *sprite, int flag_a,
                    int flag_b, int (__cdecl *callback)()) {
 
-    char *const mutable_label = const_cast<char *>(label);
+    char *const mutable_label = (char *)label;
     if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68175 0x005BF930
         strcmp(caption, "SCRIPT.txt") != 0) {
@@ -1257,7 +1257,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
             if (file != 0) {
                 fclose(file);
                 const int result = pops(
-                    const_cast<char *>(PopupStartAltFile1), mutable_label,
+                    (char *)PopupStartAltFile1, mutable_label,
                     text_length, text, value, sprite, flag_a, flag_b, callback);
                 if (result != -1) {
                     return result;
@@ -1274,7 +1274,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
         if (file != 0) {
             fclose(file);
             const int result = pops(
-                const_cast<char *>(PopupStartAltFile2), mutable_label,
+                (char *)PopupStartAltFile2, mutable_label,
                 text_length, text, value, sprite, flag_a, flag_b, callback);
             if (result != -1) {
                 return result;
@@ -1306,7 +1306,7 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
 int __cdecl X_pop_ask(const char *label, int value,
                       int (__cdecl *callback)(), int flags) {
     return X_pop_ask(PopupStartCaption, label, value,
-                     static_cast<char *>(0), callback, flags);
+                     (char *)(0), callback, flags);
 }
 
 // Captioned X_pop_ask overload that derives its initial length from text.
@@ -1316,7 +1316,7 @@ int __cdecl X_pop_ask(const char *label, int value,
 int __cdecl X_pop_ask(char *caption, const char *label, char *text,
                       int (__cdecl *callback)(), int flags) {
     if (text == NULL) return -1;
-    return X_pop_ask(caption, label, static_cast<int>(strlen(text)),
+    return X_pop_ask(caption, label, (int)strlen(text),
                      text, callback, flags);
 }
 
@@ -1330,7 +1330,7 @@ int __cdecl X_pop_ask(const char *label, char *text,
     if (text == 0) {
         return -1;
     }
-    return X_pop_ask(PopupStartCaption, label, static_cast<int>(strlen(text)), text,
+    return X_pop_ask(PopupStartCaption, label, (int)strlen(text), text,
                      callback, flags);
 }
 
@@ -1343,7 +1343,7 @@ int __cdecl X_pop_ask(const char *label, char *text,
 int __cdecl X_pop_ask(char *caption, const char *label, int value,
                       char *text, int (__cdecl *callback)(), int flags) {
 
-    char *const section = const_cast<char *>(label);
+    char *const section = (char *)label;
     if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68244 0x005BFBC0
         strcmp(caption, "SCRIPT.txt") != 0) {
@@ -1432,7 +1432,7 @@ int __cdecl X_pop_ask_number(const char *label,
 int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
                              int (__cdecl *callback)()) {
 
-    char *const section = const_cast<char *>(label);
+    char *const section = (char *)label;
     if (strcmp(caption, ScriptPopupFile) != 0 &&
 // RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68284 0x005BFD70
         strcmp(caption, "SCRIPT.txt") != 0) {

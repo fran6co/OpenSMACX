@@ -171,7 +171,7 @@ int write_right(char *text, int x_coord, int y_coord, int width) {
         return x_coord;
     }
     return write_right_l(text, x_coord, y_coord, width,
-                         static_cast<int>(strlen(text)));
+                         (int)strlen(text));
 }
 void select_text_slot(int);
 int draw_pie(RECT *, int, int, int, int, int, int);
@@ -203,7 +203,7 @@ int write_cent(char *text, int x, int y, int width);
 // local is a frame symbol of every caller that expands this (draw_intel's
 // operand tie, MATCHING_GUIDE function-local ties).
 int write_cent_text(char *text, int x, int y, int width) {
-    return text == 0 ? x : write_cent_l(text, x, y, width, static_cast<int>(strlen(text)));
+    return text == 0 ? x : write_cent_l(text, x, y, width, (int)strlen(text));
 }
 
 // 005E3770; forwards a borrowed pointer returned by find_line_break_l.
@@ -263,7 +263,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
     if (text == 0) {
       return 0;
     }
-    return write_right_l(text, area, static_cast<int>(strlen(text)));
+    return write_right_l(text, area, (int)strlen(text));
   }
 
  public:
@@ -336,7 +336,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   int set_font(Font *font1, Font *font2, Font *font3, Font *font4);
   void set_text_color(int color1, int color2, int color3, int color4);
   // PullDown's mnemonic underline snapshots Buffer+0x53C before measuring.
-  int foreground_color() const { return static_cast<int>(text_parameters_[0][0]); }
+  int foreground_color() const { return (int)text_parameters_[0][0]; }
   void set_text_color2(int color1, int color2, int color3, int color4);
   void set_text_color3(int color1, int color2, int color3, int color4);
   void set_text_color_hyper(int color1, int color2, int color3, int color4);
@@ -421,13 +421,13 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
     if (text == 0) {
       return x_coord;
     }
-    return write_l(text, x_coord, y_coord, static_cast<int>(strlen(text)));
+    return write_l(text, x_coord, y_coord, (int)strlen(text));
   }
   int write_l(LPSTR text, RECT *rect) {
     if (text == 0) {
       return 0;
     }
-    return write_l(text, rect, static_cast<int>(strlen(text)));
+    return write_l(text, rect, (int)strlen(text));
   }
   // Guarded full-length centred form. MapWin's callers (0x004680A1,
   // 0x00468861) expand it: Buffer* first, then the text test, strlen and
@@ -436,7 +436,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
     if (text == 0) {
       return 0;
     }
-    return write_cent_l(text, x_coord, y_coord, static_cast<int>(strlen(text)));
+    return write_cent_l(text, x_coord, y_coord, (int)strlen(text));
   }
   int write_cent_l(LPSTR text, int x_coord, int y_coord, int width, int len);
   int write_cent_l(LPSTR text, RECT *rect, int len);
@@ -548,7 +548,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
       return x_coord;
     }
     return write_cent_l(font, text, x_coord, y_coord, width, height,
-                        static_cast<int>(strlen(text)));
+                        (int)strlen(text));
   }
   int write_cent_l(char *text, int x_coord, int y_coord, int width, int height, int len);
   int write_cent_l(char *text, int x_coord, int y_coord, int width);
@@ -560,13 +560,13 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
     if (text == 0) {
       return x_coord;
     }
-    return write_l(font, text, x_coord, y_coord, static_cast<int>(strlen(text)));
+    return write_l(font, text, x_coord, y_coord, (int)strlen(text));
   }
   int write_cent_l(Font *font, char *text, RECT *area) {
     if (text == 0) {
       return 0;
     }
-    return write_cent_l(font, text, area, static_cast<int>(strlen(text)));
+    return write_cent_l(font, text, area, (int)strlen(text));
   }
   // WORKAROUND(decl): named after the Font form above (the five-argument
   // write_cent_l slot is the explicit-length writer); the original's name
@@ -576,7 +576,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
       return x_coord;
     }
     return write_cent_l(text, x_coord, y_coord, width, height,
-                        static_cast<int>(strlen(text)));
+                        (int)strlen(text));
   }
   int write_right_l(Font *font, char *text, int x_coord, int y_coord,
                     int width, int len);
@@ -593,7 +593,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
     if (!text) {
       return x_coord;
     }
-    return write_right_l(text, x_coord, y_coord, static_cast<int>(strlen(text)));
+    return write_right_l(text, x_coord, y_coord, (int)strlen(text));
   }
   int wrap(Font *font, char *text, RECT *area);
   int wrap(char *text, RECT *area);
@@ -904,7 +904,7 @@ inline int Buffer::write_cent_l(LPSTR text, RECT *rect) {
     if (text == 0) {
         return 0;
     }
-    return write_cent_l(text, rect, static_cast<int>(strlen(text)));
+    return write_cent_l(text, rect, (int)strlen(text));
 }
 
 // Solid and destination-remapping polygon rasterizers, owned by polygon.cpp.

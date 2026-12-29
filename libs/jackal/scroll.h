@@ -61,7 +61,7 @@ class Scroll : public GraphicWin {
   int position() const { return position_; }
   int paging() const { return paging_; }
   void set_paging(int value) { paging_ = value; }
-  void set_repeat_delay(int value) { repeat_delay_ = static_cast<unsigned int>(value); }
+  void set_repeat_delay(int value) { repeat_delay_ = (unsigned int)value; }
   // Gamma::exec 0x005C9086 stores this word before the next call's pushes: a named setter parameter.
   void set_track_color(int value) { track_color_ = value; }
   void compute_thumb_rect(RECT *rect);

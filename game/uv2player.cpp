@@ -346,7 +346,7 @@ void UV2Player::show_post_movie_text() {
         buffer_.set_write_raw_callback(0);
 
         const DWORD start = timeGetTime();
-        while (timeGetTime() - start < static_cast<DWORD>(timeout)) {
+        while (timeGetTime() - start < (DWORD)timeout) {
         }
     }
 }
@@ -477,7 +477,7 @@ int UV2Player::play(int width, int height) {
     // The native code does not branch on QueryInterface's result, or on the
     // Release result. Keep that partial-initialization path unchanged.
     direct_draw_->QueryInterface(IID_IDirectDraw2,
-        reinterpret_cast<void **>(&direct_draw2_));
+        (void **)&direct_draw2_);
     direct_draw_->Release();
 
     if (direct_draw2_->SetDisplayMode(width, height, 0x10, 0, 0) != DD_OK &&
@@ -511,9 +511,9 @@ int UV2Player::play(int width, int height) {
     }
 
     primary_surface->QueryInterface(IID_IDirectDrawSurface2,
-        reinterpret_cast<void **>(&primary_surface_));
+        (void **)&primary_surface_);
     back_buffer_surface->QueryInterface(IID_IDirectDrawSurface2,
-        reinterpret_cast<void **>(&back_buffer_surface_));
+        (void **)&back_buffer_surface_);
 
     if (direct_draw2_->CreateClipper(0, &clipper_, NULL) != DD_OK) {
         return 0x12;

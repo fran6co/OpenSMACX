@@ -962,7 +962,7 @@ MapWin::MapWin() {
     editor_drag_ = 0;
     incremental_scroll_ = 0;
     cursor_sprite_ = 0;
-    cached_zoom_offset_ = static_cast<unsigned int>(0xffffd8f1);
+    cached_zoom_offset_ = (unsigned int)(0xffffd8f1);
     cached_altitude_scale_ = 0xffffffff;
 }
 
@@ -1040,7 +1040,7 @@ Return Value: 1 when this is ConsoleGlobal, 0 otherwise
 Status: Complete
 */
 int MapWin::is_main_view() {
-    return this == static_cast<MapWin *>(&ConsoleGlobal) ? 1 : 0;
+    return this == (MapWin *)&ConsoleGlobal ? 1 : 0;
 }
 
 // Route-preview tile distance: wrapped |dx| plus |dy|. The x term is map.h's
@@ -1094,9 +1094,9 @@ void MapWin::calculate_dimensions() {
     tile_pixel_width_ = tile_width;
     tile_pixel_height_ = zoom_unit_ * 4;
     odd_row_columns_ = (pixel_width() + tile_width - 1) / tile_width;
-    rows_above_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
+    rows_above_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + (int)half_tile_height_ - 1) / tile_pixel_height_;
     even_row_columns_ = (pixel_width() + tile_center_dy_ * 2 + tile_width - 1) / tile_width;
-    rows_below_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
+    rows_below_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + (int)half_tile_height_ - 1) / tile_pixel_height_;
     if (this == &ConsoleGlobal) {
         const int y = center_y_;
         const int x = center_x_;
@@ -1540,7 +1540,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         (draw_flags & 0x80000000) == 0 && (*tile_bit2_ptr & 0x400000) == 0) {
         return 1;
     }
-    local_rand.reseed(static_cast<unsigned int>(reinterpret_cast<unsigned int>(&MapTiles[MapLongitude * tile_y + half_tile_x])));
+    local_rand.reseed((unsigned int)((unsigned int)(&MapTiles[MapLongitude * tile_y + half_tile_x])));
     is_ocean_tile = is_ocean(tile_x, tile_y);
     if (is_ocean_tile == 0) {
         TextureLightFloor = 0xfffffffc;
@@ -2464,7 +2464,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 overlay_uv[3].x = 0;
                 OverlayRainfallSingleTileTileTexture.draw_mask_dest(
                     buffer, TileVertices, territory_mask,
-                    reinterpret_cast<unsigned char *>(TerritoryRemapTables), 4,
+                    (unsigned char *)TerritoryRemapTables, 4,
                     overlay_uv);
             }
         }
@@ -2485,7 +2485,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 if (moisture_or_visible == 7 && ((tile_y - tile_x) & 2) != 0) {
                     coast_remap[5] = 0;
                     // 0x4653C0: one dword store clears 0x0E..0x11.
-                    *reinterpret_cast<unsigned int *>(coast_remap + 0xe) = 0;
+                    *(unsigned int *)(coast_remap + 0xe) = 0;
                     // Three separate runs (0x4653CA/0x4653E6/0x465402),
                     // each reading the four published colors backward.
                     int shade;
@@ -3147,7 +3147,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
     }
 
 draw_target:
-    veh_draw(static_cast<Buffer *>(this), target, pixel_x, pixel_y,
+    veh_draw((Buffer *)this, target, pixel_x, pixel_y,
              zoom_offset_, draw_state, 1);
 }
 
@@ -3181,7 +3181,7 @@ void MapWin::draw_bases(int tile_x, int tile_y, int pixel_x, int pixel_y,
         base_id != TutWinBaseWindow.focused_base_id()) {
         return;
     }
-    base_draw(static_cast<Buffer *>(this), base_id, pixel_x, pixel_y,
+    base_draw((Buffer *)this, base_id, pixel_x, pixel_y,
               zoom_offset_, (view_flags_ >> 18) & 8);
 }
 
@@ -5366,7 +5366,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
 // kind      game
 // LEVER: table walk over 0x7D3C3C..0x7D3C5C needed its own `extern MapWin *g_7d3c3c_tbl[]` (pointer-increment do/while, `p == g_7d3c3c_tbl` for the first-element special case) instead of the scaffold's fixed-address `int *const g_007d3c3c`.
 void MapWin::finish_editing(int tile_x, int tile_y) {
-    editor(tile_x, tile_y, static_cast<int>(editor_drag_ & 2));
+    editor(tile_x, tile_y, (int)(editor_drag_ & 2));
     editor_drag_ = 0;
 
     if (MapEditorPaintId == 0 || MapEditorPaintId == 2 ||
@@ -5822,13 +5822,13 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // Inferred: as inlines, all three together give click its inline budget in the image. cursor_to only forwards a call,
 // so it is the least certain. The names are ours.
 static inline void set_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[0] = static_cast<short>(x);
-    Vehs[veh_id].waypoint_y[0] = static_cast<short>(y);
+    Vehs[veh_id].waypoint_x[0] = (short)x;
+    Vehs[veh_id].waypoint_y[0] = (short)y;
 }
 
 static inline void add_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<short>(x);
-    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<short>(y);
+    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)x;
+    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)y;
 }
 
 static inline void cursor_to(int x, int y) {
@@ -6241,10 +6241,10 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
     KeyStateFn get_key_state = &::GetAsyncKeyState;
 
     unsigned char shift_down = 0;
-    shift_down = static_cast<unsigned short>(get_key_state(0x10)) >> 8;
+    shift_down = (unsigned short)get_key_state(0x10) >> 8;
     if (shift_down) {
         unsigned char ctrl_down = 0;
-        ctrl_down = static_cast<unsigned short>(get_key_state(0x11)) >> 8;
+        ctrl_down = (unsigned short)get_key_state(0x11) >> 8;
         if (ctrl_down) {
             goto check_flag;
         }
@@ -6256,7 +6256,7 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
 
     {
         unsigned char ctrl_down2 = 0;
-        ctrl_down2 = static_cast<unsigned short>(get_key_state(0x11)) >> 8;
+        ctrl_down2 = (unsigned short)get_key_state(0x11) >> 8;
         if (ctrl_down2) {
             goto abort;
         }
@@ -7005,7 +7005,7 @@ void MapWin::invalidate_brightness(int UNUSED(x) x, int UNUSED(y) y, int radius)
                         + (RadiusOffsetX[i] >> 1);
                 TerrainCacheEntry *entry = owned_ + idx;
                 ++i;
-                *reinterpret_cast<unsigned int *>(entry->brightness) = 0xFFFFFFFFu;
+                *(unsigned int *)entry->brightness = 0xFFFFFFFFu;
             } while (i < count);
         }
     }
@@ -7100,7 +7100,7 @@ int MapWin::get_alt(int x, int y, int corner) {
         cached = entry->altitude[corner];
     }
     if (cached != 0xFF) {
-        return static_cast<signed char>(cached);
+        return (signed char)cached;
     }
     int value;
     int bonus = 0;
@@ -7318,18 +7318,18 @@ int MapWin::get_point_light(int x, int y, int corner) {
 
     unsigned int rec = MapTiles[MapLongitude * y + (x >> 1)].visible[0];
     if (rec & 1) {
-        const int shade = static_cast<int>(rec) >> 0x18;
+        const int shade = (int)rec >> 0x18;
         if (shade >= 0) {
             localLight = AltLightBit1[AltDirectionTable[corner + shade * 5]];
         }
     } else if (rec & 2) {
-        const int shade = static_cast<int>(rec) >> 0x18;
+        const int shade = (int)rec >> 0x18;
         if (shade >= 0) {
             localLight = TerrainLandmarkStorageWindowData
                              .alt_light_bit2[AltDirectionTable[corner + shade * 5]];
         }
     } else if (rec & 0x200) {
-        const int shade = static_cast<int>(rec) >> 0x18;
+        const int shade = (int)rec >> 0x18;
         if (shade >= 0) {
             localLight = AltLightBit200[AltDirectionTable[corner + shade * 5]];
         }
@@ -7364,7 +7364,7 @@ void MapWin::init(RECT *bounds, char *caption, int flags) {
         free_if_set(owned_);
         owned_ = 0;
     }
-    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
+    owned_ = (TerrainCacheEntry *)mem_get(MapArea * sizeof(*owned_));
     int count = MapArea;
     if (count > 0) {
         int tile = 0;
@@ -7530,7 +7530,7 @@ void MapWin::init_dummy() {
         free_if_set(owned_);
         owned_ = 0;
     }
-    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
+    owned_ = (TerrainCacheEntry *)mem_get(MapArea * sizeof(*owned_));
     count = MapArea;
     if (count > 0) {
         i = 0;
@@ -7581,7 +7581,7 @@ void MapWin::close() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00470FA0-0x0047102D scans MapWinTable slots 1..7 for a nonnull receiver with field_1DD74_ clear, calls clear and init, writes its 0x1DD9C/0x1DDA0 center, then invokes Win virtual slot 1 with zero", "src/unrecovered/00470fa0.cpp retains the two-argument seed and its compiler trials; src/win.h identifies virtual slot 1 as show(int)"], "reason": "Recover activation of a free secondary map view using its real MapWin receiver and inherited virtual show operation, not an invented vtable class."}
 // symbol    ?mapwin_activate_free_slot@@YAXHH@Z
 void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
-    for (int slot = 1; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 1; slot < (int)MapWinTableSlots; ++slot) {
         if (MapWinTable[slot] == NULL || MapWinTable[slot]->view_active_ != 0)
             continue;
         if (slot >= 0) {
@@ -7607,7 +7607,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
             MapWinInitialFlags[word] = 0;
         }
     }
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 0; slot < (int)MapWinTableSlots; ++slot) {
         if (MapWinTable[slot] == NULL) continue;
         if (reset_windows != 0) {
             MapWinTable[slot]->clear(slot);
@@ -7646,7 +7646,7 @@ static inline void set_alt_cache(MapWin *w, int x, int y, int corner, int value)
             value = 0x7F;
         }
         w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)].altitude[corner] =
-            static_cast<unsigned char>(value);
+            (unsigned char)value;
     }
 }
 
@@ -7732,7 +7732,7 @@ void __cdecl terrain_fixup(MapWin * window) {
             free_if_set(window->owned_);
             window->owned_ = 0;
         }
-        window->owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*window->owned_)));
+        window->owned_ = (TerrainCacheEntry *)mem_get(MapArea * sizeof(*window->owned_));
         if (MapArea > 0) {
             do {
                 int j;

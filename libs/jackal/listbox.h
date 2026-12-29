@@ -126,7 +126,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // through ListBox's GraphicWin virtual base in the original image.
   bool has_scroll_flags() const { return (iFlags_ & 0xC) != 0; }
   // ListBox layout computes this existing capacity as visible rows * columns.
-  int visible_item_capacity() const { return static_cast<int>(visible_count_); }
+  int visible_item_capacity() const { return (int)visible_count_; }
 
   typedef void (__cdecl *DrawCallback)(GraphicWin *, int, int, int, int, int);
   typedef int (__cdecl *WriteCallback)(GraphicWin *, int, int, RECT *, char *);
@@ -145,12 +145,12 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void set_report_text_color(int color) { row_text_color_ = color; }
   void reset_report_selection() {
     frame_thickness_ = 0;
-    selected_fill_color_ = static_cast<unsigned int>(-1);
+    selected_fill_color_ = (unsigned int)(-1);
   }
   // ReportIF::draw_intel 0x004AC140 stores the selection index through the
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
-  void clear_selection_index() { selected_fill_color_ = static_cast<unsigned int>(-1); }
+  void clear_selection_index() { selected_fill_color_ = (unsigned int)(-1); }
   // Provisional name: empty the rows and reset the selection/scroll state.
   // Written whole at three sites in three units (MessageWin::clear
   // 0x004717A0, Datalink::set_cat 0x0042A2C0, FileWin::populate_directory

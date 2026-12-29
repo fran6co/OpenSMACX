@@ -895,9 +895,9 @@ int __cdecl pop_expire() {
 // symbol    ?redraw_visible_diplomacy_info@@YAXXZ
 void __cdecl redraw_visible_diplomacy_info() {
     DiploPop &popup = DiplomacyPopup;
-    if (static_cast<Win &>(popup).is_visible()) {
+    if (((Win &)popup).is_visible()) {
         popup.draw_info();
-        static_cast<GraphicWin &>(popup).soft_update(&popup.rect1_);
+        ((GraphicWin &)popup).soft_update(&popup.rect1_);
     }
 }
 
@@ -2203,7 +2203,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (PlayersData[other].best_weapon_value > PlayersData[faction].best_armor_value * 2) {
         DiploGoodwill--;
     }
-    if (DiploGoodwill > static_cast<int>((PlayersData[faction].diplo_treaties[other] >> 4) & 1)
+    if (DiploGoodwill > (int)((PlayersData[faction].diplo_treaties[other] >> 4) & 1)
         && !DiploGreatSatan && !(treaty & 0x41) && !DiploAttackChance) {
         // Stored FA60 first, then FA88.
         DiploTributeDemand = DiploHostility = 0;
@@ -3375,7 +3375,7 @@ int __cdecl energy_trade(int faction, int other) {
         if (amount < PlayersData[other].energy_reserves)
             amount = PlayersData[other].energy_reserves;
         net_energy(other, -amount, faction, amount, 1);
-        PlayersData[other].diplo_patience[faction] = static_cast<unsigned char>(PlayersData[other].diplo_patience[faction]) + 2u;
+        PlayersData[other].diplo_patience[faction] = (unsigned char)PlayersData[other].diplo_patience[faction] + 2u;
         clear();
         says("ENERGYFREEBIE");
         int pick = random(0, 2);
@@ -6414,7 +6414,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
     if (DiploBidBaseSwapID >= 0) {
         if (DiploAskBaseSwapID >= 0) {
             const int offered_roll = random(0, 100) + offered_value;
-            if (static_cast<int>(random(0, 100) + requested_value) > offered_roll) {
+            if ((int)(random(0, 100) + requested_value) > offered_roll) {
                 diplo_lock(0);
                 net_cede_base(DiploAskBaseSwapID, faction_id_res, 1);
                 net_cede_base(DiploBidBaseSwapID, faction_id_req, 1);
@@ -8931,7 +8931,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                                     PlayersData[faction_id_with].current_num_bases + 1);
     if (communicate_offer_result) {
         // Signed in the image (jl at 0x00556543).
-        if (static_cast<int>(random(0, communicate_truce_limit)) >= DiploFearScale
+        if ((int)random(0, communicate_truce_limit) >= DiploFearScale
             && !DiploCanSurrender) {
             goto communicate_late_score_declined;
         }
@@ -9680,12 +9680,12 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             struct { int mask, offset; } tech_bits;
             bitmask(tech_id, &tech_bits.offset, &tech_bits.mask);
             PlayersData[faction_id_with].tech_pact_shared_goals[tech_bits.offset] |=
-                static_cast<unsigned int>(tech_bits.mask);
+                (unsigned int)tech_bits.mask;
             parse_say(0, Technology[tech_id].name, -1, -1);
             tech_id = choice;
             bitmask(tech_id, &tech_bits.offset, &tech_bits.mask);
             PlayersData[faction_id].tech_pact_shared_goals[tech_bits.offset] |=
-                static_cast<unsigned int>(tech_bits.mask);
+                (unsigned int)tech_bits.mask;
             parse_say(1, Technology[tech_id].name, -1, -1);
             X_pops("TEAMTECH", 0x00100000,
                          FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -9807,9 +9807,9 @@ if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800) 
     }
 }
 communicate_late_contact_menu_loop: // native 0x55870B
-*communicate_patience_ptr = static_cast<char>(
-    static_cast<unsigned char>(*communicate_patience_ptr) + 1u);
-if (static_cast<signed char>(*communicate_patience_ptr) <
+*communicate_patience_ptr = (char)(
+    (unsigned char)(*communicate_patience_ptr) + 1u);
+if ((signed char)(*communicate_patience_ptr) <
     get_patience(faction_id, faction_id_with)) {
     goto communicate_contact_faction_scan; // native 0x5584D2
 }
@@ -9843,9 +9843,9 @@ net_set_treaty(faction_id_with, faction_id, 0x400,
 if (concession != 0 || (DiploHostility != 0 &&
     has_treaty(faction_id, faction_id_with, 0x10) == 0)) {
     char &patience = PlayersData[faction_id_with].diplo_patience[faction_id];
-    patience = static_cast<char>(range(
-        static_cast<signed char>(patience),
-        get_patience(faction_id, faction_id_with), 0x3E7));
+    patience = (char)range(
+        (signed char)patience,
+        get_patience(faction_id, faction_id_with), 0x3E7);
 }
 diplomacy_ends(faction_id, faction_id_with);
 if (initial_war != 0 &&

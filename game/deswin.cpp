@@ -1005,7 +1005,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     const int width = TutWinDesWindow.pixel_width();
     const int height = TutWinDesWindow.pixel_height();
     GraphicWin::init(0, 0, width, height, 0x1000020,
-                     static_cast<Win *>(&TutWinDesWindow));
+                     (Win *)&TutWinDesWindow);
     GraphicWin::fill(9);
     RECT frame;
     set_rect(&frame, 0x17, 0, width - 0x37, height);
@@ -1014,7 +1014,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     if (part_count_ > 0x12) {
         scroll_.init(Buffer::pixel_width() - 0x2b,
                      0x15, 0x18, 0xf6,
-                     static_cast<Win *>(this), 0, 1);
+                     (Win *)this, 0, 1);
         scroll_.hide();
         scroll_.set_range(0, part_count_ / parts_per_row_ - rows_per_page_ + 2);
         scroll_.set_paging(rows_per_page_ - 1);
@@ -1214,12 +1214,12 @@ enum { PreviewPrototype = 63, PreviewZoom = 14 };
 
 
 void DesignWin::store_preview() {
-    VehPrototypes[PreviewPrototype].chassis_id = static_cast<unsigned char>(protoChassisType_);
-    VehPrototypes[PreviewPrototype].weapon_id = static_cast<unsigned char>(protoWeaponType_);
-    VehPrototypes[PreviewPrototype].armor_id = static_cast<unsigned char>(protoArmorType_);
-    VehPrototypes[PreviewPrototype].reactor_id = static_cast<unsigned char>(protoReactorType_);
-    VehPrototypes[PreviewPrototype].ability_flags = static_cast<unsigned int>(protoAbilityFlags_);
-    VehPrototypes[PreviewPrototype].icon_offset = static_cast<signed char>(0xFF);
+    VehPrototypes[PreviewPrototype].chassis_id = (unsigned char)protoChassisType_;
+    VehPrototypes[PreviewPrototype].weapon_id = (unsigned char)protoWeaponType_;
+    VehPrototypes[PreviewPrototype].armor_id = (unsigned char)protoArmorType_;
+    VehPrototypes[PreviewPrototype].reactor_id = (unsigned char)protoReactorType_;
+    VehPrototypes[PreviewPrototype].ability_flags = (unsigned int)protoAbilityFlags_;
+    VehPrototypes[PreviewPrototype].icon_offset = (signed char)(0xFF);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1334,7 +1334,7 @@ void DesignWin::draw_chassis(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             static_cast<int>(strlen(StringTemp)));
+                             (int)strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1401,7 +1401,7 @@ void DesignWin::draw_weapon(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             static_cast<int>(strlen(StringTemp)));
+                             (int)strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1487,7 +1487,7 @@ void DesignWin::draw_armor(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             static_cast<int>(strlen(StringTemp)));
+                             (int)strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1559,7 +1559,7 @@ void DesignWin::draw_reactor(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             static_cast<int>(strlen(StringTemp)));
+                             (int)strlen(StringTemp));
     }
 
     set_font(&font1_, 0, 0, 0);
@@ -1935,7 +1935,7 @@ void DesignWin::draw_vehicle(int redraw) {
         && matches_prototype(protoID_)) {
         set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
-        if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
+        if (((int)anim_tick_ / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
             clear();
             say_label(912);
             CharUpperA(StringTemp);

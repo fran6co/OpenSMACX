@@ -45,7 +45,7 @@ class DeletionList {
   unsigned int sequence_bits() const {
     // Signed-to-unsigned conversion is defined modulo2^32; native int is
     // four-byte two's-complement. The reverse store uses the representation.
-    return static_cast<unsigned int>(current_owner_);
+    return (unsigned int)current_owner_;
   }
   void set_sequence_bits(unsigned int bits) {
     current_owner_ = bits;

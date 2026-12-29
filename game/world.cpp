@@ -778,11 +778,11 @@ void __cdecl world_rocky() {
             unsigned int val3 = rec->visible[0];
 
             bool skip = false;
-            if ((val3 & 0x80000001) == 1 && static_cast<int>(val3 & 0xff000000) < 0x15000000) {
+            if ((val3 & 0x80000001) == 1 && (int)(val3 & 0xff000000) < 0x15000000) {
                 skip = true;
             } else if ((val3 & 0x80004000) == 0x4000) {
                 unsigned int hi = val3 & 0xff000000;
-                if (static_cast<int>(hi) < 0x9000000 || hi == 0xc000000 || hi == 0xa000000 ||
+                if ((int)hi < 0x9000000 || hi == 0xc000000 || hi == 0xa000000 ||
                     hi == 0x13000000 || hi == 0xf000000 || hi == 0x14000000 || hi == 0x10000000) {
                     skip = true;
                 }

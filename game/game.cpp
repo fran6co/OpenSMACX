@@ -156,11 +156,11 @@ int __cdecl encrypt_write(void *data, unsigned int size, unsigned int count,
     if ((raw_size & 1) != 0) {
         padded = raw_size + 1;
     }
-    unsigned char *buf = static_cast<unsigned char *>(mem_get(padded));
+    unsigned char *buf = (unsigned char *)mem_get(padded);
     if (buf == 0) {
         return 0;
     }
-    unsigned char *src = static_cast<unsigned char *>(data);
+    unsigned char *src = (unsigned char *)data;
     unsigned char *dst = buf;
     unsigned char key1 = 0x80;
     unsigned char key2 = 0x80;
@@ -216,7 +216,7 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
     if (padded & 1) {
         padded++;
     }
-    unsigned char *buf = static_cast<unsigned char *>(mem_get(padded));
+    unsigned char *buf = (unsigned char *)mem_get(padded);
     if (buf == 0) {
         return 0;
     }
@@ -225,7 +225,7 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
         free(buf);
         return 0;
     }
-    unsigned char *dst = static_cast<unsigned char *>(data);
+    unsigned char *dst = (unsigned char *)data;
     unsigned char key1;
     unsigned char key2;
     unsigned int i;
@@ -710,12 +710,12 @@ int __cdecl game_data(FILE *file, int write_mode) {
     // failed transfers return without freeing it.
     {
         GameDataPlayerV3 *const rows =
-            static_cast<GameDataPlayerV3 *>(mem_get(sizeof(GameDataPlayerV3) * 8));
+            (GameDataPlayerV3 *)mem_get(sizeof(GameDataPlayerV3) * 8);
         int v;
         int f;
         if (GameDataStateStorage.fields_.save_daemon_state_word_ < 3) {
             GameDataPlayerV2 *const old_rows =
-                static_cast<GameDataPlayerV2 *>(mem_get(sizeof(GameDataPlayerV2) * 8));
+                (GameDataPlayerV2 *)mem_get(sizeof(GameDataPlayerV2) * 8);
             if (game_data_candidate_transfer(file, old_rows, sizeof(GameDataPlayerV2) * 8) == 0)
                 return 1;
             for (v = 0; v < 8; ++v) {
@@ -965,7 +965,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 return 1;
         } else {
             GameDataLegacyVehRow *const old_rows =
-                static_cast<GameDataLegacyVehRow *>(
+                (GameDataLegacyVehRow *)(
                     mem_get(GameDataStateStorage.fields_.vehicle_current_count_ * 0x30));
             if (game_data_candidate_transfer(
                     file, old_rows,

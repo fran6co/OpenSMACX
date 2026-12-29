@@ -176,7 +176,7 @@ void __cdecl send_faction_data(int slot_id) {
         const int records = count * 133;
         const unsigned int size = records * 3 + 0x1A4;
         NetWinFactionDataPrefix *packet =
-            static_cast<NetWinFactionDataPrefix *>(mem_get(size));
+            (NetWinFactionDataPrefix *)mem_get(size);
         packet->opcode_ = 0xF0D;
         packet->faction_ = -1;
         packet->timestamp_ = 0;
@@ -1068,7 +1068,7 @@ void NetWin::pick_map() {
             // Mac build (2000-05-03): each store re-reads faction_records_, and
             // a live slot is marked active before its owner is copied.
             faction_records_->record_count_ = 8;
-            faction_records_->record_type_ = bit_count(static_cast<int>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFFFE));
+            faction_records_->record_type_ = bit_count((int)(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFFFE));
             faction_records_->records_[0].active_ = 0;
 
             // Native 47D8FE: the lobby row cursor advances only for live
@@ -1140,7 +1140,7 @@ void NetWin::pick_map() {
         send_all_player_packets(-1);
     }
 
-    NetWinSessionData.fields_.mode_ = static_cast<unsigned int>(pending_map_mode_);
+    NetWinSessionData.fields_.mode_ = (unsigned int)pending_map_mode_;
     send_session2_packet(NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
 
     NetWinLobbyLeavePacket leave_packet;
@@ -1869,7 +1869,7 @@ void NetWin::draw_diffs() {
         field.right -= 4;
         set_clip(&field);
         char *name = StringTable.get(
-            Difficulty[static_cast<signed char>(NetWinLobbyRows.rows_[index + 1].difficulty_)]);
+            Difficulty[(signed char)NetWinLobbyRows.rows_[index + 1].difficulty_]);
         if (name != 0) {
             write_l(name, &field, strlen(name));
         }
@@ -2718,7 +2718,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
                 ? 8
                 : message_faction_data->record_count_;
         int size = count * 399 + 0x194;
-        faction_records_ = static_cast<NetWinFactionTable *>(mem_get(size));
+        faction_records_ = (NetWinFactionTable *)mem_get(size);
         memcpy(faction_records_, &message_faction_data->record_type_, size);
         return;
     }
@@ -2749,9 +2749,9 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     int record_size = (record_count >= 8 ? record_count : 8) * 399 + 0x194;
 
     faction_records_ =
-        static_cast<NetWinFactionTable *>(mem_get(record_size));
+        (NetWinFactionTable *)mem_get(record_size);
     faction_records_copy_ =
-        static_cast<NetWinFactionTable *>(mem_get(record_size));
+        (NetWinFactionTable *)mem_get(record_size);
 
     faction_records_->record_count_ = record_count;
     faction_records_->record_type_ = 7;
@@ -3170,7 +3170,7 @@ void NetWin::prepare_game() {
         for (seat = 1; seat < 8; seat++) {
             const AlphaNetProcessSlot &process = NetDaemonNet.process_slots_[seat];
             const int faction = process.state_.identity_;
-            PlayersData[faction].diff_level = static_cast<signed char>(process.state_.difficulty_);
+            PlayersData[faction].diff_level = (signed char)process.state_.difficulty_;
             if (!(hidden_mask & (1u << seat))) {
                 const NetWinLobbyRow &row = NetWinLobbyRows.rows_[seat];
                 strcpy(Players[faction].name_leader, row.leader_name_);

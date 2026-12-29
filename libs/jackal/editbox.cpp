@@ -179,7 +179,7 @@ int EditBox::init(int x, int y, int width, int height, Win *parent,
     selection_start_ = 0;
     cursor_ = strlen(text_);
     redraw();
-    time_.init(caret_callback, reinterpret_cast<int>(this), 0x1f4, 5);
+    time_.init(caret_callback, (int)this, 0x1f4, 5);
     redraw();
     if (focus_wrap) focus_flags_ |= 1;
     else focus_flags_ &= ~1u;
@@ -547,7 +547,7 @@ void EditBox::on_dialog_focus(int focused) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned disassembly 0x00615E40 reads its only receiver from [esp+4] and ends with a tail jump through the receiver's redraw slot", "git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00614fe0.cpp passes EditBox this as Time's integer callback payload", "src/editbox.h field_B48_ is the caret visibility state"], "reason": "Treat the timer entry as a free callback taking an EditBox pointer payload, not a member with an invented implicit receiver."}
 // symbol    ?caret_callback@EditBox@@SAXH@Z
 void __cdecl EditBox::caret_callback(int edit_box_address) {
-    EditBox *const box = reinterpret_cast<EditBox *>(edit_box_address);
+    EditBox *const box = (EditBox *)edit_box_address;
     box->overwrite_mode_ = box->overwrite_mode_ == 0;
     box->redraw();
 }

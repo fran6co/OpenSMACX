@@ -42,11 +42,11 @@ int VideoFrameQueue::append(const unsigned char *source, int byte_count,
                             int frame_id, unsigned int frame_flags) {
     if (count_ == limit_) return 0x14;
     if (head_ == 0) {
-        head_ = static_cast<VideoFrameNode *>(mem_get(sizeof(VideoFrameNode)));
+        head_ = (VideoFrameNode *)mem_get(sizeof(VideoFrameNode));
         if (head_ == 0) return 4;
         tail_ = head_;
     } else {
-        tail_->next = static_cast<VideoFrameNode *>(mem_get(sizeof(VideoFrameNode)));
+        tail_->next = (VideoFrameNode *)mem_get(sizeof(VideoFrameNode));
         if (tail_->next == 0) return 4;
         tail_ = tail_->next;
     }
@@ -54,13 +54,13 @@ int VideoFrameQueue::append(const unsigned char *source, int byte_count,
     tail_->frame_flags = frame_flags;
     tail_->frame_id = frame_id;
     if (byte_count != 0) {
-        tail_->bytes = static_cast<unsigned char *>(mem_get(byte_count));
+        tail_->bytes = (unsigned char *)mem_get(byte_count);
         if (tail_->bytes == 0) {
             discard_head();
             return 4;
         }
         if (source != 0) memcpy(tail_->bytes, source, byte_count);
-        tail_->byte_count = static_cast<unsigned int>(byte_count);
+        tail_->byte_count = (unsigned int)byte_count;
     }
     ++count_;
     return 0;
@@ -76,11 +76,11 @@ int VideoFrameQueue::allocate(unsigned char **payload_out, int byte_count,
     if (count_ == limit_) return 0x14;
 
     if (head_ == 0) {
-        head_ = static_cast<VideoFrameNode *>(mem_get(sizeof(VideoFrameNode)));
+        head_ = (VideoFrameNode *)mem_get(sizeof(VideoFrameNode));
         if (head_ == 0) return 4;
         tail_ = head_;
     } else {
-        tail_->next = static_cast<VideoFrameNode *>(mem_get(sizeof(VideoFrameNode)));
+        tail_->next = (VideoFrameNode *)mem_get(sizeof(VideoFrameNode));
         if (tail_->next == 0) return 4;
         tail_ = tail_->next;
     }
@@ -90,12 +90,12 @@ int VideoFrameQueue::allocate(unsigned char **payload_out, int byte_count,
     // Native zero-byte branch leaves bytes/byte_count untouched.
     // Optional initialization is NOT authorized; malloc state may be invalid.
     if (byte_count != 0) {
-        tail_->bytes = static_cast<unsigned char *>(mem_get(byte_count));
+        tail_->bytes = (unsigned char *)mem_get(byte_count);
         if (tail_->bytes == 0) {
             discard_head();
             return 4;
         }
-        tail_->byte_count = static_cast<unsigned int>(byte_count);
+        tail_->byte_count = (unsigned int)byte_count;
     }
     ++count_;
     *payload_out = tail_->bytes;

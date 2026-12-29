@@ -9,8 +9,8 @@
 inline int font_line_advance(const Font &font) {
   const int adjustment = font.height_offset_;
   if (adjustment >= 0) {
-    return static_cast<int>(static_cast<unsigned int>(font.pixel_height()) +
-                            static_cast<unsigned int>(adjustment));
+    return (int)((unsigned int)font.pixel_height() +
+                            (unsigned int)adjustment);
   }
   return font.line_height();
 }

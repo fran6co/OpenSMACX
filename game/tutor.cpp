@@ -1426,7 +1426,7 @@ void TutWin::draw_arrow() {
 // symbol    ?terrain_draw@TutWin@@SAXPAVSprite@@PAVGraphicWin@@HHH@Z
 void __cdecl TutWin::terrain_draw(Sprite *, GraphicWin *window, int,
                                   int pixel_x, int pixel_y) {
-    Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
+    Buffer *canvas = window ? (Buffer *)window : 0;
     MapWin::gen_terrain_poly(canvas, 0, 0, ConsoleGlobal.faction_id_, -1, 0x621,
                      TutorialWindow.map_tile_x_, TutorialWindow.map_tile_y_,
                      pixel_x, pixel_y);
@@ -1438,7 +1438,7 @@ void __cdecl TutWin::terrain_draw(Sprite *, GraphicWin *window, int,
 // symbol    ?veh_draw@TutWin@@SAXPAVSprite@@PAVGraphicWin@@HHH@Z
 void __cdecl TutWin::veh_draw(Sprite *, GraphicWin *window, int vehicle,
                               int pixel_x, int pixel_y) {
-    Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
+    Buffer *canvas = window ? (Buffer *)window : 0;
     ::veh_draw(canvas, vehicle, pixel_x, pixel_y, 0, 0, 0);
 }
 
@@ -1453,7 +1453,7 @@ void __cdecl TutWin::base_draw(Sprite *, GraphicWin *window, int mode,
         base_id = -2 - mode;
     }
     Buffer *const destination = window != 0
-        ? static_cast<Buffer *>(window) : 0;
+        ? (Buffer *)window : 0;
     ::base_draw(destination, base_id, pixel_x, pixel_y, 0, 0);
 }
 
@@ -1602,13 +1602,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         popups_normal();
         popup_closed_ = 1;
     } else if (picture_subject_ >= 0) {
-        set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
+        set_picture(&local_sprite, (int)picture_subject_, 0);
         set_redraw_callback(veh_draw);
         exec(0, 0);
         popups_normal();
         popup_closed_ = 1;
     } else if (picture_subject_ < -1) {
-        set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
+        set_picture(&local_sprite, (int)picture_subject_, 0);
         set_redraw_callback(TutWin::base_draw);
         exec(0, 0);
         popups_normal();
@@ -1639,7 +1639,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         }
     }
 
-    return static_cast<int>(tour_running_);
+    return (int)tour_running_;
 }
 
 // ORIGINAL: 0x004BE650 ?tut_map@TutWin@@QAEHPBDHHHPAUSprite@@HHH@Z 0x004BE650-0x004BE7C6 FILE BYTE_EXACT
@@ -1677,7 +1677,7 @@ int TutWin::tut_map(const char *text, int x_coord, int y_coord, int pixel_x,
         }
     }
 
-    GraphicWin *const owner = static_cast<GraphicWin *>(map_window);
+    GraphicWin *const owner = (GraphicWin *)map_window;
     return tut_win(owner, text, screen_x, screen_y, sprite,
                    forwarded_6, arrow_pixel_x, arrow_pixel_y);
 }

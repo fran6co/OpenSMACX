@@ -46,10 +46,10 @@ struct SpriteStruct : public virtual HeapNew {
 };
 
 inline SpriteStruct *LinkListEntry::sprite_payload() {
-  return static_cast<SpriteStruct *>(payload);
+  return (SpriteStruct *)payload;
 }
 inline const SpriteStruct *LinkListEntry::sprite_payload() const {
-  return static_cast<const SpriteStruct *>(payload);
+  return (const SpriteStruct *)payload;
 }
 
 // THE SPRITE LIST IS ClassList<SpriteStruct> (Mac Alien Crossfire build,

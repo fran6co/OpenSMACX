@@ -201,7 +201,7 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
     if (vertices == 0 || buffer == 0) {
         return 16;
     }
-    PolygonPixels = static_cast<unsigned char *>(buffer->get_data());
+    PolygonPixels = (unsigned char *)buffer->get_data();
     if (PolygonPixels != 0) {
         PolygonVertices = vertices;
         PolygonColor = color;
@@ -264,11 +264,11 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
 }
 
 static int polygon_fixed(int value) {
-    return static_cast<int>(static_cast<unsigned int>(value) << 16);
+    return (int)((unsigned int)value << 16);
 }
 
 static int polygon_difference(int a, int b) {
-    return static_cast<int>(static_cast<unsigned int>(a) - static_cast<unsigned int>(b));
+    return (int)((unsigned int)a - (unsigned int)b);
 }
 
 
@@ -353,7 +353,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
     if (vertices == 0 || lights == 0) {
         return 16;
     }
-    PolygonPixels = static_cast<unsigned char *>(buffer->get_data());
+    PolygonPixels = (unsigned char *)buffer->get_data();
     if (PolygonPixels != 0) {
         // Hand-written assembly: the rasterizer resets the FPU with FINIT.
         __asm finit
@@ -388,7 +388,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
             }
             if (minimum_y < maximum_y) {
                 const int pitch = PolygonPitch;
-                const int base = reinterpret_cast<int>(PolygonPixels);
+                const int base = (int)PolygonPixels;
                 PolygonY.coordinate = pitch * minimum_y + base;
                 PolygonClipBottom.coordinate = PolygonClipBottom.coordinate * pitch + base;
                 PolygonClipTop.coordinate = PolygonClipTop.coordinate * pitch + base;
@@ -594,7 +594,7 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
     if (vertices == 0 || buffer == 0) {
         return 16;
     }
-    PolygonPixels = static_cast<unsigned char *>(buffer->get_data());
+    PolygonPixels = (unsigned char *)buffer->get_data();
     if (PolygonPixels != 0) {
         PolygonVertices = vertices;
         PolygonRemap = remap;

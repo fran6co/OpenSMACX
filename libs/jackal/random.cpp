@@ -182,7 +182,7 @@ Status: Complete
 double Random::get() {
     seed_ = seed_ * 0x19660D + 0x3C6EF35F;
     unsigned int bits = (seed_ & 0x7FFFFF) | 0x3F800000;
-    return (*reinterpret_cast<float *>(&bits)) - 1.0;
+    return (*(float *)&bits) - 1.0;
 }
 
 // ORIGINAL: 0x006257E0 ?random_reseed@@YAXK@Z 0x006257E0-0x006257F9 BYTE_EXACT

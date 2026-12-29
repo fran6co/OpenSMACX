@@ -1012,9 +1012,9 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
         return;
     }
 
-    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<unsigned int>(faction_id)
+    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != (unsigned int)faction_id
             || PlayersData[faction_id_with].ranking < 5)
-        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<unsigned int>(faction_id_with)
+        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != (unsigned int)faction_id_with
             || PlayersData[faction_id].ranking < 5)
         && !has_treaty(faction_id, faction_id_with, 0x40020)
         && !has_treaty(faction_id_with, faction_id, 0x40020)
@@ -1689,7 +1689,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             }
         }
         if (has_treaty(faction_id, i, 0x400)) {
-            int odds = range(8 - ((static_cast<unsigned>(PlayersData[faction_id].diplo_agenda[i]) >> 9) & 2)
+            int odds = range(8 - (((unsigned)PlayersData[faction_id].diplo_agenda[i] >> 9) & 2)
                              - PlayersData[i].integrity_blemishes, 1, 8);
             if (!rnd(odds, "ENEMIES4") || has_treaty(faction_id, i, DTREATY_PACT)) {
                 if (has_treaty(faction_id, i, DTREATY_PACT)) {

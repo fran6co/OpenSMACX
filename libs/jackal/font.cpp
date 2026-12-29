@@ -91,7 +91,7 @@ Font::Font() {
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
 Font::Font(LPSTR font_name, int height, int style) {
-    init(font_name, height, static_cast<unsigned int>(style));
+    init(font_name, height, (unsigned int)style);
 }
 
 /*
@@ -199,8 +199,8 @@ int Font::init(LPCSTR font_name, int height, int style) {
     // Unsigned shift: the image's `shr`, not `sar` - style's sign bit does
     // not matter for a single-bit test, but VC6 picks the shift form from
     // the operand's declared signedness, so the cast is what selects it.
-    lf.lfItalic = (static_cast<unsigned>(style) >> 1) & 1;
-    lf.lfUnderline = (static_cast<unsigned>(style) >> 2) & 1;
+    lf.lfItalic = ((unsigned)style >> 1) & 1;
+    lf.lfUnderline = ((unsigned)style >> 2) & 1;
     lf.lfStrikeOut = 0;
     lf.lfCharSet = 0;
     lf.lfOutPrecision = 7;
@@ -421,7 +421,7 @@ int Font::width(LPSTR input, int max_len) {   // 006192F0
     // what makes /Ob2 copy the argument (`mov ebx, len` ahead of the null
     // test at the find_line_break_l site 0x00619476, 2026-11-22).
     max_len = min(max_len,
-                       static_cast<int>(strlen(input)));
+                       (int)strlen(input));
     SelectObject(FontHDC, font_obj_);
     SIZE size;
     GetTextExtentPoint32A(FontHDC, input, max_len, &size);

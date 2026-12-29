@@ -647,7 +647,7 @@ int __cdecl cd_check() {
     // arguments for the callee to pop, and reads `version` through the
     // un-shifted [esp + 0x10] afterwards.
     typedef int(__stdcall *setup_get_version_fn)(int *, int);
-    if ((reinterpret_cast<setup_get_version_fn>(setup_get_version))(&version,
+    if (((setup_get_version_fn)setup_get_version)(&version,
                                                                     0) == 0) {
         response = pop_caption_title("jackal",
                                      "DIRECTXNOVERSION",
@@ -671,9 +671,9 @@ int __cdecl cd_check() {
     // not on whether the process main-window handle has been created.
     typedef int(__stdcall *setup_a_fn)(HWND, int, int);
     if (BasePopDefaultField322C != 0) {
-        (reinterpret_cast<setup_a_fn>(setup_a))(HandleMain, 0, 0x10018);
+        ((setup_a_fn)setup_a)(HandleMain, 0, 0x10018);
     } else {
-        (reinterpret_cast<setup_a_fn>(setup_a))(0, 0, 0x10018);
+        ((setup_a_fn)setup_a)(0, 0, 0x10018);
     }
     FreeLibrary(module);
     SetCurrentDirectoryA(saved_dir);

@@ -359,10 +359,10 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     // Original bound setup sign-extends each low word. The descriptor's
     // full dwords still control the later row-table allocation path.
     record->draw_.right_ =
-        static_cast<int>(static_cast<short>(static_cast<unsigned short>(
+        (int)((short)((unsigned short)(
             setup_block->colour_width_))) - 1;
     record->draw_.bottom_ =
-        static_cast<int>(static_cast<short>(static_cast<unsigned short>(
+        (int)((short)((unsigned short)(
             setup_block->height_))) - 1;
     if (record->draw_.right_ >= 0 && record->draw_.bottom_ >= 0) {
         record->draw_.width_ = record->draw_.right_ + 1;
@@ -541,9 +541,9 @@ float __cdecl VOX_SetSceneTransform(
         vox_render_state.scene_.camera_offset_.values[1] * vox_render_state.scene_.projected_scale_;
 
     const float half_width =
-        static_cast<float>(record->setup_block_->colour_width_ >> 1) - -0.5f;
+        (float)(record->setup_block_->colour_width_ >> 1) - -0.5f;
     const float half_height =
-        static_cast<float>(record->setup_block_->height_ >> 1) - -0.5f;
+        (float)(record->setup_block_->height_ >> 1) - -0.5f;
     vox_render_state.scene_.camera_offset_.values[0] =
         context->projection_offset_x_ * context->projection_scale_ +
         context->screen_offset_x_ + half_width +
@@ -674,13 +674,13 @@ float __cdecl VOX_SetSceneTransform(
             context->shadow_screen_offset_y_ + half_height +
             vox_render_state.scene_.shadow_centre_.values[1];
 
-        vox_render_state.scene_.shadow_radius_x_ = static_cast<float>(hypot(
+        vox_render_state.scene_.shadow_radius_x_ = (float)hypot(
             vox_render_state.scene_.shadow_matrix_.values[0][0],
-            vox_render_state.scene_.shadow_matrix_.values[0][2]));
+            vox_render_state.scene_.shadow_matrix_.values[0][2]);
         // Native 0x639D0B: the second radius reads [1][1] and [1][2].
-        vox_render_state.scene_.shadow_radius_y_ = static_cast<float>(hypot(
+        vox_render_state.scene_.shadow_radius_y_ = (float)hypot(
             vox_render_state.scene_.shadow_matrix_.values[1][1],
-            vox_render_state.scene_.shadow_matrix_.values[1][2]));
+            vox_render_state.scene_.shadow_matrix_.values[1][2]);
         if (vox_render_state.scene_.shadow_radius_x_ < 0.000001f)
             vox_render_state.scene_.shadow_radius_x_ = 0.000001f;
         if (vox_render_state.scene_.shadow_radius_y_ < 0.000001f)
@@ -769,15 +769,15 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
     active_ramp_b = record->ramp_b_ptr_;
     kernel_window.current_views_.tail_.active_size_code_ = record->setup_size_code_;
     kernel_window.current_views_.tail_.vox_scene_extent_ =
-        static_cast<unsigned int>(reinterpret_cast<unsigned int>(
+        (unsigned int)((unsigned int)(
             record->setup_block_->colour_buffer_)) -
-        static_cast<unsigned int>(reinterpret_cast<unsigned int>(
+        (unsigned int)((unsigned int)(
             record->setup_block_->depth_buffer_));
-    vox_setup_colour_row_step_ = static_cast<unsigned int>(
+    vox_setup_colour_row_step_ = (unsigned int)(
         record->setup_block_->colour_row_step_);
-    vox_setup_depth_row_step_ = static_cast<unsigned int>(
+    vox_setup_depth_row_step_ = (unsigned int)(
         record->setup_block_->depth_row_step_);
-    vox_setup_shadow_row_step_ = static_cast<unsigned int>(
+    vox_setup_shadow_row_step_ = (unsigned int)(
         record->setup_block_->shadow_row_step_);
     vox_setup_colour_buffer_ = record->setup_block_->colour_buffer_;
     vox_setup_depth_buffer_ = record->setup_block_->depth_buffer_;
@@ -875,11 +875,11 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
             // image forms the Y span only once X has passed (0x63A188).
             if (!(-span_x > shadow.values[0]) &&
                 !(shadow.values[0] >
-                    static_cast<float>(view->bounds_.values_[4]) + span_x)) {
+                    (float)view->bounds_.values_[4] + span_x)) {
             const float span_y = radius * vox_render_state.scene_.shadow_radius_y_;
             if (shadow.values[1] >= -span_y &&
                 !(shadow.values[1] >
-                    static_cast<float>(view->bounds_.values_[5]) + span_y)) {
+                    (float)view->bounds_.values_[5] + span_y)) {
                 VOX_Matrix &shadow_part = part;
                 VOX_MatMult(vox_render_state.scene_.shadow_matrix_.values,
                                       instance.instance_matrix_[step].values,
@@ -975,11 +975,11 @@ void __cdecl VOX_GetSceneDirtyRect(
             // X comparisons. The lower Y test alone rejects unordered values.
             if (!(-span_x > shadow.values[0]) &&
                 !(shadow.values[0] >
-                    static_cast<float>(camera->bounds_.values_[4]) + span_x)) {
+                    (float)camera->bounds_.values_[4] + span_x)) {
                 const float span_y = radius * vox_render_state.scene_.shadow_radius_y_;
                 if (shadow.values[1] >= -span_y &&
                     !(shadow.values[1] >
-                        static_cast<float>(camera->bounds_.values_[5]) + span_y)) {
+                        (float)camera->bounds_.values_[5] + span_y)) {
                     VOX_Matrix &shadow_part = part;
                     VOX_MatMult(vox_render_state.scene_.shadow_matrix_.values,
                                           instance.instance_matrix_[step].values,

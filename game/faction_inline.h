@@ -3,9 +3,9 @@
 #include "faction.h"
 
 // Native i386 word arithmetic; preserve wrapping before signed division.
-static int diplo_add(int a, int b) { return static_cast<int>(static_cast<unsigned int>(a) + static_cast<unsigned int>(b)); }
-static int diplo_sub(int a, int b) { return static_cast<int>(static_cast<unsigned int>(a) - static_cast<unsigned int>(b)); }
-static int diplo_mul(int a, int b) { return static_cast<int>(static_cast<unsigned int>(a) * static_cast<unsigned int>(b)); }
+static int diplo_add(int a, int b) { return (int)((unsigned int)a + (unsigned int)b); }
+static int diplo_sub(int a, int b) { return (int)((unsigned int)a - (unsigned int)b); }
+static int diplo_mul(int a, int b) { return (int)((unsigned int)a * (unsigned int)b); }
 
 // vector_dist's doubled numerator: x_dist plus the y delta, floor kept.
 static inline int territory_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {

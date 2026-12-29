@@ -564,7 +564,7 @@ void Datalink::init() {
     box_sprite(&rect, &BoxKinds[6]);
     expand_rect(&rect, -3, -3);
 
-    listBox_.init(&rect, static_cast<Heap *>(0));
+    listBox_.init(&rect, (Heap *)(0));
     listBox_.selection_changed_ = 1;
     listBox_.set_frame_thickness(0);
     listBox_.set_cell_spacing(0);
@@ -696,8 +696,8 @@ Return Value: a1 * 10000 + a2, wrapping at 32 bits
 Status: Complete
 */
 int Datalink::encode_link(int category, int entry) {
-    return static_cast<int>(static_cast<unsigned int>(category) * 10000U
-                                + static_cast<unsigned int>(entry));
+    return (int)((unsigned int)category * 10000U
+                                + (unsigned int)entry);
 }
 
 
@@ -1845,7 +1845,7 @@ void Datalink::pop_history() {
     const int topic = history_[--history_count_];
     const int category = topic / 10000;
 
-    set_cat(static_cast<unsigned int>(category), 0);
+    set_cat((unsigned int)category, 0);
     const int facility = topic - category * 10000;
     set_index(facility, 0);
     draw_entry();

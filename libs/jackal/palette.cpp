@@ -584,7 +584,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
     internal_[slot].key = key;
     internal_[slot].count = (unsigned char)count;
     internal_[slot].first = (unsigned char)first;
-    internal_[slot].colours = static_cast<PALETTEENTRY *>(mem_get(count * 4));
+    internal_[slot].colours = (PALETTEENTRY *)mem_get(count * 4);
     if (internal_[slot].colours == 0) {
         return 4;
     }
@@ -692,7 +692,7 @@ reference) and the compaction is a counted for loop over an unused index.
 void Palette::remove_animation(int key) {
     // get_pos is an orphan in the image: /Ob2 expands it at every site.
     int index = get_pos(key);
-    if (internal_[index].key != static_cast<unsigned int>(key)) {
+    if (internal_[index].key != (unsigned int)key) {
         return;
     }
     if (internal_[index].time) {
@@ -751,7 +751,7 @@ void __cdecl Palette::timer_callback(int key, void *context) {
         return;
     }
 
-    Palette *self = static_cast<Palette *>(context);
+    Palette *self = (Palette *)context;
     int idx = self->get_pos(key);
 
     if ((int)self->internal_[idx].key != key) {
@@ -1046,11 +1046,11 @@ int Palette::make_blend_table(const Palette *other, unsigned char *table, int st
     }
 
     for (int i0 = 0; i0 < start; ++i0) {
-        table[i0] = static_cast<unsigned char>(i0);
+        table[i0] = (unsigned char)i0;
     }
 
     for (int i1 = start + count; i1 < 0x100; ++i1) {
-        table[i1] = static_cast<unsigned char>(i1);
+        table[i1] = (unsigned char)i1;
     }
     int end = start + count;
 
@@ -1063,20 +1063,20 @@ int Palette::make_blend_table(const Palette *other, unsigned char *table, int st
         int divisor = self_weight + other_weight;
         int i = start;
         do {
-            selfCopy[i].peRed = static_cast<unsigned char>(
+            selfCopy[i].peRed = (unsigned char)(
                 (otherCopy[i].peRed * other_weight +
                  selfCopy[i].peRed * self_weight) /
                 divisor);
-            selfCopy[i].peGreen = static_cast<unsigned char>(
+            selfCopy[i].peGreen = (unsigned char)(
                 (otherCopy[i].peGreen * other_weight +
                  selfCopy[i].peGreen * self_weight) /
                 divisor);
-            selfCopy[i].peBlue = static_cast<unsigned char>(
+            selfCopy[i].peBlue = (unsigned char)(
                 (otherCopy[i].peBlue * other_weight +
                  selfCopy[i].peBlue * self_weight) /
                 divisor);
-            table[i] = static_cast<unsigned char>(get_nearest_palette_index(
-                selfCopy[i].peRed, selfCopy[i].peGreen, selfCopy[i].peBlue, 0));
+            table[i] = (unsigned char)get_nearest_palette_index(
+                selfCopy[i].peRed, selfCopy[i].peGreen, selfCopy[i].peBlue, 0);
             ++i;
         } while (i < end);
     }
@@ -1126,12 +1126,12 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
     int i = 0;
     if (0 < start) {
         do {
-            table[i] = static_cast<unsigned char>(i);
+            table[i] = (unsigned char)i;
             ++i;
         } while (i < start);
     }
     for (i = start + count; i < 0x100; ++i) {
-        table[i] = static_cast<unsigned char>(i);
+        table[i] = (unsigned char)i;
     }
     int range_end = start + count;
 
@@ -1142,14 +1142,14 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
         int divisor = keep_weight + colour_weight;
         PALETTEENTRY blend[256];
         do {
-            blend[index].peRed = static_cast<unsigned char>(
+            blend[index].peRed = (unsigned char)(
                 (entries_[index].peRed * keep_weight + target.peRed * colour_weight) / divisor);
-            blend[index].peGreen = static_cast<unsigned char>(
+            blend[index].peGreen = (unsigned char)(
                 (entries_[index].peGreen * keep_weight + target.peGreen * colour_weight) / divisor);
-            blend[index].peBlue = static_cast<unsigned char>(
+            blend[index].peBlue = (unsigned char)(
                 (entries_[index].peBlue * keep_weight + target.peBlue * colour_weight) / divisor);
-            table[index] = static_cast<unsigned char>(get_nearest_palette_index(
-                blend[index].peRed, blend[index].peGreen, blend[index].peBlue, 1));
+            table[index] = (unsigned char)get_nearest_palette_index(
+                blend[index].peRed, blend[index].peGreen, blend[index].peBlue, 1);
             ++index;
         } while (index < range_end);
     }
@@ -1159,7 +1159,7 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
             int first = internal_[k].first;
             if (first < internal_[k].first + internal_[k].count) {
                 do {
-                    table[first] = static_cast<unsigned char>(first);
+                    table[first] = (unsigned char)first;
                     ++first;
                 } while (first < internal_[k].first + internal_[k].count);
             }
@@ -1569,7 +1569,7 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
                + otherCopy[k].peBlue * frame) / steps;
       }
       AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
-      while (timeGetTime() - t0 < static_cast<unsigned int>(min_frame_ms)) {
+      while (timeGetTime() - t0 < (unsigned int)min_frame_ms) {
       }
   }
 
@@ -1629,7 +1629,7 @@ int Palette::fade_to_entry(int colour_index, int start, int count, int steps,
                 + target.peBlue * frame) / steps);
         }
         AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
-        while (timeGetTime() - t0 < static_cast<unsigned int>(min_frame_ms)) {
+        while (timeGetTime() - t0 < (unsigned int)min_frame_ms) {
         }
     }
 

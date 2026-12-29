@@ -476,7 +476,7 @@ BasePop::BasePop() {
     // hand-off, StringStruct zeroing) is the compiler's now, emitted from
     // the declared StringList member - these were its hand-spelled copy.
 
-    popup_style_ = static_cast<int>(BasePopDefaultField30A4);
+    popup_style_ = (int)BasePopDefaultField30A4;
     config_callback_ = BasePopDefaultField3094;
 
     text_block_[0] = BasePopDefaultSoundA;
@@ -554,43 +554,43 @@ BasePop::BasePop() {
     picture_divisor_ = BasePopDefaultField3104[1];
     background_color_ = BasePopDefaultField3104[2];
     string_font1_ = BasePopDefaultStringFonts[0];
-    string_color_a_ = static_cast<int>(BasePopDefaultStringColors[0][0]);
-    string_color_b_ = static_cast<int>(BasePopDefaultStringColors[1][0]);
-    string_color_c_ = static_cast<int>(BasePopDefaultStringColors[2][0]);
-    string_color_d_ = static_cast<int>(BasePopDefaultStringColors[3][0]);
+    string_color_a_ = (int)BasePopDefaultStringColors[0][0];
+    string_color_b_ = (int)BasePopDefaultStringColors[1][0];
+    string_color_c_ = (int)BasePopDefaultStringColors[2][0];
+    string_color_d_ = (int)BasePopDefaultStringColors[3][0];
     string_font2_ = BasePopDefaultStringFonts[1];
-    string_color_2a_ = static_cast<int>(BasePopDefaultStringColors[0][1]);
-    string_color_2b_ = static_cast<int>(BasePopDefaultStringColors[1][1]);
-    string_color_2c_ = static_cast<int>(BasePopDefaultStringColors[2][1]);
-    string_color_2d_ = static_cast<int>(BasePopDefaultStringColors[3][1]);
+    string_color_2a_ = (int)BasePopDefaultStringColors[0][1];
+    string_color_2b_ = (int)BasePopDefaultStringColors[1][1];
+    string_color_2c_ = (int)BasePopDefaultStringColors[2][1];
+    string_color_2d_ = (int)BasePopDefaultStringColors[3][1];
     string_font3_ = BasePopDefaultStringFonts[2];
-    string_color_3a_ = static_cast<int>(BasePopDefaultStringColors[0][2]);
-    string_color_3b_ = static_cast<int>(BasePopDefaultStringColors[1][2]);
-    string_color_3c_ = static_cast<int>(BasePopDefaultStringColors[2][2]);
-    string_color_3d_ = static_cast<int>(BasePopDefaultStringColors[3][2]);
+    string_color_3a_ = (int)BasePopDefaultStringColors[0][2];
+    string_color_3b_ = (int)BasePopDefaultStringColors[1][2];
+    string_color_3c_ = (int)BasePopDefaultStringColors[2][2];
+    string_color_3d_ = (int)BasePopDefaultStringColors[3][2];
     string_font4_ = BasePopDefaultStringFonts[3];
-    string_color_hyper_a_ = static_cast<int>(BasePopDefaultStringColors[0][3]);
-    string_color_hyper_b_ = static_cast<int>(BasePopDefaultStringColors[1][3]);
-    string_color_hyperc_ = static_cast<int>(BasePopDefaultStringColors[2][3]);
-    string_color_hyper_d_ = static_cast<int>(BasePopDefaultStringColors[3][3]);
+    string_color_hyper_a_ = (int)BasePopDefaultStringColors[0][3];
+    string_color_hyper_b_ = (int)BasePopDefaultStringColors[1][3];
+    string_color_hyperc_ = (int)BasePopDefaultStringColors[2][3];
+    string_color_hyper_d_ = (int)BasePopDefaultStringColors[3][3];
     sprite_click_callback_ = 0;
     sprite_double_click_callback_ = 0;
     redraw_callback_ = 0;
     button_font1_ = BasePopDefaultButtonFonts[0];
-    button_color_a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][0]);
-    button_color_b_ = static_cast<int>(BasePopDefaultButtonColors[1][0]);
-    button_color_c_ = static_cast<int>(BasePopDefaultButtonColors[2][0]);
-    button_color_d_ = static_cast<int>(BasePopDefaultButtonColors[3][0]);
+    button_color_a_ = (unsigned char)BasePopDefaultButtonColors[0][0];
+    button_color_b_ = (int)BasePopDefaultButtonColors[1][0];
+    button_color_c_ = (int)BasePopDefaultButtonColors[2][0];
+    button_color_d_ = (int)BasePopDefaultButtonColors[3][0];
     button_font2_ = BasePopDefaultButtonFonts[1];
-    button_color_2a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][1]);
-    button_color_2b_ = static_cast<int>(BasePopDefaultButtonColors[1][1]);
-    button_color_2c_ = static_cast<int>(BasePopDefaultButtonColors[2][1]);
-    button_color_2d_ = static_cast<int>(BasePopDefaultButtonColors[3][1]);
+    button_color_2a_ = (unsigned char)BasePopDefaultButtonColors[0][1];
+    button_color_2b_ = (int)BasePopDefaultButtonColors[1][1];
+    button_color_2c_ = (int)BasePopDefaultButtonColors[2][1];
+    button_color_2d_ = (int)BasePopDefaultButtonColors[3][1];
     button_font3_ = BasePopDefaultButtonFonts[2];
-    button_color_3a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][2]);
-    button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
-    button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
-    button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
+    button_color_3a_ = (unsigned char)BasePopDefaultButtonColors[0][2];
+    button_color_3b_ = (int)BasePopDefaultButtonColors[1][2];
+    button_color_3c_ = (int)BasePopDefaultButtonColors[2][2];
+    button_color_3d_ = (int)BasePopDefaultButtonColors[3][2];
     button_color_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
     button_bevel_upper_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
     button_bevel_lower_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
@@ -910,7 +910,7 @@ int BasePop::set_ok_text(char *text) {
         free_if_set(ok_text_);
         ok_text_ = 0;
     }
-    ok_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
+    ok_text_ = (LPSTR)mem_get(strlen(text) + 1);
     if (ok_text_ == 0) {
         return 5;
     }
@@ -952,7 +952,7 @@ int BasePop::set_cancel_text(char *text) {
         free_if_set(cancel_text_);
         cancel_text_ = 0;
     }
-    cancel_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
+    cancel_text_ = (LPSTR)mem_get(strlen(text) + 1);
     if (cancel_text_ == 0) {
         return 5;
     }
@@ -1074,7 +1074,7 @@ int BasePop::set_owned_text(char *text) {
         free_if_set(owned_text_);
         owned_text_ = 0;
     }
-    owned_text_ = static_cast<char *>(mem_get(strlen(text) + 1));
+    owned_text_ = (char *)mem_get(strlen(text) + 1);
     if (owned_text_ == 0) {
         return 4;
     }
@@ -1939,13 +1939,13 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 // THE OK CAPTION, or the default.
                 if (ok_text_ == 0) {
                     if (BasePopDefaultOkText != 0) {
-                        ok_text_ = static_cast<char *>(
+                        ok_text_ = (char *)(
                             mem_get(strlen(BasePopDefaultOkText) + 1));
                         clear(ok_text_);
                         char *caption = ok_text_;
                         says(caption, BasePopDefaultOkText);
                     } else {
-                        ok_text_ = static_cast<char *>(mem_get(strlen("OK") + 1));
+                        ok_text_ = (char *)mem_get(strlen("OK") + 1);
                         clear(ok_text_);
                         char *caption = ok_text_;
                         says(caption, "OK");
@@ -2028,12 +2028,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 // "Cancel" and writes "OK" - see BUG IN THE ORIGINAL above.
                 if (cancel_text_ == 0) {
                     if (BasePopDefaultCancelText != 0) {
-                        cancel_text_ = static_cast<char *>(
+                        cancel_text_ = (char *)(
                             mem_get(strlen(BasePopDefaultCancelText) + 1));
                         clear(cancel_text_);
                         says(cancel_text_, BasePopDefaultCancelText);
                     } else {
-                        cancel_text_ = static_cast<char *>(mem_get(strlen("Cancel") + 1));
+                        cancel_text_ = (char *)mem_get(strlen("Cancel") + 1);
                         clear(cancel_text_);
                         says(cancel_text_, "OK");
                     }
@@ -2277,7 +2277,7 @@ int BasePop::calculate_dimensions() {
     Sprite *const sprite = caller_sprite_;
     // WORKAROUND(volatile): keep left in ECX across the right margin
     // load at 0x6039D7 and reload it into ECX at 0x603A2B.
-    const int left = static_cast<const volatile unsigned int &>(default_margin_left_);
+    const int left = (const volatile unsigned int &)default_margin_left_;
     // WORKAROUND(decl): keep the right margin reload at 0x603A6B
     // separate from the copy below.
     const unsigned int &default_right = default_margin_right_;
@@ -2312,7 +2312,7 @@ int BasePop::calculate_dimensions() {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
         // WORKAROUND(volatile): the doubled padding leaves eax before
         // dialog_width_ loads into eax (0x603A71..0x603A75).
-        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
+        const int width = dialog_width_ - (const volatile int &)padding_ * 2
                           - default_right - left;
         dialogs_.requested_width_ = width;
         const int shrink = button_count_ != 0 ? button_height_ : 0;
@@ -2347,9 +2347,9 @@ int BasePop::calculate_dimensions() {
         // and control_x_ offsets it when it is set at all.
         int width = control_x_;
         if (width == -1) {
-            popup_width_ = max(static_cast<int>(dialogs_.laid_out_width()), picture_inset_x_) + padding_ * 2;
+            popup_width_ = max((int)dialogs_.laid_out_width(), picture_inset_x_) + padding_ * 2;
         } else {
-            const int edge = max(static_cast<int>(dialogs_.laid_out_width()), picture_inset_x_);
+            const int edge = max((int)dialogs_.laid_out_width(), picture_inset_x_);
             // WORKAROUND(decl): the reference keeps the running width in
             // EBP and folds the padding load into the add at 0x603C58.
             int &offset = width;
@@ -2739,7 +2739,7 @@ void __cdecl BasePop::double_click(int button_id) {
     // window holds modal focus, and every field it touches belongs to that
     // object. A static downcast from Win * is free - BasePop's front is its
     // GraphicWin base, so the two types share an address.
-    BasePop *pop = static_cast<BasePop *>(WinModalFocus);
+    BasePop *pop = (BasePop *)WinModalFocus;
     if (pop != 0) {
         int tab = pop->dialogs_.kind_;
         unsigned int flags = pop->popup_flags_;
@@ -2927,7 +2927,7 @@ static inline int replace_caption(char *&caption, char *text, int error) {
         free_if_set(caption);
         caption = NULL;
     }
-    caption = static_cast<char *>(mem_get(strlen(text) + 1));
+    caption = (char *)mem_get(strlen(text) + 1);
     if (caption == NULL) {
         return error;
     }

@@ -991,13 +991,13 @@ void MainInterface::timer_callback_daemon(int timer_id) {
 void __cdecl main_interface_timer_callback(int timer_id, void *context) {
     if (context == NULL) return;
 
-    MainInterface *self = static_cast<MainInterface *>(context);
+    MainInterface *self = (MainInterface *)context;
     switch (timer_id) {
     case 0:
         self->time1_.stop();
         break;
     case 1: {
-        if (self->alert_ == static_cast<unsigned int>(-1)) {
+        if (self->alert_ == (unsigned int)(-1)) {
             self->time2_.stop();
             return;
         }
@@ -2435,7 +2435,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
                 Win::frame_image_.set_clip(&area);
                 do_sound();
                 while ((timeGetTime() - started)
-                       < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
+                       < (DWORD)WindowAnimationFrameDelay / 2) {
                     do_sound();
                 }
             }
@@ -2483,7 +2483,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             Win::frame_image_.set_clip(&area);
             do_sound();
             while ((timeGetTime() - started)
-                   < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
+                   < (DWORD)WindowAnimationFrameDelay / 2) {
                 do_sound();
             }
         }
@@ -2563,7 +2563,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
             Win::frame_image_.set_clip(&area);
             do_sound();
             while ((timeGetTime() - started)
-                   < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
+                   < (DWORD)WindowAnimationFrameDelay / 2) {
                 do_sound();
             }
         }
@@ -2599,7 +2599,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                 Win::frame_image_.set_clip(&area);
                 do_sound();
                 while ((timeGetTime() - started)
-                       < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
+                       < (DWORD)WindowAnimationFrameDelay / 2) {
                     do_sound();
                 }
             }

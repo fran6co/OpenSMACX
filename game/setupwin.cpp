@@ -110,9 +110,9 @@ Return Value: (field_A14 * a1) / 1024, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_width(int pos) {
-    const int scale = static_cast<int>(screen_width_);
-    return static_cast<int>(static_cast<unsigned int>(scale)
-                                * static_cast<unsigned int>(pos)) / 1024;
+    const int scale = (int)screen_width_;
+    return (int)((unsigned int)scale
+                                * (unsigned int)pos) / 1024;
 }
 
 /*
@@ -142,9 +142,9 @@ Return Value: (field_A18 * a1) / 768, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_height(int pos) {
-    const int scale = static_cast<int>(screen_height_);
-    return static_cast<int>(static_cast<unsigned int>(scale)
-                                * static_cast<unsigned int>(pos)) / 768;
+    const int scale = (int)screen_height_;
+    return (int)((unsigned int)scale
+                                * (unsigned int)pos) / 768;
 }
 
 /*
@@ -416,7 +416,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     opening_window_snapshot_->restore_clip();
     hide();
 
-    if (menu_popup_ != NULL && static_cast<int>(selected_row_) >= 0) {
+    if (menu_popup_ != NULL && (int)selected_row_ >= 0) {
         return menu_popup_->dialogs_.Dialog::pos_to_id(selected_row_);
     }
     return selected_row_;

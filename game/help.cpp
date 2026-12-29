@@ -517,7 +517,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             }
             DatalinkMain.construct_id(idbuf, 3,
                                                                   ctr);
-            help_create_link(buf, const_cast<char *>(record.veh_name), idbuf);
+            help_create_link(buf, (char *)record.veh_name, idbuf);
             if (only_section >= 0 && *buf != 0) {
                 emit(buf);
                 *buf = 0;

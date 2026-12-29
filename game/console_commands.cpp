@@ -543,7 +543,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 // WORKAROUND(decl): the reference keeps the saved faction bit
                 // ahead of the human mask in the byte test at 0x4D0D11.
                 const unsigned int &faction_bit = 1u << faction_id;
-                if (!(static_cast<unsigned char>(faction_bit)
+                if (!((unsigned char)faction_bit
                       & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     continue;
                 }
@@ -616,7 +616,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                            + PlayersData[faction_id].ai_wealth + 1)) {
                     PlayersData[faction_id].energy_reserves -= choice;
                     --PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id];
-                    Vehs[veh_id].proto_id = static_cast<short>(proto_id);
+                    Vehs[veh_id].proto_id = (short)proto_id;
                     ++PlayersData[faction_id].proto_id_active[proto_id];
                     if (get_triad(veh_id) != TRIAD_AIR) {
                         veh_skip(veh_id);
@@ -720,15 +720,15 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 PlayersData[faction_id].energy_reserves -= cost;
                 synch_energy(faction_id);
                 --PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id];
-                Vehs[veh_id].proto_id = static_cast<short>(choice);
+                Vehs[veh_id].proto_id = (short)choice;
                 ++PlayersData[faction_id].proto_id_active[choice];
                 // The prototype was already replaced, so both morale adjustments
                 // compare the new design with itself and never fire.
                 if (has_abil(choice, 0x4000) && !has_abil(Vehs[veh_id].proto_id, 0x4000)) {
-                    Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale + 1, 0, 6));
+                    Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
                 }
                 if (!has_abil(choice, 0x4000) && has_abil(Vehs[veh_id].proto_id, 0x4000)) {
-                    Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale - 1, 0, 6));
+                    Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale - 1, 0, 6);
                 }
                 veh_skip(veh_id);
                 // The redrawn tile's coordinates are named locals, y first: both are then
@@ -759,13 +759,13 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 PlayersData[faction_id].energy_reserves -= cost;
                 synch_energy(faction_id);
                 --PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id];
-                Vehs[veh_id].proto_id = static_cast<short>(choice);
+                Vehs[veh_id].proto_id = (short)choice;
                 ++PlayersData[faction_id].proto_id_active[choice];
                 if (has_abil(choice, 0x4000) && !has_abil(Vehs[veh_id].proto_id, 0x4000)) {
-                    Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale + 1, 0, 6));
+                    Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
                 }
                 if (!has_abil(choice, 0x4000) && has_abil(Vehs[veh_id].proto_id, 0x4000)) {
-                    Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale - 1, 0, 6));
+                    Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale - 1, 0, 6);
                 }
                 veh_skip(veh_id);
                 {
@@ -838,7 +838,7 @@ void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
     }
     sleep(vehicle_id);
     if (parameter != 0) {
-        Vehs[vehicle_id].waypoint_y[0] = static_cast<short>(parameter);
+        Vehs[vehicle_id].waypoint_y[0] = (short)parameter;
     }
     synch_veh(vehicle_id);
     NetDaemonNet.await_synch();
@@ -3095,9 +3095,9 @@ void Console::assemble() { // 0x004D95F0
 
     if (ConsoleGroupAction == 1 && best_vehicle >= 0) {
         Vehs[best_vehicle].order = 0x18;
-        Vehs[best_vehicle].waypoint_x[0] = static_cast<short>(
+        Vehs[best_vehicle].waypoint_x[0] = (short)(
             ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]);
-        Vehs[best_vehicle].waypoint_y[0] = static_cast<short>(
+        Vehs[best_vehicle].waypoint_y[0] = (short)(
             ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
         Vehs[best_vehicle].state &= 0xFCFFBDFFu;
         group(best_vehicle);
@@ -3114,7 +3114,7 @@ void Console::assemble() { // 0x004D95F0
     }
 
     ::draw_map(1);
-    prefs_put("Vehicle Groups", static_cast<int>(active_filters), 0);
+    prefs_put("Vehicle Groups", (int)active_filters, 0);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -3468,7 +3468,7 @@ Return Value: n/a
 Status: Complete
 */
 void DipEdit::sync_agenda_bit(int bit) {
-    int id = static_cast<int>(0x80000000U) | bit;
+    int id = (int)(0x80000000U) | bit;
 
     if (check_box_.get_state_id(id)) {
         if (!(PlayersData[faction_index_].diplo_agenda[selected_target_] & bit)) {
@@ -3538,7 +3538,7 @@ Return Value: n/a
 Status: Complete
 */
 void DipEdit::set_agenda_bit(int bit) {
-    int id = static_cast<int>(0x80000000U) | bit;
+    int id = (int)(0x80000000U) | bit;
 
     if (check_box_.get_state_id(id)) {
         if (!(PlayersData[faction_index_].diplo_agenda[selected_target_] & bit)) {
@@ -4510,7 +4510,7 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
 // out-of-line copy in the image.
 
 static inline void editor_veh_set_faction(int vehicle_id, int faction) {
-    Vehs[vehicle_id].faction_id = static_cast<unsigned char>(faction);
+    Vehs[vehicle_id].faction_id = (unsigned char)faction;
     int y = Vehs[vehicle_id].y;
     int x = Vehs[vehicle_id].x;
     ::draw_tile(x, y, 1);
@@ -4521,7 +4521,7 @@ static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
     if (selected_base == 9999) {
         selected_base = -1;
     }
-    Vehs[vehicle_id].home_base_id = static_cast<short>(selected_base);
+    Vehs[vehicle_id].home_base_id = (short)selected_base;
     // y and x are read before the call in both setters: the image loads both ahead of
     // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
     // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
@@ -4851,7 +4851,7 @@ again:
 // button toggle recurs in editor_fast, game.cpp and console.cpp, so it was
 // likely a shared inline in the original.
 static void update_editor_button() {
-    const unsigned char view_state = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
+    const unsigned char view_state = (unsigned char)GameDataStateStorage.fields_.game_state_;
     if ((view_state & 0x80u) && (view_state & 0x40u)) {
         MainInterfaceGlobal.flat_button_[2].show(0);
     } else {
@@ -6159,7 +6159,7 @@ void Console::corner_the_market() { // 0x004E2000
     parse_num(1, game_year(GameDataStateStorage.fields_.turn_current_num_ + Rules.turns_corner_gbl_energy_mrkt));
 
     if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
-        parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
+        parse_num(0, (int)game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
         veh_battle_msg("CORNERALREADY", NULL);
         return;
     }
@@ -6186,7 +6186,7 @@ void Console::corner_the_market() { // 0x004E2000
     diplo_unlock();
     ConsoleGlobal.update_data(0);
 
-    parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
+    parse_num(0, (int)game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
     parse_num(1, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE]);
     popp("CORNERING", "econwin_sm.pcx", NULL);
 }
