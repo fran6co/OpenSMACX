@@ -4,26 +4,15 @@
 #include "alpha.h"
 
 enum CombatMoveWeight {
-    DefensiveSupportWeight = 4,
-    OffensiveCrowdingPenalty = 2,
-    OffensiveSupportWeight = 4,
-    DefensiveCrowdingPenalty = 2,
-    TransportEscortWeight = 4,
-    EscortCrowdingPenalty = 2,
-    NavalEscortWeight = 4,
+    SupportWeight = 4,
+    CrowdingPenalty = 2,
     TransportCrowdingPenalty = 8,
-    ProbeDefenderWeight = 2,
     ZocDefenseWeight = 2,
     BaseDefenseWeight = 8,
-    ElevationBonus = 2,
-    ArtifactAttackBonus = 8,
-    MinInterceptOdds = 8,
-    MinAirAttackOdds = 8,
+    MinAttackOdds = 8,
     FungusNativeBonus = 256,
     FungusMoveBonus = 8,
-    FungusMovePenalty = 256,
-    AssemblyTurns = 2,
-    MinSeaPatrolDistance = 8
+    FungusMovePenalty = 256
 };
 
 #include "win.h"
@@ -1782,7 +1771,7 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
     }
 
     Bases[base_id].state |= BSTATE_UNK_1;
-    Bases[base_id].assembly_turns = AssemblyTurns;
+    Bases[base_id].assembly_turns = 2;
 
     if (mode != 8 || (PlayersData[faction_id].region_flags[region] & 0x0800) != 0) {
         if (disconnected_factions <
@@ -3781,7 +3770,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         odds /= 2;
                     }
                     // Reject low odds through the same latch as the other candidates.
-                    if (odds < MinInterceptOdds) {
+                    if (odds < MinAttackOdds) {
                         continue;
                     }
                 } else {
@@ -3978,7 +3967,7 @@ base_attack:
                         odds /= 2;
                     }
                 }
-                if (odds < MinAirAttackOdds) {
+                if (odds < MinAttackOdds) {
                     continue;
                 }
             }
@@ -6768,7 +6757,11 @@ explore_radius:
                         }
                         if (m + i >= 8 || moved_count <= i) goto escape_zoc;
                         j = stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, -1, -1) + stack_check(veh_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1);
-                        if (zoc_move(x, y, faction_id) || j <= 1) goto stay_put;
+                        if (zoc_move(x, y, faction_id) || j <= 1) {
+                            stay = 1;
+                            Vehs[veh_id].move_to_ai_type = 0x34;
+                            goto choose_tactical_move;
+                        }
                         best_id = -1;
                         best_score = 0;
                         for (i = 0; i < 8; i++) {
@@ -6807,11 +6800,6 @@ explore_radius:
                         }
                         // ---- chunk 4: 0x5725b0-0x573fd0 ----
                         // best_id < 0 after the sea-escort scan
-                        stay = 1;
-                        Vehs[veh_id].move_to_ai_type = 0x34;
-                        goto choose_tactical_move;
-stay_put:
-                        // zoc_move(...) || j <= 1
                         stay = 1;
                         Vehs[veh_id].move_to_ai_type = 0x34;
                         goto choose_tactical_move;
@@ -8225,7 +8213,7 @@ finish_sea_orders:
                     } else if (region_at(tx, ty) != region) {
                         continue;
                     }
-                    if (cursor_dist(x, y, tx, ty) < MinSeaPatrolDistance) continue;
+                    if (cursor_dist(x, y, tx, ty) < 8) continue;
                     for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                         if (Vehs[other_id].faction_id == faction_id && other_id != veh_id
                             && Vehs[other_id].waypoint_x[0] == tx
@@ -8600,8 +8588,8 @@ review_move_order:
         switch (no_moves_or_policy) {
         case 0:
             if (friendly && !explore)
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * DefensiveSupportWeight;
-            search.score -= stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * OffensiveCrowdingPenalty;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * SupportWeight;
+            search.score -= stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * CrowdingPenalty;
             search.score -= hex_cost(proto_id, faction_id, x, y, tx, ty, 0) / Rules.move_rate_roads;
             break;
         case 1:
@@ -8614,20 +8602,20 @@ review_move_order:
             if (friendly && !explore) {
                 // Two statements: the image adds the *4 term before the second call
                 // (0x577EDC) and subtracts the *2 term after it (neg/lea).
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * OffensiveSupportWeight;
-                search.score -= stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * DefensiveCrowdingPenalty;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * SupportWeight;
+                search.score -= stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * CrowdingPenalty;
             }
             break;
         case 3:
             search.score -= hex_cost(proto_id, faction_id, x, y, tx, ty, 0) / Rules.move_rate_roads;
             break;
         case 6:
-            search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * TransportEscortWeight;
-            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * EscortCrowdingPenalty;
+            search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * SupportWeight;
+            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * CrowdingPenalty;
             break;
         case 7:
             if (!explore)
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * NavalEscortWeight;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * SupportWeight;
             search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * TransportCrowdingPenalty;
             break;
         case 8:
@@ -8647,11 +8635,11 @@ review_move_order:
             break;
         case 11:
             if (friendly)
-                search.score += stack_check(other_id, STACK_DEFENDERS, -1, -1, -1) * ProbeDefenderWeight;
+                search.score += stack_check(other_id, STACK_DEFENDERS, -1, -1, -1) * 2;
             break;
         }
         if (alt_at(tx, ty) > alt_at(x, y) && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
-            search.score += ElevationBonus;
+            search.score += 2;
     }
     fights = 0;   // combat flag for this candidate
     if (other_id >= 0) {
@@ -8670,7 +8658,7 @@ review_move_order:
                 || whose_territory(faction_id, tx, ty, 0, 0) == faction_id
                 || rnd(2, "ENEMYMISC")) {
                 fights = 1;
-                search.score += ArtifactAttackBonus;
+                search.score += 8;
             } else {
                 continue;
             }
