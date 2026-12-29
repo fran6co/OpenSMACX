@@ -2732,8 +2732,6 @@ void Datalink::draw_social() {
             }
         }
     }
-  // WORKAROUND(inline): see the helper
-  // WORKAROUND(inline): see the helper
 }
 
 // ORIGINAL: 0x00430770 ?draw_effect@Datalink@@QAEXXZ 0x00430770-0x00430B30;0x00653AD6-0x00653BA8 BYTE_EXACT

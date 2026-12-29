@@ -1277,58 +1277,24 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     if (x_pixel < 0 || y_pixel < 0) {
         return 1;
     }
-    // WORKAROUND(decl): VC6 folds the identical quotients after assigning
-    // registers. This keeps the origin reload ahead of the width spill
-    // at 0x4630B2 and 0x4630B5.
-    int origin = view_origin_x_;
-    int width = tile_pixel_width_;
-    int tile_x = wrap_map_x(origin +
-                            (y_pixel ? x_pixel / width : x_pixel / width) * 2 + 1);
-    // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
-    // arm reloads that copy while decrementing the output tile in esi.
-    int saved_column = tile_x;
-    int column;
+    int tile_x = wrap_map_x(view_origin_x_ + (x_pixel / tile_pixel_width_) * 2 + 1);
+    int column = tile_x;
     int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
     int upper;
-    // No half-width local: the image reads tile_center_dx_ once here and keeps
-    // it as a compiler CSE temporary in its own frame slot ([ebp-0x10],
-    // 0x463109) for the two corner products; a named copy is propagated
-    // back to member reads and loses that slot (frame 0x14 vs 0x18).
-    if (wrap_map_x(origin + ((x_pixel - tile_center_dx_) / width) * 2 + 1) ==
-        tile_x) {
-        column = saved_column + 1;
+    if (wrap_map_x(view_origin_x_ + ((x_pixel - tile_center_dx_) / tile_pixel_width_) * 2 + 1)
+        == tile_x) {
+        column++;
         tile_x++;
         row--;
         upper = 1;
     } else {
         tile_x--;
-        column = saved_column;
         row--;
         upper = 0;
     }
     // Pixel offsets of the diamond's left and right corners.
-    // Spell out both offsets. VC6 shares the subtraction at 0x46315C,
-    // keeping origin in ECX and the second wrap's bound in EDX.
-    // Both corners are Mac xrange (the Mac twin wraps both in place,
-    // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
-    // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
-    // bounds read once per corner, as xrange does. wrap_map_x
-    // here built the result in the bounds register and copied it out at an
-    // extra join (blocks 48 vs 47, three layout differences, 10 slot rows).
-    // WORKAROUND(decl): the folded choice keeps tile_x in ESI through
-    // the corner split and allows both loop arms to reload it into EDX.
-    const int left = tile_center_dx_ *
-        xrange(row ? column - origin - 1 : column - origin - 1);
-    const int right = tile_center_dx_ * xrange(column - origin);
-    // The pixel offset from the left corner reuses x_pixel: the image stores it to
-    // x_pixel's own home (0x4631A7 `mov [ebp+8],eax`) and multiplies from there
-    // (0x46325B `imul ecx,[ebp+8]`); a separate local took [ebp-0x18] and pushed
-    // `right - left` to [ebp-0x14] (slot map: 4 wrong homes -> the sym7/sym8 tie only).
-    x_pixel -= left;
-    // No span local: `right - left` stays in the loop test and the compiler
-    // hoists it (image 0x46319A..0x4631AA: the right product, x_pixel's
-    // update, then the difference stored to [ebp-0x18]; a named local after
-    // x_pixel sinks the product below the x_pixel store, ap r90).
+    const int left = tile_center_dx_ * wrap_map_x(column - view_origin_x_ - 1);
+    const int right = tile_center_dx_ * wrap_map_x(column - view_origin_x_);
     int top;
     int bottom;
     do {
@@ -1349,10 +1315,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
             tile_x++;
             row++;
         }
-        // WORKAROUND(decl): VC6 folds the two arms after ordering the
-        // products. The image subtracts top from bottom first at 0x463257.
-    } while ((row ? (bottom - top) * x_pixel : (bottom - top) * x_pixel)
-             <= (y_pixel - top) * (right - left));
+    } while ((bottom - top) * (x_pixel - left) <= (y_pixel - top) * (right - left));
     row -= 2;
     *out_tile_x = wrap_map_x(tile_x);
     *out_tile_y = row;
