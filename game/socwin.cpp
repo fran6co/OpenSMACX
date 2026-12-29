@@ -2302,8 +2302,7 @@ void SocialWin::init(int faction_id) {
             RECT *cell = &modelRects_[j + faction_id * 4];
             int id = j + faction_id * 4;
             (&flatButtons_[id])->init(StringTemp,
-                id, cell->left, cell->top, rect_width(cell),
-                rect_height(cell), this, 0);
+                id, cell, this, 0);
             flatButtons_[id].hide();
             flatButtons_[id].set_font(&font2_);
             // label_text: the image loads the label (0x4B347A) into edx, the
@@ -2340,8 +2339,7 @@ void SocialWin::init(int faction_id) {
         CharUpperA(StringTemp);
         RECT *cell = &tutRects2_[index];
         flatButtons_[17 + index].init(StringTemp, index + 0x11,
-            cell->left, cell->top, rect_width(cell),
-            rect_height(cell), this, 0);
+            cell, this, 0);
         flatButtons_[17 + index].hide();
         flatButtons_[17 + index].set_font(&font2_);
         // label_text: the label is an anonymous temporary (a round-robin
@@ -2367,8 +2365,7 @@ void SocialWin::init(int faction_id) {
         // all nine the tutRect9_ copy and the 0x1F274 load get separate bits
         // and 0x4B2C83 moves. Seven or eight sites fit; which one the original
         // wrote out is not evidenced (every single site measures the same).
-        // Two toggles now use the five-argument form (BACKEND 175) and the
-        // lock reads go through a local pointer to keep the count in range.
+        // Two toggles use the five-argument form as well (BACKEND 175).
         flatButtons_[16].init(StringTemp, 0x10,
             tutRect11_.left, tutRect11_.top, tutRect11_.right - tutRect11_.left,
             tutRect11_.bottom - tutRect11_.top, this, 0);
@@ -2400,37 +2397,25 @@ void SocialWin::init(int faction_id) {
     }
 
     // Each lock links its own sprite pointers to the two lock sprites.
-    // WORKAROUND(decl): the lock boxes are read through a local pointer, so
-    // their six field reads leave the `this` alias group (BACKEND 102.7).
-    // That offsets the eight direct reads the two toggles below add; without
-    // it the tutRects1_[0] copy and the tooltipPsych_ reload share bit 31 and
-    // 0x4B2F27 loses its order. The bytes are the same; any one, two or all
-    // three locks measure the same.
     // 0x4B380F/0x4B3849/0x4B387B: each lock's address is formed first and
     // the sprite stores go through it ([reg+0xA24], [reg+0xA28]).
     {
         CheckButton *lock = &energyLockButtons_[0];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        const RECT *box = &tutRects1_[0];
-        lock->init(box->left, box->top,
-            &MainInterfaceGlobal, 0);
+        lock->init(&tutRects1_[0], &MainInterfaceGlobal, 0);
     }
     {
         CheckButton *lock = &energyLockButtons_[1];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        const RECT *box = &tutRects1_[1];
-        lock->init(box->left, box->top,
-            &MainInterfaceGlobal, 0);
+        lock->init(&tutRects1_[1], &MainInterfaceGlobal, 0);
     }
     {
         CheckButton *lock = &energyLockButtons_[2];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        const RECT *box = &tutRects1_[2];
-        lock->init(box->left, box->top,
-            &MainInterfaceGlobal, 0);
+        lock->init(&tutRects1_[2], &MainInterfaceGlobal, 0);
     }
     // 0x4B38AD: a counted loop over the three locks.
     for (int lock = 0; lock < 3; ++lock) {

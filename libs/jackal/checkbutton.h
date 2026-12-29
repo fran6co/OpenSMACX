@@ -41,6 +41,9 @@ class CheckButton : public GraphicWin {
   static void close_class();
   static int init_class();
   int init(int x, int y, GraphicWin *parent, int toggle_argument);
+  int init(const RECT *rect, GraphicWin *parent, int toggle_argument) {
+    return init(rect->left, rect->top, parent, toggle_argument);
+  }
   void on_left_click(int x, int y);
 
   // Constructor 0x63375A installs the vtable at 0x66DC14. Its words at
