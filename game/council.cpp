@@ -145,28 +145,6 @@ BOOL __cdecl eligible(int faction_id) {
     return faction_count < 2;
 }
 
-// The leader proposals share this opening: a living, non-alien option that
-// fewer than two living factions outvote. The image keeps the count in the
-// caller's frame (a dead parameter slot) and materialises the final test.
-static inline int wants_prop_candidate(int option, int &count) {
-    if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << option))) {
-        return 0;
-    }
-    count = 0;
-    if (ExpansionEnabled && (Players[option].rule_flags & RFLAG_ALIEN)) {
-        return 0;
-    }
-    const int votes = council_votes(option);
-    for (int other = 1; other < MaxPlayerNum; ++other) {
-        if (option != other
-            && (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << other))
-            && council_votes(other) > votes) {
-            count++;
-        }
-    }
-    return count < 2;
-}
-
 // WORKAROUND(inline): has_fac's tail (is_built / queue_count test) with the
 // bitmask call left at the site. Expanding has_fac (or any inline that
 // contains the bitmask call) turns wants_prop's Bases loop cursor into a
@@ -196,7 +174,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         // Kept for the later human-player tests.
         int option_bit = 1 << option;
         int count;
-        if (!wants_prop_candidate(option, count)) {
+        if (!is_alive(option) || !eligible(option)) {
             score = -9;
             break;
         }
@@ -398,8 +376,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
     }
 
     case PROP_UNITE_SUPREME_LEADER: {
-        int higher;
-        if (!wants_prop_candidate(option, higher)) {
+        if (!is_alive(option) || !eligible(option)) {
             score = -9;
             break;
         }
