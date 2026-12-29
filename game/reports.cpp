@@ -22,11 +22,11 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825e8 selects original initializer0x496900..0x496916, registering fini0x496920..0x49692a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportIfGlobal@@3VReportIf@@A identifies original storage0x885f38. Startup arguments/calls: call 0x4ad170; push 0x496920. Cleanup receiver/calls: mov ecx, 0x885f38; jmp 0x4acda0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/reportif.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportIfGlobal@@3VReportIf@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "menu.h"
+#include "rectangle_operations.h"
 #include "help_link.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "faction.h"  // Players
-#include "interface_fonts.h"
+#include "spritebox.h"
 #include "reportif.h"
 #include "general.h" // swap for the original reversed-bound normalization
 #include "console.h"  // ConsoleGlobal.faction_id_ owns original939284
@@ -34,7 +34,7 @@
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
 #include "win.h"
 #include "flatbutton.h"
-#include "spritebox.h"
+#include "interface_fonts.h"
 #include "sprite.h"
 #include "buttongroup.h"
 #include "spot.h"
@@ -44,11 +44,11 @@
 #include "technology.h"  // has_tech_call
 #include "strings.h"  // StringTable, StringTemp
 #include "veh.h"
-#include "font.h"
+#include "menu.h"
 #include "stringstruct.h"
 #include "netdaemon.h"
 #include "log.h"
-#include "rectangle_operations.h"
+#include "font.h"
 #include "text.h"
 #include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "font_metrics.h"
@@ -3706,26 +3706,24 @@ void ReportWin::draw_projects() {
         for (int project = 0; project < 64; ++project) {
             const int facility = project + 70;
             if (mode < 2) {
-                // goto, not continue: the image joins every skip at one latch
-                // block (fe 30 -> 16).
-                if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) goto next_project;
+                if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) continue;
                 base_id = 0;
             } else if (GameDataStateStorage.fields_.secret_project_.project_base[project] == -1) {
-                goto next_project;
+                continue;
             }
             for (;;) {
                 if (mode < 2) {
                     if (mode == 0) {
                         if (Bases[base_id].faction_id_current != viewer) {
-                            if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
+                            if (++base_id >= GameDataStateStorage.fields_.base_current_count_) break;
                             continue;
                         }
                     } else if (Bases[base_id].faction_id_current == viewer) {
-                        if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
+                        if (++base_id >= GameDataStateStorage.fields_.base_current_count_) break;
                         continue;
                     }
                     if (Bases[base_id].queue_production_id[0] != -facility) {
-                        if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
+                        if (++base_id >= GameDataStateStorage.fields_.base_current_count_) break;
                         continue;
                     }
                     if (base_id >= GameDataStateStorage.fields_.base_current_count_) break;
@@ -3796,7 +3794,6 @@ void ReportWin::draw_projects() {
                 }
                 if (mode >= 2 || ++base_id >= GameDataStateStorage.fields_.base_current_count_) break;
             }
-        next_project:;
         }
     }
 }
