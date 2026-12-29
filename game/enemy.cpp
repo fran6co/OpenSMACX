@@ -21,7 +21,9 @@ enum CombatMoveWeight {
     MinAirAttackOdds = 8,
     FungusNativeBonus = 256,
     FungusMoveBonus = 8,
-    FungusMovePenalty = 256
+    FungusMovePenalty = 256,
+    AssemblyTurns = 2,
+    AssemblyStepTurns = 100
 };
 
 #include "win.h"
@@ -1780,13 +1782,13 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
     }
 
     Bases[base_id].state |= BSTATE_UNK_1;
-    Bases[base_id].assembly_turns = 2;
+    Bases[base_id].assembly_turns = AssemblyTurns;
 
     if (mode != 8 || (PlayersData[faction_id].region_flags[region] & 0x0800) != 0) {
         if (disconnected_factions <
             range(PlayersData[faction_id].ai_growth -
                       PlayersData[faction_id].ai_fight -
-                      GameDataStateStorage.fields_.turn_current_num_ / 100 + 2,
+                      GameDataStateStorage.fields_.turn_current_num_ / AssemblyStepTurns + 2,
                   0, 99)) {
             add_goal(faction_id, AI_GOAL_COLONIZE,
                      stack_check(veh_at(x, y), STACK_PLAN, PLAN_COLONIZATION,
@@ -1794,15 +1796,13 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
                      x, y, -1);
         }
 
-        if (mode <= 2) {
-            goto scout_goal;
-        }
     }
+    if (mode > 2) {
 
     add_goal(faction_id, AI_GOAL_DEFEND, priority, x, y, -1);
     add_goal(faction_id, AI_GOAL_ATTACK, priority, x, y, -1);
     add_goal(faction_id, AI_GOAL_UNK_3, priority, x, y, -1);
-scout_goal:
+    }
     if (mode == 7) {
         add_goal(faction_id, AI_GOAL_SCOUT, 1, x, y, -1);
     }
@@ -9047,14 +9047,11 @@ int __cdecl enemy_veh(int veh_id) {
     case 7: faction_id = 7; break;
     }
 
-    if (Vehs[veh_id].moves_expended != 0
-            && Vehs[veh_id].order == ORDER_MOVE_TO
-            && VehPrototypes[Vehs[veh_id].proto_id].plan != 7
-            && !(Vehs[veh_id].state & VSTATE_EXPLORE)) {
-        if (zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction_id) == 0) {
-            goto after_move;  // blocked by a zone of control
-        }
-    }
+    if (Vehs[veh_id].moves_expended == 0
+            || Vehs[veh_id].order != ORDER_MOVE_TO
+            || VehPrototypes[Vehs[veh_id].proto_id].plan == 7
+            || (Vehs[veh_id].state & VSTATE_EXPLORE)
+            || zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction_id) != 0) {
 
     if (enemy_move(veh_id) != 0) {
         return 1;
@@ -9072,7 +9069,7 @@ int __cdecl enemy_veh(int veh_id) {
         return 1;
     }
 
-after_move:
+    }
     if (is_local_turn) {
         synch_veh(veh_id);
         NetDaemonNet.await_synch();
