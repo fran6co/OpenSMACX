@@ -671,7 +671,9 @@ Return Value: n/a
 Status: Complete
 */
 void Dialog::set_selected_id(int id) {
-    selected_position_ = id_to_pos(id);
+    item_list_.seek_id(id);
+    selected_position_ = item_list_.current_position_;
+
 }
 
 /*

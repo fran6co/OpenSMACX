@@ -120,12 +120,7 @@ Status: Source body moved to the DiplomacyChatHistory owner;
 void __cdecl clear_hotseat_chat() {
     for (int row = 0; row < 8; ++row) {
         for (int column = 0; column < 8; ++column) {
-            StringList &list = DiplomacyChatHistory[row][column];
-            if (list.head_ != 0) {
-                list.remove_all();
-            }
-            list.current_position_ = 0;
-            list.allocator_ = 0;
+            DiplomacyChatHistory[row][column].init(0);
         }
     }
 }

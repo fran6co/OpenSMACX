@@ -2056,20 +2056,17 @@ int Win::move(int x, int y) {
 // Original mapping restored from git:6fe9388940e78cd7cdf422d7f9e6d28790565108:src/unrecovered/005ed880.cpp
 // The image inlines make_rect and offset_rect (0x005F8670).
 int Win::resize(int width, int height, int repaint) {
-    if (repaint != 0) {
-        if ((iSomeFlag_ & 2) == 0) {
-            make_rect(&outer_rect_, outer_rect_.left,
-                                     outer_rect_.top, width, height);
-            goto shared;
+    if (repaint && (iSomeFlag_ & 2) == 0) {
+        make_rect(&outer_rect_, outer_rect_.left, outer_rect_.top, width, height);
+    } else {
+        if (repaint) {
+            client_to_nonclient(&width, &height);
         }
-        client_to_nonclient(&width, &height);
+        make_rect(&client_rect_, client_rect_.left, client_rect_.top, width, height);
+        outer_rect_ = client_rect_;
+        offset_rect(&outer_rect_, -outer_rect_.left, -outer_rect_.top);
+        nonclient_to_client(&outer_rect_);
     }
-    make_rect(&client_rect_, client_rect_.left,
-                             client_rect_.top, width, height);
-    outer_rect_ = client_rect_;
-    offset_rect(&outer_rect_, -outer_rect_.left, -outer_rect_.top);
-    nonclient_to_client(&outer_rect_);
-shared:
     this->set_rects();
     if (poWinBase_ != this) {
         poWinBase_->resize(width, height, 0);

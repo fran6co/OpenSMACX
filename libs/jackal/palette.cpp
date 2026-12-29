@@ -500,10 +500,7 @@ int Palette::set_from_dib(Dib *dib) {
         entries_[entry].peGreen = dib->bmiColors[entry].rgbGreen;
         entries_[entry].peBlue = dib->bmiColors[entry].rgbBlue;
     }
-    seed_ = 0;
-    do {
-        seed_ = random(0, 0xffff);
-    } while (seed_ == 0);
+    reseed();
     return 0;
 }
 
