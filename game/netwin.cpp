@@ -2413,6 +2413,7 @@ void NetWin::on_redraw() {
     if (is_visible() == 0) {
         return;
     }
+    alloc_slots();
     box_sprite(buffer_working_rect(),
                        &BoxKinds[9]);
 

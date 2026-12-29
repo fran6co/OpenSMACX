@@ -27,29 +27,29 @@
 #include "map.h"
 #include "text.h"
 #include "technology.h"
-#include "wave.h"
+#include "font_queue.h"
 #include "console.h"
-#include "council.h"
+#include "veh.h"
 #include "netdaemon.h"
 #include "xpops.h"
 #include "buffer.h"
 #include "font.h"
-#include "font_queue.h"
+#include "wave.h"
 #include "planwin.h"
-#include "maininterface.h"
+#include "messagewin.h"
 #include "popup.h"
 #include "general.h"
 #include "replaywin.h"
-#include "messagewin.h"
+#include "maininterface.h"
 #include "tutwin.h"
-#include "base.h"
+#include "council.h"
 #include "path.h"
 #include "terraforming.h"
 #include "interlude.h"
 #include "mapwin.h"
 #include "alpha.h"
 #include "strings.h"
-#include "veh.h"
+#include "base.h"
 #include <string.h>
 #include <stdlib.h>
 #include "veh_visible.h"
@@ -130,7 +130,6 @@ int BasePsychTalents[5] = {0};
 // RECOVERY_OBJECT: v2 0x0090E998 0x0090E99C ?TileYieldRestricted@@3HA 0x004E6E50
 int TileYieldRestricted = 0;  // 0x0090E998
 
-enum FarmChange { RemoveFarm, AddFarm };
 // farm_compute publishes 25 status words, including four excluded outer
 // positions. The separate mask covers only the first 21 workable positions.
 // Both objects are initially zero in the image; their producer, not that
@@ -2532,32 +2531,6 @@ int __cdecl resource_yield(int rsc_type, int faction_id, int base_id, int x,
     return 0;
 }
 
-// Both standalone functions and the seven expanded updates in base_yield
-// return the same sum. Only the change to the base intake reverses.
-static inline int adjust_farm_yield(int radius_index, FarmChange change) {
-    Base *base = BaseCurrent;
-    int x = wrap_map_x(base->x + RadiusOffsetX[radius_index]);
-    int y = base->y + RadiusOffsetY[radius_index];
-    if (!on_map(x, y)) {
-        return 0;
-    }
-    if (is_ocean(x, y)) {
-        base->state |= 0x8000;
-    }
-    int sum = 0;
-    for (int rsc = 0; rsc < 4; ++rsc) {
-        int value = resource_yield(rsc, BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-        int &intake = BaseCurrent->intake_2[rsc];
-        if (change == AddFarm) {
-            intake += value;
-        } else {
-            intake -= value;
-        }
-        sum += value;
-    }
-    return sum;
-}
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E7E50 0x004E7F64 0x004E7F74 0x004E7EF7
 /*
 Purpose: Add one worked square to the current base intake.
@@ -2575,7 +2548,22 @@ Purpose: Add one worked square to the current base intake.
 Return Value: the four-pass yield sum
 */
 int __cdecl farm_yield(int radius_index) {
-    return adjust_farm_yield(radius_index, AddFarm);
+    int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[radius_index]);
+    int y = BaseCurrent->y + RadiusOffsetY[radius_index];
+    if (!on_map(x, y)) {
+        return 0;
+    }
+    if (is_ocean(x, y)) {
+        BaseCurrent->state |= 0x8000;
+    }
+    int value;
+    int sum = 0;
+    for (int i = 0; i < 4; i++) {
+        value = resource_yield(i, BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+        BaseCurrent->intake_2[i] += value;
+        sum += value;
+    }
+    return sum;
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E7F80 0x004E8094 0x004E80A4 0x004E8027
@@ -2597,7 +2585,21 @@ Purpose: The sibling pass of farm_yield: identical walk and tile gating,
 Return Value: the four-pass yield sum
 */
 int __cdecl farm_unyield(int radius_index) {
-    return adjust_farm_yield(radius_index, RemoveFarm);
+    int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[radius_index]);
+    int y = BaseCurrent->y + RadiusOffsetY[radius_index];
+    if (!on_map(x, y)) {
+        return 0;
+    }
+    if (is_ocean(x, y)) {
+        BaseCurrent->state |= 0x8000;
+    }
+    int sum = 0;
+    for (int i = 0; i < 4; i++) {
+        int value = resource_yield(i, BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+        BaseCurrent->intake_2[i] -= value;
+        sum += value;
+    }
+    return sum;
 }
 
 // ORIGINAL: 0x004E80B0 ?base_yield@@YAXXZ 0x004E80B0-0x004E954B BYTE_EXACT
@@ -2648,7 +2650,7 @@ void __cdecl base_yield() {
             for (i_c = 0; i_c < 21; i_c++) {
                 if (!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) {
                     worked |= 1 << i_c;
-                    adjust_farm_yield(i_c, AddFarm);
+                    farm_yield(i_c);
                     if (!--BasePopulationUnassigned) {
                         break;
                     }
@@ -2678,7 +2680,7 @@ void __cdecl base_yield() {
         }
     }
     if (!(worked & 1)) {
-        adjust_farm_yield(0, AddFarm);
+        farm_yield(0);
         worked |= 1;
         BasePopulationUnassigned--;
     }
@@ -2826,7 +2828,7 @@ void __cdecl base_yield() {
                 BaseCurrent->specialist_auto_count++;
             } else if (i_c > 0) {
                 worked |= 1 << i_c;
-                adjust_farm_yield(i_c, AddFarm);
+                farm_yield(i_c);
                 BasePopulationUnassigned--;
             } else {
                 break;
@@ -2842,13 +2844,13 @@ void __cdecl base_yield() {
                 unsigned int worst_bit = 1 << worst_position;
                 unsigned int best_bit = 1 << i_c;
                 worked = (worked & ~worst_bit) | best_bit;
-                adjust_farm_yield(worst_position, RemoveFarm);
-                adjust_farm_yield(i_c, AddFarm);
+                farm_unyield(worst_position);
+                farm_yield(i_c);
                 if (BaseCurrent->intake_2[0]
                     < (BaseCurrent->population_size + 1) * Rules.nutrient_req_citizen) {
                     worked = (worked & ~best_bit) | worst_bit;
-                    adjust_farm_yield(i_c, RemoveFarm);
-                    adjust_farm_yield(worst_position, AddFarm);
+                    farm_unyield(i_c);
+                    farm_yield(worst_position);
                 }
             }
             break;
