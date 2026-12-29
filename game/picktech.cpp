@@ -144,8 +144,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     say_tech(tech, 0);
     if (tech == TECH_TRANT) {
         strcat_space(StringTemp);
-        int count = PlayersData[faction_id_].theory_of_everything;
-        say_num(count + 1);
+        say_num(PlayersData[faction_id_].theory_of_everything + 1);
     }
     strcpy(text_buffer, StringTemp);
     if (text_width(StringTemp) > page_width_ - 2 &&
@@ -153,12 +152,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         while (text_width(text_buffer) > page_width_ - 2 && strlen(text_buffer) != 0)
             text_buffer[strlen(text_buffer) - 1] = '\0';
         strcat_space(text_buffer);
-        const size_t suffix_offset = strlen(text_buffer);
-        // WORKAROUND(decl): a named suffix pointer gives the image's registers for the strcat
-        // arguments (0x484EE7 `lea eax,[eax+StringTemp-1]`, `lea edx` buffer) and the two tech reloads
-        // after it (eax, ecx at 0x484EFD/0x484F06); the inline expression swapped them. fe 149 -> 146.
-        char *suffix = StringTemp + suffix_offset - 1;
-        says(text_buffer, suffix);
+        says(text_buffer, StringTemp + strlen(text_buffer) - 1);
     }
 
     const int category = tech_category(tech);
@@ -207,8 +201,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         else metric = -0x0E;
     } else if (cell_width_ >= 0xB4) {
         metric = -0x0A;
+    } else if (cell_width_ > 0x8C) {
+        metric = -0x0C;
     } else {
-        metric = cell_width_ > 0x8C ? -0x0C : -0x0E;
+        metric = -0x0E;
     }
 
     if (tech < MaxTechnologyNum) {
@@ -218,14 +214,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         } else {
             Sprite::set_global_scale(metric + 0x10, 0x10);
         }
-        // The null-checked Buffer view (neg/sbb/and) is formed before the icon
-        // width and held in ebx across tech_category (image 0x485150); passing
-        // this directly converts it only at the call, after both computations.
-        Buffer *buffer = this;
-        const int icon_width = by_zoom(0xD7, metric);
-        const int icon_color = TextColourTable[162 + tech_category(tech) * 2];
-        WorldTechnologySymbols[tech].draw_mono(buffer,
-            (page_width_ - icon_width) / 2 + rect->left, page_pen_y_, icon_color);
+        WorldTechnologySymbols[tech].draw_mono(this,
+            (page_width_ - by_zoom(0xD7, metric)) / 2 + rect->left, page_pen_y_, TextColourTable[162 + tech_category(tech) * 2]);
         int icon_height = by_zoom(0xD7, metric);
         icon_height += row_pitch_;
         page_pen_y_ += icon_height;
