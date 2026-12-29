@@ -764,19 +764,11 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
         return 0;
     }
     if (state_flags_ & 0x20) {
-        camera_view_.camera_.scaling = camera_view_.camera_.scaling + camera_view_.camera_.scaling;
+        set_scaling(get_scaling() * 2.0f);
     }
 
-    camera_view_.bounds_.values_[0] = 0;
-    camera_view_.bounds_.values_[1] = 0;
-    camera_view_.bounds_.values_[2] = 0xff;
-    camera_view_.bounds_.values_[3] = 0xff;
-    camera_view_.bounds_.values_[4] = 0x100;
-    camera_view_.bounds_.values_[5] = 0x100;
-    // DEFECT FIXED 2026-09-06: the image stores the instance count here
-    // (0x617292), not the Buffer.
+    set_buffer(buffer);
     scene_context_.state_.instance_count_ = instance_count_;
-    buffer_ = buffer;
     scene_context_.state_.draw_flags_ = 1;
     if (flags & 2) {
         scene_context_.shadow_enabled_ = 0;
@@ -1664,15 +1656,13 @@ int Caviar::set_buffer(Buffer *buffer) {
     if (buffer == 0) {
         return 0x10;
     }
-    // VC6 schedules the Buffer store between the 0xff stores when it is
-    // written after the first 0x100 bound.
     camera_view_.bounds_.values_[0] = 0;
     camera_view_.bounds_.values_[1] = 0;
     camera_view_.bounds_.values_[2] = 0xff;
     camera_view_.bounds_.values_[3] = 0xff;
     camera_view_.bounds_.values_[4] = 0x100;
-    buffer_ = buffer;
     camera_view_.bounds_.values_[5] = 0x100;
+    buffer_ = buffer;
     return 0;
 }
 

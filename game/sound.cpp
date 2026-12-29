@@ -200,9 +200,7 @@ int __cdecl init_sound(void *window, unsigned long backends) {
     if (loadResult != 0) {
         return loadResult;
     }
-    if (SoundDllModule != 0) {
-        ((SoundDllEntries *)SoundDllProcs)->init_timer(0, 0);
-    }
+    init_sound_timer(0, 0);
     int result = WaveOutput.init(window, backends);
     if (result != 0) {
         // unload_sound_dll (0x004C5F70, no image caller) expanded at 0x004C5D21.

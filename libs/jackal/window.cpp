@@ -8022,7 +8022,7 @@ void Win::update_window_to_buffer(Buffer * buffer) {
             client_to_screen(&Win::view_origin_x_, &Win::view_origin_y_);
         }
 
-        update_screen(0, this);
+        update_window(0);
 
         back_buffer_ = 0;
         z_order_window_ = 0;
