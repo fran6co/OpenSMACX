@@ -54,6 +54,7 @@
 #include "tutwin.h"
 #include "veh.h"
 #include <vfw.h>
+#include "veh_visible.h"
 
 // The process-wide status window, 0x008C5568 in the image - REAL STORAGE, not
 // the `StatusWin *const ConsoleStatusWin` binding that named terranx.exe data
@@ -972,9 +973,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                       && flags_or_seen)) {
                     goto hide_vehicle;
                 }
-            } else if (((Vehs[top].faction_id == ConsoleGlobal.faction_id_
-                          && (Vehs[top].flags & 0x440) != 0x440)
-                         || (Vehs[top].visibility & (1 << ConsoleGlobal.faction_id_))) == 0) {
+            } else if (veh_visible(top, ConsoleGlobal.faction_id_) == 0) {
             hide_vehicle:
                 veh = -1;
             }

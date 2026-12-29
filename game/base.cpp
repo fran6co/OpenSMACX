@@ -17,7 +17,7 @@
  */
 #include "stdafx.h"
 #include "crt_random_inline.h"
-#include "base.h"
+#include "worldwin.h"
 #include "planwin.h"
 #include "datalink.h"
 #include "alphamovie.h"
@@ -42,7 +42,7 @@
 #include "replaywin.h"
 #include "messagewin.h"
 #include "tutwin.h"
-#include "worldwin.h"
+#include "base.h"
 #include "path.h"
 #include "terraforming.h"
 #include "interlude.h"
@@ -52,6 +52,7 @@
 #include "wave.h"
 #include <string.h>
 #include <stdlib.h>
+#include "veh_visible.h"
 
 
 
@@ -1791,17 +1792,6 @@ static inline int farm_stack_top(int veh_id) {
     return veh_id;
 }
 
-static inline BOOL farm_veh_visible(int veh_id, int faction) {
-    if (Vehs[veh_id].faction_id == faction && (Vehs[veh_id].flags & 0x440) != 0x440) {
-        return true;
-    }
-    if (Vehs[veh_id].visibility & (1 << faction)) {
-        return true;
-    }
-    return false;
-}
-
-
 // Requires the original game's valid faction, base, tile and vehicle indices
 // and well-formed vehicle chains. Keep the entry coordinates/faction separate
 // from the later BaseCurrent reload used to select nearby competing bases.
@@ -1845,7 +1835,7 @@ void __cdecl farm_compute() {
             veh_id = farm_stack_top(veh_id);
             for (; veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
                 int owner = Vehs[veh_id].faction_id;
-                if (owner >= 0 && owner != faction && farm_veh_visible(veh_id, faction)
+                if (owner >= 0 && owner != faction && veh_visible(veh_id, faction)
                     && !has_treaty(faction, owner, 3)) {
                     FarmStatus[position] |= 8;
                 }

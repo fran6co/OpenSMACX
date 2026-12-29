@@ -48,7 +48,7 @@
 #include "classlist_constructor.h"
 #include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
-#include "sprite.h"  // Sprite::extract
+#include "random.h"  // random_reseed
 #include "texture.h" // Terrain-sheet texture assets.
 #include "basewin.h"  // BaseWin::close
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
@@ -64,7 +64,7 @@
 #include "mapwin.h" // draw_tile, mapwin_system_shutdown
 #include "multiwin.h"
 #include "log.h"  // log_set_state
-#include "random.h"  // random_reseed
+#include "sprite.h"  // Sprite::extract
 #include "battlewin.h"  // the standing battle window
 #include "datalink.h"  // DatalinkMain
 #include "messagewin.h"  // the standing MessageWin
@@ -106,6 +106,7 @@
 #include "popup_fonts.h"
 #include "aircraft_attrition.h"
 #include "video.h"
+#include "veh_visible.h"
 
 // WORKAROUND(decl): unidentified inline helper taking the tile coordinates
 // as parameters. The image copies x and y into fresh registers before the
@@ -1874,16 +1875,6 @@ void __cdecl random_events(int mode) {
     }
 }
 
-static int alien_local_vehicle_visible(int vehicle_id, int faction) {
-    if (Vehs[vehicle_id].faction_id == faction && (Vehs[vehicle_id].flags & 0x440) != 0x440) {
-        return true;
-    }
-    if (Vehs[vehicle_id].visibility & (1 << faction)) {
-        return true;
-    }
-    return false;
-}
-
 // ORIGINAL: 0x00522180 ?alien_fauna@@YAXXZ 0x00522180-0x00522EFC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6e78872480ef8b4a486516e322f23e9f8652665d:src/unrecovered/00522180.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; preserve original extents and historical seed lessons. Ordinary owned literals have pinned content provenance, not exact original data-allocation claims."], "reason": "Recover native-life spread and spawning through real Map/PlayerData/Base/Veh/UI owners. Preserve native-life versus difficulty operands and the complementary signed JL/JGE pair with one saved wrapped limit; the original reproduction tail is unreachable by that pair. Do not invent guards or entry edges. No matching or game acceptance claim."}
 // TRIED: near-literal transcription of Ghidra (reliable here, no unaff_* registers, all callees are free functions except MapWin::focus and NetMsg::pop, whose `this` (g_007d3c3c, g_00805338) came from raw disasm since Ghidra drops it); the CONCAT31(...)&0xffffffdf idiom simplified to (uVar13|uVar14)& 0xffffffdf since uVar14's low byte is always 0. Diverges at insn #3 (xor vs mov), likely register-zeroing choice.
@@ -1909,11 +1900,11 @@ void __cdecl alien_fauna() {
     // WORKAROUND(decl): local-counter position (MATCHING_GUIDE 3.4, "imul operand order is a
     // local-counter tie"). The spread loop's four `y * MapLongitude` sites print the image's
     // `mov eax,[G]; imul eax,y` only while the count of defined locals ahead of the
-    // voice_of_planet test is ours + 17..21 (mod 32); dead defs count, unreferenced
+    // voice_of_planet test is ours + 14..21 (mod 32); dead defs count, unreferenced
     // declarations, inline-body locals and `= MapLongitude` do not. The original's extra
-    // locals are unknown; 19 dead defs (middle of the window) stand in (fe 7 -> 0).
+    // locals are unknown; 17 dead defs (middle of the window) stand in (fe 7 -> 0).
     int lc0 = 0, lc1 = 0, lc2 = 0, lc3 = 0, lc4 = 0, lc5 = 0, lc6 = 0, lc7 = 0, lc8 = 0, lc9 = 0,
-        lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0, lc17 = 0, lc18 = 0;
+        lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0;
 
     // Fungus/kelp spread.
     for (i = 0; i < MapArea / (GameDataStateStorage.fields_.turn_current_num_ / 4 + 32); ++i) {
@@ -1939,16 +1930,15 @@ void __cdecl alien_fauna() {
             x2 = wrap_map_x(tx);
             y2 = y + VehMoveDeltaY[dir];
             if (!on_map(x2, y2)) continue;
-            Map *cand = map_loc(x2, y2);
-            if (((cand->climate & ~0x1F) < ALT_BIT_SHORE_LINE) != ocean) continue;
-            const int alt = cand->climate >> 5;
+            if (is_ocean(x2, y2) != ocean) continue;
+            const int alt = alt_at(x2, y2);
             if (alt < 2) continue;
-            if (alt > 4 && !(cand->climate & (RAINFALL_RAINY | RAINFALL_MOIST))) continue;
-            if ((cand->visible[0] & 0x80000002) == 2) continue;
-            if ((cand->visible[0] & 0x80000040) == 0x40) continue;
-            const int score = (3 - ((cand->climate >> 3) & 3)) * 4 - (cand->val3 >> 6);
-            if ((cand->val3 & ~0x3F) > 0x40) continue;
-            if (cand->bit & (BIT_FOREST | BIT_FARM | BIT_SOLAR_TIDAL | BIT_MINE |
+            if (alt > 4 && !climate_at(x2, y2)) continue;
+            if ((bit2_at(x2, y2) & 0x80000002) == 2) continue;
+            if ((bit2_at(x2, y2) & 0x80000040) == 0x40) continue;
+            const int score = (3 - climate_at(x2, y2)) * 4 - rocky_at(x2, y2);
+            if (rocky_at(x2, y2) > 1) continue;
+            if (bit_at(x2, y2) & (BIT_FOREST | BIT_FARM | BIT_SOLAR_TIDAL | BIT_MINE |
                              BIT_BASE_IN_TILE)) continue;
             if (score > best_score) {
                 best_score = score;
@@ -1961,14 +1951,14 @@ void __cdecl alien_fauna() {
         Map *spread = map_loc(best_x, best_y);
         const unsigned int spread_bit = ocean ? BIT_FARM : BIT_FOREST;
         if (spread->bit & spread_bit) continue;
-        spread->bit = (spread->bit | spread_bit) & ~BIT_FUNGUS;
+        spread->bit |= spread_bit;
+        spread->bit &= ~BIT_FUNGUS;
 
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED) &&
-                !(map_loc(x, y)->visibility & (1 << faction))) continue;
+            if (!is_known(x, y, faction)) continue;
             if (!(map_loc(x, y)->visible[faction] & spread_bit)) continue;
-            spread->visible[faction] =
-                (spread->visible[faction] | spread_bit) & ~BIT_FUNGUS;
+            spread->visible[faction] |= spread_bit;
+            spread->visible[faction] &= ~BIT_FUNGUS;
             if (faction != ConsoleGlobal.faction_id_) continue;
 
             base_id = base_find(x, y, -1, -1, -1, ConsoleGlobal.faction_id_);
@@ -2061,11 +2051,10 @@ void __cdecl alien_fauna() {
         x = rnd(MapLongitudeBounds, "Alien2x");
         y = rnd(MapLatitudeBounds, "Alien2y");
         x = (y & 1) - (x & 1) + x;  // no on_map check in the original
-        Map *tile = map_loc(x, y);
-        if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) continue;
-        if (!(tile->bit & BIT_FUNGUS)) continue;
-        if ((tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) continue;
-        region = tile->region;
+        if (is_ocean(x, y)) continue;
+        if (!(bit_at(x, y) & BIT_FUNGUS)) continue;
+        if (altitude_at(x, y) < ALT_BIT_OCEAN_SHELF) continue;
+        region = region_at(x, y);
         if (bad_reg(region)) continue;
         if (base_who(x, y) >= 0) continue;
 
@@ -2088,7 +2077,7 @@ void __cdecl alien_fauna() {
                 } else {
                     veh_id = veh_init(8, 0, x2, y2);
                 }
-                // Written out, not alien_tile_vehicle_visible: with the
+                // Written out, not veh_visible: with the
                 // helper VC6 reloads y after the owner test below, the image
                 // reloads it on this loop's exit edges and the owner <= 0
                 // paths jump past it (MATCHING_GUIDE 2.7 rule 8a).
@@ -2114,7 +2103,7 @@ void __cdecl alien_fauna() {
         }
         // Original bug: redraws the stale (x2, y2), not the spawn tile.
         if (veh_id >= 0 &&
-            alien_local_vehicle_visible(veh_id, ConsoleGlobal.faction_id_)) {
+            veh_visible(veh_id, ConsoleGlobal.faction_id_)) {
             draw_tile(x2, y2, 2);
         }
     } while (++attempt < MapNativeLifeForms * 2 + 2);
@@ -2155,13 +2144,13 @@ void __cdecl alien_fauna() {
             veh_id = veh_init(8, 0, x2, y2);
         }
         // No veh_id < 0 check here in the original.
-        if (alien_local_vehicle_visible(veh_id, ConsoleGlobal.faction_id_)) {
+        if (veh_visible(veh_id, ConsoleGlobal.faction_id_)) {
             draw_tile(x2, y2, 2);
         }
         if (!notice_sent &&
             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ &&
             is_known(x2, y2, ConsoleGlobal.faction_id_) &&
-            alien_local_vehicle_visible(veh_id, ConsoleGlobal.faction_id_)) {
+            veh_visible(veh_id, ConsoleGlobal.faction_id_)) {
             notice_sent = 1;
             parse_says(0, Bases[base_id].name_string, -1, -1);
             NetMsgPrimary.pop("XMINDWORMS", -5000, 0,

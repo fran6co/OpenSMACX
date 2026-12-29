@@ -30,8 +30,8 @@
 #include "veh.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "text.h"
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "text.h"
 #include "faction.h"
 #include "game.h"
 #include "interface_palette.h"
@@ -66,6 +66,7 @@
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 #include "video.h"
+#include "veh_visible.h"
 
 /*
 Purpose: Calculate the credit cost to lower or raise the tile's terrain for the specified faction.
@@ -209,9 +210,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
         rocky_set(x, y, 1);
     }
     if (faction_id == ConsoleGlobal.faction_id_
-        || (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_
-            && (Vehs[veh_id].flags & 0x440) != 0x440)
-        || Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_)
+        || veh_visible(veh_id, ConsoleGlobal.faction_id_)
         || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
         ConsoleGlobal.focus(x, y, faction_id);
     }
