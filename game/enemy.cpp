@@ -37,7 +37,7 @@ enum CombatMoveWeight {
 #include "xpops.h"
 #include "netdaemon.h"
 #include "netmsg.h"
-#include "console.h"
+#include "console_commands.h"
 #include "faction_agenda.h"
 #include <stddef.h>
 #include <string.h>
@@ -3311,13 +3311,8 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
             val = -1;
             best = -1;
             for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-                // WORKAROUND(decl): separate references keep the base pointer on y and
-                // reload the faction before the shared loop tail at 0x567DFE.
-                const int &owner = faction_id;
-                const Base &candidate = Bases[i];
-                const unsigned char candidate_owner = candidate.faction_id_current;
-                if (candidate_owner == owner) {
-                    int dist = cursor_dist(*veh_x, *veh_y, candidate.x, candidate.y);
+                if (Bases[i].faction_id_current == faction_id) {
+                    int dist = cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y);
                     if (dist <= return_range) {
                         int value = rnd(dist + 1, "ENEMY2");
                         if (value > best) {
@@ -3571,9 +3566,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     }
                     // `val *= 2`, not `val <<= 1`: the shift form keeps val in memory here
                     // (`shl [ebp-0xc],1`); the image holds it in eax across both tests (gt2 r32).
-                    // WORKAROUND(volatile): pods read from its home here (image 0x568D46 `mov ecx,[ebp+0x10];
-                    // test ecx,ecx` after both arms); standin.py U axis (gt2 r37).
-                    if ((*(int volatile *)&pods)) {
+                    if (pods) {
                         if (is_human(here_region)) {
                             val *= 2;
                         }
@@ -3806,12 +3799,10 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 int cost = cursor_dist(*veh_x, *veh_y, Vehs[unit_id].x, Vehs[unit_id].y);
                 int dist = cost;
                 if (strike_range / 2 >= dist) {
-                    // WORKAROUND(decl): reusing base_value keeps the player offset
-                    // first in both indexed reads at 0x569AD8 and 0x569AED.
-                    base_value = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
-                    if (PlayersData[faction_id].region_base_plan[base_value] == 2) {
+                    int region = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
+                    if (PlayersData[faction_id].region_base_plan[region] == 2) {
                         cost /= 2;
-                    } else if (!PlayersData[faction_id].region_total_bases[base_value]) {
+                    } else if (!PlayersData[faction_id].region_total_bases[region]) {
                         cost *= 2;
                     }
                     if (close) {
@@ -3951,9 +3942,7 @@ base_attack:
                 && (Bases[i].x != Vehs[veh_id].waypoint_x[1] || Bases[i].y != Vehs[veh_id].waypoint_y[1])) {
                 continue;
             }
-            // WORKAROUND(decl): named call argument for `Bases[i].y`; standin.py C axis.
-            short standin_c75 = Bases[i].y;
-            int target = stack_fix(veh_at(Bases[i].x, standin_c75));
+            int target = stack_fix(veh_at(Bases[i].x, Bases[i].y));
             if (target < 0) {
                 continue;
             }
