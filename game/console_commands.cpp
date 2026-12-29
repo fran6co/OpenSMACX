@@ -28,7 +28,6 @@
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
 #include <io.h>
-#include "alpha.h"
 #include "console.h"
 #include "interface_fonts.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
@@ -56,7 +55,7 @@
 #include "vehicle_text.h"
 #include "win.h"
 #include "fx.h"
-#include "prefwin.h"
+#include "tutwin.h"
 #include "spritebox.h"
 #include "video.h"
 #include "menu.h"
@@ -64,7 +63,7 @@
 #include "time.h"
 #include "texture.h"
 #include "strings.h"
-#include "tutwin.h"
+#include "prefwin.h"
 #include "faction.h"
 #include "xpops.h"
 #include "lock.h"
@@ -1097,6 +1096,7 @@ void Console::disband(int x_coord, int y_coord) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d2f00.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::activate(int x, int y, int current_selection) {
     int vehicle;
+    int picked = 0;
     log_say("Console ACTIVATE", x, y, 0);
     if (IsMultiplayerNet) {
         if (NetDaemonNet.lock_held_ ||
@@ -1159,12 +1159,13 @@ void Console::activate(int x, int y, int current_selection) {
                     prefs_save(0);
                 }
             }
-            goto activate;
+            picked = 1;
         }
     }
-    vehicle = veh_pick(vehicle, "PICKUNIT", 1);
-    if (vehicle < 0) return;
-activate:
+    if (!picked) {
+        vehicle = veh_pick(vehicle, "PICKUNIT", 1);
+        if (vehicle < 0) return;
+    }
     if (Vehs[vehicle].faction_id != faction_id_) return;
     log_say("Activate AWAKEN", vehicle, Vehs[vehicle].x, Vehs[vehicle].y);
     if (veh_jail(vehicle)) {
@@ -4756,8 +4757,7 @@ void Console::editor_veh() {
     auto_undo();
     if (ScenarioVehicleFaction < 0) ScenarioVehicleFaction = ConsoleGlobal.faction_id_;
 
-again:
-    {
+    for (;;) {
         PopupStylePreset = 6;
         popup.start("EDITORUNIT", 0x40);
         for (int proto_idx = 0; proto_idx < MaxVehProtoNum; ++proto_idx) {
@@ -4777,12 +4777,12 @@ again:
         switch (popup.input_poll_state()) {
         case 1:
             ScenarioVehicleMode = ScenarioVehicleMode == 0;
-            goto again;
+            continue;
         case 2:
         {
             const int chosen = editor_who(ScenarioVehicleFaction, 0);
             if (chosen >= 0) ScenarioVehicleFaction = chosen;
-            goto again;
+            continue;
         }
         case 3:
         {
@@ -4795,7 +4795,7 @@ again:
                 if (morale == ScenarioVehicleMorale) popup.set_value(morale);
             }
             ScenarioVehicleMorale = popup.exec();
-            goto again;
+            continue;
         }
         }
 
@@ -4839,6 +4839,7 @@ again:
                     1 << ScenarioVehicleFaction;
             }
         }
+        break;
     }
 }
 // stand-in: TU helpers that /Ob2 inlines into editor_view; their cost spends

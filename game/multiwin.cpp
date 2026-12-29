@@ -538,22 +538,10 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     say_num(total_seconds);
     set_text_color(0xe4, -1, 1, 1);
     write_cent_l(StringTemp, bounds);
-    if (is_waiting == 0) {
-      goto done;
+    if (is_waiting != 0 && countdown_ms == 0 && CouncilScreen.resolution_result_ == 0
+        && CouncilActive != 0 && CouncilScreen.leader_label_kind_[ConsoleGlobal.faction_id_] == 0) {
+      message_data(0x2601, 0, ConsoleGlobal.faction_id_, -3, 0, 0);
     }
-    if (countdown_ms != 0) {
-      goto done;
-    }
-    if (CouncilScreen.resolution_result_ != 0) {
-      goto done;
-    }
-    if (CouncilActive == 0) {
-      goto done;
-    }
-    if (CouncilScreen.leader_label_kind_[ConsoleGlobal.faction_id_] != 0) {
-      goto done;
-    }
-    message_data(0x2601, 0, ConsoleGlobal.faction_id_, -3, 0, 0);
   } else if (ConsoleControlTurnActive != 0) {
     clear();
     say_label(260);
@@ -564,15 +552,14 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   } else if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
       (GameDataStateStorage.fields_.net_turn_faction_ !=
            ConsoleGlobal.faction_id_ || NetLocalTurnDone != 0)) {
-    if (!is_human(GameDataStateStorage.fields_.net_turn_faction_)) {
-      goto done;
+    if (is_human(GameDataStateStorage.fields_.net_turn_faction_)) {
+      clear();
+      const int player_id = NetDaemonNet.who_2_pid(
+          GameDataStateStorage.fields_.net_turn_faction_);
+      says(NetDaemonNet.get_player_name(player_id));
+      set_text_color(0xe4, -1, 1, 1);
+      write_cent_l(StringTemp, bounds);
     }
-    clear();
-    const int player_id = NetDaemonNet.who_2_pid(
-        GameDataStateStorage.fields_.net_turn_faction_);
-    says(NetDaemonNet.get_player_name(player_id));
-    set_text_color(0xe4, -1, 1, 1);
-    write_cent_l(StringTemp, bounds);
   } else {
       if (draw_type != 0 &&
           NetDaemonNet.primary_state_.trailing_words_[0] != 0 &&
@@ -625,7 +612,6 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       }
       write_cent_l(StringTemp, bounds);
   }
-done:
   MultiWindowLastSeconds = total_seconds;
 }
 

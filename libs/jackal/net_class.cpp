@@ -3942,13 +3942,15 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
                     if (from == net->players_[index].player_id_) break;
                 }
                 if (index < 16) net->players_[index].sending_ = 0;
+                int waiting = 0;
                 for (index = 0; index < 16; ++index) {
                     if (net->players_[index].player_id_ != 0 &&
                         net->players_[index].sending_ != 0) {
-                        goto done;
+                        waiting = 1;
+                        break;
                     }
                 }
-                SetEvent(thread_info->events_[0]);
+                if (!waiting) SetEvent(thread_info->events_[0]);
             }
             break;
         case 4:
@@ -3967,7 +3969,6 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
         }
         }
     }
-done:
     return receive_result == DP_OK;
 }
 

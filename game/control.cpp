@@ -5315,13 +5315,19 @@ void __cdecl control_game() {
                 flush_input();
                 if (lobby_status == 0) {
                     if (top_menu(0) != 0) {
-                        goto close_opening;
+                        close_opening();
+                        game_close(0);
+                        system_close();
+                        return;
                     }
                 } else {
                     prefs_load(0);
                     prefs_use();
                     if (multiplayer_init(1) != 0) {
-                        goto close_opening;
+                        close_opening();
+                        game_close(0);
+                        system_close();
+                        return;
                     }
                 }
 
@@ -5338,7 +5344,10 @@ void __cdecl control_game() {
                     ConsoleGlobal.cover_window_.hide();
                 }
                 if (desktop_init(ControlTurnPhase == 0) != 0) {
-                    goto close_opening;
+                    close_opening();
+                    game_close(0);
+                    system_close();
+                    return;
                 }
                 {
                     MapWin *const primary_window = MapWinTable[0];
@@ -5356,12 +5365,6 @@ void __cdecl control_game() {
             // The image saves ebx, esi and edi in the prologue although the guard above needs none:
             // a return inside the body (guide 2.6, deferred register saves). VC6 merges these closes
             // with the labelled tail.
-            game_close(0);
-            system_close();
-            return;
-
-    close_opening:
-            close_opening();
             game_close(0);
             system_close();
     }

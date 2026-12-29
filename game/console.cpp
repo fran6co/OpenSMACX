@@ -2889,17 +2889,17 @@ int Console::veh_turn() { // 0x00513B90
             veh_ready(selected_vehicle_) != first_ready ||
             (first_ready == 0 && Vehs[selected_vehicle_].order != 0)) {
             if (ConsoleGlobal.cursor_active_ != 0) {
-                goto finish_turn;
+                break;
             }
         }
 
         if (field_23BE4_ == 0 && vehicle_order_ui_state_ != 2) {
-            goto finish_turn;
+            break;
         }
         if (player_turn_active_ == 0 || ExitTurnLoop != 0 ||
             end_of_game(0) != 0 ||
             (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0)) {
-            goto finish_turn;
+            break;
         }
 
         flag10 = 1;
@@ -2925,6 +2925,8 @@ int Console::veh_turn() { // 0x00513B90
             (Vehs[selected_vehicle_].state & 0x01000200u) != 0x01000200u &&
             (Vehs[selected_vehicle_].state & 0x4000u) == 0 &&
             Vehs[selected_vehicle_].order == 0) {
+            field_23D24_ = 0;
+            selected_vehicle_ = -1;
             break;
         }
 
@@ -2956,7 +2958,7 @@ int Console::veh_turn() { // 0x00513B90
                     } else {
                         // Native target 0x00531150 is NetDaemon::automated_lock(int *, int).
                         if (NetDaemonNet.automated_lock(&selected_vehicle_, 4) != 0) {
-                            goto finish_turn;
+                            break;
                         }
                         ++NetBusyCount;
                         if (++n > 20) {
@@ -2975,7 +2977,7 @@ int Console::veh_turn() { // 0x00513B90
                                 selected_vehicle_ = -1;
                             }
                             --NetBusyCount;
-                            goto finish_turn;
+                            break;
                         }
                         --NetBusyCount;
                         continue;
@@ -2983,7 +2985,8 @@ int Console::veh_turn() { // 0x00513B90
                 }
             } else if (Vehs[selected_vehicle_].order != 0 ||
                        (Vehs[selected_vehicle_].state & 0x4200u) != 0) {
-                goto selected_vehicle_unavailable;
+                selected_vehicle_ = -1;
+                break;
             }
         }
 
@@ -2995,10 +2998,6 @@ int Console::veh_turn() { // 0x00513B90
         }
     }
 
-    field_23D24_ = 0;
-selected_vehicle_unavailable:
-    selected_vehicle_ = -1;
-finish_turn:
     field_23BE4_ = 0;
     if (flag10 == 0) {
         selected_vehicle_ = -1;

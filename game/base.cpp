@@ -16,15 +16,15 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "crt_random_inline.h"
-#include "council.h"
 #include "mapwin.h"
+#include "council.h"
+#include "crt_random_inline.h"
 #include "log.h"
 #include "popup.h"
 #include "infowin.h"
 #include "tutwin.h"
 #include "map.h"
-#include "text.h"
+#include "font.h"
 #include "technology.h"
 #include "console.h"
 #include "base.h"
@@ -32,7 +32,7 @@
 #include "general.h"
 #include "xpops.h"
 #include "worldwin.h"
-#include "font.h"
+#include "text.h"
 #include "wave.h"
 #include "messagewin.h"
 #include "faction.h"
@@ -47,7 +47,6 @@
 #include "terraforming.h"
 #include "alpha.h"
 #include "strings.h"
-#include "game.h"
 #include <stdlib.h>
 #include "veh_visible.h"
 
@@ -5754,7 +5753,18 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                     }
                 }
             } else {
-                goto no_energy;
+                if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
+                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
+                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+                    }
+                } else {
+                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
+                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+                    }
+                }
+                return 0;
             }
         }
     } else {
@@ -5776,19 +5786,6 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
 
     // The Mac makes no_energy the else arm of the energy test; the image
     // lays it after the shared `return 1`, so it stays a goto target here.
-no_energy:
-    if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-        if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
-                    : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
-        }
-    } else {
-        if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
-                    : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
-        }
-    }
-    return 0;
 }
 
 // ORIGINAL: 0x004F0460 ?upgrade_prototypes@@YAXHH@Z 0x004F0460-0x004F064F FILE BYTE_EXACT

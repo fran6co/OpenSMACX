@@ -3675,6 +3675,7 @@ void MapWin::gen_overlays(int x, int y) {
             continue;
         }
 
+        int found = 0;
         int goal_index = 0;
         Goal *walk = PlayersData[faction].goals;
         for (; goal_index < MaxGoalsNum; ++goal_index, ++walk) {
@@ -3687,7 +3688,8 @@ void MapWin::gen_overlays(int x, int y) {
                 continue;
             }
             if (goal.priority >= 0) {
-                goto found;
+                found = 1;
+                break;
             }
             // A negative priority suppresses this record when any OTHER
             // record (earlier or later) has the same type at this tile: the
@@ -3703,12 +3705,13 @@ void MapWin::gen_overlays(int x, int y) {
                 }
             }
             if (goal.type >= 0) {
-                goto found;
+                found = 1;
+                break;
             }
         }
-        continue;
-
-    found:
+        if (!found) {
+            continue;
+        }
         RECT text_area;
         make_rect(&text_area, pixel_x, pixel_y, tile_pixel_width_,
                                  tile_pixel_height_);
