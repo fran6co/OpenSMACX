@@ -827,7 +827,10 @@ void __cdecl wait_2() {
 // their window. Swept: top 443..482 x second 484..520 gives the image (with
 // the case-19 store through Bases[]). Unit pads cannot replace it: the counter
 // restarts per function (0..1500 pads, no change). The original source fact
-// that numbered MapLongitude this high is unknown.
+// that numbered MapLongitude this high is unknown. One sum of 450..478
+// different terms anywhere before case 14, without the second sum, leaves only
+// the two has_fac reads of the outbreak loop (0x51FCA0), so whatever is missing
+// comes before case 14.
 #define RANDOM_EVENTS_SPEND1(v) ((v) ^ 1)
 #define RANDOM_EVENTS_SPEND8(v) (((v) ^ 1) + ((v) ^ 2) + ((v) ^ 3) + ((v) ^ 4) + ((v) ^ 5) + ((v) ^ 6) + ((v) ^ 7) + ((v) ^ 8))
 #define RANDOM_EVENTS_SPEND64(v) (RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v) + RANDOM_EVENTS_SPEND8(v))
@@ -856,15 +859,14 @@ void __cdecl random_events(int mode) {
         if (GameDataStateStorage.fields_.global_energy_event_state_ & 1) {
             GameDataStateStorage.fields_.global_energy_event_state_ = 2;
         }
-        int spots = GameDataStateStorage.fields_.sunspot_duration_;
-        if (spots < -1000) {
-            spots = -1000;
+        if (GameDataStateStorage.fields_.sunspot_duration_ < -1000) {
+            GameDataStateStorage.fields_.sunspot_duration_ = -1000;
         }
         if (GameDataStateStorage.fields_.dust_cloud_duration_ < 0) {
             GameDataStateStorage.fields_.dust_cloud_duration_ = 0;
         }
-        GameDataStateStorage.fields_.sunspot_duration_ = --spots;
-        if (!spots) {
+        GameDataStateStorage.fields_.sunspot_duration_--;
+        if (!GameDataStateStorage.fields_.sunspot_duration_) {
             POP2("NOMORESPOTS", "space_sm.pcx", -1);
         }
         for (int column = 1; column < 8; column++) {
