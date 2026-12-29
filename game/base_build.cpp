@@ -1526,28 +1526,21 @@ scan_base_radius:
                     goto next_unit_candidate;
                 }
                 if (unit_triad) {
-                    // sea colony pods: the skip is the fall-through `jmp` at 0x4fb61d, the
-                    // keep path jumps over the land block to 0x4fb650.
-                    if (is_ocean_base
-                        || (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                            && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))
-                        || (!PlayersData[own_faction].proto_id_active[item_id] && !queued_by_proto[item_id])) {
-                        goto score_colony_pod;
+                    if (!is_ocean_base
+                        && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                            || !(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))
+                        && (PlayersData[own_faction].proto_id_active[item_id] || queued_by_proto[item_id])) {
+                        goto next_unit_candidate;
                     }
-                    goto next_unit_candidate;
-                }  // land colony pods: laid next, at 0x4fb622 (chunk 2)
-            // (chunk 2 continues at 0x4fb622)
-            // ---- chunk 2: 0x4FB622-0x4FCE6A ----
-            // (inside the plan switch of the unit loop: tail of case PLAN_COLONIZATION)
-                // land colony pod
-                if (is_ocean_base && (ocean_base_count < PlayersData[own_faction].current_num_bases || ocean_base_count < 3)) {
-                    goto next_unit_candidate;
-                }
-                if (region_plan == 2) {
-                    goto next_unit_candidate;
+                } else {
+                    if (is_ocean_base && (ocean_base_count < PlayersData[own_faction].current_num_bases || ocean_base_count < 3)) {
+                        goto next_unit_candidate;
+                    }
+                    if (region_plan == 2) {
+                        goto next_unit_candidate;
+                    }
                 }
             }
-    score_colony_pod:
             // The image keeps `state & 0x1000000` and the dword human test (chunk 1's esi)
             // in registers across this block: common subexpressions, not variables.
             if (BaseCurrent->state & 0x1000000) {
@@ -1725,26 +1718,21 @@ scan_base_radius:
             if (!formers_in_region && !region_queued_by_proto[item_id] && GameDataStateStorage.fields_.turn_current_num_ < 25
                 && !focus_power && !focus_growth) {
                 defense_need = 0;  // BUG(original): the need persists for the following units
-            } else if (defense_need >= 3) {
-                goto check_region_plan;
             }
             // The image's `defense_need = 0` path jumps to this test (0x4FBCE3 -> 0x4FBCEB) instead of past it: the
             // test reads the array, not formers_in_region, so jump threading cannot prove it.
-            if (!region_units_by_plan[unit_triad + 27] && !region_queued_by_proto[item_id]) {
+            if (defense_need < 3 && !region_units_by_plan[unit_triad + 27] && !region_queued_by_proto[item_id]) {
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
                     && (region_plan == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
                     w /= 16;
                 }
                 if (region_plan == 7) {
                     w /= 2;
-                    goto apply_region_flags;
                 }
             }
-    check_region_plan:
             if (region_plan == 2) {
                 goto next_unit_candidate;
             }
-    apply_region_flags:
             rflags = PlayersData[own_faction].region_flags[own_region];
             if (rflags & 0x400) {
                 w <<= 2;
@@ -2159,7 +2147,7 @@ scan_base_radius:
                     || (BaseCurrent->governor & 0x1000))) {
                 skip_governor_check = 1;
             }
-            goto unit_scored;
+            goto apply_region_combat_flags;
         }
         if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
             w *= 2;
@@ -2223,7 +2211,6 @@ scan_base_radius:
                    / BaseCurrent->intake_2[RSC_MINERALS];
         }
         }
-    unit_scored:
     apply_region_combat_flags:
         if (PlayersData[own_faction].region_flags[own_region] & 0x4200) {
             if (VehPrototypes[item_id].plan == 0 || VehPrototypes[item_id].plan == 1
@@ -2944,7 +2931,12 @@ next_unit_candidate:;
                 value /= 3;
             }
         }
-        goto check_power_focus;  // chunk 4's identical tail at 0x4feef7
+        if (!focus_power || region_plan != 7) {
+            bonus = 0;
+            break;
+        }
+        bonus = 1;
+        break;
 
     case FAC_AEROSPACE_COMPLEX: {
         need |= 0x800;
@@ -3153,7 +3145,6 @@ next_unit_candidate:;
         }
         item_id = 1;
         // Shared tail; chunk 3's FAC_NAVAL_YARD case jumps here.
-check_power_focus:
         if (!focus_power || region_plan != 7) {
             bonus = 0;
             break;
