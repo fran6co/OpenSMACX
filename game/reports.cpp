@@ -1506,15 +1506,11 @@ static inline void set_lab_button_border(FlatButton *button) {
 //   pass (-0x10) and the child index / host+0x444 (-0x0c) share slots in the
 //   image; block scopes are used below so VC6 can overlap them.
 void ReportWin::draw_labs() {
-    // WORKAROUND(decl): a dead read that only gives turn_current_num_ an early symbol number
-    // (C2 numbers at the first IL reference, guide 5.20). L1986 `turns + turn_current_num_` then
-    // sorts turns first, so turns (ebx) is the add's destination as in the image (0x4994D0
-    // `add ebx, ecx`; cmord: symbol #282 sorted before turns #b3 without it). Original spelling unknown.
-    GameDataStateStorage.fields_.turn_current_num_;
     // The header icon x, the saved bar right and the selected tech are three locals; the
     // packer gives all three [ebp-0x18] (image 0x498C93, 0x4991D3, 0x499533 store it). As
     // one variable (sv2 r81) the bar right's 0x4990EF/0x4990FD went to [ebp-0xc] (bf2 r105).
     int icon_x;
+    int icon_y;
     int saved_right;
     int tech;
     // One index (varset/same-name pass) for the column layout loop and the
@@ -1522,11 +1518,11 @@ void ReportWin::draw_labs() {
     int i;
     // WORKAROUND(volatile): `i` address-taken (kept in its frame slot); standin.py A axis.
     (void)&i;
-    // [ebp-0x04] (imgmerge.py, par-6): the image keeps the tech rate and the item scan index in one home
-    int v_4; int v_4_L1788; int v_4_L2454;
+    // One home in the image for the research rate and every index below.
+    int item;
     // Seven technology ids in one array: the tech itself, its two
     // prerequisites and up to four children (image [ebp-0x88]..[ebp-0x70]).
-    int ids[7];
+    int ids[7] = {0, 0, 0, -1, -1, -1, -1};
     RECT header;
     RECT frame;
     RECT box;
@@ -1536,74 +1532,22 @@ void ReportWin::draw_labs() {
     int y;
 
     int faction = ReportIfGlobal.report_faction_id_;
-    ids[3] = -1;
-    ids[4] = -1;
-    ids[5] = -1;
-    ids[6] = -1;
     int datalink = SubInterfaceSlots[ActiveIfaceIdStorage] == 8;
+    host = datalink ? (GraphicWin *)&DatalinkMain : (GraphicWin *)this;
     if (datalink) {
-        // 0x498B75..0x498C55
-        host = &DatalinkMain;
-        DatalinkMain.set_text_color_hyper(0xFE, -1, 1, 1);
-        // x and y take the clip corner first and frame copies them, as in the
-        // other arm (Mac twin 0x190C34-0x190C78: x [r1+0x314], y [r1+0x310]).
-        // frame.left's datalink definition is then a copy of x, so its
-        // post-merge reads (0x499540, 0x499649) stay memory reads.
+        host->set_text_color_hyper(0xFE, -1, 1, 1);
+        icon_x = 0;
+        icon_y = 0;
         x = DatalinkMain.entry_clip_rect().left + 3;
         y = DatalinkMain.entry_clip_rect().top + 3;
-        // WORKAROUND(decl): compute the bottom in EAX at 0x498BB5,
-        // then store it after both clip reads at 0x498BCE.
-        const int frame_bottom = y + 0x14;
-        const int &lower = frame_bottom;
         lab_width_ = 0x96;
         lab_height_ = 0x28;
         lab_text_width_ = 0xAA;
-        // WORKAROUND(decl): a reference keeps the width in EDI while
-        // the height is computed in EDX (0x498BE8 and 0x498BFF).
-        int right;
-        int clip_right = right;
-        // WORKAROUND(volatile): keep the initial span reads separate from
-        // the later clip reloads at 0x498C10 and 0x498C19.
-        const volatile RECT &clip = DatalinkMain.entry_clip_rect();
-        clip_right = clip.right;
-        const int left = clip.left;
-        frame.bottom = lower;
-        frame.top = y;
-        // The Datalink path still clears the unused header and fills the
-        // bar with the inset and dimensions.
-        // WORKAROUND(decl): sharing the implicitly zeroed fourth field
-        // keeps all four header stores in EAX at 0x498BD6..0x498BDF.
-        RECT blank = {0, 0, 0};
-        set_rect(&header, blank.bottom, blank.bottom, blank.bottom, blank.bottom);
-        const int span = clip_right - left;
-        bar.left = x + 3;
-        // WORKAROUND(decl): form the right edge in EBX at 0x498BFB
-        // and store it after the left edge at 0x498C31.
-        int frame_right;
-        int &edge = frame_right;
-        edge = x + span - 6;
-        bar.top = frame.top + 3;
-        const int top = DatalinkMain.entry_clip_rect().top;
-        const int bottom = DatalinkMain.entry_clip_rect().bottom;
-        bar.right = span - 6;
-        bar.bottom = bottom - top - 6;
-        frame.left = x;
-        frame.right = frame_right;
-        // WORKAROUND(decl): the box top stays in EDI across the centering
-        // calculation at 0x498C16..0x498C43.
-        int box_top;
-        int &top_edge = box_top;
-        top_edge = frame.bottom + 0xA;
-        const int origin = DatalinkMain.entry_clip_rect().left;
-        int box_left = DatalinkMain.entry_clip_rect().right;
-        labs_box_.top = top_edge;
-        box_left = (box_left - origin - 0xB0) / 2 + frame.left;
-        labs_box_.left = box_left;
-        labs_box_.right = box_left + 0xAA;
-        labs_box_.bottom = labs_box_.top + 0xF0;
+        make_rect(&frame, x, y, DatalinkMain.entry_clip_rect().right - DatalinkMain.entry_clip_rect().left - 6, 0x14);
+        set_rect(&header, 0, 0, 0, 0);
+        set_rect(&bar, frame.left + 3, frame.top + 3, DatalinkMain.entry_clip_rect().right - DatalinkMain.entry_clip_rect().left - 6, rect_height(&DatalinkMain.entry_clip_rect()) - 6);
+        make_rect(&labs_box_, (DatalinkMain.entry_clip_rect().right - DatalinkMain.entry_clip_rect().left - 6 - lab_text_width_) / 2 + frame.left, frame.bottom + 0xA, lab_text_width_, 0xF0);
     } else {
-        // 0x498C5A..0x498D1A
-        host = this;
         x = rect1_.left;
         y = rect1_.top;
         lab_width_ = 0xBE;
@@ -1611,12 +1555,12 @@ void ReportWin::draw_labs() {
         lab_text_width_ = 0xBE;
         make_rect(&frame, x, y, rect1_.right, 0x46);
         icon_x = x + 3;
-        int icon_y = y + 3;
+        icon_y = y + 3;
         set_rect(&header, icon_x + 0x43, icon_y, frame.right - 3, 0x2F);
         set_rect(&bar, icon_x + 0x43, header.bottom + 2, frame.right - 3, frame.bottom - 3);
         make_rect(&labs_box_, (rect1_.right - lab_text_width_) / 2 + frame.left, frame.bottom + 0x1D + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0), lab_text_width_, 0xAE);
         energy_compute(faction, 0);
-        v_4_L1788 = tech_rate(faction);
+        item = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
         int accumulated = PlayersData[faction].tech_accumulated;
         x = header.left + 3;
@@ -1717,7 +1661,7 @@ void ReportWin::draw_labs() {
         {
             long bar_right = bar.right;
             bar.right = range(bar.left
-                    + (bar_right - bar.left) * accumulated / v_4_L1788,
+                    + (bar_right - bar.left) * accumulated / item,
                     bar.left, bar_right);
         }
         set_clip(&bar);
@@ -1745,7 +1689,7 @@ void ReportWin::draw_labs() {
             // (0x499275), then forms the width term from the saved value.
             int prev = bar.left;
             bar.left = bar.right;
-            bar.right = range(bar.left + (saved_right - prev) * EnergyLabsTotal / 100 / v_4_L1788, bar.left, saved_right);
+            bar.right = range(bar.left + (saved_right - prev) * EnergyLabsTotal / 100 / item, bar.left, saved_right);
         }
         set_clip(&bar);
         expand_rect(&bar, 7, 7);
@@ -1781,7 +1725,7 @@ void ReportWin::draw_labs() {
         if (EnergyLabsTotal == 0) {
             turns = 9999;
         } else {
-            turns = (range(v_4_L1788 - accumulated, 0, 99999999) * 100
+            turns = (range(item - accumulated, 0, 99999999) * 100
                      + EnergyLabsTotal - 1) / EnergyLabsTotal;
         }
         parse_num(0, turns);
@@ -1818,18 +1762,18 @@ void ReportWin::draw_labs() {
     }
     {
         // 0x4995F4..0x499660: the x and four-child y columns are walked by
-        // one pointer. The x step is v_4 (image home [ebp-0x4], 0x4995FC..
+        // one pointer. The x step is item (image home [ebp-0x4], 0x4995FC..
         // 0x49965D) and ends the loop (`cmp eax,0xf` on it); as a compiler
         // i*5 temporary it packed into [ebp-0x10] and the column pointer
         // into [ebp-0x4] (slotpack explain, gt2 r105).
-        for (i = 0, v_4 = 0; v_4 < 15; i++, v_4 += 5) {
+        for (i = 0, item = 0; item < 15; i++, item += 5) {
             lab_y_[i + 3] =
                 (i - 1) * (lab_height_ + 0x10)
                 - (lab_height_ + 0x10) / 2
                 + lab_y_[0];
             lab_x_[i] = frame.left + 5
                 + (rect1_.right - lab_width_) * i / 2
-                - v_4;
+                - item;
         }
     }
     lab_x_[1] = labs_box_.left;
@@ -1868,7 +1812,7 @@ void ReportWin::draw_labs() {
         if (one_prereq) {
             if (ids[1] + 1 != 0) {
                 // 0x49972B..0x499862
-                labs_line(labs_box_.left, lab_y_[0], lab_x_[0],
+                labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
                           lab_y_[0], lab_width_, lab_height_, 0);
                 clear();
                 say_tech(ids[1], 0);
@@ -1888,7 +1832,7 @@ void ReportWin::draw_labs() {
             }
         } else {
             // 0x499867..0x499ADD
-            labs_line(labs_box_.left, lab_y_[0], lab_x_[0],
+            labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
                       lab_y_[4], lab_width_, lab_height_, 0);
             clear();
             say_tech(ids[1], 0);
@@ -2100,8 +2044,8 @@ void ReportWin::draw_labs() {
 
             // 0x49A37B..0x49A4E2: reactors.
             clear();
-            for (v_4_L1788 = 0; v_4_L1788 < 4; v_4_L1788++) {
-                if (Reactor[v_4_L1788].preq_tech == tech) {
+            for (item = 0; item < 4; item++) {
+                if (Reactor[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(141);
                         say_colon();
@@ -2109,11 +2053,11 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(table_text(Reactor[v_4_L1788].name));
+                        says(table_text(Reactor[item].name));
                     } else {
                         // Reactor link ids are one-based.
-                        DatalinkMain.construct_id(id, 5, v_4_L1788 + 1);
-                        help_create_link(StringTemp, StringTable.get(Reactor[v_4_L1788].name), id);
+                        DatalinkMain.construct_id(id, 5, item + 1);
+                        help_create_link(StringTemp, StringTable.get(Reactor[item].name), id);
                     }
                 }
             }
@@ -2129,8 +2073,8 @@ void ReportWin::draw_labs() {
 
             // 0x49A4E8..0x49A6B6: chassis.
             clear();
-            for (v_4 = 0; v_4 < 9; v_4++) {
-                if (Chassis[v_4].preq_tech == tech) {
+            for (item = 0; item < 9; item++) {
+                if (Chassis[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(72);
                         say_colon();
@@ -2138,18 +2082,18 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(table_text(Chassis[v_4].offsv_1_name));
+                        says(table_text(Chassis[item].offsv_1_name));
                     } else {
-                        DatalinkMain.construct_id(id, 4, v_4);
-                        help_create_link(StringTemp, StringTable.get(Chassis[v_4].offsv_1_name), id);
+                        DatalinkMain.construct_id(id, 4, item);
+                        help_create_link(StringTemp, StringTable.get(Chassis[item].offsv_1_name), id);
                     }
                     // Pinned 0x49A5FC/0x49A606: kind, then the raw name, on
                     // both passes.
                     TechnologyHelpEntryKind = 0x62;
-                    TechnologyHelpEntryName = Chassis[v_4].offsv_1_name;
+                    TechnologyHelpEntryName = Chassis[item].offsv_1_name;
                     space();
                     paren_on();
-                    say_num(Chassis[v_4].speed);
+                    say_num(Chassis[item].speed);
                     paren_off();
                 }
             }
@@ -2165,8 +2109,8 @@ void ReportWin::draw_labs() {
 
             // 0x49A6BC..0x49A8CA: weapons.
             clear();
-            for (v_4 = 0; v_4 < 26; v_4++) {
-                if (Weapon[v_4].preq_tech == tech) {
+            for (item = 0; item < 26; item++) {
+                if (Weapon[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(73);
                         say_colon();
@@ -2174,23 +2118,23 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(table_text(Weapon[v_4].name));
+                        says(table_text(Weapon[item].name));
                     } else {
-                        DatalinkMain.construct_id(id, 6, v_4);
-                        help_create_link(StringTemp, StringTable.get(Weapon[v_4].name), id);
+                        DatalinkMain.construct_id(id, 6, item);
+                        help_create_link(StringTemp, StringTable.get(Weapon[item].name), id);
                     }
                     // One kind store after the link arms, as the image's single
                     // store at 0x49A7CD (the per-arm pair compiled to two).
                     TechnologyHelpEntryKind = 0x63;
-                    TechnologyHelpEntryName = Weapon[v_4].name;
+                    TechnologyHelpEntryName = Weapon[item].name;
                     space();
                     paren_on();
                     // The two label arms share their get/strcat tail.
-                    if (Weapon[v_4].offense_rating < 0) {
+                    if (Weapon[item].offense_rating < 0) {
                         say_label(196);
-                    } else if (Weapon[v_4].mode < 3) {
+                    } else if (Weapon[item].mode < 3) {
                         say_num(
-                                                Weapon[v_4].offense_rating);
+                                                Weapon[item].offense_rating);
                     } else {
                         say_label(128);
                     }
@@ -2209,8 +2153,8 @@ void ReportWin::draw_labs() {
 
             // 0x49A8D0..0x49AACA: armor.
             clear();
-            for (v_4 = 0; v_4 < 14; v_4++) {
-                if (Armor[v_4].preq_tech == tech) {
+            for (item = 0; item < 14; item++) {
+                if (Armor[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(74);
                         say_colon();
@@ -2218,20 +2162,20 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(table_text(Armor[v_4].name));
+                        says(table_text(Armor[item].name));
                     } else {
-                        DatalinkMain.construct_id(id, 7, v_4);
-                        help_create_link(StringTemp, StringTable.get(Armor[v_4].name), id);
+                        DatalinkMain.construct_id(id, 7, item);
+                        help_create_link(StringTemp, StringTable.get(Armor[item].name), id);
                     }
                     TechnologyHelpEntryKind = 0x64;
-                    TechnologyHelpEntryName = Armor[v_4].name;
+                    TechnologyHelpEntryName = Armor[item].name;
                     space();
                     paren_on();
-                    if (Armor[v_4].defense_rating < 0) {
+                    if (Armor[item].defense_rating < 0) {
                         say_label(196);
                     } else {
                         say_num(
-                                                Armor[v_4].defense_rating);
+                                                Armor[item].defense_rating);
                     }
                     paren_off();
                 }
@@ -2248,8 +2192,8 @@ void ReportWin::draw_labs() {
 
             // 0x49AAD0..0x49AC35: abilities.
             clear();
-            for (v_4 = 0; v_4 < 29; v_4++) {
-                if (Ability[v_4].preq_tech == tech) {
+            for (item = 0; item < 29; item++) {
+                if (Ability[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(75);
                         say_colon();
@@ -2257,10 +2201,10 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(table_text(Ability[v_4].name));
+                        says(table_text(Ability[item].name));
                     } else {
-                        DatalinkMain.construct_id(id, 8, v_4);
-                        help_create_link(StringTemp, StringTable.get(Ability[v_4].name), id);
+                        DatalinkMain.construct_id(id, 8, item);
+                        help_create_link(StringTemp, StringTable.get(Ability[item].name), id);
                     }
                 }
             }
@@ -2277,9 +2221,9 @@ void ReportWin::draw_labs() {
             // 0x49AC3B..0x49AD80: predefined prototypes. Genuine original:
             // all 64 prototype rows are scanned (0x9AB868..0x9AC568).
             clear();
-            for (v_4_L2454 = 0; v_4_L2454 < 64; v_4_L2454++) {
-                if ((VehPrototypes[v_4_L2454].flags & 1)
-                    && VehPrototypes[v_4_L2454].preq_tech == tech) {
+            for (item = 0; item < 64; item++) {
+                if ((VehPrototypes[item].flags & 1)
+                    && VehPrototypes[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(198);
                         say_colon();
@@ -2287,10 +2231,10 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        says(VehPrototypes[v_4_L2454].veh_name);
+                        says(VehPrototypes[item].veh_name);
                     } else {
-                        DatalinkMain.construct_id(id, 3, v_4_L2454);
-                        help_create_link(StringTemp, VehPrototypes[v_4_L2454].veh_name, id);
+                        DatalinkMain.construct_id(id, 3, item);
+                        help_create_link(StringTemp, VehPrototypes[item].veh_name, id);
                     }
                 }
             }
@@ -2306,10 +2250,9 @@ void ReportWin::draw_labs() {
 
             // 0x49AD86..0x49AF76: facilities 1..133.
             clear();
-            for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
-                const RulesFacility &facility = Facility[v_4_L2454];
-                if (LAB_TECH_ID(facility.preq_tech) == tech
-                    || LAB_TECH_ID(facility.free_tech) == tech) {
+            for (item = 1; item < 134; item++) {
+                if (LAB_TECH_ID(Facility[item].preq_tech) == tech
+                    || LAB_TECH_ID(Facility[item].free_tech) == tech) {
                     if (!StringTemp[0]) {
                         say_label(68);
                         say_colon();
@@ -2318,20 +2261,20 @@ void ReportWin::draw_labs() {
                     }
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
-                    if (LAB_TECH_ID(facility.free_tech) == tech) {
+                    if (LAB_TECH_ID(Facility[item].free_tech) == tech) {
                         paren_on();
                     }
                     if (!datalink) {
-                        says(table_text(facility.name));
+                        says(table_text(Facility[item].name));
                     } else {
-                        if (v_4_L2454 < 70) {
-                            DatalinkMain.construct_id(id, 0xA, v_4_L2454);
+                        if (item < 70) {
+                            DatalinkMain.construct_id(id, 0xA, item);
                         } else {
-                            DatalinkMain.construct_id(id, 0xB, v_4_L2454);
+                            DatalinkMain.construct_id(id, 0xB, item);
                         }
-                        help_create_link(StringTemp, StringTable.get(facility.name), id);
+                        help_create_link(StringTemp, StringTable.get(Facility[item].name), id);
                     }
-                    if (LAB_TECH_ID(facility.free_tech) == tech) {
+                    if (LAB_TECH_ID(Facility[item].free_tech) == tech) {
                         space();
                         say_label(311);
                         paren_off();
@@ -2354,11 +2297,11 @@ void ReportWin::draw_labs() {
             // section is flushed after every match without clearing
             // StringTemp, so the accumulated text is wrapped again each time.
             clear();
-            for (v_4 = 0; v_4 < 4; v_4++) {
+            for (item = 0; item < 4; item++) {
                 for (int j = 0; j < 4; j++) {
                     // WORKAROUND(volatile): reload the selected tech before the model
                     // prerequisite, then compare the prerequisite against it (0x49AF91).
-                    if (SocialCategories[v_4].preq_tech[j]
+                    if (SocialCategories[item].preq_tech[j]
                         == (const volatile int &)tech) {
                         if (!StringTemp[0]) {
                             say_label(70);
@@ -2373,8 +2316,8 @@ void ReportWin::draw_labs() {
                         // local compiles identically; an empty if (datalink)
                         // folds the test away.
                         says(StringTable.get(
-                            datalink ? SocialCategories[v_4].name[j]
-                                     : SocialCategories[v_4].name[j]));
+                            datalink ? SocialCategories[item].name[j]
+                                     : SocialCategories[item].name[j]));
                         if (StringTemp[0]) {
                             if (pass) {
                                 y = host->Buffer::wrap(StringTemp, x + 3, y,
@@ -2390,15 +2333,15 @@ void ReportWin::draw_labs() {
 
             // 0x49B083..0x49B162: citizens. Same per-match flush; no link.
             clear();
-            for (v_4 = 0; v_4 < 7; v_4++) {
-                if (Citizen[v_4].preq_tech == tech) {
+            for (item = 0; item < 7; item++) {
+                if (Citizen[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(307);
                         say_colon();
                     } else {
                         say_comma();
                     }
-                    says(table_text(Citizen[v_4].singular_name));
+                    says(table_text(Citizen[item].singular_name));
                     if (StringTemp[0]) {
                         if (pass) {
                             y = host->Buffer::wrap(StringTemp, x + 3, y,

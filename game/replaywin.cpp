@@ -310,21 +310,18 @@ void ReplayWin::make_bases() {
     for (int tile_id = 0; tile_id < MapArea; ++tile_id, ++tile) {
         tile->bit &= ~1u;
     }
-    // The original advances this cursor independently of the global count.
-    Base *next_base = Bases;
-    for (int site_id = 0; site_id < 512; ++site_id) {
-        const ReplayBaseSite &site = base_sites_[site_id];
-        if (site.x < 0) continue;
-        next_base->x = site.x;
-        next_base->y = site.y;
-        next_base->population_size = 1;
-        next_base->faction_id_current = site.faction_id;
-        // volatile: stand-in for the image's reload of the stored y at
-        // 0x005AD5C2; no plain spelling found.
-        bit_set(next_base->x, *(volatile short *)&next_base->y, 1, 1);
-        owner_set(next_base->x, next_base->y, next_base->faction_id_current);
-        ++next_base;
-        ++GameDataStateStorage.fields_.base_current_count_;
+    int base_id = 0;
+    for (int i = 0; i < 512; i++) {
+        if (base_sites_[i].x >= 0) {
+            Bases[base_id].x = base_sites_[i].x;
+            Bases[base_id].y = base_sites_[i].y;
+            Bases[base_id].population_size = 1;
+            Bases[base_id].faction_id_current = base_sites_[i].faction_id;
+            bit_set(Bases[base_id].x, Bases[base_id].y, 1, 1);
+            owner_set(Bases[base_id].x, Bases[base_id].y, Bases[base_id].faction_id_current);
+            base_id++;
+            GameDataStateStorage.fields_.base_current_count_++;
+        }
     }
     reset_territory();
 }
