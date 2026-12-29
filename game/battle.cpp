@@ -4040,13 +4040,10 @@ collect_husk_energy:
                      stack_id = veh_down(stack_id)) {   // called (0x50B8F0)
                     if (Vehs[stack_id].faction_id == 0) {
                         // flags bits 3..4: +1, clamped by range(.., 0, 3) (called)
-                        short f = Vehs[stack_id].flags;
-                        int lvl = (f >> 3) & 3;
-                        Vehs[stack_id].flags = f & ~(lvl << 3);
-                        // WORKAROUND(decl): a named level, no Mac evidence: the image's round-robin registers from here to the
-                        // aftermath need one more temporary (0x50B2D5 ecx, not eax; bf2 r106).
-                        int up = range(lvl + 1, 0, 3);
-                        Vehs[stack_id].flags |= up << 3;
+                        int lvl = (Vehs[stack_id].flags >> 3) & 3;
+                        Vehs[stack_id].flags = Vehs[stack_id].flags & ~(lvl << 3);
+                        lvl = range(lvl + 1, 0, 3);
+                        Vehs[stack_id].flags |= lvl << 3;
                         draw_tile(nx, ny, 2);
                     }
                 }
