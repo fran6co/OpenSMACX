@@ -9549,7 +9549,7 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
                         contiguous(faction_id_with, other_faction, region, 0)) {
                         minimum_strength = PlayersData[other_faction].mil_strength_1;
                         weakest_rival = other_faction;
-                        goto communicate_report_next;
+                        break;
                     }
                 }
             }
@@ -9558,7 +9558,6 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
                 even_rival = other_faction;
             }
         }
-communicate_report_next:;
     }
     communicate_report_losing_region = 0;
     if (strongest_rival) {

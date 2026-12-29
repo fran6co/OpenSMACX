@@ -947,12 +947,14 @@ void __cdecl world_riverbeds() {
             && !(tile_trial->bit & BIT_RIVERBED)) {
             int search_alt = 0;
             int selected_index = -1;
+            int near_riverbed = 0;
             for (int j = 0; j < 81; j++) {
                 int x_radius = wrap_map_x(x + RadiusOffsetX[j]);
                 int y_radius = y + RadiusOffsetY[j];
                 if (on_map(x_radius, y_radius)) {
                     if (bit_at(x_radius, y_radius) & BIT_RIVERBED) {
-                        goto next_trial;
+                        near_riverbed = 1;
+                        break;
                     }
                     if (j < 49) { // limit scope of where riverbeds can be in search
                         int alt = alt_at(x_radius, y_radius);
@@ -963,6 +965,7 @@ void __cdecl world_riverbeds() {
                     }
                 }
             }
+            if (near_riverbed) continue;
             if (selected_index >= 0) {
                 int x_search = wrap_map_x(x + RadiusOffsetX[selected_index]);
                 int y_search = y + RadiusOffsetY[selected_index];
@@ -970,8 +973,6 @@ void __cdecl world_riverbeds() {
                 riverbed_count++;
             }
         }
-next_trial:
-        ;
     }
 }
 

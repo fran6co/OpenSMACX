@@ -1728,7 +1728,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                                     VehPrototypes[m].flags |= 0x200;
                                 }
                                 VehPrototypes[m].flags |= 8;
-                                goto next_target;
+                                break;
                             }
                         }
                         processed = 1;
@@ -1756,7 +1756,6 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     popp("PRODUPGRADE", "unit_sm.pcx", 0);
                 }
             }
-        next_target:;
         }
     }
 }
