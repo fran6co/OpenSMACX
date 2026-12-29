@@ -950,19 +950,9 @@ Return Value: the resulting position, which is also left at 0x38
 Status: Complete
 */
 unsigned int SpriteBox::id_to_pos(int id) {
-    if (list_.head_ != 0) {
-        list_.current_position_ = 0;
-        list_.current_ = list_.head_;
-        for (int examined = 0; examined < list_.entry_count_; ++examined) {
-            LinkListEntry *const entry = list_.current_;
-            if (entry->id == id) {
-                break;
-            }
-            list_.current_position_ = list_.current_position_ + 1;
-            list_.current_ = entry->next;
-        }
-    }
+    list_.seek_id(id);
     return list_.current_position_;
+
 }
 
 

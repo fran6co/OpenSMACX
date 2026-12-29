@@ -355,14 +355,13 @@ class ClassList : public virtual HeapNew {
     }
   }
   int seek_id(int id) {
-    if (head_) {
-        current_position_ = 0;
-        current_ = head_;
-        for (int traversed = 0; traversed < entry_count_; traversed++) {
-            if (current_->id == id) return 1;
-            current_position_++;
-            current_ = current_->next;
-        }
+    if (!head_) return 0;
+    current_position_ = 0;
+    current_ = head_;
+    for (int traversed = 0; traversed < entry_count_; traversed++) {
+        if (current_->id == id) return 1;
+        current_position_++;
+        current_ = current_->next;
     }
     return 0;
   }

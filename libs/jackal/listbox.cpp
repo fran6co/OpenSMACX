@@ -221,25 +221,12 @@ Purpose: Land the list selection on the row whose id matches: reset the
 Status: Coverage transcription - unclaimed body
 */
 void ListBox::set_selected_id(int id) {
-    StringList &items = item_list_;
-    if (items.head_ != 0) {
-        const int count = items.entry_count_;
-        items.current_position_ = 0;
-        items.current_ = items.head_;
-        for (int index = 0; index < count; index++) {
-            LinkListEntry *entry = items.current_;
-            if (entry->id == id) {
-                goto found;
-            }
-            items.current_position_++;
-            items.current_ = entry->next;
-        }
+    if (item_list_.seek_id(id)) {
+        set_selected_pos(item_list_.current_position_, 1);
+    } else {
+        set_selected_pos(-1, 1);
     }
-    set_selected_pos(-1, 1);
-    return;
 
-found:
-    set_selected_pos(item_list_.current_position_, 1);
 }
 
 // The retained seed at 0x0060A020 also supplies the notify-gated calls: the

@@ -703,59 +703,9 @@ Return Value: Selected item ID, or zero when the list head is null
 Status: Complete
 */
 int Dialog::get_selected_id() {
-    // NO LOCAL FOR THE COUNT. The image reads it, decrements DESTRUCTIVELY
-    // and never looks at that register again - it re-reads the member later
-    // instead. Held in a local it stays live across the `abs` calls below
-    // and VC6 spills, which is a stack frame the image has not got.
-    int position = selected_position_;
-    // `position <= count - 1`, WHICH IS NOT `position < count`. The image
-    // decrements the count and compares - `dec eax; cmp edi, eax; jg` - and
-    // for count == INT_MIN that decrement WRAPS, which is the whole reason
-    // this tree carried an explicit INT_MIN test beside the comparison. The
-    // wrap is the semantics; the test is a second read of it.
-    if (position <= item_list_.entry_count_ - 1) {
-        item_list_.current_ = item_list_.head_;
-        if (position < 0) {
-            // `abs`, CALLED TWICE, and the count RE-READ between them: the
-            // image is `push edi; call 0x644F3A; mov ecx, [esi+0xcc];
-            // cmp eax, ecx; jg` and then `push edi; call 0x644F3A` again.
-            // That is a MIN-style macro over `abs(position)`, not a local -
-            // and `abs(INT_MIN)` returning INT_MIN is what the hand-rolled
-            // ternary here was standing in for.
-            // INVERTED, and out of the arm by way of the label: the image's
-            // `jg` jumps STRAIGHT to the shared return epilogue, PAST the
-            // store, so a failed bound leaves current_position_ alone. That
-            // is not expressible as a store inside the arm (VC6 then keeps
-            // two stores) nor as a store unconditionally after the arms
-            // (VC6 then performs it on this path), so the label IS the
-            // shape: it is what the image's own bytes say.
-            if (abs(position) > item_list_.entry_count_) {
-                goto restore_done;
-            }
-            int distance = abs(position);
-            while (distance > 0) {
-                item_list_.current_ = item_list_.current_->previous;
-                distance--;
-            }
-            // The member again, not a local - see the note above the
-            // guard. Plain `int` addition: the image is one `add`, and
-            // the uint32 round trip through memcpy is a bit-cast VC6
-            // will not inline away.
-            position += item_list_.entry_count_;
-        } else {
-            int distance = position;
-            while (distance > 0) {
-                item_list_.current_ = item_list_.current_->next;
-                distance--;
-            }
-        }
-        // ONE STORE FOR BOTH ARMS. The image's negative arm ends
-        // `add edi, [esi+0xcc]` and jumps STRAIGHT to the store the
-        // positive arm falls into - `jmp` with no `mov` before it.
-        item_list_.current_position_ = position;
-    }
-restore_done:
+    item_list_.seek_pos(selected_position_);
     return item_list_.current_id();
+
 }
 
 /*
@@ -780,21 +730,9 @@ Status: Complete
 */
 
 int Dialog::id_to_pos(int id) {
-    if (item_list_.head_) {
-        int count = item_list_.entry_count_;
-        item_list_.current_position_ = 0;
-        item_list_.current_ = item_list_.head_;
-        for (int traversed = 0; traversed < count; traversed++) {
-            LinkListEntry *entry = item_list_.current_;
-            if (entry->id == id) {
-                goto found;
-            }
-            item_list_.current_position_++;
-            item_list_.current_ = entry->next;
-        }
-    }
-found:
+    item_list_.seek_id(id);
     return item_list_.current_position_;
+
 }
 
 /*
