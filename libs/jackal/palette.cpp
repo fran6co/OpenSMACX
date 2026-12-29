@@ -1541,31 +1541,8 @@ int Palette::get_nearest_palette_index(const HSV *query, const HSV *hsv_block,
 //   `make_blend_table`'s finding. Not chased further given the size of the
 //   function (475 bytes) and that three siblings already measured this exact
 //   wall unmovable by guard reordering.
-
-
-
-// 2026-11-06: the image writes the blend into this->entries_ and animates
-//   &entries_[start] (memcpy #1 copies this, the loop base is the spilled
-//   this); the old body wrote into other. Left: two blue-channel delta slots
-//   swap ([esp+0x1c]/[esp+0x20]).
 int Palette::fade_to(Palette *other, int start, int count, int steps,
                      int min_frame_ms) {
-  // WORKAROUND(decl): a dead local that spends 145 compiler temporaries
-  // (2 per term, minus one) and emits no code. It moves the numbers of the
-  // loop-address temporaries so their commutative keys order the blue-channel
-  // product as the image does (BACKEND 70; 4 rows -> 0). The original source
-  // fact that set these numbers is unknown.
-  int spend =
-      (steps ^ 1) + (steps ^ 2) + (steps ^ 3) + (steps ^ 4) + (steps ^ 5) + (steps ^ 6) + (steps ^ 7) + (steps ^ 8) +
-      (steps ^ 9) + (steps ^ 10) + (steps ^ 11) + (steps ^ 12) + (steps ^ 13) + (steps ^ 14) + (steps ^ 15) + (steps ^ 16) +
-      (steps ^ 17) + (steps ^ 18) + (steps ^ 19) + (steps ^ 20) + (steps ^ 21) + (steps ^ 22) + (steps ^ 23) + (steps ^ 24) +
-      (steps ^ 25) + (steps ^ 26) + (steps ^ 27) + (steps ^ 28) + (steps ^ 29) + (steps ^ 30) + (steps ^ 31) + (steps ^ 32) +
-      (steps ^ 33) + (steps ^ 34) + (steps ^ 35) + (steps ^ 36) + (steps ^ 37) + (steps ^ 38) + (steps ^ 39) + (steps ^ 40) +
-      (steps ^ 41) + (steps ^ 42) + (steps ^ 43) + (steps ^ 44) + (steps ^ 45) + (steps ^ 46) + (steps ^ 47) + (steps ^ 48) +
-      (steps ^ 49) + (steps ^ 50) + (steps ^ 51) + (steps ^ 52) + (steps ^ 53) + (steps ^ 54) + (steps ^ 55) + (steps ^ 56) +
-      (steps ^ 57) + (steps ^ 58) + (steps ^ 59) + (steps ^ 60) + (steps ^ 61) + (steps ^ 62) + (steps ^ 63) + (steps ^ 64) +
-      (steps ^ 65) + (steps ^ 66) + (steps ^ 67) + (steps ^ 68) + (steps ^ 69) + (steps ^ 70) + (steps ^ 71) + (steps ^ 72) +
-      (steps ^ 73);
   if (PaletteUsesSystemColours != 0) {
     return 0;
   }
@@ -1581,49 +1558,25 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
   memcpy(selfCopy, entries_, sizeof(selfCopy));
   memcpy(otherCopy, other->entries_, sizeof(otherCopy));
 
-  
-
-  int frame = 0;
-  if (frame < steps + 1) {
-    int weight = steps;
-    do {
+  for (int frame = 0; frame < steps + 1; frame++) {
       DWORD t0 = timeGetTime();
-      int k = start;
-      if (k < start + count) {
-        do {
-          entries_[k].peRed = static_cast<char>(
-              (selfCopy[k].peRed * weight +
-               otherCopy[k].peRed * frame) /
-              steps);
-          entries_[k].peGreen = static_cast<char>(
-              (selfCopy[k].peGreen * weight +
-               otherCopy[k].peGreen * frame) /
-              steps);
-          entries_[k].peBlue = static_cast<char>(
-              (selfCopy[k].peBlue * weight +
-               otherCopy[k].peBlue * frame) /
-              steps);
-          ++k;
-        } while (k < start + count);
+      for (int k = start; k < start + count; k++) {
+          entries_[k].peRed = (selfCopy[k].peRed * (steps - frame)
+               + otherCopy[k].peRed * frame) / steps;
+          entries_[k].peGreen = (selfCopy[k].peGreen * (steps - frame)
+               + otherCopy[k].peGreen * frame) / steps;
+          entries_[k].peBlue = (selfCopy[k].peBlue * (steps - frame)
+               + otherCopy[k].peBlue * frame) / steps;
       }
-
-      AnimatePalette(PaletteInitialized, start, count,
-                     &entries_[start]);
-
+      AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
       while (timeGetTime() - t0 < static_cast<unsigned int>(min_frame_ms)) {
       }
-
-      ++frame;
-      --weight;
-    } while (frame < steps + 1);
   }
 
   seed_ = 0;
-  int r;
   do {
-    r = random(0, 0xffff);
-    seed_ = r;
-  } while (r == 0);
+    seed_ = random(0, 0xffff);
+  } while (!seed_);
 
   return 0;
 }
@@ -1665,34 +1618,25 @@ int Palette::fade_to_entry(int colour_index, int start, int count, int steps,
     memcpy(backup, entries_, sizeof(backup));
     set();
 
-    int frame = 0;
-    if (frame < steps + 1) {
-        int end = start + count;
-        int weight = steps;
-        do {
-            DWORD t0 = timeGetTime();
-            for (int k = start; k < end; ++k) {
-                    entries_[k].peRed = static_cast<unsigned char>(
-                        (backup[k].peRed * weight + target.peRed * frame) / steps);
-                    entries_[k].peGreen = static_cast<unsigned char>(
-                        (backup[k].peGreen * weight + target.peGreen * frame) / steps);
-                    entries_[k].peBlue = static_cast<unsigned char>(
-                        (backup[k].peBlue * weight + target.peBlue * frame) / steps);
-            }
-            AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
-            while (timeGetTime() - t0 < static_cast<unsigned int>(min_frame_ms)) {
-            }
-            ++frame;
-            --weight;
-        } while (frame < steps + 1);
+    for (int frame = 0; frame < steps + 1; frame++) {
+        DWORD t0 = timeGetTime();
+        for (int k = start; k < start + count; k++) {
+            entries_[k].peRed = ((backup[k].peRed * (steps - frame)
+                + target.peRed * frame) / steps);
+            entries_[k].peGreen = ((backup[k].peGreen * (steps - frame)
+                + target.peGreen * frame) / steps);
+            entries_[k].peBlue = ((backup[k].peBlue * (steps - frame)
+                + target.peBlue * frame) / steps);
+        }
+        AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
+        while (timeGetTime() - t0 < static_cast<unsigned int>(min_frame_ms)) {
+        }
     }
 
     seed_ = 0;
-    int newSeed;
     do {
-        newSeed = (int)random(0, 0xffff);
-        seed_ = newSeed;
-    } while (newSeed == 0);
+        seed_ = random(0, 0xffff);
+    } while (!seed_);
 
     return 0;
 }
