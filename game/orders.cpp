@@ -60,7 +60,6 @@
 #include "crt_random_inline.h"
 #include "infowin.h"
 #include "worldwin.h"
-#include "reportif.h"
 #include "maininterface.h"
 #include "wave.h"
 

@@ -50,7 +50,7 @@
 #include "infowin.h"
 #include "map.h"
 #include "path.h"
-#include "mapwin.h"
+#include "net_class.h"
 #include "maininterface.h"
 #include "statuswin.h"
 #include "vehicle_text.h"
@@ -75,12 +75,11 @@
 #include "popup.h"
 #include "technology.h"
 #include "planwin.h"
-#include <cstdlib>
 #include <cstring>
 #include "buttongroup.h"
 #include "console_commands.h"
 #include "win_pointer.h"  // corner_the_market (0x4E2000) needs Win::grab_pointer's inline body visible in this TU
-#include "net_class.h"
+#include "mapwin.h"
 
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
 void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ

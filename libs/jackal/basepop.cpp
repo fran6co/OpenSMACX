@@ -2145,8 +2145,6 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 //        pulled start's body out of the object and scored it against these
 //        703 bytes. 4 of 703 was start, not this function.
 
-// WORKAROUND(decl): the tagged locals affect VC6's register choices as
-// a group (BACKEND 106.32). Their original names are unknown.
 int BasePop::calculate_dimensions() {
     // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
     // base sits 0x444 in, behind its Win base; calling the inherited method
@@ -2182,87 +2180,42 @@ int BasePop::calculate_dimensions() {
         const int gap = default_button_gap_;
         button_gap_ = gap;
     } else if ((popup_flags_ & 0x400) == 0 && screen_width_ >= 0x400) {
-        // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
-        // divide, and the fields are the unsigned dwords they are stored in.
         padding_ = (default_padding_ * 3) / 2;
         button_gap_ = (default_button_gap_ * 3) / 2;
     } else {
         padding_ = default_padding_;
         button_gap_ = default_button_gap_;
     }
-    // The image emits this pair twice, once per arm of the test above, and
-    // with a different register pair each time - so the source branches here
-    // again rather than falling through.
     if (external_window_ != 0) {
         margin_top_ = default_margin_top_;
         margin_bottom_ = default_margin_bottom_;
+        margin_left_ = default_margin_left_;
+        margin_right_ = default_margin_right_;
     } else {
-        // WORKAROUND(decl): this reference preserves the base/index
-        // order of the later Dialog accesses starting at 0x603B60.
-        const unsigned int &default_top = default_margin_top_;
-        margin_top_ = default_top;
+        margin_top_ = default_margin_top_;
         margin_bottom_ = default_margin_bottom_;
+        margin_left_ = default_margin_left_;
+        margin_right_ = default_margin_right_;
     }
 
-    // Both side margins are stored once, after the top/bottom arms (the
-    // Mac twin copies all four per arm; the image stores this pair once).
-    // The left value is a local: the image keeps it in a frame slot
-    // ([esp+0x10]) to the requested-width sum below, while the right one
-    // is read again from default_margin_right_.
-    Sprite *const sprite = caller_sprite_;
-    // WORKAROUND(volatile): keep left in ECX across the right margin
-    // load at 0x6039D7 and reload it into ECX at 0x603A2B.
-    const int left = (const volatile unsigned int &)default_margin_left_;
-    // WORKAROUND(decl): keep the right margin reload at 0x603A6B
-    // separate from the copy below.
-    const unsigned int &default_right = default_margin_right_;
-    margin_left_ = left;
-    margin_right_ = default_margin_right_;
-
-    if (sprite != 0) {
+    if (caller_sprite_ != 0) {
         // The caller's picture scales the dialog: its width sets the left
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
         // showing anything.
         picture_inset_x_ = padding_ + (unit_ids_.num() ? button_gap_ : 0)
-                           + picture_scale_ * sprite->iWidth_ / picture_divisor_;
-        picture_inset_y_ = picture_scale_ * sprite->iHeight_ / picture_divisor_;
+                           + picture_scale_ * caller_sprite_->iWidth_ / picture_divisor_;
+        picture_inset_y_ = picture_scale_ * caller_sprite_->iHeight_ / picture_divisor_;
     } else {
-        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
-        // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
-        // also serves the `cmp ..,ebp` tests at 0x00603A59/0x00603A97).
         picture_inset_x_ = 0;
-        picture_inset_y_ = picture_inset_x_;
+        picture_inset_y_ = 0;
     }
 
-    // The row pitch comes from the first button font's height, read whether
-    // or not anything below runs - the image loads it before the guard.
-    // WORKAROUND(decl): the pointer reference gives the EAX to EDX
-    // load sequence at 0x603A4A and leaves EAX free for the window test.
-    Font *font = button_font1_;
-    Font *&button_font = font;
-    const int button_height = button_font->height_;
+    const int button_height = button_font1_->pixel_height();
 
     if (external_window_ != 0) {
-        // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        // WORKAROUND(volatile): the doubled padding leaves eax before
-        // dialog_width_ loads into eax (0x603A71..0x603A75).
-        const int width = dialog_width_ - (const volatile int &)padding_ * 2
-                          - default_right - left;
-        dialogs_.requested_width_ = width;
-        const int shrink = button_count_ != 0 ? button_height_ : 0;
-        // WORKAROUND(decl): subtract through a reference to load the
-        // bottom margin before the top one at 0x603AAB and 0x603AB1.
-        int available_height = dialog_height_;
-        int &height = available_height;
-        height -= shrink;
-        height -= margin_bottom_;
-        height -= margin_top_;
-        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            screen_width_ >= 0x400) {
-            height = (height * 3) / 2;
-        }
-        dialogs_.requested_height_ = height;
+        set_width(dialog_width_ - padding_ * 2 - margin_left_ - margin_right_);
+        set_height(dialog_height_ - margin_top_ - margin_bottom_ - (button_count_ != 0 ? button_height_ : 0));
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.set_style_bit_0_and_1(1);
     }
@@ -2282,9 +2235,9 @@ int BasePop::calculate_dimensions() {
         // and control_x_ offsets it when it is set at all.
         int width = control_x_;
         if (width == -1) {
-            popup_width_ = max((int)dialogs_.laid_out_width(), picture_inset_x_) + padding_ * 2;
+            popup_width_ = max(dialogs_.laid_out_width(), picture_inset_x_) + padding_ * 2;
         } else {
-            const int edge = max((int)dialogs_.laid_out_width(), picture_inset_x_);
+            const int edge = max(dialogs_.laid_out_width(), picture_inset_x_);
             // WORKAROUND(decl): the reference keeps the running width in
             // EBP and folds the padding load into the add at 0x603C58.
             int &offset = width;
@@ -2296,15 +2249,11 @@ int BasePop::calculate_dimensions() {
     dialogs_height_ = dialogs_.laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
-    // WORKAROUND(inline): these six dialogs() calls keep the side
-    // margins in distinct VC6 alias slots. Direct accesses here move
-    // the right margin store ahead of the left at 0x6039DF.
     switch (dialogs_.kind_ + 1) {
       case 0:
         break;
       case 2:
-        dialogs().CheckBox::double_click_callback_ =
-            &BasePop::double_click;
+        dialogs_.CheckBox::set_double_click(&BasePop::double_click);
         break;
       case 3:
         if (value_ != -1) {
@@ -2312,8 +2261,7 @@ int BasePop::calculate_dimensions() {
         } else {
             dialogs_.set_selected_pos(0, 1);
         }
-        dialogs().ListBox::double_click_callback_ =
-            &BasePop::double_click;
+        dialogs_.ListBox::set_double_click(&BasePop::double_click);
         break;
       case 5:
         if (value_ != -1) {
@@ -2321,13 +2269,10 @@ int BasePop::calculate_dimensions() {
         }
         break;
       case 9:
-        dialogs().click_callback_ =
-            sprite_click_callback_;
-        dialogs().SpriteBox::double_click_callback_ =
-            sprite_double_click_callback_;
+        dialogs_.set_click_callback(sprite_click_callback_);
+        dialogs_.SpriteBox::set_double_click(sprite_double_click_callback_);
         dialogs_.set_redraw_callback(redraw_callback_);
-        dialogs_.scale_denominator_ = picture_divisor_;               // 0x2260
-        dialogs().scale_numerator_ = picture_scale_;               // 0x225c
+        dialogs_.set_scale(picture_scale_, picture_divisor_);
         break;
       default:
         if (value_ != -1) {
@@ -2335,8 +2280,7 @@ int BasePop::calculate_dimensions() {
         } else {
             dialogs_.selected_position_ = 0;
         }
-        dialogs().RadioButton::double_click_callback_ =
-            &BasePop::double_click;
+        dialogs_.RadioButton::set_double_click(&BasePop::double_click);
         break;
     }
 
@@ -2394,9 +2338,7 @@ int BasePop::calculate_dimensions() {
 
     if (button_count_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
-        button_height_ = (button_height * 8 - button_height) / 4;
-        // SIGNED: the image divides with `cdq / idiv`, and the fields are
-        // stored as unsigned dwords, so every operand is widened here.
+        button_height_ = (button_height * 7) / 4;
         button_width_ =
             (popup_width_ - padding_ * 2 - (button_count_ - 1) * button_gap_) /
             button_count_;
@@ -2450,16 +2392,9 @@ int BasePop::calculate_dimensions() {
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    // WORKAROUND(decl): the running sum keeps the loads in margin,
-    // padding and inset order at 0x60427A.
-    unsigned int right = owner_window_ != this ? popup_x_ : 0;
-    unsigned int &edge = right;
-    edge += margin_left_;
-    edge += padding_;
-    edge += picture_inset_x_;
-    BasePopLastRightEdge = edge;
-    PopupLastDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
-                         padding_ + text_height_ + margin_top_;
+    BasePopLastRightEdge = (owner_window_ != this ? popup_x_ : 0) + margin_left_ + padding_ + picture_inset_x_;
+    const int bottom = (owner_window_ != this ? popup_y_ : 0) + padding_ + text_height_;
+    PopupLastDrawnBottom = bottom + margin_top_;
     return 0;
 }
 

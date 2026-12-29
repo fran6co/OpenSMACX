@@ -257,14 +257,14 @@ class Dialog {
   int column_count_;
   int row_count_;
   int laid_out_width_;  // 0x5C, provisional: computed width; laid_out_width() prefers it
-  unsigned int laid_out_height_;  // 0x60, provisional: computed height; laid_out_height() prefers it
+  int laid_out_height_;  // 0x60, provisional: computed height; laid_out_height() prefers it
   // The laid-out extent when one was computed, else the requested one.
   // BasePop::calculate_dimensions (0x00603B60..0x00603C4F) reads both
   // fields through one Dialog pointer (lea ecx,[esi+edx+0x21D0], then
   // [ecx+0x5C]/[ecx+0x2C]): an inline that uses `this` more than once.
   // WORKAROUND(decl): the names are descriptive, not recovered.
-  unsigned int laid_out_width() { return laid_out_width_ != 0 ? laid_out_width_ : requested_width_; }
-  unsigned int laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
+  int laid_out_width() { return laid_out_width_ != 0 ? laid_out_width_ : requested_width_; }
+  int laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
   int item_width_;  // 0x64, provisional: one cell's width (CheckBox/SpriteBox layout and item rects)
   int item_height_;  // 0x68, provisional: one cell's height (SpriteBox draw: cell_height)
   // Provisional name: ctor 0x00608C10 seeds DialogStyleDefaults[4];

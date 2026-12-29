@@ -17,14 +17,14 @@
  */
 #include "stdafx.h"
 #include "popup.h"
-#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
+#include "text.h"
 #include "technology.h"
 #include "tutwin.h"
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
 
-#include "time.h"
+#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "win.h"
 #include "replaywin.h"
 #include "veh.h"
@@ -34,7 +34,6 @@
 #include "council.h"
 #include "path.h"
 #include "councwin.h"
-#include "dialogs.h"
 #include "probe.h"
 #include "game.h"
 #include "map.h"
@@ -52,7 +51,7 @@
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "infowin.h"
 #include "mapwin.h"
-#include "text.h"
+#include "time.h"
 #include "log.h"  // log_say, which the net_* writers announce each move with
 #include "datalink.h"
 #include "faction_agenda.h"

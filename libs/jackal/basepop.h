@@ -363,10 +363,10 @@ class BasePop : public GraphicWin {
   void set_requested_width(int width) { dialogs_.set_requested_width(width); }
   int dialog_kind() const { return dialogs_.kind_; }
   void set_popup_flags(unsigned int flags) { popup_flags_ = flags; }
-  void set_default_margin_left(unsigned int margin) { default_margin_left_ = margin; }
-  void set_default_margin_right(unsigned int margin) { default_margin_right_ = margin; }
-  void set_default_margin_top(unsigned int margin) { default_margin_top_ = margin; }
-  void set_default_margin_bottom(unsigned int margin) { default_margin_bottom_ = margin; }
+  void set_default_margin_left(int margin) { default_margin_left_ = margin; }
+  void set_default_margin_right(int margin) { default_margin_right_ = margin; }
+  void set_default_margin_top(int margin) { default_margin_top_ = margin; }
+  void set_default_margin_bottom(int margin) { default_margin_bottom_ = margin; }
   void set_default_padding(int padding) { default_padding_ = padding; }
   void set_default_button_gap(int gap) { default_button_gap_ = gap; }
   void set_popup_style(unsigned int style) { popup_style_ = style; }
@@ -519,16 +519,16 @@ class BasePop : public GraphicWin {
   private:
   // Provisional name: ctor/close seed it from BasePopDefaultField21B0[0];
   // calculate_dimensions copies it into margin_left_
-  unsigned int default_margin_left_;
+  int default_margin_left_;
   // Provisional name: ctor/close seed it from BasePopDefaultField21B0[1];
   // calculate_dimensions copies it into margin_right_
-  unsigned int default_margin_right_;
+  int default_margin_right_;
   // Provisional name: ctor/close seed it from BasePopDefaultField21B0[3];
   // calculate_dimensions copies it into margin_top_
-  unsigned int default_margin_top_;
+  int default_margin_top_;
   // Provisional name: ctor/close seed it from BasePopDefaultField21B0[2];
   // calculate_dimensions copies it into margin_bottom_
-  unsigned int default_margin_bottom_;
+  int default_margin_bottom_;
   // Provisional name: calculate_dimensions 0x00601BF0 copies it (x1.5 on wide
   // screens) into padding_
   int default_padding_;
@@ -650,24 +650,24 @@ class BasePop : public GraphicWin {
   int button_count_;
   // Provisional name: BasePop::exec 0x00602600 resolves loc_a_ (0x1000 =
   // centred, negative = from the right) into it
-  unsigned int popup_x_;
+  int popup_x_;
   // Provisional name: BasePop::exec 0x00602600 resolves loc_b_ (0x1000 =
   // centred, negative = from the bottom) into it
-  unsigned int popup_y_;
+  int popup_y_;
   // Provisional name: BasePop::exec 0x00602600 passes it to GraphicWin::init
   // as the width and centres with it
   int popup_width_;
   // Provisional name: BasePop::exec 0x00602600 passes it to GraphicWin::init
   // as the height and centres with it
   int popup_height_;
-  unsigned int dialogs_height_;
+  int dialogs_height_;
   unsigned int field_30C8_;
   // Provisional name: BasePop::exec 0x00602600 passes it as the width of each
   // FlatButton row button
-  unsigned int button_width_;
+  int button_width_;
   // Provisional name: BasePop::exec 0x00602600 passes it as the height of each
   // FlatButton row button
-  unsigned int button_height_;
+  int button_height_;
   int text_height_;
   // Provisional name: calculate_dimensions 0x00601BF0 stores the caller
   // picture's scaled width + padding; text starts after it
@@ -679,16 +679,16 @@ class BasePop : public GraphicWin {
   // (x1.5 wide); exec subtracts it when placing the button row
   int padding_;
   int button_gap_;  // provisional: BasePop::exec 0x00602600 steps button x by button_width_ + it
-  unsigned int margin_top_;  // provisional: calculate_dimensions 0x00601BF0 copies default_margin_top_
+  int margin_top_;  // provisional: calculate_dimensions 0x00601BF0 copies default_margin_top_
   // Provisional name: calculate_dimensions copies default_margin_bottom_; exec
   // 0x00602600 places the button row above it
-  unsigned int margin_bottom_;
+  int margin_bottom_;
   // Provisional name: calculate_dimensions 0x00601BF0 copies
   // default_margin_left_
-  unsigned int margin_left_;
+  int margin_left_;
   // Provisional name: calculate_dimensions copies default_margin_right_; exec
   // 0x00602600 starts the button row at -it
-  unsigned int margin_right_;
+  int margin_right_;
   int loc_a_;
   int loc_b_;
   unsigned int pressed_button_id_;

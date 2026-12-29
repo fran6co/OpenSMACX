@@ -351,6 +351,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // with Dialog::get_selected_id() by the list's double-click entry.
   // RECOVERY_MEMBER: v1 ListBox double_click_callback_ 0x40 0x0060C710
   WinNotify double_click_callback_;  // 0x40
+  void set_double_click(WinNotify callback) { double_click_callback_ = callback; }
  private:
   // 0x44 is GraphicWin's VTORDISP and 0x48 the base itself - both the
   // compiler's now, as is the Dialog base that follows.

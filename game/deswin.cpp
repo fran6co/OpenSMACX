@@ -35,15 +35,14 @@
 // symbol    _$E113
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
-#include "sprite.h"
 #include "xpops.h"      // x_pop_caption_label
 #include "designwin.h"
 #include "wave.h"
 #include "selectpartwin.h"
 #include "font_metrics.h"
-#include "text.h"       // the design preset labels are read from its script
-#include "faction.h"
 #include "interface_palette.h"
+#include "faction.h"
+#include "text.h"       // the design preset labels are read from its script
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
 #include "popup.h"
 #include "stdafx.h"

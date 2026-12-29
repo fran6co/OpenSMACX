@@ -173,6 +173,7 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   // entry passes Dialog's selected position, with caller stack cleanup.
   // RECOVERY_MEMBER: v1 CheckBox double_click_callback_ 0xC 0x0060FA80
   WinNotify double_click_callback_;  // 0xC
+  void set_double_click(WinNotify callback) { double_click_callback_ = callback; }
  public:
   // DipEdit::init substitutes the shared interface array's elements 1 and 2
   // at 0x004DB457 / 0x004DB45E, so these pointers are caller-accessible.

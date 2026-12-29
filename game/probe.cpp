@@ -35,11 +35,11 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "basepop.h"
 #include "dialogs.h"
 #include "map.h"
-#include "probe.h"
+#include "sprite.h"
 
 #include "tutwin.h"
 #include "text.h"
-#include "infowin.h"
+#include "technology.h"
 #include "random.h"
 #include "reportif.h"
 #include "xpops.h"
@@ -47,14 +47,13 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "buffer.h"
 #include "netdaemon.h"
 #include "netmsg.h"
-#include "popup.h"
-#include "sprite.h"
+#include "probe.h"
 #include "apopup.h"
 
 #include "base_port.h"
 #include "game.h"
 #include "general.h"
-#include "technology.h"
+#include "infowin.h"
 
 #include "alpha.h"
 #include "veh.h"
@@ -297,10 +296,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
 }
 
 enum ProbeActionBits {
-    PROBE_ACTION_MASK = 7,
     PROBE_CHOICE_SHIFT = 3,
-    PROBE_CHOICE_BIT = 1 << PROBE_CHOICE_SHIFT,
-    PROBE_FRAME_SHIFT = 5
 };
 
 // Values other than facility IDs in the sabotage menu.
@@ -791,7 +787,7 @@ choose_probe_action:
                 }
                 ai_action_dispatched = 1;
             } else {
-                action = Vehs[veh_id].probe_action & PROBE_ACTION_MASK;
+                action = Vehs[veh_id].probe_action & 7;
             }
         }
     } else {
@@ -1317,7 +1313,7 @@ confirm_action:
                     }
                     Vehs[veh_id].probe_action |= (menu_choice - 1u) << PROBE_CHOICE_SHIFT;
                 } else {
-                    menu_choice = (Vehs[veh_id].probe_action & PROBE_CHOICE_BIT) ? 2 : 1;
+                    menu_choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
                 }
                 diff_modifier = menu_choice - 1;
             }
@@ -1430,7 +1426,7 @@ confirm_action:
             }
             Vehs[veh_id].probe_action |= (mind_control_level - 1) << PROBE_CHOICE_SHIFT;
         } else {
-            mind_control_level = (Vehs[veh_id].probe_action & PROBE_CHOICE_BIT) ? 2 : 1;
+            mind_control_level = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
         }
         if (mind_control_level > 1) {
             diff_modifier = 1;
@@ -1506,9 +1502,9 @@ resolve_mission:
                         framed_faction = 0;
                     }
                 }
-                Vehs[veh_id].probe_action |= framed_faction << PROBE_FRAME_SHIFT;
+                Vehs[veh_id].probe_action |= framed_faction << 5;
             } else {
-                framed_faction = Vehs[veh_id].probe_action >> PROBE_FRAME_SHIFT;
+                framed_faction = Vehs[veh_id].probe_action >> 5;
             }
         }
         if (framed_faction) {

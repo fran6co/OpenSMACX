@@ -43,7 +43,6 @@
 #include "general.h"
 #include "interface_palette.h"
 #include "gamma.h"
-#include "prefwin_geometry.h"
 #include "mapwin.h"
 #include "palette.h"
 #include "popup.h"

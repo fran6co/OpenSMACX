@@ -44,12 +44,12 @@
 #include "stdafx.h"
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
-#include <sys/timeb.h>
+#include <float.h>
 #include "netdaemon.h"
 #include "path.h"
 #include "log.h"  // log_say, source-owned at 0x006262F0
 #include "lock.h"
-#include "playerlock.h"
+#include "multiwin.h"
 
 #include "stringstruct.h"  // StringAllocationHeap - the 0x009B3374 hand-off
 #include "netmsg.h"        // NetMsgPrimary, which the lock/wait bodies pop through
@@ -61,7 +61,7 @@
 #include "technology.h"    // GameTechAchieved
 #include "game.h"          // IsMultiplayerNet: the application's shared flag
 #include "strings.h"      // StringTemp shared chat buffer
-#include "multiwin.h"
+#include "playerlock.h"
 #include "diplowin.h"
 #include "faction.h"
 #include "councwin.h"

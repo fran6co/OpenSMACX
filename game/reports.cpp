@@ -23,8 +23,8 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "rectangle_operations.h"
-#include "interface_fonts.h"
-#include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
+#include "map.h"
+#include "buttongroup.h"
 #include "faction.h"  // Players
 #include "spritebox.h"
 #include "reportif.h"
@@ -33,7 +33,7 @@
 #include "infowin.h"
 #include "stringstruct.h"
 #include "win.h"
-#include "map.h"
+#include "interface_fonts.h"
 #include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "sprite.h"
 #include "flatbutton.h"
@@ -41,7 +41,7 @@
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
 #include "pulldown.h"
 #include "alpha.h"  // Labels
-#include "strings.h"  // StringTable, StringTemp
+#include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "veh.h"
 #include "text.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
@@ -51,13 +51,11 @@
 #include "menu.h"
 #include "help_link.h"
 #include "font_metrics.h"
-#include <math.h>
-#include <stddef.h>
 #include "random.h"
 #include "worldwin.h"
 #include "popup.h"
 #include "mapwin.h"
-#include "buttongroup.h"
+#include "strings.h"  // StringTable, StringTemp
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
 #include "technology.h"  // has_tech_call

@@ -77,7 +77,6 @@
 // RECOVERY_GENERATED: v1 vtable 0x0066A57C 0x0066A6E4 ??_7MapWin@@6BWin@@@ 0x004626E0
 // RECOVERY_GENERATED: v1 vtable 0x0066A574 0x0066A57C ??_7MapWin@@6BBuffer@@@ 0x004626E0
 #include "mapwin.h"
-#include "lock.h"      // map_tile_bytes() - terrain_fixup walks its records
 #include "console.h"
 #include "random.h"    // Random local_rand - gen_terrain_poly's per-tile roll
 #include "planwin.h"   // PlanWindow is the complete MapWin-derived singleton.

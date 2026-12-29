@@ -111,6 +111,7 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
   // the radio entry invokes it with Dialog::get_selected_id().
   // RECOVERY_MEMBER: v1 RadioButton double_click_callback_ 0x10 0x0060E1E0
   WinNotify double_click_callback_;  // 0x10
+  void set_double_click(WinNotify callback) { double_click_callback_ = callback; }
   // NO GAP MEMBER: those four bytes are GraphicWin's VTORDISP and the compiler
   // emits them, because this class overrides GraphicWin's on_dialog_focus and
   // on_mouse_leave. Declaring the gap as well pushes the base to 0x1C where

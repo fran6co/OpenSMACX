@@ -36,6 +36,12 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   typedef void (__cdecl *DrawCallback)(Sprite *, GraphicWin *, int, int, int);
   typedef int (__cdecl *ClickCallback)(int);
   void set_redraw_callback(DrawCallback callback) { redraw_callback_ = callback; }
+  void set_click_callback(ClickCallback callback) { click_callback_ = callback; }
+  void set_double_click(ClickCallback callback) { double_click_callback_ = callback; }
+  void set_scale(unsigned int numerator, unsigned int denominator) {
+    scale_numerator_ = numerator;
+    scale_denominator_ = denominator;
+  }
   // 0x00611380, row redraw entry retained in leaf_recoveries.cpp.
   void on_redraw();
   // 0x00610C50, genuine row painter used by redraw and input handlers.

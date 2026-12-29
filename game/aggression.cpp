@@ -22,7 +22,6 @@
 #include "log.h"  // log_say, which the net_* writers announce each move with
 #include "terraforming.h"
 #include "tutwin.h"
-#include "alpha.h"
 #include "base.h"
 #include "path.h"
 #include "councwin.h"

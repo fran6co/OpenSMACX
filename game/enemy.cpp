@@ -28,22 +28,20 @@ enum CombatMoveWeight {
 #include <malloc.h>
 #include "base.h"
 #include "crt_random.h"
-#include "stack_query.h"
+#include "council.h"
 #include "game.h"
 #include "general.h"
 #include "probe.h"
 #include "path.h"
 #include "technology.h"
-#include "log.h"
 #include "map.h"
-#include "council.h"
+#include "stack_query.h"
 #include "terraforming.h"
 #include "enemy.h"
 #include "veh.h"
 #include "faction.h"
 #include "base_port.h"
 #include "xpops.h"
-#include "popup.h"
 #include "netdaemon.h"
 #include "netmsg.h"
 #include "console.h"
@@ -4431,17 +4429,6 @@ static const int TurnStepPenalty = 4;
 static const int ReversePenalty = 256;
 static const int RegionPlanBonus = 32;
 static const int BaseProximityBonus = 32;
-static const int PodBonus = 99;
-static const int ColonyEscortBonus = 8;
-static const int ForeignColonyPenalty = 16;
-static const int ColonyRegionBonus = 16;
-static const int IntrudingProbeBonus = 99;
-static const int EnemyBaseBonus = 9999;
-static const int MonolithBonus = 99;
-static const int NativeFungusBonus = 256;
-static const int FungusBonus = 8;
-static const int FungusPenalty = 256;
-static const int StackPenalty = 8;
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
@@ -6868,16 +6855,16 @@ escape_zoc:
                                             if (Vehs[veh_id].proto_id < 0x40
                                                 && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                     || Vehs[veh_id].proto_id == 0xF)) {
-                                                search.score += NativeFungusBonus;
+                                                search.score += 256;
                                             } else {
-                                                search.score += FungusBonus;
+                                                search.score += 8;
                                             }
                                         } else if (!has_tech(Rules.tech_ease_fungus_movement, faction_id)) {
-                                            search.score -= FungusPenalty;
+                                            search.score -= 256;
                                         }
                                     }
                                     other_id = veh_at(tx, ty);
-                                    search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1) * StackPenalty;
+                                    search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1) * 8;
                                     if (search.score >= best_score) {
                                         best_score = search.score;
                                         move_choice.best_dir = i;
@@ -8575,7 +8562,7 @@ review_move_order:
     if (goody_at(tx, ty)) {
         if (plan == 7 && stack_check(veh_id, STACK_COUNT, -1, -1, -1) > 1)
             continue;
-        search.score += PodBonus;
+        search.score += 99;
     }
     if (!at_sea && !move_choice.hostile_or_ocean && region != mask_or_region
         && PlayersData[faction_id].region_total_bases[region]) {
@@ -8601,7 +8588,7 @@ review_move_order:
         if (at_sea && !triad && no_moves_or_policy != 8
             && Vehs[other_id].faction_id == faction_id) {
             if (stack_check(other_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1))
-                search.score += ColonyEscortBonus;
+                search.score += 8;
             if (no_moves_or_policy <= 1 || no_moves_or_policy == 11) {
                 if (PlayersData[faction_id].region_flags[mask_or_region] & 0x20)
                     search.score += RegionFlagBonus;
@@ -8648,9 +8635,9 @@ review_move_order:
             if (owner >= 0 && owner != faction_id
                 && has_treaty(faction_id, owner, 3)
                 && Vehs[veh_id].order != 0x18)
-                search.score -= ForeignColonyPenalty;
+                search.score -= 16;
             if (at_sea && PlayersData[faction_id].region_base_plan[mask_or_region] == 8) {
-                search.score += Continents[mask_or_region].open_terrain + ColonyRegionBonus;
+                search.score += Continents[mask_or_region].open_terrain + 16;
                 if (!(PlayersData[faction_id].region_flags[mask_or_region] & 0x20))
                     search.score += 8;
                 if (!(PlayersData[faction_id].region_flags[mask_or_region] & 0x10))
@@ -8710,7 +8697,7 @@ review_move_order:
                 && has_treaty(faction_id, Vehs[other_id].faction_id, 6)
                 && whose_territory(faction_id, Vehs[other_id].x, Vehs[other_id].y, 0, 0)
                        == faction_id) {
-                search.score += IntrudingProbeBonus;
+                search.score += 99;
                 fights = 1;
             } else {
                 if (plan == 7) {
@@ -8793,10 +8780,10 @@ review_move_order:
             if (!get_proto_offense_rating(Vehs[veh_id].proto_id))
                 continue;
             fights = 1;
-            search.score += EnemyBaseBonus;
+            search.score += 9999;
         }
         if ((map_loc(tx, ty)->bit & BIT_MONOLITH) && want_monolith(veh_id))
-            search.score += MonolithBonus;
+            search.score += 99;
     }
     // Exploration bonus along the ray through the candidate tile.
     if ((explore || state_4000) && i

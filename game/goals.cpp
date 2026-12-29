@@ -16,7 +16,6 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "basepop.h"
 #include "text.h"
 #include "caviar.h"

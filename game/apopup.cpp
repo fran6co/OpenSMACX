@@ -31,7 +31,6 @@
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
 #include <shellapi.h>
-#include "menu.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "interface_sounds.h"
 #include "ambience.h"

@@ -107,7 +107,6 @@
 #include "text.h"
 #include "game.h"
 #include "map.h"
-#include "probe.h"
 #include "technology.h"
 #include "veh.h"
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
