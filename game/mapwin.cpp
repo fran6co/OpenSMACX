@@ -4386,25 +4386,9 @@ void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
 // calls     0x0046A2A0
 
 void MapWin::draw_tile(int tile_x, int tile_y, int draw_type) {
-    int rowStart = view_origin_y_;
-    int col = tile_x; int row = tile_y;
-    if (row < rowStart) { return; }
-    if (row >= rows_below_ + rows_above_ + rowStart) { return; }
-    if ((MapIsFlat & 1) == 0) {
-        int colStart = view_origin_x_;
-        if (col < colStart) {
-            col = MapLongitudeBounds + col;
-        }
-        if (col >= even_row_columns_ + odd_row_columns_ + colStart) {
-            col = col - MapLongitudeBounds;
-        }
+    if (tile_in_view(tile_x, tile_y, 0)) {
+        draw_radius(tile_x, tile_y, 0, draw_type);
     }
-    int colStart2 = view_origin_x_;
-    if (col < colStart2) { return; }
-    if (col >= even_row_columns_ + odd_row_columns_ + colStart2) {
-        return;
-    }
-    draw_radius(tile_x, row, 0, draw_type);
 }
 
 // The three-argument overload is the original radius-1 convenience call.
@@ -4686,11 +4670,8 @@ Purpose: Repaint the map tile under the terrain cursor.
 Status: Coverage transcription - unclaimed body
 */
 void MapWin::draw_cursor() {
-    int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-    int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-    if (tile_in_view(x, y, 0)) {
-        draw_radius(x, y, 0, 2);
-    }
+    draw_tile(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
+              ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 2);
 }
 
 // ORIGINAL: 0x0046AE00 ?draw_cursor@@YAXXZ 0x0046AE00-0x0046AEED FILE BYTE_EXACT
