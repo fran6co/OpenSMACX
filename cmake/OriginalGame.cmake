@@ -52,6 +52,13 @@ elseif(OPENSMACX_GAME_DIR)
     endif()
 endif()
 
+if(OPENSMACX_HISTORICAL_RECONSTRUCTION AND NOT any_image)
+    message(FATAL_ERROR
+        "The original cannot be rebuilt without its icon. Give the folder of the game with\n"
+        "  -DOPENSMACX_GAME_DIR=/path/to/the/game\n"
+        "or build without it, with clang-cl: -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF")
+endif()
+
 # The icon is the one part of the executable that has no source.
 set(OPENSMACX_ICON "")
 if(any_image)
@@ -63,28 +70,7 @@ if(any_image)
         message(FATAL_ERROR "Could not take the icon from the game:\n${reason}")
     endif()
     file(SHA256 "${OPENSMACX_ICON}" hash)
-    if(NOT hash STREQUAL OPENSMACX_ICON_SHA256)
-        message(WARNING "${any_image} has another icon than the original, so the result will differ from it.")
+    if(OPENSMACX_HISTORICAL_RECONSTRUCTION AND NOT hash STREQUAL OPENSMACX_ICON_SHA256)
+        message(FATAL_ERROR "${any_image} has another icon than the original, which cannot be rebuilt with it.")
     endif()
-else()
-    message(WARNING
-        "No original game given, so the program gets no icon and cannot be identical to the original.\n"
-        "Give its folder with -DOPENSMACX_GAME_DIR=/path/to/the/game")
 endif()
-
-# opensmacx_check_result(<target> <file>)
-# Compares the finished program with the original in every build.
-set(OPENSMACX_HASH_CHECK ERROR CACHE STRING
-    "What to do when the result differs from the original: ERROR, WARN or OFF")
-set_property(CACHE OPENSMACX_HASH_CHECK PROPERTY STRINGS ERROR WARN OFF)
-function(opensmacx_check_result target file)
-    if(OPENSMACX_HASH_CHECK STREQUAL "OFF" OR NOT OPENSMACX_ICON OR NOT CMAKE_BUILD_TYPE STREQUAL "Release")
-        return()
-    endif()
-    add_custom_target(check_original ALL
-        COMMAND "${CMAKE_COMMAND}" -DFILE=${file} -DEXPECTED=${OPENSMACX_ORIGINAL_SHA256}
-                -DMODE=${OPENSMACX_HASH_CHECK} -P "${PROJECT_SOURCE_DIR}/cmake/CheckHash.cmake"
-        DEPENDS ${target}
-        COMMENT "Comparing with the original"
-        VERBATIM)
-endfunction()

@@ -1,0 +1,10 @@
+#!/bin/sh
+# clang-cl without the options that only the original compilers and their wrapper know.
+for word in "$@"; do
+    shift
+    case "$word" in
+        --compiler=* | --repro-root=* | /Yc* | /Gf | /G6 | /GX) ;;
+        *) set -- "$@" "$word" ;;
+    esac
+done
+exec "${OPENSMACX_CLANG_CL:-clang-cl}" "$@"

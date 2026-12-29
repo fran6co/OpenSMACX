@@ -170,11 +170,10 @@ target_link_options(OpenSMACX PRIVATE "/DEF:terranx.def")
 
 if(OPENSMACX_ICON)
     configure_file(terranx.rc "${PROJECT_BINARY_DIR}/terranx.rc" COPYONLY)
-    set(rc_wrapper "${PROJECT_SOURCE_DIR}/cmake/toolchain/vc6-rc")
     add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/terranx.res"
-        COMMAND "${rc_wrapper}" /fo terranx.res terranx.rc
+        COMMAND "${OPENSMACX_RC}" /fo terranx.res terranx.rc
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
-        DEPENDS "${OPENSMACX_ICON}" "${PROJECT_BINARY_DIR}/terranx.rc" "${rc_wrapper}"
+        DEPENDS "${OPENSMACX_ICON}" "${PROJECT_BINARY_DIR}/terranx.rc" "${OPENSMACX_RC}"
         VERBATIM)
     add_custom_target(terranx_resources DEPENDS "${PROJECT_BINARY_DIR}/terranx.res")
     add_dependencies(OpenSMACX terranx_resources)
@@ -200,17 +199,62 @@ target_link_options(OpenSMACX PRIVATE
     # Caviar's renderers patch their own instructions.
     "/SECTION:_SELFMOD,ERW")
 
-# LINK sorts identical functions with its C runtime's qsort, so the runtime of
-# June 1998 decides which copy survives. It is used for LINK alone.
-set(link_dir "${PROJECT_BINARY_DIR}/vc6-link-runtime")
-foreach(tool LINKCRT/MSVCRT.DLL BIN/LINK.EXE BIN/MSPDB60.DLL BIN/CVTRES.EXE)
-    get_filename_component(name "${tool}" NAME)
-    configure_file("${VC6_ROOT}/${tool}" "${link_dir}/${name}" COPYONLY)
-    set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/${name}")
-endforeach()
-target_link_options(OpenSMACX PRIVATE "$<$<CONFIG:Release,RelWithDebInfo>:--vc6-link-runtime>")
-
 set_target_properties(OpenSMACX PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+
+if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
+    # LINK sorts identical functions with its C runtime's qsort, so the runtime of
+    # June 1998 decides which copy survives. It is used for LINK alone.
+    set(link_dir "${PROJECT_BINARY_DIR}/vc6-link-runtime")
+    foreach(tool LINKCRT/MSVCRT.DLL BIN/LINK.EXE BIN/MSPDB60.DLL BIN/CVTRES.EXE)
+        get_filename_component(name "${tool}" NAME)
+        configure_file("${VC6_ROOT}/${tool}" "${link_dir}/${name}" COPYONLY)
+        set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/${name}")
+    endforeach()
+    target_link_options(OpenSMACX PRIVATE --vc6-link-runtime)
+
+    # The shipped program was changed after it was linked. The same steps turn
+    # OpenSMACX.exe, which stays as LINK wrote it, into OpenSMACX.patched.exe:
+    # - RECOVERY_IMAGE_PATCH lines in the source: instructions overwritten with nops.
+    # - Both headers record 1999-12-20 20:30:55 UTC.
+    # - The resources end with this piece of an ownership notice.
+    # - protect_imports.py: the import table was rewritten.
+    # A patch that does not fit is only reported here; the comparison then fails.
+    set(program "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
+    add_custom_command(TARGET OpenSMACX POST_BUILD
+        COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
+                --root "${PROJECT_SOURCE_DIR}"
+                --exe "$<TARGET_FILE:OpenSMACX>"
+                --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
+                --out "${program}"
+                --pe-timestamp 0x385e91ff
+                --resource-tail "property of their respective owners"
+                --summary --warn-only
+        COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
+                "${program}"
+                "${program}"
+        BYPRODUCTS "${program}"
+        COMMENT "Applying the declared post-link image patches"
+        VERBATIM)
+
+    add_custom_target(check_original ALL
+        COMMAND "${CMAKE_COMMAND}" -DFILE=${program} -DEXPECTED=${OPENSMACX_ORIGINAL_SHA256}
+                -P "${PROJECT_SOURCE_DIR}/cmake/CheckHash.cmake"
+        DEPENDS OpenSMACX
+        COMMENT "Comparing with the original"
+        VERBATIM)
+else()
+    # Not to be taken for the original.
+    set_target_properties(OpenSMACX PROPERTIES OUTPUT_NAME OpenSMACX-clang)
+    set(program "$<TARGET_FILE:OpenSMACX>")
+    # Midi::load returns a variable that it did not set. VC6 finds the filename
+    # pointer there and stops; any value but zero does the same.
+    set_property(SOURCE sound.cpp APPEND PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
+    # Sets the header of a save, which game_data leaves unset.
+    target_sources(OpenSMACX PRIVATE fwrite_workaround.cpp)
+    set_property(SOURCE game.cpp APPEND PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
+    # Keeps one copy of ~Dialogs for the units that only call it (dialogs.h).
+    set_property(SOURCE apopup.cpp APPEND PROPERTY COMPILE_OPTIONS /Ob0)
+endif()
 
 # An ELF file with the names and lines of the map, which gdb loads beside winedbg.
 option(OPENSMACX_DEBUG_SIDECAR "Write OpenSMACX.sym for gdb after every link" OFF)
@@ -230,45 +274,10 @@ if(OPENSMACX_DEBUG_SIDECAR)
         VERBATIM)
 endif()
 
-# The shipped program was changed after it was linked. The same steps turn
-# OpenSMACX.exe, which stays as LINK wrote it, into OpenSMACX.patched.exe:
-# - RECOVERY_IMAGE_PATCH lines in the source: instructions overwritten with nops.
-# - Both headers record 1999-12-20 20:30:55 UTC.
-# - The resources end with this piece of an ownership notice.
-# - protect_imports.py: the import table was rewritten.
-# A build with debug information is not meant to be identical and stays as it is.
-set(program "$<TARGET_FILE:OpenSMACX>")
-if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_EXE_LINKER_FLAGS_RELEASE MATCHES "/DEBUG")
-    set(program "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
-    set(resource_tail)
-    if(OPENSMACX_ICON)
-        set(resource_tail --resource-tail "property of their respective owners")
-    endif()
-    option(OPENSMACX_REQUIRE_IMAGE_PATCHES
-           "Fail the build when a declared post-link image patch cannot be applied" OFF)
-    add_custom_command(TARGET OpenSMACX POST_BUILD
-        COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
-                --root "${PROJECT_SOURCE_DIR}"
-                --exe "$<TARGET_FILE:OpenSMACX>"
-                --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
-                --out "${program}"
-                --pe-timestamp 0x385e91ff
-                ${resource_tail}
-                --summary
-                "$<IF:$<BOOL:${OPENSMACX_REQUIRE_IMAGE_PATCHES}>,--summary,--warn-only>"
-        COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
-                "${program}"
-                "${program}"
-        BYPRODUCTS "${program}"
-        COMMENT "Applying the declared post-link image patches"
-        VERBATIM)
-
-    opensmacx_check_result(OpenSMACX "${program}")
-endif()
-
 # Starts the program in the game's folder, where it also keeps its settings and
 # saved games. Nothing is copied there.
 if(OPENSMACX_GAME_DIR)
+    find_program(OPENSMACX_WINE NAMES wine32 wine NO_CMAKE_FIND_ROOT_PATH DOC "Wine, able to run 32-bit programs")
     add_custom_target(run
         COMMAND "${OPENSMACX_WINE}" "${program}"
         DEPENDS OpenSMACX

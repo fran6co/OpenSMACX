@@ -9,9 +9,6 @@
 # Each unit's compiler is a measured per-unit fact, selected by the wrapper's
 # explicit `--compiler=vc5sp3` recipe option (cmake/toolchain/wine.py); the
 # units without it stay VC6. Not every Caviar range ends in VC5's nop padding.
-# VC5 has no /GZ (D4002), so this directory's debug profile omits it.
-set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
-set(CMAKE_C_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
 add_library(caviar OBJECT
     # One geometry member keeps rotation through visibility together.
     caviar_geometry.cpp

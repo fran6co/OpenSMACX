@@ -2016,9 +2016,19 @@ int Caviar::init_class() {
             // The shipped image has this statement patched out (see the
             // RECOVERY_IMAGE_PATCH note above): the caption and window loads
             // survive at 0x0061873E/0x00618745, the rest is the nop run.
-            // WORKAROUND(decl): flags and button id are not recoverable.
-            if (MessageBoxA(HandleMain, StringTemp, pop.caption_text(),
-                            MB_OKCANCEL | MB_ICONEXCLAMATION) != IDOK) {
+            // The original source surely had
+            //   if (MessageBoxA(HandleMain, StringTemp, pop.caption_text(), <flags>) != IDOK)
+            // No build asks: a number is never one more than itself. VC6 gives
+            // these reads the two loads and the 24 bytes of the question, with
+            // addresses where the relocation table still has entries.
+            // WORKAROUND(volatile): holds the place of the overwritten question.
+            const char *const volatile *caption = &pop.owned_text_;
+            const volatile unsigned char *rank = &g_vox_renderer_rank;
+            (void)*caption;
+            (void)*(HWND volatile *)&HandleMain;
+            const int same = *rank;
+            const int one_more = *rank + 1;
+            if (same == one_more) {
                 return 0x17;
             }
         }

@@ -2,17 +2,25 @@ cmake_minimum_required(VERSION 3.24)
 
 include(cmake/Python.cmake)
 
-# Only the original compilers reproduce the original, so they are the default.
-if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+# On: Visual C++ 6.0 rebuilds the original byte for byte, and the result is compared with it. There is one way to do that,
+# so it has no other settings. Off: clang-cl builds a program that works like the original, with any build type.
+option(OPENSMACX_HISTORICAL_RECONSTRUCTION "Rebuild the original with Visual C++ 6.0 and compare the result with it" ON)
+if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
+    if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+        message(FATAL_ERROR "The original is a Release build. For ${CMAKE_BUILD_TYPE} use a new folder and "
+                            "-DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF.")
+    endif()
     include(cmake/toolchain/SetupToolchain.cmake)
-    set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/cmake/toolchain/vc6.cmake"
-        CACHE FILEPATH "Visual C++ 6.0 under Wine")
+    set(toolchain vc6)
+    set(compiler MSVC)
+else()
+    set(toolchain clang-cl)
+    set(compiler Clang)
 endif()
-
-# Release is the configuration that matches the original executable. Debug is
-# for debuggers only; use a separate build directory for it.
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-    set(CMAKE_BUILD_TYPE Release CACHE STRING "Release matches the original; Debug is for debugging only")
+set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/cmake/toolchain/${toolchain}.cmake"
+    CACHE FILEPATH "Chosen by OPENSMACX_HISTORICAL_RECONSTRUCTION" FORCE)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Debug, Release or RelWithDebInfo" FORCE)
 endif()
 
 # C for zlib's K&R sources, MASM for the routines the original wrote in assembly.
@@ -24,17 +32,14 @@ if(NOT CMAKE_CXX_COMPILER_ID OR NOT CMAKE_C_COMPILER_ID)
                         "Try it with \"${CMAKE_CXX_COMPILER} /?\" to see why.")
 endif()
 
-# The recovery tools compile single files with the recipes recorded here.
-# Debug recipes do not match the original, so they are never recorded.
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(CMAKE_EXPORT_COMPILE_COMMANDS OFF CACHE BOOL "Debug recipes are not matching recipes" FORCE)
-else()
-    set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Record the matching recipes" FORCE)
+# A build folder keeps the compiler of its first run.
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL compiler)
+    message(FATAL_ERROR "This folder was set up for the other compiler. Use a new one for "
+                        "OPENSMACX_HISTORICAL_RECONSTRUCTION=${OPENSMACX_HISTORICAL_RECONSTRUCTION}.")
 endif()
 
-if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "OpenSMACX is a 32-bit Windows program; build it with cmake/toolchain/vc6.cmake.")
-endif()
+# The recovery tools compile single files with the recipes recorded here.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # The original contains the static multithreaded CRT, in every configuration.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")

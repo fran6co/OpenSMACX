@@ -180,6 +180,8 @@ class BasePop : public GraphicWin {
   // accessor call anywhere in the frame. Friendship is access only: it moves
   // no byte of layout and no line of codegen.
   friend class Popup;
+  // Caviar::init_class reads owned_text_, the caption.
+  friend class Caviar;
   // The image's own free popup drivers do the same - read external_window_,
   // field_3100_ and the dialogs_ member straight off the instance they exec.
   // pop_ask additionally walks dialogs_' Dialog virtual base for the item

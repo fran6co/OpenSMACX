@@ -58,19 +58,38 @@ nothing: the icon, which has no source, and the executable to check generated ta
 - Many installations have a modified `terranx.exe`. If an unmodified copy lies beside it under
   another name (`terranx_original.exe`, for example), CMake finds it by its hash. With only a
   modified one, the build still works and still compares the result with the original's hash.
-- Without a game folder the build works too, but the program has no icon and cannot be identical.
+- Without a game folder only the [build with clang](#building-with-clang) works. Its program then has no icon.
 
 ### Options
 
 | Option | Meaning |
 |---|---|
 | `OPENSMACX_GAME_DIR` | folder of the original game |
-| `OPENSMACX_HASH_CHECK` | when the result differs from the original: `ERROR` (default), `WARN` or `OFF`. Use `WARN` when you change the source |
+| `OPENSMACX_HISTORICAL_RECONSTRUCTION` | `ON` (default): rebuild the original. `OFF`: [build with clang](#building-with-clang) |
 | `OPENSMACX_ACCEPT_MICROSOFT_LICENSE` | allows the one-time download of the compilers |
 | `OPENSMACX_DEBUG_SIDECAR` | also writes `OpenSMACX.sym`, for gdb |
 
-`-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging; use a separate build folder.
+The build fails when the result differs from the original. After a change to the source the program is there all the same.
 Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in another folder.
+
+### Building with clang
+
+With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` the build uses clang-cl, lld and
+[UASM](https://github.com/Terraspace/UASM) in place of the original compilers, and compares nothing.
+`-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
+
+```sh
+sudo apt install clang lld llvm cmake ninja-build python3-venv git make gcc
+cmake -B build-clang -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF \
+      -DOPENSMACX_GAME_DIR=/path/to/the/game
+cmake --build build-clang
+```
+
+`build-clang/OpenSMACX-clang.exe` is a 32-bit Windows program too, so Linux still needs Wine to run it. It is not
+identical to the original, and it is experimental: new games, some turns and the unit workshop work, and it exchanges saves
+with the original, but nobody has played it to the end. The first run builds UASM from source.
+
+It still uses the headers and libraries of Visual C++ 6.0. Configure the normal build once to install them.
 
 ### Debugging
 
@@ -107,7 +126,7 @@ The tools need [uv](https://astral.sh/uv), a finished build and an unmodified ex
 
 ```sh
 uv sync
-cmake -B build -G Ninja -DOPENSMACX_HASH_CHECK=WARN && cmake --build build
+cmake -B build -G Ninja && cmake --build build
 uv run python recovery/tools/target.py                        # where the result differs
 uv run python recovery/tools/fe.py game/base.cpp 0x004E5250   # one function
 uv run recover placement --summary                            # the annotated addresses

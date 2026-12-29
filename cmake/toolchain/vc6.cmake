@@ -14,7 +14,7 @@
 # and every IDE or tool that reads CMAKE_TOOLCHAIN_FILE to learn "what am I
 # looking at" learned nothing. The root CMakeLists.txt defaults this file in,
 # so `cmake -B build` is still the whole invocation; pass
-# -DCMAKE_TOOLCHAIN_FILE to override it and the default stands aside.
+# -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF for clang-cl instead.
 # CMakePresets.json stays retired (AGENTS.md, 2026-08-12).
 #
 # It runs under wine through cmake/toolchain/wine.py, which exists because CMake
@@ -39,6 +39,7 @@ set(CMAKE_CXX_COMPILER "${_vc6_tools}/vc6-cl" CACHE FILEPATH "VC6 C++ compiler u
 set(CMAKE_C_COMPILER   "${_vc6_tools}/vc6-cl" CACHE FILEPATH "VC6 C compiler under wine")
 set(CMAKE_LINKER       "${_vc6_tools}/vc6-link" CACHE FILEPATH "VC6 linker under wine")
 set(CMAKE_AR           "${_vc6_tools}/vc6-lib" CACHE FILEPATH "VC6 librarian under wine")
+set(OPENSMACX_RC       "${_vc6_tools}/vc6-rc")
 
 # MASM-dialect sources: Microsoft ML 6.11d under the same wine wrapper (user
 # decision, 2026-11-07). It reproduces the original modules byte for byte,
@@ -53,10 +54,7 @@ set(CMAKE_ASM_MASM_COMPILER_FORCED TRUE)
 # `-coff -c -nologo` are added by the project; CMake's MASM defaults would
 # otherwise inject `/safeseh` and debug switches the original module lacked.
 set(CMAKE_ASM_MASM_FLAGS_INIT "")
-set(CMAKE_ASM_MASM_FLAGS_DEBUG_INIT "")
 set(CMAKE_ASM_MASM_FLAGS_RELEASE_INIT "")
-set(CMAKE_ASM_MASM_FLAGS_RELWITHDEBINFO_INIT "")
-set(CMAKE_ASM_MASM_FLAGS_MINSIZEREL_INIT "")
 
 set(CMAKE_CXX_COMPILER_ID MSVC)
 set(CMAKE_C_COMPILER_ID MSVC)
@@ -118,24 +116,12 @@ set(CMAKE_CXX_DEPFILE_FORMAT gcc)
 set(CMAKE_DEPFILE_FORMAT gcc)
 set(CMAKE_C_DEPFILE_FORMAT gcc)
 
-# `/Z7`, NOT `/Zi`. VC6 writes debug info to a single `vc60.pdb` per output
-# directory and takes no lock on it, so a parallel build fails with
-# `C1033: cannot open program database` on whichever objects lose the race -
-# 16 of 19 on the first run here. `/Z7` puts the debug info in the object
-# file, where there is no shared state and no race. CMake's MSVC defaults
-# assume a compiler that can share a PDB; this one cannot.
-# /Oy- keeps frame pointers: without them (/O2 implies /Oy) gdb and winedbg
-# cannot walk a backtrace, which is the whole point of the debug profile.
 # The optimized C++ profile is NOT here: CMakeLists.txt applies it per source
 # (OPENSMACX_UNPOOLED_SOURCES), because the original enabled string pooling
 # (/Gf, implied by /O2) in some units only and VC6 has no /Gf- to undo a global
 # /O2. It pins /Ob2 after the profile instead of inheriting a modern CMake MSVC
 # default; VC6's /O2 alone retains its older /Ob1 behavior.
 set(CMAKE_CXX_FLAGS_RELEASE "/DNDEBUG" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy- /GZ" CACHE STRING "" FORCE)
-set(CMAKE_C_FLAGS_DEBUG "/Z7 /Ob0 /Od /GZ" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/Z7" CACHE STRING "" FORCE)
-set(CMAKE_C_FLAGS_RELWITHDEBINFO "/Z7 /O2" CACHE STRING "" FORCE)
 
 # `/Zm200`, NOT the `/Zm1000` CMake picks for us.
 #
