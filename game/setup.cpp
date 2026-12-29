@@ -39,7 +39,6 @@
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
 #include "texture.h" // Terrain-sheet texture assets.
-#include "alpha.h"
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "faction.h"
@@ -97,7 +96,6 @@
 #include "win.h"
 #include "faction.h"
 #include "tutwin.h"
-#include "alpha.h"
 #include "base.h"
 #include "council.h"
 #include "path.h"
@@ -184,118 +182,114 @@ void __cdecl crash_landing(int faction_id) {
 
     if (!IsMultiplayerNet) {
         if (fungus) GameDataStateStorage.fields_.turn_current_num_ = 5;
-        if (strcmp(StringTemp, "FUNGBOY") == 0) {
-            GameDataStateStorage.fields_.turn_current_num_ = 5;
-            ConsoleGlobal.update_data(0);
-            goto flush_and_continue;
+    }
+    if (!IsMultiplayerNet && strcmp(StringTemp, "FUNGBOY") == 0) {
+        GameDataStateStorage.fields_.turn_current_num_ = 5;
+        ConsoleGlobal.update_data(0);
+    } else {
+        ConsoleGlobal.update_data(0);
+
+        if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
+            g_CRASH_LANDING_WAVE.init("fx\\crash land.wav", 4);
+            g_CRASH_LANDING_WAVE.play();
         }
-    }
-    ConsoleGlobal.update_data(0);
 
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
-        g_CRASH_LANDING_WAVE.init("fx\\crash land.wav", 4);
-        g_CRASH_LANDING_WAVE.play();
-    }
-
-    pod_frame.init(0x15f, 0x197, 0, 0);
-    smoke_frame.init(0x15f, 0x197, 0, 0);
-    if (fungus) {
-        pod_animation.init(&pod_frame, "alien_pod.flc", 0, 0, 0);
-    } else {
-        pod_animation.init(&pod_frame, "drop_pod.flc", 0, 0, 0);
-        smoke_animation.init(&smoke_frame, "drop_smoke.flc", 0, 0, 0);
-    }
-
-    {
-    MapWinTable[0]->view_flags_ &= 0xfffff73f;
-    MapWinTable[0]->set_center(tile_x, tile_y, 1);
-    draw_map(1);
-    do_all_draws();
-
-    const int screen_width = MapWinTable[0]->pixel_width();
-    const int screen_height = MapWinTable[0]->pixel_height();
-    captured_screen.init(screen_width, screen_height, 0, 0);
-    MapWinTable[0]->copy(&captured_screen, 0, 0, screen_width, screen_height);
-
-    int tile_pixel_x;
-    int tile_pixel_y;
-    MapWinTable[0]->tile_to_pixel(tile_x, tile_y, &tile_pixel_x, &tile_pixel_y);
-
-    float x = MapWinTable[0]->pixel_width() - 0x15f;
-    float y = MapWinTable[0]->pixel_height() - 0x197;
-    float target_x;
-    float target_y;
-    float x_step;
-    float y_step;
-    // x_step and y_step per arm: the image's fungus arm (0x5AE58E..5AE5CE)
-    // skips the `fsub x` (x is the known 0.0f there) and joins the other arm
-    // at the fmul.
-    if (fungus) {
-        x = 0.0f;
-        target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
-        target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
-        x_step = (target_x - x) * (1.0f / 30.0f);
-        y_step = (target_y - y) * (1.0f / 30.0f);
-    } else {
-        target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
-        target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
-        x_step = (target_x - x) * (1.0f / 30.0f);
-        y_step = (target_y - y) * (1.0f / 30.0f);
-    }
-    y = y + 15.0f;
-
-    RECT previous_rect;
-    // The image converts y first (0x5AE62C) but stores the top after the
-    // left (0x5AE63B, 0x5AE63E): the top is a named value.
-    const int top = y;
-    previous_rect.left = x;
-    previous_rect.top = top;
-    previous_rect.right = previous_rect.left + 0x15f;
-    previous_rect.bottom = previous_rect.top + 0x197;
-    // Mac witness: the frame timer is its own local, not tile_y (the image
-    // homes tile_y in the dead parameter slot).
-    int last_tick = timeGetTime();
-
-    for (int frame = 0; frame < 0x1e; ++frame) {
-        captured_screen.copy(MapWinTable[0], &previous_rect);
-
+        pod_frame.init(0x15f, 0x197, 0, 0);
+        smoke_frame.init(0x15f, 0x197, 0, 0);
         if (fungus) {
-            x = x_step - (frame / 2) + x + 7.0f;
+            pod_animation.init(&pod_frame, "alien_pod.flc", 0, 0, 0);
         } else {
-            x = (frame / 2) + x_step - 7.0f + x;
-        }
-        y = frame + y_step - 15.0f + y;
-
-        pod_animation.decode_stored_frame();
-        smoke_animation.decode_stored_frame();
-
-        pod_frame.draw(MapWinTable[0], 9, x, y, 1, 1);
-        if (!fungus) {
-            smoke_frame.draw_multi_table_dest(
-                MapWinTable[0], 0xff, x, y, 1, 1,
-                ExplosionRemaps[12]);
+            pod_animation.init(&pod_frame, "drop_pod.flc", 0, 0, 0);
+            smoke_animation.init(&smoke_frame, "drop_smoke.flc", 0, 0, 0);
         }
 
-        RECT frame_rect;
-        frame_rect.left = x;
-        frame_rect.top = y;
-        frame_rect.right = frame_rect.left + 0x15f;
-        frame_rect.bottom = frame_rect.top + 0x197;
-        UnionRect(&previous_rect, &frame_rect, &previous_rect);
-        MapWinTable[0]->update(&previous_rect, 0);
-        previous_rect = frame_rect;
+        MapWinTable[0]->view_flags_ &= 0xfffff73f;
+        MapWinTable[0]->set_center(tile_x, tile_y, 1);
+        draw_map(1);
+        do_all_draws();
 
-        const int shift_held = HIBYTE(GetAsyncKeyState(VK_SHIFT));
-        const int frame_delay = shift_held ? 1 : 0x47;
-        int tick;
-        do {
-            tick = timeGetTime();
-        } while (tick - last_tick < frame_delay && !ConsoleNoMapOverrideLatch);
-        last_tick = tick;
-    }
-    }
+        const int screen_width = MapWinTable[0]->pixel_width();
+        const int screen_height = MapWinTable[0]->pixel_height();
+        captured_screen.init(screen_width, screen_height, 0, 0);
+        MapWinTable[0]->copy(&captured_screen, 0, 0, screen_width, screen_height);
 
-flush_and_continue:
+        int tile_pixel_x;
+        int tile_pixel_y;
+        MapWinTable[0]->tile_to_pixel(tile_x, tile_y, &tile_pixel_x, &tile_pixel_y);
+
+        float x = MapWinTable[0]->pixel_width() - 0x15f;
+        float y = MapWinTable[0]->pixel_height() - 0x197;
+        float target_x;
+        float target_y;
+        float x_step;
+        float y_step;
+        // x_step and y_step per arm: the image's fungus arm (0x5AE58E..5AE5CE)
+        // skips the `fsub x` (x is the known 0.0f there) and joins the other arm
+        // at the fmul.
+        if (fungus) {
+            x = 0.0f;
+            target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
+            target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
+            x_step = (target_x - x) * (1.0f / 30.0f);
+            y_step = (target_y - y) * (1.0f / 30.0f);
+        } else {
+            target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
+            target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
+            x_step = (target_x - x) * (1.0f / 30.0f);
+            y_step = (target_y - y) * (1.0f / 30.0f);
+        }
+        y = y + 15.0f;
+
+        RECT previous_rect;
+        // The image converts y first (0x5AE62C) but stores the top after the
+        // left (0x5AE63B, 0x5AE63E): the top is a named value.
+        const int top = y;
+        previous_rect.left = x;
+        previous_rect.top = top;
+        previous_rect.right = previous_rect.left + 0x15f;
+        previous_rect.bottom = previous_rect.top + 0x197;
+        // Mac witness: the frame timer is its own local, not tile_y (the image
+        // homes tile_y in the dead parameter slot).
+        int last_tick = timeGetTime();
+
+        for (int frame = 0; frame < 0x1e; ++frame) {
+            captured_screen.copy(MapWinTable[0], &previous_rect);
+
+            if (fungus) {
+                x = x_step - (frame / 2) + x + 7.0f;
+            } else {
+                x = (frame / 2) + x_step - 7.0f + x;
+            }
+            y = frame + y_step - 15.0f + y;
+
+            pod_animation.decode_stored_frame();
+            smoke_animation.decode_stored_frame();
+
+            pod_frame.draw(MapWinTable[0], 9, x, y, 1, 1);
+            if (!fungus) {
+                smoke_frame.draw_multi_table_dest(
+                    MapWinTable[0], 0xff, x, y, 1, 1,
+                    ExplosionRemaps[12]);
+            }
+
+            RECT frame_rect;
+            frame_rect.left = x;
+            frame_rect.top = y;
+            frame_rect.right = frame_rect.left + 0x15f;
+            frame_rect.bottom = frame_rect.top + 0x197;
+            UnionRect(&previous_rect, &frame_rect, &previous_rect);
+            MapWinTable[0]->update(&previous_rect, 0);
+            previous_rect = frame_rect;
+
+            const int shift_held = HIBYTE(GetAsyncKeyState(VK_SHIFT));
+            const int frame_delay = shift_held ? 1 : 0x47;
+            int tick;
+            do {
+                tick = timeGetTime();
+            } while (tick - last_tick < frame_delay && !ConsoleNoMapOverrideLatch);
+            last_tick = tick;
+        }
+    }
     flush_input();
     Sprite::set_global_scale(1, 1);
     if (!vehicle_start) {
