@@ -19,7 +19,7 @@
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
-#include "basewin.h"
+#include "caviar.h"
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
@@ -31,15 +31,15 @@
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "base.h"
 #include "faction.h"
-#include "game.h"
+#include "palette.h"  // Reactor-zero naming observes the existing palette slot.
 #include "interface_palette.h"
 #include "general.h" // range
-#include "danger.h"
+#include "fx.h"
 #include "flic.h"
 #include "log.h"
 #include "map.h"
 #include "strings.h"
-#include "palette.h"  // Reactor-zero naming observes the existing palette slot.
+#include "game.h"
 #include "technology.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "alpha.h"
@@ -50,7 +50,7 @@
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
 #include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
-#include "caviar.h"
+#include "basewin.h"
 #include "font.h"
 #include "font_queue.h"
 #include "crt_random_inline.h"
@@ -59,7 +59,7 @@
 #include "reportif.h"
 #include "maininterface.h"
 #include "wave.h"
-#include "fx.h"
+#include "danger.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.

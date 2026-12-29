@@ -21,10 +21,8 @@
 // kind      game
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #include "stdafx.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <errno.h>
-#include <signal.h>
+#include "ambience.h"
+#include "popup_fonts.h"
 #include "stringstruct.h"
 #include "font.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
@@ -32,25 +30,23 @@
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
-#include "ambience.h"
 #include <shellapi.h>
 #include "menu.h"
-#include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
-#include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
+#include "diplopop.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "rectangle_operations.h"
+#include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "popup.h"
 #include "text.h"
 #include "basebutton.h"
 #include "sprite.h"
 #include "graphicwin.h"
-#include "lock.h"
+#include "veh.h"
 #include "buffer.h"
 #include "sprite.h"
 #include "alpha.h"
-#include "veh.h"
+#include "lock.h"
 #include "scroll.h"
-#include "popup_fonts.h"
 #include "map.h"
 #include <vfw.h>
 #include "game.h"
@@ -59,7 +55,7 @@
 
 #include "console.h"
 #include "interface_sounds.h"
-#include "diplopop.h"
+#include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are

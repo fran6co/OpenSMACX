@@ -31,14 +31,14 @@ inline DWORD probe_time() { return timeGetTime(); }
 
 #include "dialogs.h"
 #include "base.h"
-#include "text.h"
+#include "console.h"
 #include "basepop.h"
 #include "faction.h"
 #include "map.h"
 #include "probe.h"
 
 #include "tutwin.h"
-#include "console.h"
+#include "text.h"
 #include "infowin.h"
 #include "random.h"
 #include "reportif.h"
@@ -51,12 +51,12 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "sprite.h"
 #include "apopup.h"
 
-#include "alpha.h"
+#include "veh.h"
 #include "game.h"
 #include "general.h"
 #include "technology.h"
 
-#include "veh.h"
+#include "alpha.h"
 #include "base_port.h"
 
 #include <cstdlib>

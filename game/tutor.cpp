@@ -28,7 +28,7 @@
 #include "stdafx.h"
 #include "map.h"
 #include "interface_palette.h"
-#include "tutwin.h"
+#include "alpha.h"      // Labels and the typed tutorial-label table
 #include "veh.h"      // the recovered vehicle painter
 #include "maininterface.h"
 #include "socialwin.h"
@@ -43,7 +43,7 @@
 #include "tutorial_script.h"
 #include "basewin.h"
 #include "strings.h"  // StringTemp and the tutorial's decimal label suffixes
-#include "alpha.h"      // Labels and the typed tutorial-label table
+#include "tutwin.h"
 #include "base.h"
 #include "general.h"
 #include "worldwin.h"

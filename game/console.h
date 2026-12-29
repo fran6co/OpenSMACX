@@ -450,7 +450,6 @@ class Console : public MapWin {
   void editor_diplomacy();
   void on_sys_close();
   void menu_update();
-  int turns_assigned();
   static void __cdecl menu_daemon(int selection);
   void menu_proc(int selection);
   void init(int mode);

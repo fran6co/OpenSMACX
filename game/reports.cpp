@@ -30,13 +30,13 @@
 #include "reportif.h"
 #include "general.h" // swap for the original reversed-bound normalization
 #include "console.h"  // ConsoleGlobal.faction_id_ owns original939284
-#include "worldwin.h"
+#include "infowin.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
 #include "win.h"
 #include "flatbutton.h"
 #include "interface_fonts.h"
 #include "sprite.h"
-#include "buttongroup.h"
+#include "map.h"
 #include "spot.h"
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
 #include "maininterface.h"  // MainInterfaceGlobal - the set_modal owner
@@ -55,10 +55,10 @@
 #include <math.h>
 #include <stddef.h>
 #include "random.h"
-#include "infowin.h"
+#include "worldwin.h"
 #include "popup.h"
 #include "mapwin.h"
-#include "map.h"
+#include "buttongroup.h"
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
 #include "alpha.h"  // Labels

@@ -40,7 +40,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682624 selects startup 0x50e980..0x50e996 and registers cleanup 0x50e9a0..0x50e9aa. Complete root decode proves the exclusive RET/JMP endpoints.", "The source-owned object ?ConsoleTimer@@3VTime@@A is selected by physical COFF constructor/destructor relocations; current emitted finalizer is identified by the adjacent symbol fact. Original receiver 0x939e88 belongs to this real global; preserve its class lifetime and registration.", "Buffer relative declaration order is PCX, interface array, middle, vehicle, special-text owner, Sprite, shared Buffer. Generated helpers are compiler output, not hand-authored address callbacks. Selected same-owner order does not establish full CRT order, dependency provider, linked preservation or runtime/game acceptance. Guarded cleanup is a separate unfinished obligation."], "reason": "Bind original fini operation to the genuine C++ lifetime of ?ConsoleTimer@@3VTime@@A; retain original behavior and remaining matching obligations."}
 // symbol    _$E118
 #include "stdafx.h"
-#include "fx.h"
+#include "net_class.h"
 #include "game.h"
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
@@ -60,7 +60,7 @@
 #include "console_commands.h"
 #include "reportif.h"
 #include "datalink.h"
-#include "net_class.h"
+#include "fx.h"
 #include "councwin.h"  // CouncilScreen - turn_timer redraws it
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
@@ -81,6 +81,7 @@
 #include "path.h"  // Paths - map reset rebuilds the editor's path tables
 #include "time.h"
 #include "texture.h"
+#include "enemy.h"
 #include "veh.h"  // Vehs - the group table is the Vehs[i].state run
 #include "xpops.h"  // X_pop - editor_on and friends raise the message pops
 #include "win_pointer.h"  // go_timer inlines Win::grab_pointer

@@ -587,24 +587,6 @@ inline int __cdecl xrange(int x) {
     return x;
 }
 
-// The third wrap spelling (provisional name; no Mac traceback symbol, its
-// copies are all expanded): the argument is wrapped in place, `x += bounds` /
-// `x -= bounds` into the argument's own register, with MapLongitudeBounds
-// hoisted like xrange's. Image: world_rainfall's x_west (0x005C45CF
-// `add esi,edi`), give_hints' enemy scan (0x00512D5E), use_ability's radius
-// scan (0x004D828B `add eax,edx`), battle_fight's withdraw square (0x0050992D).
-// Neither wrap_map_x (stores each arm to a new result) nor xrange (returns
-// `x + bounds` as a new value) reproduces those arms; the in-place body with
-// the bounds read twice instead costs use_ability's /Ob2 budget.
-inline int __cdecl wrap_x_in_place(int x) {
-    if (!(MapIsFlat & 1)) {
-        const int longitude_bounds = MapLongitudeBounds;
-        if (x < 0) x += longitude_bounds;
-        else if (x >= longitude_bounds) x -= longitude_bounds;
-    }
-    return x;
-}
-
 // The Mac's abstract-map helpers (xrange_abstract__Fi, on_abstract__Fii,
 // expand__Fi; enemy_strategy's bridge scan calls each): the wrap and the
 // bounds test on the abstract map, and an abstract coordinate scaled to the map.

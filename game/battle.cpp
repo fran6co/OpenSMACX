@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "strings.h"
 #include "apopup.h"
-#include "game.h"
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 #include "veh_stack.h"
 #include "faction.h"
 #include "popup.h"
@@ -64,7 +64,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
+#include "game.h"
 #include "video.h"
 
 /*

@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "interface_palette.h"
 #include "alphamovie.h"
-#include "alpha.h"  // prefs_get
+#include "win.h"
 #include "general.h"  // filefind_get
 #include "graphicwin.h"
 
@@ -34,7 +34,7 @@ inline AlphaMovie::~AlphaMovie() {
 #include "uv2player.h"  // amovie_project's player
 #include "mapwin.h"  // MainInterfaceGlobal, the owner passed to GraphicWin::init
 #include "console.h"  // flush_input
-#include "win.h"
+#include "alpha.h"  // prefs_get
 #include "text.h"
 #include "wave_device.h"  // WaveOutput
 #include <mmsystem.h>

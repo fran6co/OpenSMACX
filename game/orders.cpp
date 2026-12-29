@@ -28,7 +28,7 @@
 #include "basewin.h"
 #include "buffer.h"
 #include "random.h"
-#include "time.h"
+#include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
 #include "win.h"
 #include "veh.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
@@ -53,7 +53,7 @@
 #include "log.h"
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
-#include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
+#include "time.h"
 #include "caviar.h"
 #include "font.h"
 #include "font_queue.h"

@@ -21,7 +21,7 @@
 #include "basepop.h"
 #include "alpha.h"
 #include "basewin.h"
-#include "buffer.h"
+#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "sprite.h"
 #include "random.h"
 #include "map.h"
@@ -30,7 +30,7 @@
 #include "veh.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "buffer.h"
 #include "text.h"
 #include "faction.h"
 #include "game.h"

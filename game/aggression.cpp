@@ -20,7 +20,7 @@
 #include "general.h"
 #include "popup.h"
 #include "win.h"
-#include "log.h"  // log_say, which the net_* writers announce each move with
+#include "terraforming.h"
 #include "tutwin.h"
 #include "alpha.h"
 #include "base.h"
@@ -59,7 +59,7 @@
 #include "font_queue.h"
 #include "maininterface.h"
 #include "messagewin.h"
-#include "terraforming.h"
+#include "log.h"  // log_say, which the net_* writers announce each move with
 #include "interlude.h"
 #include "interface_palette.h"
 

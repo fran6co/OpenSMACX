@@ -35,7 +35,7 @@
 #include <mmsystem.h>
 #include "win.h"
 #include "rectangle_operations.h"
-#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
+#include "enemy.h"
 #include "popup.h"  // Existing POP2 owner interface.
 #include "alpha.h"
 #include "game.h"
@@ -79,6 +79,7 @@
 #include "pushbutton.h"
 #include "time.h"  // stop_timers
 #include "tutwin.h"  // TutWinDesWindow, TutWinBaseWindow, TutWinIfaceWindow
+#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
 #include "veh.h"
 #include "crt_random_inline.h"  // bounded_crt_random
 #include "wave.h"  // g_WAVE_GENERAL

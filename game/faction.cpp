@@ -16,7 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "random.h"
+#include "mapwin.h"
 #include "popup.h"
 #include "technology.h"
 #include "tutwin.h"
@@ -26,7 +26,7 @@
 
 #include "time.h"
 #include "win.h"
-#include "faction.h"
+#include "log.h"  // log_say, which the net_* writers announce each move with
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
@@ -38,20 +38,20 @@
 #include "probe.h"
 #include "game.h"
 #include "map.h"
-#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
+#include "reportif.h"
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
-#include "log.h"  // log_say, which the net_* writers announce each move with
+#include "faction.h"
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "tutorial_script.h"
 #include "socialwin.h"
-#include "mapwin.h"
+#include "random.h"
 #include "planwin.h"
 #include "strings.h"
 #include "xpops.h"
 #include "diplopop.h"
 #include "diplowin.h"
 #include "infowin.h"
-#include "reportif.h"
+#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "text.h"
 #include "replaywin.h"
 #include "datalink.h"

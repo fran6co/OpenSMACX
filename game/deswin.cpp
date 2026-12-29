@@ -36,7 +36,7 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #include "sprite.h"
-#include "worldwin.h"
+#include "xpops.h"      // x_pop_caption_label
 #include "designwin.h"
 #include "wave.h"
 #include "selectpartwin.h"
@@ -60,7 +60,7 @@
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
 #include "base.h"       // cost_factor and upgrade_prototype
 #include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
-#include "xpops.h"      // x_pop_caption_label
+#include "worldwin.h"
 #include "rectangle_operations.h"
 #include <cstring>
 #include <vfw.h>

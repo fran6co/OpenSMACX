@@ -35,7 +35,7 @@
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
 #include "prefwin.h"
 #include "interlude.h"
-#include "popup.h"
+#include "random.h"
 #include "datalink.h"
 #include "worldwin.h"
 #include "multiwin.h"
@@ -72,7 +72,7 @@
 #include "netdaemon.h"
 #include "veh.h"
 #include "tutwin.h"
-#include "random.h"
+#include "popup.h"
 #include "alpha.h"
 #include "planwin.h"
 #include <cstdlib>

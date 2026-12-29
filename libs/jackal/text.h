@@ -37,10 +37,6 @@ static const int TextFilePathSize = 256;
 // declaration it sees second.
 LPVOID __cdecl mem_get(int size);
 
-// Declared before the class so its friend names this namespace-scope helper.
-class Text;
-void __cdecl text_shutdown_source(Text *text);
-
 class Text {
  public:
   Text(); // 005FD860
@@ -71,22 +67,6 @@ class Text {
   LPSTR get_file_path() { return file_path_; }
   LPSTR get_buffer_item() { return buffer_item_; }
   LPSTR get_buffer_get() { return buffer_get_; }
-
-  // THE RECOVERED FREE FUNCTIONS, as friends rather than through a mirror.
-  //
-  // `?text_open@@YAHPADPAD@Z` and its neighbours are free functions in the
-  // image, not methods, so they cannot reach these members - and
-  // the retired src/text_recovery.cpp answered that with a private
-  // `struct TextState`
-  // repeating the layout field for field, pinned by five `static_assert`s
-  // and reached through a `reinterpret_cast`. Five asserts is a good mirror
-  // and a mirror is still a second copy of a layout: it has to be corrected
-  // twice, and the compiler cannot tell you the day it stops matching, only
-  // the day a size does.
-  friend void __cdecl text_close_source(Text *text);
-  friend LPSTR __cdecl text_get_source(Text *text);
-  friend LPSTR __cdecl text_item_source(Text *text);
-  friend void __cdecl text_shutdown_source(Text *text);
 
   // The text reader's global aliases take the addresses of the file name
   // and cursor directly during static initialization.
@@ -149,84 +129,3 @@ LPSTR __cdecl text_item_string();
 int __cdecl text_item_number();
 int __cdecl text_item_binary();
 int __cdecl text_item_hex();
-
-// Recovered free functions, formerly declared in the retired
-// text_recovery.h. They are the image's own shapes - free functions taking
-// a `Text *` - and several are friends of the class above.
-// INLINE, because the image folds each of these into every one of ITS
-// callers: `text_get` (0x005FD570) and `text_string` (0x005FD5E0) each carry
-// the full feof/fgets/kill_lf/purge_spaces body of `text_get_source`, not a
-// `call` to a shared routine, and `text_item`, `text_item_string`,
-// `text_item_number`, `text_item_binary` each carry the full parse loop of
-// `text_item_source`. A single out-of-line copy called from every site is a
-// different program - one with N calls where the image has N copies.
-inline void __cdecl text_close_source(Text *text) {
-  Text *const value = text;
-  if (value->text_file_) {
-    fclose(value->text_file_);
-    value->text_file_ = NULL;
-  }
-}
-inline LPSTR __cdecl text_get_source(Text *text) {
-  Text *const value = text;
-  if (feof(value->text_file_)) {
-    value->buffer_get_[0] = 0;
-    return NULL;
-  }
-  if (!fgets(value->buffer_get_, TextLineReadLimit, value->text_file_)) {
-    value->buffer_get_[0] = 0;
-    return value->buffer_get_;
-  }
-  kill_lf(value->buffer_get_);
-  purge_spaces(value->buffer_get_);
-  value->current_pos_ = value->buffer_get_;
-  return value->buffer_get_;
-}
-// SHUTDOWN, INLINE, for the same reason as its neighbours: `Text::init`
-// (0x005FD8D0) writes this whole three-guard teardown out rather than calling
-// 0x005FD970, and a .cpp definition can only ever be the call.
-inline void __cdecl text_shutdown_source(Text *text) {
-  Text *const value = text;
-  if (value->text_file_) {
-    fclose(value->text_file_);
-    value->text_file_ = 0;
-  }
-  if (value->buffer_get_) {
-    free_if_set(value->buffer_get_);
-    value->buffer_get_ = 0;
-  }
-  if (value->buffer_item_) {
-    free_if_set(value->buffer_item_);
-    value->buffer_item_ = 0;
-  }
-}
-inline LPSTR __cdecl text_string_source(Text *text, Strings *strings) {
-  return strings->put(text_get_source(text));
-}
-inline LPSTR __cdecl text_item_source(Text *text) {
-  Text *const value = text;
-  LPSTR parse = value->buffer_item_;
-  while (*value->current_pos_ != 0 && *value->current_pos_ != ',') {
-    *parse++ = *value->current_pos_++;
-  }
-  *parse = 0;
-  if (*value->current_pos_ != 0) {
-    ++value->current_pos_;
-  }
-  purge_spaces(value->buffer_item_);
-  return value->buffer_item_;
-}
-inline LPSTR __cdecl text_item_string_source(Text *text, Strings *strings) {
-  return strings->put(text_item_source(text));
-}
-inline int __cdecl text_item_number_source(Text *text) {
-  return stoi(text_item_source(text));
-}
-// text_item_binary_source, text_item_hex_source and text_get_number_source
-// USED TO LIVE HERE and were deleted on 2026-08-22 with their last caller.
-// Each folded a `MEASURED inline` conversion (btoi / htoi) or a whole pair of
-// zero-arg wrappers (text_get / text_item_number) into its caller, and every
-// caller's image CALLS those instead - the four bodies that reached for one
-// were all MISMATCH and all went BYTE_EXACT once they stopped. Left as a note
-// rather than as dead code, because an available helper is an invitation to
-// re-introduce the defect; the spellings that reproduce are in text.cpp.

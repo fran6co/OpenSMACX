@@ -115,15 +115,6 @@ LPSTR TextBufferItemPtr = SharedTextReader.get_buffer_item();  // 0x009B7D04
 // calls     (none)
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 
-// text_close_source, text_get_source, text_string_source, text_item_source,
-// text_item_number_source and text_item_string_source moved to text.h, INLINE:
-// the image folds each into every one of its callers rather than sharing one
-// out-of-line copy (see LEVER on text_get() and neighbours below). None of
-// them carries its own ORIGINAL marker - they are this tree's own shared
-// shape for logic the image duplicates at each call site, not an image
-// function - so there is nothing to claim here; the header definitions are
-// still reached by this unit's own `#include "text.h"`.
-
 // ---------------------------------------------------------------------------
 // DEFINED IN THE HEADER, CLAIMED HERE.
 //
@@ -161,7 +152,7 @@ TextIndex TxtIndex[MaxTextIndexNum];  // 0x009B7D08, 0x118 stride
 // flags     sp_ready;purged_ok
 // calls     0x00645598
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-void __cdecl text_close() { text_close_source(&SharedTextReader); }
+void __cdecl text_close() { SharedTextReader.close(); }
 
 
 // ORIGINAL: 0x005FD550 ?text_open@@YAHPADPAD@Z 0x005FD550-0x005FD565 BYTE_EXACT
@@ -185,7 +176,7 @@ BOOL __cdecl text_open(LPCSTR src_id, LPCSTR section_id) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00600820 0x0064726A
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_get() { return text_get_source(&SharedTextReader); }
+LPSTR __cdecl text_get() { return SharedTextReader.get(); }
 
 // ORIGINAL: 0x005FD5E0 ?text_string@@YAPADXZ 0x005FD5E0-0x005FD663 BYTE_EXACT
 // size      131 bytes
@@ -195,7 +186,7 @@ LPSTR __cdecl text_get() { return text_get_source(&SharedTextReader); }
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00600820 0x00616970 0x0064726A
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_string() { return text_string_source(&SharedTextReader, &StringTable); }
+LPSTR __cdecl text_string() { return SharedTextReader.string(); }
 
 // ORIGINAL: 0x005FD670 ?text_item@@YAPADXZ 0x005FD670-0x005FD6C7 BYTE_EXACT
 // size      87 bytes
@@ -205,7 +196,7 @@ LPSTR __cdecl text_string() { return text_string_source(&SharedTextReader, &Stri
 // flags     sp_ready;purged_ok
 // calls     0x006007B0
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_item() { return text_item_source(&SharedTextReader); }
+LPSTR __cdecl text_item() { return SharedTextReader.item(); }
 
 // ORIGINAL: 0x005FD6D0 ?text_item_string@@YAPADXZ 0x005FD6D0-0x005FD732 BYTE_EXACT
 // size      98 bytes
@@ -216,7 +207,7 @@ LPSTR __cdecl text_item() { return text_item_source(&SharedTextReader); }
 // calls     0x006007B0 0x00616970
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 LPSTR __cdecl text_item_string() {
-    return text_item_string_source(&SharedTextReader, &StringTable);
+    return SharedTextReader.item_string();
 }
 
 // ORIGINAL: 0x005FD740 ?text_item_number@@YAHXZ 0x005FD740-0x005FD79D BYTE_EXACT
@@ -227,10 +218,10 @@ LPSTR __cdecl text_item_string() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00628950
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-int __cdecl text_item_number() { return text_item_number_source(&SharedTextReader); }
+int __cdecl text_item_number() { return SharedTextReader.item_number(); }
 
 // ORIGINAL: 0x005FD7A0 ?text_item_binary@@YAHXZ 0x005FD7A0-0x005FD7FD BYTE_EXACT
-// LEVER: `btoi(text_item_source(&Txt))` inlines BOTH - two inlines stacked
+// LEVER: item() is expanded here, btoi() stays a call.
 // size      93 bytes
 // prototype 
 // callers   4   call targets   2
@@ -238,19 +229,12 @@ int __cdecl text_item_number() { return text_item_number_source(&SharedTextReade
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x006288D0
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-// on this call site folded the second `buffer_item_` read to an absolute
-// `[0x15c]` rather than `SharedTextReader`'s real address (25/30, plateaued across every
-// /O flag set). A function pointer through `btoi` forces the real
-// `call 0x6288d0` the image has, while `text_item_source` still inlines -
-// 30/30.
 int __cdecl text_item_binary() {
-    // btoi is an out-of-line function in general.h (no longer a header
-    // inline), so the former local function-pointer stand-in is gone.
-    return btoi(text_item_source(&SharedTextReader));
+    return SharedTextReader.item_binary();
 }
 
 // ORIGINAL: 0x005FD800 ?text_item_hex@@YAHXZ 0x005FD800-0x005FD85D BYTE_EXACT
-// LEVER: BYTE_EXACT 30/30, from 0/30 and 61 compiled instructions. The scanner half already matched through `text_item_hex_source`; what diverged was `htoi`, which is `MEASURED inline` in general.h and got written out where the image emits `push eax; call 0x006288F0`. A LOCAL const function pointer blocks the inline and still compiles a direct `call rel32` - the idiom text_item_binary() above already uses for btoi, now applied to htoi here and in Text::item_hex().
+// LEVER: item() is expanded here, htoi() stays a call.
 // size      93 bytes
 // prototype 
 // callers   0   call targets   2
@@ -259,9 +243,7 @@ int __cdecl text_item_binary() {
 // calls     0x006007B0 0x006288F0
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 int __cdecl text_item_hex() {
-    // htoi is an out-of-line function in general.h (no longer a header
-    // inline), so the former local function-pointer stand-in is gone.
-    return htoi(text_item());
+    return SharedTextReader.item_hex();
 }
 
 
@@ -338,7 +320,7 @@ Text::Text(int size) {
 /*
 Purpose: Initialize the class instance.
 // ORIGINAL: 0x005FD8D0 ?init@Text@@QAEHH@Z 0x005FD8D0-0x005FD969 BYTE_EXACT
-// LEVER: BYTE_EXACT 39/39, on two measured changes. (1) `shutdown()` was a CALL and the image WRITES IT OUT - all three guards, two `free`s and an `fclose` - which call_diff caught as 3 calls against the image's 5. Moved to `text_shutdown_source()` in text.h, the same shape the text_*_source family already uses, and reached from both here and Text::shutdown(); 0x005FD970 keeps its own BYTE_EXACT claim. (2) THE SECOND FAILURE IS BRANCHLESS. The image tests buffer_get_ with a real `test/jne` and an early `mov eax, 4`, but ends `neg eax; sbb eax, eax; and al, 0xfc; add eax, 4` - VC6's lowering of `return buffer_item_ ? 0 : 4;`. The second `if (!x) return 4; return 0;` compiles the branch instead. Only the LAST one is the ternary.
+// LEVER: shutdown() is expanded here. THE SECOND FAILURE IS BRANCHLESS. The image tests buffer_get_ with a real `test/jne` and an early `mov eax, 4`, but ends `neg eax; sbb eax, eax; and al, 0xfc; add eax, 4` - VC6's lowering of `return buffer_item_ ? 0 : 4;`. The second `if (!x) return 4; return 0;` compiles the branch instead. Only the LAST one is the ternary.
 // symbol    ?init@Text@@QAEHI@Z
 // size      153 bytes
 // prototype int (__thiscall ?init@Text@@QAEHH@Z)(_Text* this, int)
@@ -350,7 +332,7 @@ Return Value: Zero on success, non-zero on error
 Status: Complete
 */
 int Text::init(size_t size) {
-    text_shutdown_source(this);
+    shutdown();
     buffer_get_ = (LPSTR)mem_get(size);
     if (!buffer_get_) {
         return 4;
@@ -372,12 +354,15 @@ Return Value: n/a
 Status: Complete
 */
 void Text::shutdown() {
-    // ONE COPY, in text.h. close() (0x005FD9D0, BYTE_EXACT as its own
-    // out-of-line function) is written out rather than called - the image
-    // does that here and again inside init() - and this used to be a
-    // hand-inlined second copy of the same three guards. Both call sites now
-    // reach text_shutdown_source(); measured BYTE_EXACT 25/25 either way.
-    text_shutdown_source(this);
+    close();
+    if (buffer_get_) {
+        free_if_set(buffer_get_);
+        buffer_get_ = 0;
+    }
+    if (buffer_item_) {
+        free_if_set(buffer_item_);
+        buffer_item_ = 0;
+    }
 }
 
 /*
@@ -493,7 +478,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
 /*
 Purpose: Parse text from the opened file until a newline is reached. Copy this text into the buffer.
 // ORIGINAL: 0x005FDC10 ?get@Text@@QAEHXZ 0x005FDC10-0x005FDC7E BYTE_EXACT
-// LEVER: BYTE_EXACT 34/34, from 17/34, on BRANCH SHAPE alone - same instruction count either way. The body was `if (fgets(...)) { work } else { buffer_get_[0] = 0; } return buffer_get_;`, one shared tail; the image falls through to a separate `return` after EACH test. Written as the two guard clauses text_get_source() in text.h already uses - which is why the free `text_get()` wrapper over the same helper was byte-exact and this was not - it reproduces exactly. Delegating to that one copy rather than repeating it scores identically (34/34 both ways), so the shared definition wins.
+// LEVER: two guard clauses with a return each; one shared tail does not match.
 // symbol    ?get@Text@@QAEPADXZ
 // size      110 bytes
 // prototype int (__thiscall ?get@Text@@QAEHXZ)(_Text* this)
@@ -505,13 +490,25 @@ Return Value: Pointer to string
 Status: Complete
 */
 LPSTR Text::get() {
-    return text_get_source(this);
+    if (feof(text_file_)) {
+        buffer_get_[0] = 0;
+        return NULL;
+    }
+    if (!fgets(buffer_get_, TextLineReadLimit, text_file_)) {
+        buffer_get_[0] = 0;
+        return buffer_get_;
+    }
+    kill_lf(buffer_get_);
+    purge_spaces(buffer_get_);
+    current_pos_ = buffer_get_;
+    return buffer_get_;
 }
 
 /*
 Purpose: Get the string and put it into the string table.
 // ORIGINAL: 0x005FDC80 ?string@Text@@QAEXXZ 0x005FDC80-0x005FDD0F BYTE_EXACT
-// LEVER: BYTE_EXACT 43/43, from 5/43. The previous body had the right SHAPE - get() hand-inlined, put() called on all three exit paths, which the image does - but wrote the three put() calls out itself, and that put a literal in the first one: `put(NULL)` compiles `push 0` where the image has `xor eax, eax; push eax`. Feeding put() the RETURN VALUE of the inlined get() - `strings->put(text_get_source(text))`, which is exactly text_string_source() in text.h - makes the null a value in a register, and VC6 duplicates the shared `call put; pop esi; ret` tail into each branch by itself. Delegating and spelling it out here score identically (43/43 both), so the one copy in the header wins.
+// LEVER: put() takes the result of the expanded get(), so the null is a value in a register and VC6 copies
+// the shared tail into each branch.
 // symbol    ?string@Text@@QAEPADXZ
 // size      143 bytes
 // prototype void (__thiscall ?string@Text@@QAEXXZ)(_Text* this)
@@ -523,7 +520,7 @@ Return Value: Pointer to string table
 Status: Complete
 */
 LPSTR Text::string() {
-    return text_string_source(this, &StringTable);
+    return StringTable.put(get());
 }
 
 /*
@@ -555,7 +552,7 @@ LPSTR Text::item() {
 /*
 Purpose: Parse the current string item into the buffer and add it to the string table.
 // ORIGINAL: 0x005FDD80 ?item_string@Text@@QAEXXZ 0x005FDD80-0x005FDDED BYTE_EXACT
-// LEVER: BYTE_EXACT 33/33, from 0/33 and 5 compiled instructions. The body called `item()`, which is defined OUT OF LINE in this .cpp, so the whole scanner loop became a `call`; the image writes it out here and calls only its own two helpers. `text_item_source(this)` - the same logic as an `inline` in text.h - reproduces it exactly. Sibling of the already-byte-exact free `text_item_*` wrappers, which reach it the same way.
+// LEVER: item() is expanded here, although it is defined out of line above.
 // symbol    ?item_string@Text@@QAEPADXZ
 // size      109 bytes
 // prototype void (__thiscall ?item_string@Text@@QAEXXZ)(_Text* this)
@@ -567,13 +564,13 @@ Return Value: Pointer to string table
 Status: Complete
 */
 LPSTR Text::item_string() {
-    return StringTable.put(text_item_source(this));
+    return StringTable.put(item());
 }
 
 /*
 Purpose: Parse the current number item.
 // ORIGINAL: 0x005FDDF0 ?item_number@Text@@QAEXXZ 0x005FDDF0-0x005FDE58 BYTE_EXACT
-// LEVER: BYTE_EXACT 32/32, from 0/32 and 5 compiled instructions. The body called `item()`, which is defined OUT OF LINE in this .cpp, so the whole scanner loop became a `call`; the image writes it out here and calls only its own two helpers. `text_item_source(this)` - the same logic as an `inline` in text.h - reproduces it exactly. Sibling of the already-byte-exact free `text_item_*` wrappers, which reach it the same way.
+// LEVER: item() is expanded here, although it is defined out of line above.
 // symbol    ?item_number@Text@@QAEHXZ
 // size      104 bytes
 // prototype void (__thiscall ?item_number@Text@@QAEXXZ)(_Text* this)
@@ -585,13 +582,13 @@ Return Value: Integer value of the number item
 Status: Complete
 */
 int Text::item_number() {
-    return stoi(text_item_source(this));
+    return stoi(item());
 }
 
 /*
 Purpose: Parse the current binary item.
 // ORIGINAL: 0x005FDE60 ?item_binary@Text@@QAEXXZ 0x005FDE60-0x005FDEC8 BYTE_EXACT
-// LEVER: BYTE_EXACT 32/32, from 0/32 and 5 compiled instructions. The body called `item()`, which is defined OUT OF LINE in this .cpp, so the whole scanner loop became a `call`; the image writes it out here and calls only its own two helpers. `text_item_source(this)` - the same logic as an `inline` in text.h - reproduces it exactly. Sibling of the already-byte-exact free `text_item_*` wrappers, which reach it the same way.
+// LEVER: item() is expanded here, although it is defined out of line above.
 // LEVER: and the btoi has to go through a LOCAL const function pointer, `int(__cdecl *const btoi_fn)(LPCSTR) = btoi;`, exactly as text_item_binary() already documents: btoi is `MEASURED inline` in general.h and VC6 writes it out where the image emits `push eax; call 0x006288D0`. Measured: the plain spelling scores 27/32 and the pointer 32/32. VC6 still folds the pointer to a direct `call rel32`, so this costs no indirection.
 // symbol    ?item_binary@Text@@QAEHXZ
 // size      104 bytes
@@ -604,15 +601,13 @@ Return Value: Integer value of the binary item
 Status: Complete
 */
 int Text::item_binary() {
-    // btoi is an out-of-line function in general.h (no longer a header
-    // inline), so the former local function-pointer stand-in is gone.
-    return btoi(text_item_source(this));
+    return btoi(item());
 }
 
 /*
 Purpose: Parse the current hex item.
 // ORIGINAL: 0x005FDED0 ?item_hex@Text@@QAEXXZ 0x005FDED0-0x005FDF38 BYTE_EXACT
-// LEVER: BYTE_EXACT 32/32, from 0/32 and 5 compiled instructions. The body called `item()`, which is defined OUT OF LINE in this .cpp, so the whole scanner loop became a `call`; the image writes it out here and calls only its own two helpers. `text_item_source(this)` - the same logic as an `inline` in text.h - reproduces it exactly. Sibling of the already-byte-exact free `text_item_*` wrappers, which reach it the same way.
+// LEVER: item() is expanded here, although it is defined out of line above.
 // LEVER: and the htoi has to go through a LOCAL const function pointer, `int(__cdecl *const htoi_fn)(LPCSTR) = htoi;`, exactly as text_item_binary() already documents: htoi is `MEASURED inline` in general.h and VC6 writes it out where the image emits `push eax; call 0x006288F0`. Measured: the plain spelling scores 2/32, 62 instructions and the pointer 32/32. VC6 still folds the pointer to a direct `call rel32`, so this costs no indirection.
 // symbol    ?item_hex@Text@@QAEHXZ
 // size      104 bytes
@@ -625,9 +620,7 @@ Return Value: Integer value of the hex item
 Status: Complete
 */
 int Text::item_hex() {
-    // htoi is an out-of-line function in general.h (no longer a header
-    // inline), so the former local function-pointer stand-in is gone.
-    return htoi(text_item_source(this));
+    return htoi(item());
 }
 
 // ---------------------------------------------------------------------------
@@ -853,5 +846,9 @@ int __cdecl text_search_index(LPCSTR source_txt, LPCSTR section_txt) {
 // calls     0x005D4580
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 void __cdecl text_clear_index() {
-    text_clear_index_source(TxtIndex);
+    for (int i = 0; i < MaxTextIndexNum; ++i) {
+        if (TxtIndex[i].get_count()) {
+            TxtIndex[i].clear();
+        }
+    }
 }

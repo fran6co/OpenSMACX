@@ -28,14 +28,13 @@ class TextIndex {
   ~TextIndex(); // 005FDF60
   
   void shutdown() { section_count_ = 0; file_name_[0] = 0; heap_.shutdown(); }
+  void clear() { heap_.shutdown(); section_count_ = 0; }
   void make_index(LPCSTR source_txt);
   int search_index(LPCSTR source_txt, LPCSTR section_txt);
   // additional functions to assist with encapsulation
   unsigned int get_count() { return section_count_; }
 
  private:
-  friend void text_clear_index_source(TextIndex *indexes);
-
   // ANCHORED FROM THE CONSTRUCTOR, which names all three members.
   // 0x005FDF40 does `lea ecx, [esi + 0x104]; call 0x5d4560` - and
   // 0x005D4560 is `Heap::Heap()`, so heap_ is at 0x104 - then
@@ -66,15 +65,3 @@ extern TextIndex TxtIndex[MaxTextIndexNum];  // 0x009B7D08, 0x118 stride
 void __cdecl text_make_index(LPCSTR source_txt);
 int __cdecl text_search_index(LPCSTR source_txt, LPCSTR section_txt);
 void __cdecl text_clear_index();
-
-// text_clear_index (5FE270) carries this loop and calls the live Heap
-// reset at 5D4580. The four member objects retain their normal lifetimes;
-// their eventual destruction reaches the distinct 5D45B0 entry.
-inline void text_clear_index_source(TextIndex *indexes) {
-    for (int i = 0; i < MaxTextIndexNum; ++i) {
-        if (indexes[i].section_count_ != 0) {
-            indexes[i].heap_.shutdown();
-            indexes[i].section_count_ = 0;
-        }
-    }
-}

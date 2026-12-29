@@ -110,7 +110,6 @@ class Flic {
   }
   RECT *update_rect() { return &update_rect_; }
   int decoded_width() const { return (int)decoded_width_; }
-  int decoded_height() const { return (int)decoded_height_; }
   int frame_count() const { return (int)header_.frames_; }
   void set_transparent_index(unsigned char index) { transparent_index_ = index; }
   unsigned int header_interval() const { return header_.field_10_; }

@@ -359,4 +359,3 @@ class TextureStore {
   EdgeScan edges_[10];
 };
 
-typedef void *func_texture_free(void *);

@@ -22,13 +22,13 @@
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 
-#include "font.h"
+#include "sprite.h"
 #include "win.h"
 #include "texture.h"
 #include "buffer.h"
 #include "graphicwin.h"
 #include "palette.h"
-#include "sprite.h"
+#include "font.h"
 #include "infowin.h"
 #include "caviar.h"
 #include "pushbutton.h"
@@ -39,14 +39,14 @@
 #include "faction.h"
 #include "cursors.h"
 #include "game.h"
-#include "veh.h"
+#include "worldwin.h"
 #include "mapwin.h"
 #include "interface_palette.h"
 #include "basepop.h"
 #include "newtechwin.h"
 #include "maininterface.h"
 #include "text.h"
-#include "worldwin.h"
+#include "veh.h"
 #include <vfw.h>
 
 typedef unsigned char VoxelRow[256];

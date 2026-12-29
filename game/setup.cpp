@@ -59,7 +59,7 @@
 #include "multidebug.h"  // MultiDebug, the standing debug window
 #include "netdaemon.h"  // NetDaemonNet
 #include "halloffame.h"
-#include "interlude.h"
+#include "tutorial_script.h"
 #include "quaylewin.h"
 #include "statuswin.h"  // StatusWin::close
 #include "strings.h"  // StringTable
@@ -114,7 +114,7 @@
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
 #include "log.h"  // log_say, which the net_* writers announce each move with
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
-#include "tutorial_script.h"
+#include "interlude.h"
 #include "socialwin.h"
 #include "mapwin.h"
 #include "planwin.h"

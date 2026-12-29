@@ -79,7 +79,7 @@
 #include "mapwin.h"
 #include "lock.h"      // map_tile_bytes() - terrain_fixup walks its records
 #include "console.h"
-#include "veh.h"       // Vehs/VehPrototypes - the visibility walk
+#include "random.h"    // Random local_rand - gen_terrain_poly's per-tile roll
 #include "planwin.h"   // PlanWindow is the complete MapWin-derived singleton.
 #include "path.h"      // Paths.get and the route-preview pathfinder.
 #include "tutwin.h"    // TutorialWindow - draw_cursor ends on its draw_arrow
@@ -90,7 +90,7 @@
 #include "texture.h"
 #include "sprite.h"    // g_TER1_* band: gen_terrain_poly's sprite receivers
 #include "cursors.h"
-#include "random.h"    // Random local_rand - gen_terrain_poly's per-tile roll
+#include "veh.h"       // Vehs/VehPrototypes - the visibility walk
 #include "diplopop.h"  // PlanWin receiver checks popup visibility.
 #include "general.h"   // range - veh.h's inline needs it (already below)
 #include "game.h"      // ShadowColorMap/TerritoryRemapTables/state globals

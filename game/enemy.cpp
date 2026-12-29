@@ -27,8 +27,8 @@ enum CombatMoveWeight {
 // decides register choices and the order of the inline functions.
 #include <malloc.h>
 #include "base.h"
-#include "console.h"
-#include "faction.h"
+#include "crt_random.h"
+#include "stack_query.h"
 #include "game.h"
 #include "general.h"
 #include "probe.h"
@@ -38,14 +38,15 @@ enum CombatMoveWeight {
 #include "council.h"
 #include "map.h"
 #include "terraforming.h"
+#include "enemy.h"
 #include "veh.h"
-#include "stack_query.h"
+#include "faction.h"
 #include "base_port.h"
 #include "xpops.h"
 #include "popup.h"
 #include "netdaemon.h"
 #include "netmsg.h"
-#include "crt_random.h"
+#include "console.h"
 #include "faction_agenda.h"
 #include <stddef.h>
 #include <string.h>

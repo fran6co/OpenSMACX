@@ -41,9 +41,6 @@
 #include "faction.h"
 #include "game.h"
 #include "general.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <malloc.h>
 #include "interface_palette.h"
 #include "gamma.h"
 #include "prefwin_geometry.h"

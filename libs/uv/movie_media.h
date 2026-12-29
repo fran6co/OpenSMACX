@@ -309,3 +309,59 @@ extern "C" void __cdecl media_worker_thread(void *descriptor);
 // The original helper uses private registers; this declaration is not its ABI.
 void __cdecl media_write_row_8(DWORD *coefficient_row, DWORD *selector_pair,
                         BYTE *packed_output);
+
+// The decoder's own functions, C++ and assembly.
+// IMA ADPCM audio.
+// Original access window 0x00693794..0x00694E24, not a claim that this was
+// one original declaration. The coefficient views at +0 and +16 overlap;
+// deltas start at +32. One array keeps those observed overlaps valid C++.
+struct MediaAdpcmStorage {
+    int lookup_and_delta_words[1432];
+    int index_adjust[8];
+    int predictor_left;
+    int predictor_right;
+    int step_index_left;
+    int step_index_right;
+};
+extern MediaAdpcmStorage MediaAdpcmTables;
+
+void __cdecl media_decode_ima_stereo(unsigned char *param_3, short *param_4, int param_5,
+                        int *param_6, int *param_7);
+void __cdecl media_mad_idct_block(unsigned char *row_base, int stride_arg);
+int __cdecl media_write_row_pair_8(const unsigned char *srcA,
+                       const unsigned char *srcB, unsigned int *dst);
+void __cdecl media_decode_tile_32(unsigned char *compressed, unsigned char *destination,
+                        int row_pitch_bytes);
+void __cdecl media_decode_tile_16(unsigned char *, void *, int);
+void __cdecl media_decode_block_8(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_16_table(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_32_table(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_16(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_32(unsigned char *base, int stride, MediaDecoderContext *context);
+// Normalized from pinned caller reaching definitions: ESI is data/coefficient
+// row, EDI is the paired selector row (streams at DWORD offsets 0 and 64),
+// and EBP is packed output. These are semantic C++ contracts, not the
+// original register-only internal ABI.
+void __cdecl media_write_row_32_table(unsigned int *packed_output, int *data_row,
+                        int *selector_pair);
+void __cdecl media_write_row_16_table(int *data_row, int *selector_pair,
+                        unsigned int *packed_output);
+void __cdecl media_convert_pixels(unsigned int *src, unsigned int *dst, int count);
+int __cdecl media_convert_pixels_doubled(unsigned int *param_1, int *param_2, int param_3);
+int __cdecl media_convert_pixels_averaged(int *param_1, int *param_2, int *param_3, int param_4);
+void __fastcall media_decode_macroblock(unsigned char *coefficient_block,
+                           unsigned char *temporary_block, int row_width);
+int __fastcall decode_mad_frame(MediaRuntime *runtime,
+                                const unsigned char *compressed,
+                                unsigned char *destination,
+                                unsigned long output_pitch, int record_kind);
+int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *packet);
+int __fastcall media_start_motion_frame(MediaRuntime *runtime, unsigned char *frame_base);
+void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *dest,
+                           unsigned char *unusedStackArg, int destStride);
+extern "C" void __cdecl media_unpack_block_indices(unsigned int *scratch_words,
+                        const unsigned char *compressed, int count, int width);
+extern "C" void __cdecl media_compose_motion_frame(const unsigned int *index_words, unsigned char *previous_frame,
+                        unsigned char *current_frame, int run_limit,
+                        int *motion_offsets, MediaDecodedPixelBlock4x4 *block_scratch,
+                        int pitch, int run_count, int height_groups);

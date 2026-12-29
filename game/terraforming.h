@@ -102,3 +102,4 @@ int __cdecl contribution(int veh_id, int terraform_id);
 BOOL __cdecl terrain_avail(int terraform_id, BOOL is_sea, int faction_id);
 int __cdecl can_terraform(int faction_id, int x, int y, int force_improve,
                                    int base_id);
+int __cdecl action(int veh_id);

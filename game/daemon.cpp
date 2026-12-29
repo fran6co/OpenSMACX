@@ -69,11 +69,11 @@
 #include "maininterface.h"
 #include "reportif.h"      // report_intel: actual report command owner
 #include "console.h"
-#include "fx.h"
+#include "filemap.h"
 #include "popup.h"
 #include "win.h"
-#include "filemap.h"
-#include "council.h"
+#include "fx.h"
+#include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
 #include "terraforming.h"
 #include "path.h"
 #include "tutwin.h"
@@ -85,7 +85,7 @@
 #include <direct.h>
 #include <new>
 #include <cstring>
-#include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
+#include "council.h"
 #include "video.h"
 
 // Observed network path window at 0x0093AC88, shared with send_files.
