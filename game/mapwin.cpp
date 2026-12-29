@@ -5406,20 +5406,19 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         // (redraw, +0xF8) tail.
         case 0x323:
             if (zoom_offset_ < 0) {
-                zoom = zoom_offset_ + 2;
-                goto set_zoom;
+                zoom_offset_ += 2;
+                redraw();
             }
             break;
         case 0x324:
             if (zoom_offset_ > -0xE) {
-                zoom = zoom_offset_ - 2;
-                goto set_zoom;
+                zoom_offset_ -= 2;
+                redraw();
             }
             break;
         case 0x325:
             zoom = -8;
             if (zoom_offset_ != zoom) {
-            set_zoom:
                 zoom_offset_ = zoom;
                 redraw();
             }

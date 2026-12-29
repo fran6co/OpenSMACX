@@ -288,202 +288,200 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
 
     // Each pass reports first_vehicle_id; the second pass replaces it with
     // second_vehicle_id. Equal ids stop after one pass.
-again:
-    int width;
-    int text_x;
-    int text_y;
-    if (first_vehicle_id != second_vehicle_id) {
-        width = rect_width(&inner_rects[0]);
-        text_x = inner_rects[0].left;
-        text_y = inner_rects[0].top;
-        MainInterfaceGlobal.set_clip(&inner_rects[0]);
-    } else {
-        width = rect_width(&inner_rects[1]);
-        text_x = inner_rects[1].left;
-        text_y = inner_rects[1].top;
-        MainInterfaceGlobal.set_clip(&inner_rects[1]);
-    }
-    if (wide) {
-        // No half_width local (w1 r77): every site writes `width / 2`. The Mac
-        // twin computes it four times (srawi at 0x97188 for veh_draw and the
-        // label, 0x97500, 0x97564, 0x97598 for the wrap rows). VC6 CSEs the
-        // veh_draw/label pair into one temporary, spilled at 0x42216A and
-        // reloaded at 0x42229E, and the wrap rows into another; both share
-        // -0x1C. A named local keeps edi across these calls instead (frame
-        // 0x3FC, 296 fe rows; 255-269 with only the label recomputing).
-        veh_draw(&MainInterfaceGlobal, first_vehicle_id,
-                 text_x + (width / 2 - panel_height) / 2, text_y,
-                 Win::screen_width_ == 800 ? -5 : 0, 0, 0);
-        // veh_health expanded, its two range() calls out of line (0x00422F00):
-        // nested sites share veh_health's body budget, divided by the inline
-        // sites after it in battle_report (MATCHING_GUIDE 2.8 rule 8). The
-        // says() rows below supply that count; with the plain strcat spelling
-        // the outer range expands. The later written-out sum stays at level 1
-        // and expands both.
-        if (!veh_health(first_vehicle_id)) {
-            // Image 0x4221EB..0x422202 and Mac 0x754: the label's y is computed
-            // right after the hit-point test, before set_font (edi in the image).
-            int label_y = text_y + panel_height / 2 / 2;
-            MainInterfaceGlobal.set_font(&font_alt, 0, 0, 0);
-            MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
-            StringTemp[0] = '\0';
-            if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
-                say_label(296);
-            } else if (!Vehs[first_vehicle_id].faction_id) {
-                say_label(295);
-            } else {
-                say_label(294);
-            }
-            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
-        }
-    }
-
-    int column_x = text_x;
-    // Mac 0x850..0x864 adds the selected height to text_y; the image loads
-    // text_y into a round-robin temporary (0x4222CF ecx), not a held register.
-    int row_y = text_y + (wide ? panel_height : 4);
-    StringTemp[0] = '\0';
-    if (Vehs[first_vehicle_id].faction_id
-        && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && !Language) {
-        // says() here gives the image's extra round-robin temporary (0x422315).
-        says(get_adjective(Vehs[first_vehicle_id].faction_id));
-        space();
-    }
-    says(VehPrototypes[Vehs[first_vehicle_id].proto_id].veh_name);
-    if (Vehs[first_vehicle_id].faction_id
-        && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && Language) {
-        space();
-        paren_on();
-        // A plain strcat here: says() at this row costs 42 fe rows (parse_set's
-        // stores are scheduled around its argument).
-        strcat(StringTemp, get_noun(Vehs[first_vehicle_id].faction_id));
-        paren_off();
-    }
-    if (GameDataStateStorage.fields_.game_state_ & 0x80) {
-        paren_on();
-        // The one written-out say_num (w1 r78). Every site in the image and the Mac
-        // (0x97444) is the same _itoa + strcat code, so the spelling only
-        // changes symbol numbering. Written out here, the psi row uses say_num:
-        // the first portrait's `right - left - width` order matches 0x421EF8
-        // and the 0x42279D rotation is gone (145 -> 26 fe rows). Written out
-        // at the psi row: 145. All ten as say_num: 33.
-        say_num(first_vehicle_id);
-        paren_off();
-    }
-    MainInterfaceGlobal.set_font(find_font(Win::screen_width_ != 800 ? 16 : 12, 1), 0, 0, 0);
-    set_text_colors(ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction], ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction]);
-    row_y = MainInterfaceGlobal.wrap_cent(StringTemp, text_x, row_y, wide ? width / 2 : width);
-    MainInterfaceGlobal.set_font(&font_main, 0, 0, 0);
-    MainInterfaceGlobal.set_text_color(MessageWinTextColor, -1, 1, 1);
-    if (wide) {
-        column_x = text_x + width / 2;
-        row_y = text_y + 5;
-    }
-    StringTemp[0] = '\0';
-    say_stats_3(Vehs[first_vehicle_id].proto_id);
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
-
-    if (!both_artifacts) {
-        StringTemp[0] = '\0';
-        // Three says(table_text()) arms, as in the Mac twin (three Strings::get
-        // calls); VC6 merges the tails into the image's one call. The former
-        // `char *name` local held row_y in ebx here; this form gives the image's
-        // ebx to psi_label (0x42255E) and row_y its memory home (0x422550).
-        // w1 r66: 263 -> 269 fe rows, the register cross-shape resolved.
-        if (psi_label) {
-            say_label(196);
-        } else if (first_vehicle_id == second_vehicle_id
-                   && (!(flags & 2)
-                       || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
-            says(table_text(Armor[VehPrototypes[Vehs[first_vehicle_id].proto_id].armor_id].name));
+    for (;;) {
+        int width;
+        int text_x;
+        int text_y;
+        if (first_vehicle_id != second_vehicle_id) {
+            width = rect_width(&inner_rects[0]);
+            text_x = inner_rects[0].left;
+            text_y = inner_rects[0].top;
+            MainInterfaceGlobal.set_clip(&inner_rects[0]);
         } else {
-            says(table_text(Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name));
+            width = rect_width(&inner_rects[1]);
+            text_x = inner_rects[1].left;
+            text_y = inner_rects[1].top;
+            MainInterfaceGlobal.set_clip(&inner_rects[1]);
         }
-        if (attack_odds >= 0 && defense_odds >= 0) {
-            say_colon();
-            if (first_vehicle_id == second_vehicle_id
-                && (!(flags & 2)
-                    || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
-                if (psi_label) {
-                    say_num(Rules.psi_combat_ratio_def[
+        if (wide) {
+            // No half_width local (w1 r77): every site writes `width / 2`. The Mac
+            // twin computes it four times (srawi at 0x97188 for veh_draw and the
+            // label, 0x97500, 0x97564, 0x97598 for the wrap rows). VC6 CSEs the
+            // veh_draw/label pair into one temporary, spilled at 0x42216A and
+            // reloaded at 0x42229E, and the wrap rows into another; both share
+            // -0x1C. A named local keeps edi across these calls instead (frame
+            // 0x3FC, 296 fe rows; 255-269 with only the label recomputing).
+            veh_draw(&MainInterfaceGlobal, first_vehicle_id,
+                     text_x + (width / 2 - panel_height) / 2, text_y,
+                     Win::screen_width_ == 800 ? -5 : 0, 0, 0);
+            // veh_health expanded, its two range() calls out of line (0x00422F00):
+            // nested sites share veh_health's body budget, divided by the inline
+            // sites after it in battle_report (MATCHING_GUIDE 2.8 rule 8). The
+            // says() rows below supply that count; with the plain strcat spelling
+            // the outer range expands. The later written-out sum stays at level 1
+            // and expands both.
+            if (!veh_health(first_vehicle_id)) {
+                // Image 0x4221EB..0x422202 and Mac 0x754: the label's y is computed
+                // right after the hit-point test, before set_font (edi in the image).
+                int label_y = text_y + panel_height / 2 / 2;
+                MainInterfaceGlobal.set_font(&font_alt, 0, 0, 0);
+                MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
+                StringTemp[0] = '\0';
+                if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
+                    say_label(296);
+                } else if (!Vehs[first_vehicle_id].faction_id) {
+                    say_label(295);
+                } else {
+                    say_label(294);
+                }
+                MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
+            }
+        }
+
+        int column_x = text_x;
+        // Mac 0x850..0x864 adds the selected height to text_y; the image loads
+        // text_y into a round-robin temporary (0x4222CF ecx), not a held register.
+        int row_y = text_y + (wide ? panel_height : 4);
+        StringTemp[0] = '\0';
+        if (Vehs[first_vehicle_id].faction_id
+            && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && !Language) {
+            // says() here gives the image's extra round-robin temporary (0x422315).
+            says(get_adjective(Vehs[first_vehicle_id].faction_id));
+            space();
+        }
+        says(VehPrototypes[Vehs[first_vehicle_id].proto_id].veh_name);
+        if (Vehs[first_vehicle_id].faction_id
+            && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && Language) {
+            space();
+            paren_on();
+            // A plain strcat here: says() at this row costs 42 fe rows (parse_set's
+            // stores are scheduled around its argument).
+            strcat(StringTemp, get_noun(Vehs[first_vehicle_id].faction_id));
+            paren_off();
+        }
+        if (GameDataStateStorage.fields_.game_state_ & 0x80) {
+            paren_on();
+            // The one written-out say_num (w1 r78). Every site in the image and the Mac
+            // (0x97444) is the same _itoa + strcat code, so the spelling only
+            // changes symbol numbering. Written out here, the psi row uses say_num:
+            // the first portrait's `right - left - width` order matches 0x421EF8
+            // and the 0x42279D rotation is gone (145 -> 26 fe rows). Written out
+            // at the psi row: 145. All ten as say_num: 33.
+            say_num(first_vehicle_id);
+            paren_off();
+        }
+        MainInterfaceGlobal.set_font(find_font(Win::screen_width_ != 800 ? 16 : 12, 1), 0, 0, 0);
+        set_text_colors(ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction], ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction]);
+        row_y = MainInterfaceGlobal.wrap_cent(StringTemp, text_x, row_y, wide ? width / 2 : width);
+        MainInterfaceGlobal.set_font(&font_main, 0, 0, 0);
+        MainInterfaceGlobal.set_text_color(MessageWinTextColor, -1, 1, 1);
+        if (wide) {
+            column_x = text_x + width / 2;
+            row_y = text_y + 5;
+        }
+        StringTemp[0] = '\0';
+        say_stats_3(Vehs[first_vehicle_id].proto_id);
+        row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
+
+        if (!both_artifacts) {
+            StringTemp[0] = '\0';
+            // Three says(table_text()) arms, as in the Mac twin (three Strings::get
+            // calls); VC6 merges the tails into the image's one call. The former
+            // `char *name` local held row_y in ebx here; this form gives the image's
+            // ebx to psi_label (0x42255E) and row_y its memory home (0x422550).
+            // w1 r66: 263 -> 269 fe rows, the register cross-shape resolved.
+            if (psi_label) {
+                say_label(196);
+            } else if (first_vehicle_id == second_vehicle_id
+                       && (!(flags & 2)
+                           || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
+                says(table_text(Armor[VehPrototypes[Vehs[first_vehicle_id].proto_id].armor_id].name));
+            } else {
+                says(table_text(Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name));
+            }
+            if (attack_odds >= 0 && defense_odds >= 0) {
+                say_colon();
+                if (first_vehicle_id == second_vehicle_id
+                    && (!(flags & 2)
+                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
+                    if (psi_label) {
+                        say_num(Rules.psi_combat_ratio_def[
+                            Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad]);
+                    } else {
+                        say_num(armor_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
+                    }
+                } else if (psi_label) {
+                    say_num(Rules.psi_combat_ratio_atk[
                         Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad]);
                 } else {
-                    say_num(armor_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
+                    say_num(offense_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
                 }
-            } else if (psi_label) {
-                say_num(Rules.psi_combat_ratio_atk[
-                    Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad]);
-            } else {
-                say_num(offense_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
+                row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
             }
-            row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
         }
-    }
 
-    StringTemp[0] = '\0';
-    say_morale(first_vehicle_id,
-               first_vehicle_id == second_vehicle_id ? first_faction : second_faction);
-    say_colon();
-    const int morale = (VehBattleInitialMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
-    if (morale >= 0) {
-        says("+");
-    }
-    say_num(morale);
-    says("%");
-    space();
-    space();
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
-    // The modifier rows clear StringTemp before the loop and at the end of
-    // each row: the image's clears sit between the guard test and its jle
-    // (0x00422884) and between the back-edge compare and jl (0x00422950),
-    // with no clear at the top of the body (0x004228B1).
-    // Mac witness (0xD98 / 0xE0C): morale indexes with the comparison
-    // itself, and `side` is computed after the morale row's wrap. The image
-    // CSEs both into one sete (0x4227D5) kept in edi through the loop
-    // (0x42287B `[edi*4 + BattleStateWords]`, no hoisted address, `i` at
-    // -0x18, row_y in ebx). A `side` declared before morale puts it in
-    // memory and hoists &BattleStateWords[side] (reginverse: 3 -> 0
-    // disagreeing pieces).
-    const int side = first_vehicle_id == second_vehicle_id;
-    StringTemp[0] = '\0';
-    for (int i = 0; i < BattleStateWords[side]; i++) {
-        says(CombatBonusLabels[side * BattleModifierSlots + i]);
-        space();
-        if (BattleModifierAmounts[side * BattleModifierSlots + i] >= 0) {
+        StringTemp[0] = '\0';
+        say_morale(first_vehicle_id,
+                   first_vehicle_id == second_vehicle_id ? first_faction : second_faction);
+        say_colon();
+        const int morale = (VehBattleInitialMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
+        if (morale >= 0) {
             says("+");
         }
-        say_num(BattleModifierAmounts[side * BattleModifierSlots + i]);
+        say_num(morale);
         says("%");
+        space();
+        space();
         row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
+        // The modifier rows clear StringTemp before the loop and at the end of
+        // each row: the image's clears sit between the guard test and its jle
+        // (0x00422884) and between the back-edge compare and jl (0x00422950),
+        // with no clear at the top of the body (0x004228B1).
+        // Mac witness (0xD98 / 0xE0C): morale indexes with the comparison
+        // itself, and `side` is computed after the morale row's wrap. The image
+        // CSEs both into one sete (0x4227D5) kept in edi through the loop
+        // (0x42287B `[edi*4 + BattleStateWords]`, no hoisted address, `i` at
+        // -0x18, row_y in ebx). A `side` declared before morale puts it in
+        // memory and hoists &BattleStateWords[side] (reginverse: 3 -> 0
+        // disagreeing pieces).
+        const int side = first_vehicle_id == second_vehicle_id;
         StringTemp[0] = '\0';
-    }
+        for (int i = 0; i < BattleStateWords[side]; i++) {
+            says(CombatBonusLabels[side * BattleModifierSlots + i]);
+            space();
+            if (BattleModifierAmounts[side * BattleModifierSlots + i] >= 0) {
+                says("+");
+            }
+            say_num(BattleModifierAmounts[side * BattleModifierSlots + i]);
+            says("%");
+            row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
+            StringTemp[0] = '\0';
+        }
 
-    StringTemp[0] = '\0';
-    say_label(328);
-    say_colon();
-    says("{");
-    say_num((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) >> 8);
-    says(".");
-    const int hundredths =
-        ((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) & 0xFF) * 100 >> 8;
-    if (hundredths < 10) {
-        says("0");
-    }
-    say_num(hundredths);
-    says("}");
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
+        StringTemp[0] = '\0';
+        say_label(328);
+        say_colon();
+        says("{");
+        say_num((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) >> 8);
+        says(".");
+        const int hundredths =
+            ((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) & 0xFF) * 100 >> 8;
+        if (hundredths < 10) {
+            says("0");
+        }
+        say_num(hundredths);
+        says("}");
+        row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 
-    StringTemp[0] = '\0';
-    say_label(121);
-    say_colon();
-    says("{");
-    say_num(veh_health(first_vehicle_id));
-    says("}");
-    MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
-
-    if (first_vehicle_id != second_vehicle_id) {
+        StringTemp[0] = '\0';
+        say_label(121);
+        say_colon();
+        says("{");
+        say_num(veh_health(first_vehicle_id));
+        says("}");
+        MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
+        if (first_vehicle_id == second_vehicle_id) break;
         first_vehicle_id = second_vehicle_id;
-        goto again;
     }
 
     MapWinCaptionScale = -1;

@@ -702,13 +702,11 @@ int Win::init(int x, int y, int width, int height, char * caption,
     int inset;
     if ((this->iFlags_ & 0x10) != 0) {
         inset = this->caption_height_;
-    } else if ((this->iFlags_ & 0x20) != 0) {
-        goto no_top;
-    } else {
+        this->top_inset_ = inset;
+    } else if ((this->iFlags_ & 0x20) == 0) {
         inset = this->border_thickness_;
+        this->top_inset_ = inset;
     }
-    this->top_inset_ = inset;
-no_top:
     if ((this->iFlags_ & 0x400) != 0) {
         inset = this->border_thickness_;
         this->corner_inset_ = inset;

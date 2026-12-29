@@ -348,17 +348,17 @@ int AlphaMenu::check(int veh_id) {
     if (!IsMultiplayerNet && !IsMultiplayerPBEM &&
         !(GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN)) {
         show_menu_item(0, 0x5C);
+        show_menu_item(0, 0x5A);
     } else {
         if (IsMultiplayerNet || IsMultiplayerPBEM) {
             hide_menu_item(0, 0x5C);
         }
         if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
             hide_menu_item(0, 0x5A);
-            goto expansion_gate;
+        } else {
+            show_menu_item(0, 0x5A);
         }
     }
-    show_menu_item(0, 0x5A);
-expansion_gate:
     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x200000) {
         show_menu_item(2, 0x205);
         show_menu_item(2, 0x206);
