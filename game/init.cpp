@@ -3558,7 +3558,7 @@ int __cdecl map_menu(int quick_start) {
     setup.opening_window_snapshot_ = OpeningWindow;
     int choice;
 
-map_menu_retry:
+    for (;;) {
     MapSetupStatus = 0;
     popup.start("MAPMENU");
     choice = DefaultPrefs.map_type;
@@ -3572,7 +3572,7 @@ map_menu_dispatch:
     switch (choice) {
     case 0:
     case 1:
-        if (size_of_planet(quick_start) != 0) goto map_menu_retry;
+        if (size_of_planet(quick_start) != 0) continue;
         if (MapSetupStatus != 0) {
             if (choice == 1) {
                 // A cancelled custom planet re-runs the size choice, not the menu.
@@ -3586,11 +3586,11 @@ map_menu_dispatch:
         break;
     case 2:
         if (load_planet_map("maps\\xplanet.mp") != 0)
-            goto map_menu_retry;
+            continue;
         break;
     case 3:
         if (load_planet_map("maps\\xplanetx.mp") != 0)
-            goto map_menu_retry;
+            continue;
         break;
     case 4:
         if (load_map() == 0) {
@@ -3598,11 +3598,12 @@ map_menu_dispatch:
             break;
         }
         quick_start = 0;
-        goto map_menu_retry;
+        continue;
     }
 
-    if (config_game(quick_start) == 0) return 0;
-    goto map_menu_retry;
+    if (config_game(quick_start) == 0) break;
+    }
+    return 0;
 }
 
 

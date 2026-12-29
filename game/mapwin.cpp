@@ -6237,43 +6237,21 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
         return;
     }
 
-    KeyStateFn get_key_state = &::GetAsyncKeyState;
+    if ((HIBYTE(GetAsyncKeyState(VK_SHIFT)) && HIBYTE(GetAsyncKeyState(VK_CONTROL))) ||
+        ((GetKeyState(VK_SCROLL) & 1) && !HIBYTE(GetAsyncKeyState(VK_CONTROL)))) {
+        if (GameDataStateStorage.fields_.game_state_ & 0x40) {
+            this->editor_drag_ = 2;
+            this->editor_last_y_ = -1;
+            this->editor_last_x_ = -1;
 
-    unsigned char shift_down = 0;
-    shift_down = (unsigned short)get_key_state(0x10) >> 8;
-    if (shift_down) {
-        unsigned char ctrl_down = 0;
-        ctrl_down = (unsigned short)get_key_state(0x11) >> 8;
-        if (ctrl_down) {
-            goto check_flag;
+            grab_pointer();
+            on_mouse_move(x_coord, y_coord);
+            return;
         }
     }
-
-    if (!(::GetKeyState(0x91) & 1)) {
-        goto abort;
-    }
-
-    {
-        unsigned char ctrl_down2 = 0;
-        ctrl_down2 = (unsigned short)get_key_state(0x11) >> 8;
-        if (ctrl_down2) {
-            goto abort;
-        }
-    }
-
-check_flag:
-    if (GameDataStateStorage.fields_.game_state_ & 0x40) {
-        this->editor_drag_ = 2;
-        this->editor_last_y_ = -1;
-        this->editor_last_x_ = -1;
-
-        grab_pointer();
-        on_mouse_move(x_coord, y_coord);
+    if (HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
         return;
     }
-
-abort:
-    get_key_state(0x11);
 }
 
 // The first extra receiver is WorldClimateWorldWin's complete embedded MapWin:

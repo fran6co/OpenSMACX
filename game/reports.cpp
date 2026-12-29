@@ -1296,7 +1296,7 @@ int ReportWin::on_key_click(int, int code) {
         on_button_clicked(1);
     } else if (code >= VK_F2 && code <= VK_F8) {
         if (ReportIfGlobal.report_category_ == code - ReportKeyOffset) ReportIfGlobal.done();
-        else if (code == 0x71) goto labs;
+        else if (code == 0x71) report_labs();
         else if (code == 0x72) report_energy();
         else if (code == 0x73) report_ops();
         else if (code == 0x74) report_projects();
@@ -1345,7 +1345,7 @@ int ReportWin::on_key_click(int, int code) {
         return 1;
     rotate:
         switch (ReportIfGlobal.report_category_) {
-        case 2: labs: report_labs(); break;
+        case 2: report_labs(); break;
         case 3: report_energy(); break;
         case 4: report_ops(); break;
         case 5: report_projects(); break;
