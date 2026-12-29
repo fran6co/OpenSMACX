@@ -22,7 +22,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825e8 selects original initializer0x496900..0x496916, registering fini0x496920..0x49692a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportIfGlobal@@3VReportIf@@A identifies original storage0x885f38. Startup arguments/calls: call 0x4ad170; push 0x496920. Cleanup receiver/calls: mov ecx, 0x885f38; jmp 0x4acda0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/reportif.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportIfGlobal@@3VReportIf@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "alpha.h"  // Labels
+#include "council.h"
 #include "map.h"
 #include "buttongroup.h"
 #include "faction.h"  // Players
@@ -52,13 +52,12 @@
 #include "font_metrics.h"
 #include "random.h"
 #include "worldwin.h"
-#include "popup.h"
 #include "mapwin.h"
 #include "strings.h"  // StringTable, StringTemp
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
 #include "technology.h"  // has_tech_call
-#include "council.h"
+#include "alpha.h"  // Labels
 #include <vfw.h>
 
 // Every report renderer pushes these shared separator objects (0x00682820
@@ -802,16 +801,16 @@ void ReportWin::on_left_click(int x, int y) {
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
-                            const unsigned int governor = BaseCurrent->governor;
-                            if ((governor & 0x80000000u) && (governor & 0x8000000u)) {
-                                BaseCurrent->governor = governor & 0x7FFFFFFFu;
+                            if ((BaseCurrent->governor & 0x80000000) && (BaseCurrent->governor & 0x8000000)) {
+                                BaseCurrent->governor &= 0x7FFFFFFF;
                             } else {
-                                unsigned category;
-                                if (governor & 0x1000000u) category = 0;
-                                else if (governor & 0x2000000u) category = 1;
-                                else category = ((~governor & 0x4000000u) | 0x8000000u) >> 26;
-                                BaseCurrent->governor = governor | 0x80000000u;
-                                BaseCurrent->governor &= 0xF0FFFFFFu;
+                                int category;
+                                if (BaseCurrent->governor & 0x1000000) category = 0;
+                                else if (BaseCurrent->governor & 0x2000000) category = 1;
+                                else if (BaseCurrent->governor & 0x4000000) category = 2;
+                                else category = 3;
+                                BaseCurrent->governor |= 0x80000000;
+                                BaseCurrent->governor &= 0xF0FFFFFF;
                                 switch (category) {
                                 case 0: BaseCurrent->governor |= 0x2000000u; break;
                                 case 1: BaseCurrent->governor |= 0x4000000u; break;
@@ -885,11 +884,14 @@ void ReportWin::on_left_click(int x, int y) {
                 // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG63841 0x00496E10
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
-                int i;
-                for (i = 20; i > 0; --i) {
-                    if (BaseCurrent->resource_sqr_radius & (1 << i)) break;
+                int found = -1;
+                for (int i = 20; i > 0; --i) {
+                    if (BaseCurrent->resource_sqr_radius & (1 << i)) {
+                        found = i;
+                        break;
+                    }
                 }
-                if (i > 0) BaseCurrent->resource_sqr_radius &= ~(1 << i);
+                if (found > 0) BaseCurrent->resource_sqr_radius &= ~(1 << found);
                 ++BaseCurrent->specialist_total;
                 base_compute(1);
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
