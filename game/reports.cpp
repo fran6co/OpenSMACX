@@ -7617,18 +7617,6 @@ void ReportIF::close_sat() {
 // symbol    ?draw_security@ReportIF@@QAEXXZ
 // TRIED: literal register-transliteration (eax/ecx/edx/ebx/edi locals) compiles and is a faithful line-by-line transcription (verified box_sprite/set_font/write_* arg order and the 0x9ab898 flag-byte stride=0x34 against raw disasm, not Ghidra which mis-scaled it to 0x1a); compiler emits a frameless prologue (sub) where original is framed (push ebp/mov ebp,esp) - #0 divergence. Not chased further given size (2084 bytes).
 void ReportIF::draw_security() {
-    // WORKAROUND(decl): five dead locals. The inset block's `right - inset -
-    // left` order (0x004ABAE8) is a tie VC6 breaks by the function's count
-    // of referenced locals mod 8 (781bedc58e, draw_intel); with the width
-    // through the &info_panel_rect_ pointer (left reloaded through ebx, top read
-    // direct, 0x004ABADA) only +5 (mod 8) gives the image. No natural
-    // spelling of the missing locals found (loop-scope moves do not count;
-    // a named label index counts one). Cleanup: find the original's locals.
-    { int q0 = 0; }
-    { int q1 = 0; }
-    { int q2 = 0; }
-    { int q3 = 0; }
-    { int q4 = 0; }
     MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
@@ -7679,18 +7667,12 @@ void ReportIF::draw_security() {
         clear();
         say_label(0x38B + filter);
         MainInterfaceGlobal.write_l(StringTemp, draw_x_, draw_y_);
-        char active_text[80];
-        char queued_text[80];
-        char lost_text[80];
         clear();
-        itoa(active, active_text, 10);
-        says(active_text);
+        say_num(active);
         says("-");
-        itoa(queued, queued_text, 10);
-        says(queued_text);
+        say_num(queued);
         says("-");
-        itoa(lost, lost_text, 10);
-        says(lost_text);
+        say_num(lost);
         MainInterfaceGlobal.write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
         spot_.add(filter, 0, &draw_workspace_rect_);
