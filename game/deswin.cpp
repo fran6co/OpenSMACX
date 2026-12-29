@@ -2898,46 +2898,6 @@ int DesignWin::on_key_click(int character, int key) {
 }
 
 // ---- component picker -----------------------------------------------------
-template <typename Record>
-static int picker_row_before(int selected, const Record *records, int count) {
-    int row = 0;
-    for (int index = 0; index < count; ++index) {
-        if (records[index].preq_tech >= -1) {
-            if (index == selected) return row;
-            ++row;
-        }
-    }
-    return row;
-}
-
-template <typename Record>
-static int picker_record_at(int row, const Record *records, int count) {
-    int index;
-    for (index = 0; index < count; ++index) {
-        if (records[index].preq_tech >= -1) {
-            if (row == 0) break;
-            --row;
-        }
-    }
-    return index;
-}
-
-static const int DesignSelectableChassisCount = CHSI_MISSILE + 1;
-
-static void redraw_design_picker_changes(DesignWin *window) {
-    window->check_abil();
-    window->draw_chassis(0);
-    window->draw_armor(0);
-    window->draw_reactor(0);
-    window->draw_weapon(0);
-    window->draw_vehicle(0);
-    window->draw_special_1(0);
-    window->draw_special_2(0);
-    window->draw_flash();
-    window->draw_info();
-    window->on_update();
-}
-
 // check_abil uses the class's named selection state and the project Rules
 // object rather than reproducing the seed's byte-offset view.
 // ORIGINAL: 0x00439C00 ?check_abil@DesignWin@@QAEXXZ 0x00439C00-0x00439D24 BYTE_EXACT
@@ -3042,23 +3002,16 @@ void DesignWin::suggest_abil(int ability) {
 
 
 void DesignWin::delete_abil(int ability) {
-    if ((ability & protoAbilityFlags_) != 0) {
-        protoAbilityFlags_ &= ~ability;
-        int *ability_ids = protoAbilityIDs_;
-        for (int reset = 0; reset < 2; ++reset) ability_ids[reset] = -1;
-        int i = 0;
-        do {
-            if ((protoAbilityFlags_ & (1u << i)) != 0) {
-                for (int slot = 0; slot < 2; ++slot) {
-                    if (ability_ids[slot] < 0) {
-                        protoAbilityIDs_[slot] = i;
-                        break;
-                    }
+    if (!(protoAbilityFlags_ & ability)) return;
+    protoAbilityFlags_ &= ~ability;
+    for (int slot = 0; slot < 2; ++slot) protoAbilityIDs_[slot] = -1;
+    for (int i = 0; i < 0x1d; ++i)
+        if (protoAbilityFlags_ & (1 << i))
+            for (int slot = 0; slot < 2; ++slot)
+                if (protoAbilityIDs_[slot] < 0) {
+                    protoAbilityIDs_[slot] = i;
+                    break;
                 }
-            }
-            ++i;
-        } while (i < 0x1d);
-    }
 }
 
 
@@ -3066,15 +3019,25 @@ void DesignWin::delete_abil(int ability) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/00439f20.cpp", "RulesChassis in src/veh.h", "DesignWin component members in src/designwin.h", "SelectPartWin::exec homed from git:b949aeb4428b591965bb48bc674e8159b67bf730:src/selectpartwin.cpp to src/designwin.cpp"], "reason": "Open the chassis picker, translate its eligible-row result into the chassis table, preserve chassis-dependent weapon and ability constraints, and redraw the design preview."}
 void DesignWin::select_chassis() {
     SelectPartWin picker;
-    const int row = picker_row_before(protoChassisType_, Chassis,
-                                      DesignSelectableChassisCount);
+    int row = 0;
+    for (int i = 0; i < MaxChassisNum; ++i) {
+        if (Chassis[i].preq_tech >= -1) {
+            if (i == protoChassisType_) break;
+            ++row;
+        }
+    }
     RECT rect = client_rect_;
-    const int selected_row = picker.exec(
+    int selected_row = picker.exec(
         rect.left, rect.top, factionID_, 0, row,
         protoChassisType_, protoWeaponType_, protoArmorType_,
         protoAbilityFlags_, protoReactorType_, SpotlightColorTable);
-    const int next_chassis = picker_record_at(selected_row, Chassis,
-                                              DesignSelectableChassisCount);
+    int next_chassis;
+    for (next_chassis = 0; next_chassis < MaxChassisNum; ++next_chassis) {
+        if (Chassis[next_chassis].preq_tech >= -1) {
+            if (selected_row == 0) break;
+            --selected_row;
+        }
+    }
     const int previous_kind = Chassis[protoChassisType_].triad;
     protoChassisType_ = next_chassis;
 
@@ -3103,37 +3066,46 @@ void DesignWin::select_chassis() {
                     protoWeaponType_ = 0;
                 }
             }
-        } else if ((protoAbilityFlags_ & 2) != 0) {
-            protoAbilityFlags_ &= ~2U;
-            for (int slot = 0; slot < 2; ++slot) {
-                protoAbilityIDs_[slot] = -1;
-            }
-            for (int bit = 0; bit < 0x1d; ++bit) {
-                if ((protoAbilityFlags_ & (1U << bit)) == 0) continue;
-                for (int slot = 0; slot < 2; ++slot) {
-                    if (protoAbilityIDs_[slot] < 0) {
-                        protoAbilityIDs_[slot] = bit;
-                        break;
-                    }
-                }
-            }
+        } else {
+            delete_abil(2);
         }
     }
-    redraw_design_picker_changes(this);
+    check_abil();
+    draw_chassis(0);
+    draw_armor(0);
+    draw_reactor(0);
+    draw_weapon(0);
+    draw_vehicle(0);
+    draw_special_1(0);
+    draw_special_2(0);
+    draw_flash();
+    draw_info();
+    on_update();
 }
 
 // ORIGINAL: 0x0043A300 ?select_weapon@DesignWin@@QAEXXZ 0x0043A300-0x0043A754;0x00654281-0x00654306 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/0043a300.cpp", "RulesWeapon/RulesArmor in src/veh.h", "DesignWin component members in src/designwin.h", "SelectPartWin::exec homed from git:b949aeb4428b591965bb48bc674e8159b67bf730:src/selectpartwin.cpp to src/designwin.cpp"], "reason": "Open the weapon picker, apply the selected record's chassis restrictions, update implicit abilities, and redraw the design preview."}
 void DesignWin::select_weapon() {
     SelectPartWin picker;
-    const int row = picker_row_before(protoWeaponType_, Weapon, MaxWeaponNum);
+    int row = 0;
+    for (int i = 0; i < MaxWeaponNum; ++i) {
+        if (Weapon[i].preq_tech >= -1) {
+            if (i == protoWeaponType_) break;
+            ++row;
+        }
+    }
     RECT rect = client_rect_;
-    const int selected_row = picker.exec(
+    int selected_row = picker.exec(
         rect.left, rect.top, factionID_, 1, row,
         protoChassisType_, protoWeaponType_, protoArmorType_,
         protoAbilityFlags_, protoReactorType_, SpotlightColorTable);
-    const int selected_weapon = picker_record_at(selected_row, Weapon,
-                                                 MaxWeaponNum);
+    int selected_weapon;
+    for (selected_weapon = 0; selected_weapon < MaxWeaponNum; ++selected_weapon) {
+        if (Weapon[selected_weapon].preq_tech >= -1) {
+            if (selected_row == 0) break;
+            --selected_row;
+        }
+    }
     const int previous_offense = Weapon[protoWeaponType_].offense_rating;
     const int previous_weapon = protoWeaponType_;
     protoWeaponType_ = selected_weapon;
@@ -3170,9 +3142,8 @@ void DesignWin::select_weapon() {
     if (protoAbilityFlags_ == 0 && protoWeaponType_ != previous_weapon) {
         // The image keeps this write-only byte store (0x0043A51A); only a
         // memory-resident local reproduces it.
-        volatile char offense;
-        if (previous_offense <= 1) {
-            offense = Weapon[protoWeaponType_].offense_rating;
+        if (previous_offense <= 1 && Weapon[protoWeaponType_].offense_rating > 1) {
+            delete_abil(0x200);
         }
         if (Weapon[protoWeaponType_].mode == 7) suggest_abil(0x80000);
         if (Weapon[protoWeaponType_].mode == 9) suggest_abil(1);
@@ -3200,13 +3171,26 @@ void DesignWin::select_weapon() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/0043a760.cpp", "RulesArmor/RulesWeapon in src/veh.h", "DesignWin component members in src/designwin.h", "SelectPartWin::exec homed from git:b949aeb4428b591965bb48bc674e8159b67bf730:src/selectpartwin.cpp to src/designwin.cpp"], "reason": "Open the armor picker, preserve the armor/weapon compatibility suggestion, and redraw the design preview."}
 void DesignWin::select_armor() {
     SelectPartWin picker;
-    const int row = picker_row_before(protoArmorType_, Armor, MaxArmorNum);
+    int row = 0;
+    for (int i = 0; i < MaxArmorNum; ++i) {
+        if (Armor[i].preq_tech >= -1) {
+            if (i == protoArmorType_) break;
+            ++row;
+        }
+    }
     RECT rect = client_rect_;
-    const int selected_row = picker.exec(
+    int selected_row = picker.exec(
         rect.left, rect.top, factionID_, 2, row,
         protoChassisType_, protoWeaponType_, protoArmorType_,
         protoAbilityFlags_, protoReactorType_, SpotlightColorTable);
-    protoArmorType_ = picker_record_at(selected_row, Armor, MaxArmorNum);
+    int selected;
+    for (selected = 0; selected < MaxArmorNum; ++selected) {
+        if (Armor[selected].preq_tech >= -1) {
+            if (selected_row == 0) break;
+            --selected_row;
+        }
+    }
+    protoArmorType_ = selected;
     if (Armor[protoArmorType_].defense_rating > 1 &&
         Weapon[protoWeaponType_].offense_rating <= 1) {
         suggest_abil(0x200);
@@ -3225,15 +3209,26 @@ void DesignWin::select_armor() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/unrecovered/0043aa00.cpp", "RulesReactor in src/veh.h", "DesignWin component members in src/designwin.h", "SelectPartWin::exec homed from git:b949aeb4428b591965bb48bc674e8159b67bf730:src/selectpartwin.cpp to src/designwin.cpp"], "reason": "Open the reactor picker, translate its enabled-row result, update the reactor selection, and redraw the design preview."}
 void DesignWin::select_reactor() {
     SelectPartWin picker;
-    const int row = picker_row_before(protoReactorType_, Reactor,
-                                      MaxReactorNum);
+    int row = 0;
+    for (int i = 0; i < MaxReactorNum; ++i) {
+        if (Reactor[i].preq_tech >= -1) {
+            if (i == protoReactorType_) break;
+            ++row;
+        }
+    }
     RECT rect = client_rect_;
-    const int selected_row = picker.exec(
+    int selected_row = picker.exec(
         rect.left, rect.top, factionID_, 3, row,
         protoChassisType_, protoWeaponType_, protoArmorType_,
         protoAbilityFlags_, protoReactorType_, SpotlightColorTable);
-    protoReactorType_ = picker_record_at(selected_row, Reactor,
-                                         MaxReactorNum);
+    int selected;
+    for (selected = 0; selected < MaxReactorNum; ++selected) {
+        if (Reactor[selected].preq_tech >= -1) {
+            if (selected_row == 0) break;
+            --selected_row;
+        }
+    }
+    protoReactorType_ = selected;
     check_abil();
     draw_reactor(0);
     draw_vehicle(0);

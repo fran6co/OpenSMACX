@@ -861,10 +861,7 @@ void __cdecl FileWin::filebox_draw(GraphicWin *window, int item_kind, int,
 Status: Complete
 */
 int __cdecl FileWin::init_class() {
-    if (s_filewin_text_ptr != NULL) {
-        free_if_set(s_filewin_text_ptr);
-        s_filewin_text_ptr = NULL;
-    }
+    close_class();
 // RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50038 0x00614D90
 // RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50039 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
@@ -874,10 +871,7 @@ int __cdecl FileWin::init_class() {
     if (str == 0) {
         return 1;
     }
-    if (s_filewin_text_ptr != NULL) {
-        free_if_set(s_filewin_text_ptr);
-        s_filewin_text_ptr = NULL;
-    }
+    close_class();
     s_filewin_text_ptr = (char *)mem_get(strlen(str) + 1);
     if (s_filewin_text_ptr == NULL) {
         return 4;

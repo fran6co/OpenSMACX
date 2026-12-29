@@ -823,11 +823,7 @@ Return Value: none
 Status: Complete
 */
 void Palette::init_palette_class(int use_system_colours) {
-    HPALETTE existing = PaletteInitialized;
-    if (existing) {
-        DeleteObject(existing);
-        PaletteInitialized = 0;
-    }
+    close_palette_class();
     // 0x404 is 4 + 256 * 4: a LOGPALETTE with a full 256-entry table.
     LOGPALETTE *header = (LOGPALETTE *)mem_get(0x404);
     if (!header) {

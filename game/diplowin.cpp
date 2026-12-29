@@ -417,19 +417,6 @@ found:
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/004415c0.cpp", "task:diplowin-button-handler-owner", "Pinned native button+2 fifteen-way dispatch, original local Popup lifetime; corrected final offline random state writes and row-directed treaty checks. Primary table slot44; real SubInterface remains independent. Preserve observed gender/plural assignment order."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
 // symbol    ?on_button_clicked@DiploWin@@UAEXH@Z
 // TRIED: 15-way jump table (resolved in the brief) transcribed as a switch/goto over (a1+2); same Popup-teardown-cascade shape as the other DiploWin/PickWin siblings, plus one extra pair of vtable-relative writes (self and self+0x444) for an embedded RadioButton this function's Dialogs region has that the others don't. Cases 5/6/8/9 (tech-trade and base-swap proposal loops) are the largest handlers and were transcribed at "good faith" fidelity - the array-scan/skip conditions and REL() bit tests were matched to the raw bytes but not independently re-verified a second time given the time remaining. sim 0.12-0.34.
-// WORKAROUND(inline): on_button_clicked scans side 0's offers for a tech
-// (type 0) entry five times with identical code. Written out, the function
-// keeps one more unit of /Ob2 budget than the image and its last early
-// ~Popup teardown (and the case 12 GenderDefault stores) come out one level
-// deeper; one small inline scan helper reproduces the image exactly. The
-// original helper's name and home are unknown.
-static inline bool diplo_tech_offered(const int *types, const int *values,
-                                      int count, int value) {
-  for (int i = 0; i < count; ++i)
-    if (types[i] == 0 && values[i] == value) return true;
-  return false;
-}
-
 void DiploWin::on_button_clicked(int button_id) {
   // The image's large local frame is one Popup/BasePop object. Its Dialogs,
   // Scroll, buttons, lists, Sprite and Heap are real owned subobjects, so the
@@ -442,10 +429,7 @@ void DiploWin::on_button_clicked(int button_id) {
       offer_state_[0] = 1;
       redraw();
       message_data(0x1509, faction_id_with_, 1, 0, 0, 0);
-      if (offer_state_[0] == 1 && offer_state_[1] == 1) {
-        message_data(0x150A, faction_id_with_, 0, 0, 0, 0);
-        if (IsMultiplayerPBEM != 0) do_it();
-      }
+      check_done();
       break;
 
     case 3: {
@@ -527,9 +511,14 @@ void DiploWin::on_button_clicked(int button_id) {
       for (int tech = 0; tech < 0x59; ++tech) {
         if (!has_tech(tech, faction_id_)) continue;
 
-        if (diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
-                               tech))
-          continue;
+        int ok = 1;
+        for (int i = 0; i < offer_count_[0]; ++i) {
+          if (offer_type_[0][i] == 0 && offer_value_[0][i] == tech) {
+            ok = 0;
+            break;
+          }
+        }
+        if (!ok) continue;
 
         const int counterpart_lacks_tech = !has_tech(tech, faction_id_with_);
         clear();
@@ -550,9 +539,14 @@ void DiploWin::on_button_clicked(int button_id) {
           continue;
 
         const int tech_id = faction + 0x59;
-        if (diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
-                               tech_id))
-          continue;
+        int ok = 1;
+        for (int i = 0; i < offer_count_[0]; ++i) {
+          if (offer_type_[0][i] == 0 && offer_value_[0][i] == tech_id) {
+            ok = 0;
+            break;
+          }
+        }
+        if (!ok) continue;
 
         clear();
         say_tech(StringTemp, tech_id, 1);
@@ -560,8 +554,14 @@ void DiploWin::on_button_clicked(int button_id) {
         ++line_count;
       }
 
-      if (!diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
-                              0x270F)) {
+      int ok = 1;
+      for (int i = 0; i < offer_count_[0]; ++i) {
+        if (offer_type_[0][i] == 0 && offer_value_[0][i] == 0x270F) {
+          ok = 0;
+          break;
+        }
+      }
+      if (ok) {
         clear();
         says(label_get(306));
         popup.item(StringTemp, 0x270F);
@@ -607,9 +607,14 @@ void DiploWin::on_button_clicked(int button_id) {
       for (int tech = 0; tech < 0x59; ++tech) {
         if (!has_tech(tech, faction_id_)) continue;
 
-        if (diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0], tech)
-            || has_tech(tech, faction_id_with_))
-          continue;
+        int ok = 1;
+        for (int i = 0; i < offer_count_[0]; ++i) {
+          if (offer_type_[0][i] == 0 && offer_value_[0][i] == tech) {
+            ok = 0;
+            break;
+          }
+        }
+        if (!ok || has_tech(tech, faction_id_with_)) continue;
         add_offer(0, 0, tech);
       }
 
@@ -621,8 +626,14 @@ void DiploWin::on_button_clicked(int button_id) {
         if (has_treaty(faction_id_with_, faction, 8) != 0) continue;
 
         const int tech_id = faction + 0x59;
-        if (!diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
-                                tech_id))
+        int ok = 1;
+        for (int i = 0; i < offer_count_[0]; ++i) {
+          if (offer_type_[0][i] == 0 && offer_value_[0][i] == tech_id) {
+            ok = 0;
+            break;
+          }
+        }
+        if (ok)
           add_offer(0, 0, tech_id);
       }
       add_offer(0, 0, 0x270F);

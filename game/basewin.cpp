@@ -4204,21 +4204,9 @@ void BaseWin::add_queue(int production_id, int insert) {
         queue_highlight_ = 0;
     }
 
-    for (int visited = 0, slot = 0; visited < BaseCurrent->queue_size + 1; ++visited, ++slot) {
-        if (BaseCurrent->queue_production_id[slot] == -0x45 && visited < BaseCurrent->queue_size) {
-            for (int following = slot; following < 9; ++following) {
-                BaseCurrent->queue_production_id[following] =
-                    BaseCurrent->queue_production_id[following + 1];
-            }
-            --BaseCurrent->queue_size;
-            if (selected_queue_slot_ > BaseCurrent->queue_size) {
-                int selected = BaseCurrent->queue_size;
-                if (selected <= 1) {
-                    selected = 1;
-                }
-                selected_queue_slot_ = selected;
-            }
-            draw_queue(1);
+    for (int i = 0; i < BaseCurrent->queue_size + 1; ++i) {
+        if (BaseCurrent->queue_production_id[i] == -0x45 && i < BaseCurrent->queue_size) {
+            delete_queue(i);
         }
         draw_production(1);
     }
