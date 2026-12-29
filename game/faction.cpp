@@ -43,14 +43,13 @@
 #include "tutorial_script.h"
 #include "socialwin.h"
 #include "random.h"
-#include "planwin.h"
+#include "datalink.h"
 #include "xpops.h"
 #include "diplopop.h"
 #include "infowin.h"
-#include "mapwin.h"
 #include "time.h"
 #include "log.h"  // log_say, which the net_* writers announce each move with
-#include "datalink.h"
+#include "planwin.h"
 #include "faction_agenda.h"
 #include "faction_inline.h"  // shared diplomacy helpers
 #include "crt_random.h"
@@ -5628,11 +5627,10 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                 net_set_treaty(other_faction_id, faction_id, 0x20, 1, 1);
             }
             diplo_unlock();
-            goto truce;
+            did_action = 1;
         }
     }
     if (did_action) {
-truce:
         if (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)) {
             return;
         }
