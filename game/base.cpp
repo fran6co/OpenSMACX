@@ -18,8 +18,7 @@
 #include "stdafx.h"
 #include "crt_random_inline.h"
 #include "council.h"
-#include "font_queue.h"
-#include "terraforming.h"
+#include "mapwin.h"
 #include "log.h"
 #include "popup.h"
 #include "infowin.h"
@@ -45,7 +44,7 @@
 #include "path.h"
 #include "datalink.h"
 #include "buffer.h"
-#include "mapwin.h"
+#include "terraforming.h"
 #include "alpha.h"
 #include "strings.h"
 #include "game.h"
@@ -804,23 +803,13 @@ int __cdecl cost_factor(int faction_id, int rsc_type, int base_id) {
     }
     if (!rsc_type) {
         int growth_factor = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::GROWTH];
-        if (base_id >= 0) {
-            if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
-                growth_factor += 2;
-            }
-            if (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE) {
-                growth_factor += 2;
-            }
+        if (base_id >= 0 && has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
+            growth_factor += 2;
         }
-        // WORKAROUND(decl): the lower bound is a named local. With the literal the
-        // has_fac expansion above tests the facility bit in place; the image
-        // materializes it (neg/sbb/neg into [ebp+8]) and so does this spelling
-        // (either bound named gives it; a const local, a pad local or a named
-        // copy of growth_factor does not). The same change inside range()
-        // (`int lo = min;`) keeps 0x00422F00 exact and fixes this function but
-        // loses nine exact functions tree-wide.
-        int growth_min = -2;
-        factor = (factor * (10 - range(growth_factor, growth_min, 5)) + 9) / 10;
+        if (base_id >= 0 && (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE)) {
+            growth_factor += 2;
+        }
+        factor = (factor * (10 - range(growth_factor, -2, 5)) + 9) / 10;
     } else if (rsc_type == RSC_MINERALS) {
         switch (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::INDUSTRY]) {
           case -7:
