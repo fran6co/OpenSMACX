@@ -4078,7 +4078,6 @@ void Win::update_menus() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int __stdcall Win::adjust_menus(HWND hwnd, LPARAM unused) {
-    (void)unused;
     Win *obj = reinterpret_cast<Win *>(
         // 0x0066934C: the image calls `[0x66934c]` at 0x005F0548.
         GetWindowLongA(hwnd, -0x15));
@@ -6892,8 +6891,6 @@ typedef int(__stdcall *Fn1)(void *);
 // RECOVERY_BINDING: v1 {"evidence": ["git:2bf26a91^:src/recovered/units/005f5d10.cpp:1; src/win.h slot 78; pinned original 0x005F5D4F-0x005F5DE0 reads the active Net and calls its two voice-start overloads and stop_voice"], "reason": "Restore the unclaimed original identity lost when this existing Win::on_key body was homed; retain the catalogue name separately from its current virtual emitted symbol. Original instruction decoding confirms entry and ret 0x10 at 0x005F5F50; the historical extent ends at 0x005F5F53."}
 // symbol    ?on_key@Win@@UAEXIJHI@Z
 void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
-    (void)repeat;
-    (void)scan;
 
     if (GetKeyState(0x10) & 0x8000) key |= 0x10000;
     if (GetKeyState(0x11) & 0x8000) key |= 0x20000;

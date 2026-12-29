@@ -4954,7 +4954,6 @@ void DesignWin::shut_that_badboy_down() {
 // TRIED: MISMATCH #9 'push' vs 'mov', not chased further (802B, one of the largest bodies in this batch): vtable slot001/slot057 retyped in this file to (int) / (int,int,int) from the call sites' push counts.
 int DesignWin::exec(int faction_id, int prototype_id) {
     Buffer execution_buffer;
-    (void)execution_buffer;
     int x;
     int y;
 

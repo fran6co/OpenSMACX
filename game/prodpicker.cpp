@@ -815,7 +815,6 @@ void ProdPicker::on_left_double_click(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00494280.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // symbol    ?on_key_click@ProdPicker@@UAEHHH@Z
 int ProdPicker::on_key_click(int repeat, int key) {
-    (void)repeat;
     const int oldFirst = first_visible_;
     const int oldSelection = selected_item_;
 
@@ -1007,7 +1006,6 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
     // second receives the mask sprite used while the Caviar preview is set up.
     Buffer localBuffer1;
     Buffer localBuffer2;
-    (void)owner;
 
     int status = 0;
     if (is_visible()) {

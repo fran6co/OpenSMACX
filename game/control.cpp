@@ -1123,9 +1123,8 @@ void __cdecl random_events(int mode) {
         for (i = 0; i < 9; i++) {
             tx = wrap_map_x(base.x + RadiusOffsetX[i]);
             ty = base.y + RadiusOffsetY[i];
-            if ((ty >= 0 && ty < (int)MapLatitudeBounds && tx >= 0 && tx < (int)MapLongitudeBounds) && bonus_at(tx, ty, 0)
-                && ((PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                    || (map_loc(tx, ty)->visibility & (1 << faction)))) {
+            if (on_map(tx, ty) && bonus_at(tx, ty, 0)
+                && is_known(tx, ty, faction)) {
                 int owner;
                 if (is_ocean(tx, ty)
                     || (owner = whose_territory(faction, tx, ty, 0, 0)) < 0
@@ -1141,8 +1140,7 @@ void __cdecl random_events(int mode) {
         if (!on_map(tx, ty)) {
             return;
         }
-        if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-            && !(map_loc(tx, ty)->visibility & (1 << faction))) {
+        if (!is_known(tx, ty, faction)) {
             return;
         }
         if (!is_ocean(tx, ty)) {
@@ -1323,8 +1321,7 @@ void __cdecl random_events(int mode) {
             if (!(bit_at(mode, ty) & BIT_SOLAR_TIDAL)) {
                 continue;
             }
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                && !(map_loc(mode, ty)->visibility & (1 << faction))) {
+            if (!is_known(mode, ty, faction)) {
                 continue;
             }
             int owner = whose_territory(faction, mode, ty, 0, 0);
@@ -1387,8 +1384,7 @@ void __cdecl random_events(int mode) {
         if (cursor_dist(base.x, base.y, GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_) > 5) {
             return;
         }
-        if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-            && !(map_loc(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)->visibility & (1 << faction))) {
+        if (!is_known(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_, faction)) {
             return;
         }
         if (PlayersData[faction].ranking < 6) {
@@ -1546,8 +1542,7 @@ void __cdecl random_events(int mode) {
             if (!(bit_at(x2, y2) & (BIT_FOREST | BIT_FARM))) {
                 continue;
             }
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                && !(map_loc(x2, y2)->visibility & (1 << faction))) {
+            if (!is_known(x2, y2, faction)) {
                 continue;
             }
             int owner = whose_territory(faction, x2, y2, 0, 0);
@@ -1619,8 +1614,7 @@ void __cdecl random_events(int mode) {
             if (!(bit_at(x2, y2) & BIT_MINE)) {
                 continue;
             }
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                && !(map_loc(x2, y2)->visibility & (1 << faction))) {
+            if (!is_known(x2, y2, faction)) {
                 continue;
             }
             int owner = whose_territory(faction, x2, y2, 0, 0);
@@ -1773,8 +1767,7 @@ void __cdecl random_events(int mode) {
             if (!(bit_at(x2, y2) & BIT_FARM)) {
                 continue;
             }
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                && !(map_loc(x2, y2)->visibility & (1 << faction))) {
+            if (!is_known(x2, y2, faction)) {
                 continue;
             }
             int owner = whose_territory(faction, x2, y2, 0, 0);
@@ -1838,8 +1831,7 @@ void __cdecl random_events(int mode) {
             if (!(bit_at(x2, y2) & BIT_MINE)) {
                 continue;
             }
-            if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
-                && !(map_loc(x2, y2)->visibility & (1 << faction))) {
+            if (!is_known(x2, y2, faction)) {
                 continue;
             }
             int owner = whose_territory(faction, x2, y2, 0, 0);

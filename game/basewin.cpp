@@ -738,7 +738,7 @@ void BaseWin::farm_click(int x, int y, int) {
                     // ternary wrap, not an in-place if/else on tile_x.
                     const int tile_x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
                     const int tile_y = BaseCurrent->y + RadiusOffsetY[i];
-                    if (tile_y < 0 || tile_y >= MapLatitudeBounds || tile_x < 0 || tile_x >= MapLongitudeBounds
+                    if (!on_map(tile_x, tile_y)
                         || !(BaseCurrent->resource_sqr_radius & (1u << i))) continue;
                     const int nutrient_divisor = range(BaseCurrent->intake_2[RSC_NUTRIENTS]
                         - BaseCurrent->population_size * Rules.nutrient_req_citizen, 1, 99);

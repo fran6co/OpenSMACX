@@ -92,7 +92,6 @@ void MessageWin::add_base(int base_id, char *text, Sprite *source) {
     // The archived third argument is a Sprite*, and the observed body never
     // reads it. PBEM queues a line for the base's faction when it is not the
     // local faction, then bypasses the visible desktop list.
-    (void)source;
     if (IsMultiplayerPBEM) {
         const int faction = Bases[base_id].faction_id_current;
         if (faction != ConsoleGlobal.faction_id_) {

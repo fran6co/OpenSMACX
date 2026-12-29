@@ -66,7 +66,7 @@ void SquareLock::unlock(int factionID) {
     }
     const int x = first;
     const int y = second;
-    if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < MapLongitudeBounds) {
+    if (on_map(x, y)) {
         int count;
         if ((flag & 4) && !(flag & 0x10)) {
             count = (flag & 8) ? 81 : 25;   // RadiusRange[4] or RadiusRange[2]
@@ -117,7 +117,7 @@ int SquareLock::lock(int factionID, int flags, int x, int y) {
     flag = flags | 1;
     first = x;
     second = y;
-    if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds) {
+    if (!on_map(x, y)) {
         return 0;
     }
     // Bits 4 and 8 are read from the stored `flag`; bit 0x10 from the

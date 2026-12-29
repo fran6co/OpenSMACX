@@ -868,8 +868,7 @@ reroll:
             if (++k >= 1000) break;
             if (is_ocean(tx, ty) == is_sea && region_at(tx, ty) == region
                 && anything_at(tx, ty) < 0 && !zoc_any(tx, ty, faction_id)
-                && !(PlayersData[faction_id].flags & 0x200)
-                && !(map_loc(tx, ty)->visibility & (1 << faction_id))
+                && !is_known(tx, ty, faction_id)
                 && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= radius) {
                 break;
             }

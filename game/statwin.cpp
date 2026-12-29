@@ -937,8 +937,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         int top = veh_top(veh);
         if (top >= 0 && Vehs[veh].faction_id != ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-            if (!(PlayersData[ConsoleGlobal.faction_id_].flags & 0x200)
-                && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))) {
+            if (!is_known(x, y, ConsoleGlobal.faction_id_)) {
                 goto hide_vehicle;
             } else if (base_id >= 0) {
                 // The dead flags_or_seen argument is reused as the "seen" flag: the
@@ -1009,8 +1008,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
     MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
 
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !(PlayersData[ConsoleGlobal.faction_id_].flags & 0x200)
-        && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))) {
+        && !is_known(x, y, ConsoleGlobal.faction_id_)) {
         clear();
         say_label(0x300 / 4);
         MainInterfaceGlobal.write_cent_l(StringTemp, &area);

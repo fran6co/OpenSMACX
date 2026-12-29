@@ -1001,7 +1001,7 @@ void MapWin::clear(int index) {
     if (index == 0) {
         int cy = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
         int cx = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-        if (cy >= 0 && cy < MapLatitudeBounds && cx >= 0 && cx < MapLongitudeBounds) {
+        if (on_map(cx, cy)) {
             center_x_ = cx;
             center_y_ = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
         }
@@ -5164,7 +5164,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
             if (index >= limit) break;
             int x = wrap_map_x(tile_x + RadiusOffsetX[index]);
             const int y = tile_y + RadiusOffsetY[index];
-            if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < MapLongitudeBounds) {
+            if (on_map(x, y)) {
                 switch (MapEditorPaintId) {
                 case 0:
                     if (editor_drag_ != 0) {

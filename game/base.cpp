@@ -1374,8 +1374,7 @@ void __cdecl base_kill(int base_id) {
     for (i = 0; i < 49; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
-        if (y_radius >= 0 && y_radius < MapLatitudeBounds
-            && x_radius >= 0 && x_radius < MapLongitudeBounds) {
+        if (on_map(x_radius, y_radius)) {
             site_set(x_radius, y_radius, 0);
             if (i < 21) {
                 bit_set(x_radius, y_radius, BIT_BASE_RADIUS, 0);
@@ -1830,8 +1829,7 @@ void __cdecl farm_compute() {
             add_goal(faction, 2, 1, x, y, -1);
             add_goal(faction, 0, 1, x, y, -1);
         }
-        if (!(PlayersData[faction].flags & 0x200)
-            && !(MapTiles[y * (int)MapLongitude + (x >> 1)].visibility & (1 << faction))) {
+        if (!is_known(x, y, faction)) {
             FarmStatus[position] = 2;
             continue;
         }
@@ -4597,7 +4595,7 @@ void __cdecl base_terraform(int force_improve) {
     for (i = 0; i < 21; i++) {
         x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         y = BaseCurrent->y + RadiusOffsetY[i];
-        if (!(on_map(x, y))) {
+        if (!on_map(x, y)) {
             rain_sum++;
             continue;
         }
@@ -5884,7 +5882,6 @@ no_energy:
 //          pending_bodies.cpp for the forwarder that spells it the same way.
 
 void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
-    int self_offset = proto_id * 0x34;
     // Signed 16-bit flags: VC6 narrows this to `and byte ptr [+0x31], 0xfe`.
     VehPrototypes[proto_id].flags &= ~0x100;
     for (int i = 0; i < 0x80; i++) {

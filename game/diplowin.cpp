@@ -242,7 +242,6 @@ void __cdecl clear_all_offers() {
 // RECOVERY_BINDING: v1 {"reason":"Preserve the historical callback identity and claim while expressing its actual static cdecl receiver-free ABI.","evidence":["source:src/recovered/004412a0.cpp; historical obligation retained unchanged","Native4412A0 reads faction palette index from stack and writes the singleton embedded StringBox745060; candidate COFF emits ?string_callback@DiploWin@@SAXHH@Z."]}
 // symbol    ?string_callback@DiploWin@@SAXHH@Z
 void __cdecl DiploWin::string_callback(int faction_id, int unused) {
-  (void)unused;
   Buffer &canvas = DiplomacyWindow.stringBox_;
   canvas.set_text_color(ChatItemIdTable[faction_id],
                         ChatShadowColors[faction_id], 1, 1);

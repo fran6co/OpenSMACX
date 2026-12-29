@@ -1312,7 +1312,6 @@ void PrefWin::display(int page) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/0048fcd0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
 // symbol    ?on_key_click@PrefWin@@UAEHHH@Z
 int PrefWin::on_key_click(int repeat, int key) {
-  (void)repeat;
   switch (key) {
   case VK_RETURN:
     accepted_ = 1;
@@ -1383,7 +1382,6 @@ void PrefWin::destroy() {
 // symbol    ?on_group_clicked@PrefWin@@UAEXHHH@Z
 // kind      game
 void PrefWin::on_group_clicked(int group, int previous, int selected) {
-  (void)group;
   if (!page_from_key_) {
     if (previous <= 5 && previous >= 0) previous_page_ = previous;
   } else {
