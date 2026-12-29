@@ -1155,7 +1155,7 @@ scan_base_radius:
     }
     score++;
     // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
-    // its end is 0x4fc68f (chunk 2), so `break` is spelled `goto pick_prototype` here.
+    // its end is 0x4fc68f (chunk 2).
     // Reads the plan field, as the Mac does (lbz 0x2a(r13) at 0x1f9a54, kept in r0 for the
     // convoy loop at 0x1fbd94); the image byte at [ebp-0x50] is VC6's CSE temp for that load, so the
     // switch copies dl (0x4FA55B `mov eax, edx`) and the loop compares dl (0x4FC609).
@@ -1496,21 +1496,21 @@ scan_base_radius:
                 want = regions;
             }
             if (units_by_plan[unit_triad + unit_plan * 3] - (PlayersData[own_faction].proto_id_active[13] != 0) >= want) break;
-            if (queued_by_plan[unit_triad + unit_plan * 3]) goto pick_prototype;
+            if (queued_by_plan[unit_triad + unit_plan * 3]) break;
             w /= 4;
         } else {
             if (war_stance == 1) {
                 w *= 2;
             }
-            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) goto pick_prototype;
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
             if (region_units_by_proto[item_id] > 1 || region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x400)) {
                 skip_governor_check = 1;
             }
         }
-        goto pick_prototype;
+        break;
     }
     default:
-        goto pick_prototype;  // also plan 12 and plans > 14 (position in the switch is immaterial)
+        break;  // also plan 12 and plans > 14 (position in the switch is immaterial)
     case 8:  // colony
         // The whole block below is skipped (to 0x4fb650) for a governed human base
         // whose governor only has the 0x20000 permission among 0xDFBE00.
@@ -2002,9 +2002,6 @@ apply_region_flags:
         break;
     }
     }
-// pick_prototype is required: replacing its 18 `goto pick_prototype;` with `break;` costs fe 2680 -> 2902
-// rows (w3 r38; the switch-end label set also decides the tail hosts, BACKEND 9.3c).
-pick_prototype:
     // Prototypes: compare with the faction's best active designs.
     if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
         // One chained assignment: best_weapon is numbered before improves_on_existing, so it is the destination of

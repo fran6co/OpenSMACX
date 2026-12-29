@@ -2969,7 +2969,12 @@ int Console::veh_turn() { // 0x00513B90
                             continue;
                         }
                         if (enemy_veh(selected_vehicle_) != 0) {
-                            goto enemy_vehicle_found;
+                            if (IsMultiplayerNet != 0) {
+                                NetDaemonNet.unlock_veh();
+                                selected_vehicle_ = -1;
+                            }
+                            --NetBusyCount;
+                            goto finish_turn;
                         }
                         --NetBusyCount;
                         continue;
@@ -2998,14 +3003,6 @@ finish_turn:
         selected_vehicle_ = -1;
     }
     return result;
-
-enemy_vehicle_found:
-    if (IsMultiplayerNet != 0) {
-        NetDaemonNet.unlock_veh();
-        selected_vehicle_ = -1;
-    }
-    --NetBusyCount;
-    goto finish_turn;
 }
 
 /*
