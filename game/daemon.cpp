@@ -3711,28 +3711,12 @@ int NetDaemon::fixup_message(char * message) {
     return 0;
 }
 
-// The image cross-jumps the three LOCK FAILED tails (LockFailed/LockFailedGlobal into
-// 0x1204's copy) the way an inline body's expansions merge; the repeated
-// block was one inline helper. Name provisional.
-static inline void progress_backoff() {
-    if (!NetDaemonProgressLastTick) {
-        NetDaemonProgressLastTick = timeGetTime();
-    }
-    NetDaemonProgressInterval =
-        timeGetTime() - NetDaemonProgressLastTick > 5000 ? 5000 : 1000;
-}
-
 // WORKAROUND(inline): retaining the updated byte through the comparison
 // gives the CL store and AL mask at 0x535EBC..0x535EC8.
 static inline bool acknowledge_lock(PlayerLock &record, int who) {
     unsigned char bits = record.active_ |= 1 << who;
     return (bits & GameDataStateStorage.fields_.lock_masks_.human_mask_) ==
         GameDataStateStorage.fields_.lock_masks_.human_mask_;
-}
-
-// The lobby packet carries one row, or rows 1 through 7 for slot -1.
-static inline NetWinLobbyRow *lobby_row(char *message) {
-    return (NetWinLobbyRow *)(message + offsetof(MessageDataRecord, payload_10_));
 }
 
 // Dispatcher operands identify each message string through its terminator.
@@ -4002,15 +3986,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         packet->faction_ = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
         packet->opcode_ = FileInfoReceived;
         send_message(message, 0x14, sender_id);
-        {
-            // 0x534A5D forms the record's name address (`lea eax,[..+0x18]`)
-            // and clears through it (`mov byte ptr [eax],0`); the Mac twin
-            // (0xCE4D0) likewise adds 0x18 before its `stb 0,0(r3)`. A plain
-            // `filename[0] = 0` folds the offset into the store.
-            // WORKAROUND(decl): the original's spelling of the pointer is unknown.
-            char *name = NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename;
-            name[0] = '\0';
-        }
+        clear(NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename);
         strcat(NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename,
                message + 0x18);
         NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].file_size =
@@ -4184,19 +4160,28 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case LockFailed:
         log_say("From Server: LOCK FAILED", 0, 0, 0);
         lock_reply_ = 2;
-        progress_backoff();
+        if (!NetDaemonProgressLastTick) {
+            NetDaemonProgressLastTick = timeGetTime();
+        }
+        NetDaemonProgressInterval = timeGetTime() - NetDaemonProgressLastTick > 5000 ? 5000 : 1000;
         break;
 
     case LockFailedGlobal:
         log_say("From Server: LOCK FAILED GLOBAL", 0, 0, 0);
         lock_reply_ = 3;
-        progress_backoff();
+        if (!NetDaemonProgressLastTick) {
+            NetDaemonProgressLastTick = timeGetTime();
+        }
+        NetDaemonProgressInterval = timeGetTime() - NetDaemonProgressLastTick > 5000 ? 5000 : 1000;
         break;
 
     case LockFailedUpkeep:
         log_say("From Server: LOCK FAILED UPKEEP", 0, 0, 0);
         lock_reply_ = 4;
-        progress_backoff();
+        if (!NetDaemonProgressLastTick) {
+            NetDaemonProgressLastTick = timeGetTime();
+        }
+        NetDaemonProgressInterval = timeGetTime() - NetDaemonProgressLastTick > 5000 ? 5000 : 1000;
         break;
 
     case LockGlobalReady:
@@ -4354,22 +4339,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             }
         }
         MultiWindow.draw(0);
-        log_say("From Client: DONE TURN", who, factions_waiting_mask(), 0);
+        log_say("From Client: DONE TURN", who, primary_state_.trailing_words_[6], 0);
         if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
-            if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-                break;
-            }
-            int next_faction;
-            for (next_faction = GameDataStateStorage.fields_.net_turn_faction_ + 1;
-                 next_faction < 8; next_faction++) {
-                if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))) {
-                    goto next_found;
-                }
-            }
-            NextTurnReady = 1;
-            break;
-        next_found:
-            message_data(NextPlayerTurn, 0, next_faction, 0, 0, 0);
+            next_player_turn();
             break;
         }
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
@@ -4442,10 +4414,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case NextTurn:
         my_srand(packet->timestamp_);
         turn_done_mask_ = 0xFF;
-        factions_waiting_mask() = 0xFF;
+        primary_state_.trailing_words_[6] = 0xFF;
         MultiWindow.draw(0);
         log_say("From Server: NEXT TURN", GameDataStateStorage.fields_.turn_current_num_,
-                factions_waiting_mask(), 0);
+                primary_state_.trailing_words_[6], 0);
         NetDaemonProgressInterval = 0;
         NetDaemonProgressLastTick = 0;
         if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
@@ -4577,10 +4549,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case TurnWithdraw: {
         log_say("From Client: WITHDRAW END-OF-TURN", who, 0, 0);
-        // WORKAROUND(inline): spelling out the first waiting-mask access
-        // keeps the operands of the 0x53614A test in image order.
+        // WORKAROUND(inline): only the last waiting-mask access goes through the
+        // accessor; that keeps the operands of the 0x53614A test in image order.
         if (NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
-            && (NetDaemonNet.factions_waiting_mask() & (1 << who))
+            && (NetDaemonNet.primary_state_.trailing_words_[6] & (1 << who))
             && packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
             NetDaemonNet.factions_waiting_mask() &= ~(1 << who);
             message_data(TurnWithdrawApproved, who, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
@@ -4878,10 +4850,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             }
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
                 if (lobby_slot != -1) {
-                    int lobby_choice = lobby_row(message)->faction_;
+                    int lobby_choice = ((NetWinLobbyRow *)&packet->payload_10_)->faction_;
                     if (lobby_choice != -1) {
                         unsigned int owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
-                        if (owner != 0 && owner != lobby_row(message)->owner_) {
+                        if (owner != 0 && owner != ((NetWinLobbyRow *)&packet->payload_10_)->owner_) {
                             break;
                         }
                         // the lobby row scan counts on faction, dead here (rolesplit, round 54)
@@ -4899,26 +4871,26 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                         }
                     }
                     NetWinLobbyRows.rows_[lobby_slot].faction_ = (signed char)lobby_choice;
-                    NetWinLobbyRows.rows_[lobby_slot].owner_ = lobby_row(message)->owner_;
+                    NetWinLobbyRows.rows_[lobby_slot].owner_ = ((NetWinLobbyRow *)&packet->payload_10_)->owner_;
                 }
             }
             if (lobby_slot != -1) {
-                if (lobby_row(message)->faction_
+                if (((NetWinLobbyRow *)&packet->payload_10_)->faction_
                         != NetWinLobbyRows.rows_[lobby_slot].faction_
                     || previous_faction != NetWinLobbyRows.rows_[lobby_slot].faction_) {
-                    NetWinDialog.fill_player(lobby_row(message),
-                                             lobby_row(message)->faction_);
+                    NetWinDialog.fill_player(((NetWinLobbyRow *)&packet->payload_10_),
+                                             ((NetWinLobbyRow *)&packet->payload_10_)->faction_);
                 }
             }
             send_message(message, message_size, 0);
             break;
         }
         if (lobby_slot == -1) {
-            memcpy(&NetWinLobbyRows.rows_[1], lobby_row(message), 7 * sizeof(NetWinLobbyRow));
+            memcpy(&NetWinLobbyRows.rows_[1], ((NetWinLobbyRow *)&packet->payload_10_), 7 * sizeof(NetWinLobbyRow));
             NetWinDialog.on_redraw();
             break;
         }
-        memcpy(&NetWinLobbyRows.rows_[lobby_slot], lobby_row(message), sizeof(NetWinLobbyRow));
+        memcpy(&NetWinLobbyRows.rows_[lobby_slot], ((NetWinLobbyRow *)&packet->payload_10_), sizeof(NetWinLobbyRow));
         if (primary_state_.leading_words_[0] != 0) {
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
                 notification.opcode_ = 0x0F0E;
