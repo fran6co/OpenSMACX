@@ -89,9 +89,9 @@ void __cdecl intervention(int target_faction, int actor_faction) {
 
         parse_says(6, get_noun(actor_faction), -1, -1);
 
-        if (((1 << actor_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0 ||
+        if (is_human(actor_faction) ||
             is_human(target_faction) != 0) {
-            if (((1 << actor_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
+            if (is_human(actor_faction)) {
                 PlayersData[actor_faction].diplo_spoke[candidate] = GameDataStateStorage.fields_.turn_current_num_;
             }
             treaty_on(candidate, actor_faction, 0x80000018);

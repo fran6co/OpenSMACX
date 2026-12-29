@@ -2343,7 +2343,7 @@ void __cdecl promote(int veh_id) {
     if (Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
         return;
     }
-    if (!((1 << Vehs[veh_id].faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+    if (!is_human(Vehs[veh_id].faction_id)) {
         return;
     }
     if (morale_before == morale_veh(veh_id, 1, 0)) {

@@ -746,7 +746,7 @@ Status: MISMATCH.
 */
 int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
                        int armor_id, int ability_flags, int reactor_id) {
-    if ((1u << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+    if (is_human(faction_id)) {
         int i = 0;
         for (; i < 0x40; ++i) {
             const ProtoBung &entry = BungList[faction_id][i];

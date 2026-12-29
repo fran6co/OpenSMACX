@@ -154,7 +154,7 @@ int CouncWin::make_resolution(int resolve) {
         if ((int)leader_label_kind_[faction] < -2) {
             continue;
         }
-        if (((1 << faction) & GameDataStateStorage.fields_.lock_masks_.alive_mask_) == 0) {
+        if (!is_alive(faction)) {
             continue;
         }
         vote_total += (int)proposal_id_ > 1 ? 1 : leader_tech_[faction];
@@ -257,8 +257,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
     int calculate_computer_votes = 1;
     for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-             (1 << faction)) != 0 &&
+        if (is_human(faction) &&
             leader_label_kind_[faction] != 0) {
             calculate_computer_votes = 0;
         }
@@ -1802,8 +1801,7 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
     }
 
     if (faction_id != ConsoleGlobal.faction_id_ ||
-        (GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-         (1 << faction_id)) == 0) {
+        !is_human(faction_id)) {
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_say(2, Proposal[proposal].name, -1, -1);

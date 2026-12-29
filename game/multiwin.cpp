@@ -570,8 +570,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
       (GameDataStateStorage.fields_.net_turn_faction_ !=
            ConsoleGlobal.faction_id_ || NetLocalTurnDone != 0)) {
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-         (1 << GameDataStateStorage.fields_.net_turn_faction_)) == 0) {
+    if (!is_human(GameDataStateStorage.fields_.net_turn_faction_)) {
       goto done;
     }
     clear();

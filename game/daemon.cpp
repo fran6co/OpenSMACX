@@ -4302,7 +4302,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         // Mac witness: the report is written inside the search loop.
         for (slow_faction = 1; slow_faction < 8; slow_faction++) {
-            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << slow_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << slow_faction))
+            if (is_alive(slow_faction) && is_human(slow_faction)
                 && !(turn_done_mask_ & (1 << slow_faction))) {
                 parse_says(0, get_title(slow_faction), -1, -1);
                 parse_says(1, get_name(slow_faction), -1, -1);

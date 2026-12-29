@@ -4792,7 +4792,7 @@ void BaseWin::rename() {
     strcpy(BaseCurrent->name_string, ParseStrBuffer[0].str);
     if (BaseCurrent->faction_id_current == ConsoleGlobal.faction_id_) {
         const int former = BaseCurrent->faction_id_former;
-        if (former != ConsoleGlobal.faction_id_ && !((1 << former) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (former != ConsoleGlobal.faction_id_ && !is_human(former)
             && !IsMultiplayerNet) {
             cause_friction(former, ConsoleGlobal.faction_id_, 3);
             const unsigned int treaty = PlayersData[BaseCurrent->faction_id_former]

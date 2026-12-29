@@ -1542,7 +1542,7 @@ void __cdecl base_reset(int base_id, int force) {
 
     int loop_count = 0;
     int faction = Bases[base_id].faction_id_current;
-    if ((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+    if (is_human(faction)) {
         if (Bases[base_id].governor & GOV_ACTIVE) {
             if (force) {
                 unsigned int governor = Bases[base_id].governor;
@@ -1587,7 +1587,7 @@ void __cdecl base_reset(int base_id, int force) {
     }
     int location = Bases[base_id].queue_production_id[0];
     base_change(base_id, base_build(base_id, 0, 0, 0));
-    if (!((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) return;
+    if (!is_human(faction)) return;
     if (!(Bases[base_id].governor & GOV_ACTIVE)) return;
     if (location <= -70) return;
     if (Bases[base_id].queue_production_id[0] > -70) return;
@@ -5692,8 +5692,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
         if (set_flag) {
             return 0;
         }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
-              & (1 << faction_id))) {
+        if (!is_human(faction_id)) {
             return 0;
         }
     }
@@ -5934,7 +5933,7 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
 
 void __cdecl upgrade_any_prototypes(int faction_id) {
     UpgradePromptAnswered = 0;
-    if (((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_) == 0
+    if (!is_human(faction_id)
         || (GameDataStateStorage.fields_.game_more_preferences_ & 0x100000) != 0) {
         int i = 0;
         do {

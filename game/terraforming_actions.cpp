@@ -574,7 +574,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
 
     if (action == TERRA_RAISE_LAND || action == TERRA_LOWER_LAND || action == TERRA_CONDENSER) {
         if (TerraformAffectedFaction >= 0
-            && !((1 << TerraformAffectedFaction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && !is_human(TerraformAffectedFaction)
             && faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_
             && !has_treaty(faction, TerraformAffectedFaction, 0x11)) {
             if (has_treaty(TerraformAffectedFaction, faction, 0x20)) {
@@ -1609,7 +1609,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         if (base_id >= 0) {
             if (faction_id != Bases[base_id].faction_id_current
                 && !has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)) {
-                if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                if (!is_human(faction_id)) {
                     veh_skip(veh_id);
                 }
                 Vehs[veh_id].dmg_incurred = 0;

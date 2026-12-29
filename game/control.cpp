@@ -712,8 +712,7 @@ void __cdecl wait_loop() {
             for (int other = 1; other < MaxPlayerNum; ++other) {
                 faction = ConsoleGlobal.faction_id_;
                 if (other != faction &&
-                    (GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-                     (1 << other)) == 0 &&
+                    !is_human(other) &&
                     FactionDiplomacyFlags[other] != 0) {
                     log_say("Initiating diplomatic channel", faction, other, 0);
                     if (NetDaemonNet.open_channel(ConsoleGlobal.faction_id_, other) == 0) {
@@ -4471,8 +4470,7 @@ void __cdecl net_upkeep() {
 
     for (i = 0; i < 8; ++i) {
         const int faction = (GameDataStateStorage.fields_.turn_current_num_ + i) % 8;
-        if (((1 << faction) &
-             GameDataStateStorage.fields_.lock_masks_.alive_mask_) != 0) {
+        if (is_alive(faction)) {
             faction_upkeep(faction);
         }
     }
@@ -5058,7 +5056,7 @@ void __cdecl net_control_turn() {
         InterfaceMessageWin.clear();
 
         if (ControlTurnPhase == 0) {
-            for (GameDataStateStorage.fields_.net_turn_faction_ = 1; !((1 << GameDataStateStorage.fields_.net_turn_faction_) & GameDataStateStorage.fields_.lock_masks_.alive_mask_) || !((1 << GameDataStateStorage.fields_.net_turn_faction_) & GameDataStateStorage.fields_.lock_masks_.human_mask_); ++GameDataStateStorage.fields_.net_turn_faction_) {
+            for (GameDataStateStorage.fields_.net_turn_faction_ = 1; !is_alive(GameDataStateStorage.fields_.net_turn_faction_) || !is_human(GameDataStateStorage.fields_.net_turn_faction_); ++GameDataStateStorage.fields_.net_turn_faction_) {
             }
             turn_upkeep();
             net_upkeep();

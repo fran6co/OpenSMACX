@@ -850,7 +850,7 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
     // computes, so these are assignments to the parameters' own locals.
     int index = turncoat_faction;
     if (!has_treaty(faction_id, index, 0x10)
-        && ((1 << turncoat_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
+        && is_human(turncoat_faction)) {
         int index_with = turncoat_faction;
         if (has_treaty(faction_id_with, index_with, 0x10)) {
             if (great_satan(turncoat_faction, 0) == 0 && !has_treaty(faction_id, index, 0x20)) {

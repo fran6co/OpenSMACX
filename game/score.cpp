@@ -614,7 +614,7 @@ void __cdecl rankings(int apply_ranks) {
         GameDataStateStorage.fields_.faction_rankings_[clear] = 0;
     }
     for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
-        if ((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.alive_mask_) {
+        if (is_alive(faction_id)) {
             GameDataStateStorage.fields_.faction_rankings_[PlayersData[faction_id].ranking] = (unsigned int)faction_id;
         }
     }
