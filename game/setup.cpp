@@ -26,7 +26,6 @@
 #include <mmsystem.h>
 #include "win.h"
 #include "xpops.h"  // X_pop
-#include "popup.h"  // Existing POP2 owner interface.
 #include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "game.h"
 #include "interface_palette.h"
@@ -99,7 +98,6 @@
 #include "council.h"
 #include "path.h"
 #include "councwin.h"
-#include "popup.h"
 #include "dialogs.h"
 #include "game.h"
 #include "map.h"
@@ -1048,21 +1046,17 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b0e00.cpp: canonical original identity, full spans and retained seed provenance", "source:src/faction.h: real faction record ownership and typed relationships", "source:recovery/tasks/faction-lifecycle-owner-closure.json: coordinator authorization and retained task baseline"], "reason": "The original faction setup operation belongs to the Faction owner; real Player/PlayerData records, prototype scoring, owned network state, shared game counters and named base/vehicle dependencies express creation and respawn paths without seed executable addresses."}
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
-    // WORKAROUND(decl): the chosen tile offset and later defense prototype
-    // share [ebp-0x10] at 0x5B1F35 and 0x5B30C1.
-    union {
-        int best_offset;
-        int defense;
-    };
     int candidate_x, candidate_y;
     int other;
     int friction_limit;
     int nearest;
     int offset2;
     // The vehicle scans and colony pod share one id. Both selection loops
-    // use best for the highest rating seen so far.
+    // (start tile, defense prototype) use best for the highest rating seen so
+    // far and choice for the entry that has it.
     int vehicle2;
     int best;
+    int choice;
     // 5B0E0F: failed is cleared before the first duplicate counter.
     int failed = 0;
     int region;
@@ -1368,8 +1362,8 @@ search:
     if (PlayersData[faction].flags & 0x1000) failed = 1;
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
-            // best_offset is stored before best (image 0x5B1F35, then 0x5B1F38).
-            best_offset = 0;
+            // choice is stored before best (image 0x5B1F35, then 0x5B1F38).
+            choice = 0;
             best = -1;
             for (int attempts = 0; attempts < 21; ++attempts) {
                 candidate_x = wrap_map_x(x + RadiusOffsetX[attempts]);
@@ -1402,10 +1396,10 @@ search:
                         if (alt_at(nx, ny) < ALT_SHORE_LINE) { ++quality; break; }
                     }
                 }
-                if (quality > best) { best = quality; best_offset = attempts; }
+                if (quality > best) { best = quality; choice = attempts; }
             }
-            x = wrap_map_x(x + RadiusOffsetX[best_offset]);
-            y += RadiusOffsetY[best_offset];
+            x = wrap_map_x(x + RadiusOffsetX[choice]);
+            y += RadiusOffsetY[choice];
         }
     }
     if (retry) failed = 0;
@@ -1666,7 +1660,7 @@ search:
     if (GameDataStateStorage.fields_.turn_current_num_ && !failed && conqueror != -282) {
         int attack_design;
         best = -1;
-        defense = 2;
+        choice = 2;
         int attack_value = -1;
         attack_design = -1;
         int fast_rating = -1;
@@ -1679,7 +1673,7 @@ search:
                 if (Chassis[design.chassis_id].triad != 1) continue;
             } else if (Chassis[design.chassis_id].triad) continue;
             int design_score = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
-            if (design_score > best) { best = design_score; defense = prototype2; }
+            if (design_score > best) { best = design_score; choice = prototype2; }
             // 5B316D: weap_val is called before armor_val here.
             design_score = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
             if (design_score > attack_value) { attack_value = design_score; attack_design = prototype2; }
@@ -1689,10 +1683,10 @@ search:
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
         else vehicle2 = veh_init(0, faction, x, y);
-        veh_init(defense, faction, x, y);
+        veh_init(choice, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 20 && fast_design >= 0) veh_init(fast_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 40 && attack_design >= 0) veh_init(attack_design, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 60 && defense >= 0) veh_init(defense, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 60 && choice >= 0) veh_init(choice, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 80 && attack_design >= 0) veh_init(attack_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 100) {
             if (Players[faction].rule_flags & 0x100) veh_init(0x15, faction, x, y);
