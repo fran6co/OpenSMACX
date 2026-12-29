@@ -2611,9 +2611,7 @@ void Console::use_ability(int vehicle_id) {
             radius_count = 9;
         }
         for (int offset = 0; offset < radius_count; ++offset) {
-            // wrap_x_in_place: the image adds into the argument register (0x4D829C
-            // `add eax,edx`); xrange is also exact here, the in-place helper is the shape.
-            const int target_x = wrap_x_in_place(entry_x + RadiusOffsetX[offset]);
+            const int target_x = xrange(entry_x + RadiusOffsetX[offset]);
             const int target_y = entry_y + RadiusOffsetY[offset];
             if (!on_map(target_x, target_y)) {
                 continue;

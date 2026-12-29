@@ -631,7 +631,8 @@ void __cdecl time_warp() {
                     && is_port(base_id, FALSE)
                     && !v_58) {
                     for (int dir = 0; dir < 8; ++dir) {
-                        int sx = wrap_x_in_place(VehMoveDeltaX[dir] + best_x);
+                        int sx = VehMoveDeltaX[dir] + best_x;
+                        sx = xrange(sx);
                         int sy = VehMoveDeltaY[dir] + best_y;
                         if (on_map(sx, sy) && is_ocean(sx, sy)) {
                             if (naval_proto >= 0) {
@@ -1414,7 +1415,8 @@ search:
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
-                    int nx = wrap_x_in_place(candidate_x + VehMoveDeltaX[neighbor]);
+                    int nx = candidate_x + VehMoveDeltaX[neighbor];
+                    nx = xrange(nx);
                     int ny = candidate_y + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (alt_at(nx, ny));

@@ -865,7 +865,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         detail = alt_detail_at(x, y);
     } else if (point & 1) {
         // An edge midpoint: this tile averaged with the one across that edge.
-        int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
+        int x_edge = wrap_map_x(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
         int y_edge = y + VehMoveDeltaY[(point + corner * 2 + 3) & 7];
         // The pair sums in `detail` itself (ebx at 0x46226B-0x4622B7). A separate
         // `sum` local takes esi there instead, and VC6 then copies the shore
@@ -1313,7 +1313,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // Both corners are Mac xrange (the Mac twin wraps both in place,
     // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
     // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
-    // bounds read once per corner, as xrange does. wrap_map_x / wrap_x_in_place
+    // bounds read once per corner, as xrange does. wrap_map_x
     // here built the result in the bounds register and copied it out at an
     // extra join (blocks 48 vs 47, three layout differences, 10 slot rows).
     // WORKAROUND(decl): the folded choice keeps tile_x in ESI through
@@ -1752,7 +1752,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 // xrange (sg r108): the image wraps x in eax and returns into the
                 // bounds register (0x463C16 `add ecx,eax`), the in-range and
                 // subtract arms sharing the copy at 0x463C20 `mov ecx,eax`;
-                // wrap_x_in_place wraps in place (no copy), wrap_map_x adds a block.
+                // wrap_map_x adds a block.
                 const int coast_x = xrange(VehMoveDeltaX[dir_index] + tile_x);
                 j = VehMoveDeltaY[dir_index] + tile_y;
                 if (on_map(coast_x, j) && is_ocean(coast_x, j)) {

@@ -4855,7 +4855,7 @@ check_road_route:
                         }
                         // wrap_map_x, not the in-place wrap: each arm makes a new
                         // value (0x56C4B9 `lea esi,[edx+eax]`, 0x56C4C2 `sub eax,edx;
-                        // mov esi,eax`). The wrap_x_in_place spelling (H14) rotated
+                        // mov esi,eax`). An in-place spelling (H14) rotated
                         // the registers here and moved garrison_home_base's block after the
                         // airdrop code (+49 rows).
                         ax = px + VehMoveDeltaX[move_choice.best_dir];
