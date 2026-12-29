@@ -89,6 +89,8 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 #include <vfw.h>
 
+void __cdecl OnChar(void *hwnd, char ch, int flags);
+
 // ORIGINAL: 0x005F86A0 sub_5f86a0 0x005F86A0-0x005F86BF BYTE_EXACT
 // symbol    ?play_if_idle@Win@@QAEXPAVSound@@@Z
 // size      32 bytes

@@ -712,8 +712,11 @@ int __cdecl pops(char *caption, char *label, int value, char *override_text,
     return execResult;
 }
 
+int __cdecl pop_ask(char *text_file, char *section, int value, char *override_text,
+                    int (__cdecl *callback)(), int flags);
+
 // The short popup overloads supply the process-wide default text file and
-// delegate to the six-argument implementation above. Their original bodies
+// delegate to the six-argument implementation below. Their original bodies
 // contain no popup lifetime of their own.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00627800 ?pop_ask@@YAHPADHPADP6AHXZH@Z 0x00627800-0x00627827 BYTE_EXACT

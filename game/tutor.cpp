@@ -77,7 +77,7 @@ TutWin TutorialWindow;
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 
-tut_check(int flag) {
+int tut_check(int flag) {
     // Gates, in the image's order: no tutorial hints in multiplayer, none
     // unless GamePreferences keeps the hints switch on, none for a hint bit
     // already shown, and none in an expansion alien faction (bit 0x80 of
@@ -109,7 +109,7 @@ tut_check(int flag) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 
-tut_check2(int flag) {
+int tut_check2(int flag) {
     // The second gate, identical in shape to tut_check but with its own
     // shown-bit word, which is what makes the two hint sequences independent.
     if (IsMultiplayerNet != 0) {

@@ -113,6 +113,8 @@ extern int WindowAnimationFrameDelay;
 #include "autosound.h"
 #include <vfw.h>
 
+void __cdecl main_interface_timer_callback(int, void *);
+
 // VC6 emits the five explicitly zeroed globals after the SDK's local DWORD.
 // The timer flag follows an unresolved eight-byte gap in the image.
 // RECOVERY_OBJECT: v2 0x007D392C 0x007D3930 ?ActiveIfaceIdStorage@@3HA 0x00404BE8
@@ -681,8 +683,6 @@ int MainInterface::init(int) {
 // ORIGINAL: 0x0045EF10 ??0MainInterface@@QAE@XZ 0x0045EF10-0x0045F1BE;0x00655530-0x00655723 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045ef10.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 // The compiler supplies the default constructor.
-
-void __cdecl main_interface_timer_callback(int, void *);
 
 // The image appends the shared ": " (0x00682E94) and " " (0x00682820) strings
 // at every use in draw_edit_pane: the COMDAT literals of strings.h's
