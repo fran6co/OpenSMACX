@@ -303,24 +303,18 @@ Win::Win() {
     paint_state_ = 2;
 }
 
+static inline Win *pointer_owner() {
+    if (Win::pointer_owner1_ != 0) return Win::pointer_owner1_;
+    if (Win::pointer_owner2_ != 0) return Win::pointer_owner2_;
+    return 0;
+}
+
 static inline void release_pointer_owners(Win *window) {
     // The mouse owner is evaluated twice; is_descendant is inlined.
-    if ((Win::pointer_owner1_ != 0 ? Win::pointer_owner1_ : Win::pointer_owner2_) != window) {
-        Win *owner;
-        if (Win::pointer_owner1_ != 0) {
-            owner = Win::pointer_owner1_;
-        } else if (Win::pointer_owner2_ != 0) {
-            owner = Win::pointer_owner2_;
-        } else {
-            owner = 0;
-        }
-        if (!window->is_descendant(owner)) {
-            goto keep_owner;
-        }
+    if ((Win::pointer_owner1_ != 0 ? Win::pointer_owner1_ : Win::pointer_owner2_) == window || window->is_descendant(pointer_owner())) {
+        Win::pointer_owner1_ = 0;
+        Win::pointer_owner2_ = 0;
     }
-    Win::pointer_owner1_ = 0;
-    Win::pointer_owner2_ = 0;
-keep_owner:
     if (Win::pointer_owner3_ == window) {
         Win::pointer_owner3_ = 0;
         window->on_lose_mouse_capture();
