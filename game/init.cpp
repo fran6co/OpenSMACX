@@ -614,7 +614,8 @@ BOOL __cdecl read_tech() {
     if (text_open(AlphaxFileID, "TECHNOLOGY")) {
         return true;
     }
-    for (int i = 0; i < MaxTechnologyNum; i++) {
+    int i;
+    for (i = 0; i < MaxTechnologyNum; i++) {
         text_get();
         text_item();
         text_item();
@@ -1408,7 +1409,8 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
     if (text_open(AlphaxFileID, "TERRAIN")) {
         return true;
     }
-    for (int i = 0; i < MaxTerrainNum; i++) {
+    int i;
+    for (i = 0; i < MaxTerrainNum; i++) {
         // A named order index: the image carries (i + 4) * 12 as one byte
         // offset from Order (0x30 .. cmp 0x120); `Order[i + 4]` at each use
         // gives a pointer IV tested against the table address instead.
@@ -1417,7 +1419,8 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         // Land + sea names and prerequisites; the bit masks are static data.
         // The image walks name[] and order[] with one pointer (dec/jne at
         // 0x00587494 and 0x00587507).
-        for (int j = 0; j < 2; j++) {
+        int j;
+        for (j = 0; j < 2; j++) {
             Terraforming[i].name[j] = text_item_string();
             Terraforming[i].prerequisite_tech[j] = tech_name(text_item());
         }

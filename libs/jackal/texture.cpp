@@ -1857,7 +1857,8 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }
@@ -2641,7 +2642,8 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }
@@ -7581,7 +7583,8 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }
@@ -7868,7 +7871,8 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }
@@ -8940,7 +8944,8 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }
@@ -9251,7 +9256,8 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
     if (clip != 0) {
-        for (int i = 0; i < count; ++i) {
+        int i;
+        for (i = 0; i < count; ++i) {
             zvals[i] = min(zvals[i], TextureLightCeiling);
             zvals[i] = max(zvals[i], TextureLightFloor);
         }

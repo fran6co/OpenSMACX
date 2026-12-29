@@ -985,7 +985,8 @@ void ReportWin::on_left_click(int x, int y) {
                 int row = report_prototype_row(proto_id);
                 selected_prototypes_[row / 32] ^= 1u << (row % 32);
             } else {
-                for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                int row;
+                for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                     const int id = report_prototype_id(row, ReportIfGlobal.report_faction_id_);
                     if (matches_report_selection(id, proto_id, ReportIfGlobal.triad_filter_)) {
                         selected_prototypes_[row / 32] &= ~(1u << (row % 32));

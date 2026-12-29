@@ -872,7 +872,8 @@ redraw:
         }
     } else {
         int votes = 0;
-        for (int voter = 1; voter < MaxPlayerNum; ++voter) {
+        int voter;
+        for (voter = 1; voter < MaxPlayerNum; ++voter) {
             if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
                 && leader_label_kind_[voter] == -1) {
                 votes += (int)proposal_id_ > 1 ? 1 : leader_tech_[voter];

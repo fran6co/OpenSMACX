@@ -97,7 +97,8 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
     if (!on_map(x, y)) {
         return;
     }
-    for (int i = 0; i < MaxGoalsNum; i++) {
+    int i;
+    for (i = 0; i < MaxGoalsNum; i++) {
         if (PlayersData[faction_id].goals[i].x == x && PlayersData[faction_id].goals[i].y == y
             && PlayersData[faction_id].goals[i].type == type) {
             PlayersData[faction_id].goals[i].priority = (short)(
@@ -164,7 +165,8 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
     if ((x ^ y) & 1 && GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) {
         danger("Bad SITE", x, y, type);
     }
-    for (int i = 0; i < MaxSitesNum; i++) {
+    int i;
+    for (i = 0; i < MaxSitesNum; i++) {
         if (PlayersData[faction_id].sites[i].x == x && PlayersData[faction_id].sites[i].y == y
             && PlayersData[faction_id].sites[i].type == type) {
             PlayersData[faction_id].sites[i].priority = (short)(
@@ -264,7 +266,8 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl wipe_goals(int faction_id) {
-    for (int i = 0; i < MaxGoalsNum; i++) {
+    int i;
+    for (i = 0; i < MaxGoalsNum; i++) {
         Goal &goals = PlayersData[faction_id].goals[i];
         short priority = goals.priority;
         if (priority < 0) {
@@ -297,7 +300,8 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl init_goals(int faction_id) {
-    for (int i = 0; i < MaxGoalsNum; i++) {
+    int i;
+    for (i = 0; i < MaxGoalsNum; i++) {
         // y BEFORE x: `store_order 0x00579E00` shows the image writing @+8
         // before @+4 in both loops.
         PlayersData[faction_id].goals[i].type = -1;

@@ -255,7 +255,8 @@ void __cdecl enemy_capabilities(int faction_id) {
     // open-coding the preq walk, so /Ob0 (which stops technology.h's
     // MEASURED inline) agrees with the image on 133 of 210 instructions
     // where plain /O2 manages 33.
-    for (int i = 0; i < MaxWeaponNum; i++) {
+    int i;
+    for (i = 0; i < MaxWeaponNum; i++) {
         if (has_tech(Weapon[i].preq_tech, faction_id) && Weapon[i].offense_rating < 99) {
             int weap_val = weap_strat(i, faction_id);
             if (Weapon[i].offense_rating < 0 && weap_val

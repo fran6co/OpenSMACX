@@ -771,7 +771,8 @@ void PullDown::on_left_up(int x, int y) {
         y -= PullDownBorderPadding;
         selected_ = y / font_line_advance(*PullDownDefaultFont);
         int enabled = -1;
-        for (int index = 0; index < item_count_; index++) {
+        int index;
+        for (index = 0; index < item_count_; index++) {
             if ((items_[index].flags & 1) != 0) {
                 enabled++;
             }

@@ -77,7 +77,8 @@ int __cdecl council_votes(int faction_id) {
     }
     int votes = 0;
     Base *base = Bases;
-    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++, base++) {
+    int i;
+    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++, base++) {
         if (base->faction_id_current == faction_id) {
             votes += base->population_size;
         }

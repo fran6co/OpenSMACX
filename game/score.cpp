@@ -532,7 +532,8 @@ void __cdecl rankings(int apply_ranks) {
             best_offense = get_proto_offense_rating(proto_id);
         }
     }
-    for (int faction_id = 0; faction_id < MaxPlayerNum; faction_id++) {
+    int faction_id;
+    for (faction_id = 0; faction_id < MaxPlayerNum; faction_id++) {
         if (apply_ranks) {
             PlayersData[faction_id].ranking = 0;
         }

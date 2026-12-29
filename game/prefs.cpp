@@ -371,7 +371,8 @@ void __cdecl prefs_load(BOOL use_default) {
     // ptr [0x9b86a0], 0` at 0x0059E405, a `strcat` per entry, `cmp esi, 7;
     // jl` (SIGNED) at 0x0059E42C. The "2, " arm falls through first.
     clear();
-    for (int i = 0; i < 7; i++) {
+    int i;
+    for (i = 0; i < 7; i++) {
         if (!i) {
             says("2, ");
         } else {

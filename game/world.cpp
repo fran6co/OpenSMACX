@@ -1447,7 +1447,8 @@ void __cdecl world_rainfall() {
     TerraformDrownedBaseId = -1;
     TerraformAffectedFaction = -1;
     Map *tile = MapTiles;
-    for (int i = 0; i < MapArea; i++, tile++) {
+    int i;
+    for (i = 0; i < MapArea; i++, tile++) {
         tile->work_flags = 0;
     }
 
@@ -1743,7 +1744,8 @@ outside the frame; it is transcribed because VC6 keeps it in the frame.
 */
 int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
     int crowding = 0;
-    for (int i = 21; i < 49; i++) {
+    int i;
+    for (i = 21; i < 49; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
         if (y_radius < 0 || y_radius >= MapLatitudeBounds || x_radius < 0
@@ -2830,7 +2832,8 @@ void __cdecl world_borehole(int x, int y) {
         val2 = (val2 + 8) % 8 + 1;
         val3 = (val3 + 8) % 8 + 1;
     }
-    for (int i = 0; i < 9; i++) {
+    int i;
+    for (i = 0; i < 9; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
         if (on_map(x_radius, y_radius)) {
@@ -2986,7 +2989,8 @@ void __cdecl world_unity(int x, int y) {
         }
         x--;
         y--;
-        for (int i = 0; i < 25; i++) {
+        int i;
+        for (i = 0; i < 25; i++) {
             int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
             int y_radius = y + RadiusOffsetY[i];
             if (on_map(x_radius, y_radius)) {

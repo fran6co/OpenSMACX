@@ -5728,7 +5728,8 @@ int Console::on_key_click(int typed_char, int key_code) {
                     say_num(satellite);
                     report_log.say(StringTemp, 0, 0, 0, 0);
                 }
-                for (int other = 0; other < MaxPlayerNum; ++other) {
+                int other;
+                for (other = 0; other < MaxPlayerNum; ++other) {
                     ::clear();
                     say_num(PlayersData[faction_id].diplo_treaties[other]);
                     says(" Treaties with ");
@@ -5780,7 +5781,8 @@ int Console::on_key_click(int typed_char, int key_code) {
             }
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("UNIT CHECKSUMS", 0, 0, 0, 0);
-            for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
+            int veh_id;
+            for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
                 int value = checksum((char *)&Vehs[veh_id].x, 2, 0);
                 value = checksum((char *)&Vehs[veh_id].y, 2, value);
                 value = checksum((char *)&Vehs[veh_id].proto_id, 3, value);

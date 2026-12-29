@@ -419,7 +419,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     // A shift, like the best_combo >>= 2 decode below: `*= 4` gives the
     // counter ecx and combo_count eax; the image (0x5B4831) has the reverse.
     int combo_count = MaxSocialModelNum;
-    for (int i = 1; i < MaxSocialCatNum; i++) {
+    int i;
+    for (i = 1; i < MaxSocialCatNum; i++) {
         combo_count <<= 2;
     }
     // Population still to grow toward each base's goal.

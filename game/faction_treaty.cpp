@@ -450,7 +450,8 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
     // BUG IN THE ORIGINAL: sized by MaxRegionLandNum (the 0x134-byte frame) although only
     // indices 1..7 are used, and never zero-initialized; the image reads the stale stack.
     int region_top_base_count[MaxRegionLandNum];
-    for (int region = 1; region < MaxRegionLandNum; region++) {
+    int region;
+    for (region = 1; region < MaxRegionLandNum; region++) {
         for (int f = 1; f < MaxPlayerNum; f++) {
             int total_bases = PlayersData[f].region_total_bases[region];
             region_top_base_count[f] = max(region_top_base_count[f], total_bases);
@@ -1452,7 +1453,8 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
         && (Players[actor_id].rule_flags & RFLAG_ALIEN || Players[victim_id].rule_flags & RFLAG_ALIEN)) {
         return;
     }
-    for (int other_id = 1; other_id < MaxPlayerNum; other_id++) {
+    int other_id;
+    for (other_id = 1; other_id < MaxPlayerNum; other_id++) {
         if (other_id == actor_id || other_id == victim_id) {
             continue;
         }

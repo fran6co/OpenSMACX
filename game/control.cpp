@@ -2524,7 +2524,8 @@ void __cdecl reset_territory() {
     // the region INDEX as a subtraction off it; the image keeps `edx` on the
     // byte pair and `ecx` as the index. Indexing `PlayersData[faction_id]`
     // at each store instead is what reproduces that.
-    for (int faction_id = 0; faction_id < MaxPlayerNum; faction_id++) {
+    int faction_id;
+    for (faction_id = 0; faction_id < MaxPlayerNum; faction_id++) {
         for (int region = 0; region < MaxContinentNum; region++) {
             PlayersData[faction_id].region_good_tiles[region] = 0;
             PlayersData[faction_id].region_territory_tiles[region] = 0;
@@ -2534,7 +2535,8 @@ void __cdecl reset_territory() {
             PlayersData[faction_id].region_best_site[region] = 0;
         }
     }
-    for (int region = 0; region < MaxContinentNum; region++) {
+    int region;
+    for (region = 0; region < MaxContinentNum; region++) {
         Continents[region].pods = 0;
         Continents[region].best_site = 0;
     }
@@ -3498,7 +3500,8 @@ captor's own redraw pass in the same call. Transcribed as written.
 */
 void __cdecl repair_phase(int faction_id) {
     PlayersData[faction_id].sat_odp_deployed = 0;
-    for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
+    int veh_id;
+    for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
         if (Vehs[veh_id].faction_id != faction_id) {
             continue;
         }

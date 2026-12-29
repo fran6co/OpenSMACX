@@ -714,7 +714,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             int index_next = ((int)MapLongitudeBounds >> 1) * y_next + (x_next >> 1);
             if (!map_table_[index_next] || map_table_[index_next] > new_cost) {
                 map_table_[index_next] = new_cost;
-                for (int j = index2_; j < index1_
+                int j;
+                for (j = index2_; j < index1_
                     && (x_table_[j] != x_next
                         || y_table_[j] != y_next); j++) {
                 }

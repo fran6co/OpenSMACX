@@ -2973,7 +2973,8 @@ void DesignWin::suggest_abil(int ability) {
         }
     }
     protoAbilityFlags_ |= ability;
-    for (int slot = 0; slot < 2; ++slot) {
+    int slot;
+    for (slot = 0; slot < 2; ++slot) {
         protoAbilityIDs_[slot] = -1;
     }
     for (int id = 0; id < 0x1D; ++id) {

@@ -1230,7 +1230,8 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                     }
                 }
             }
-            for (int k = 0; k < MaxVehProtoFactionNum; k++) {
+            int k;
+            for (k = 0; k < MaxVehProtoFactionNum; k++) {
                 faction_id_with = faction_id * MaxVehProtoFactionNum + k;
                 if ((VehPrototypes[faction_id_with].flags & 0x80) &&
                     !(VehPrototypes[faction_id_with].obsolete_factions & faction_mask)) {

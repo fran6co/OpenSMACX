@@ -581,8 +581,10 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             case 4: {
                 // Saving a template takes no base lock, yet still unlocks.
                 menu.init();
-                for (int i = 0; i < 8; ++i)
+                int i;
+                for (i = 0; i < 8; ++i) {
                     menu.dialogs().item(PlayersData[faction].saved_queue_name[i], i);
+                }
                 const int picked = menu.exec(x, y, pop_expire);
                 focus();
                 if (picked < 0 || (GameDataStateStorage.fields_.game_state_ & 0x800)) break;
@@ -605,8 +607,10 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 // Original cancellation exits without unlocking the base.
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 menu.init();
-                for (int i = 0; i < 8; ++i)
+                int i;
+                for (i = 0; i < 8; ++i) {
                     menu.dialogs().item(PlayersData[faction].saved_queue_name[i], i);
+                }
                 const int picked = menu.exec(x, y, pop_expire);
                 focus();
                 if (picked < 0 || (GameDataStateStorage.fields_.game_state_ & 0x800)) break;
@@ -3833,7 +3837,8 @@ void BaseWin::draw_info(int update_mode) {
     }
     CharUpperA(StringTemp);
 
-    for (int font_size = 32; font_size > 0; font_size -= 2) {
+    int font_size;
+    for (font_size = 32; font_size > 0; font_size -= 2) {
         const int avail = rect_width(&panel);
         if (find_font(font_size, 1)->width(StringTemp) <= avail) break;
     }

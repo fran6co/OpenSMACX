@@ -679,7 +679,8 @@ void __cdecl time_warp() {
         enemy_strategy(faction_id);
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
-            for (int i = 0; i < 81; ++i) {
+            int i;
+            for (i = 0; i < 81; ++i) {
                 int rx = wrap_map_x(RadiusOffsetX[i] + Bases[base_id].x);
                 int ry = RadiusOffsetY[i] + Bases[base_id].y;
                 if (!on_map(rx, ry)) continue;
@@ -782,7 +783,8 @@ void __cdecl time_warp() {
 void __cdecl balance() {
     int vehicles_by_faction[8];
     int faction_scores[8];
-    for (int faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
+    int faction_id;
+    for (faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
         int vehicle_id = veh_find(0, 0, faction_id, -1);
         vehicles_by_faction[faction_id] = vehicle_id;
         if (vehicle_id >= 0) {

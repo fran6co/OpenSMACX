@@ -1154,7 +1154,8 @@ BOOL __cdecl at_climax(int faction_id) {
     if (aah_ooga(faction_id, faction_id)) {
         return true;
     }
-    for (int i = 1; i < MaxPlayerNum; i++) {
+    int i;
+    for (i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id && PlayersData[i].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_
             && (!has_treaty(faction_id, i, DTREATY_PACT)
                 || !(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
@@ -6260,7 +6261,8 @@ void __cdecl give_a_base(int base_id, int new_owner) {
             synch_bit(x_radius, y_radius, new_owner);
         }
     }
-    for (int veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
+    int veh_id;
+    for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
         if (Vehs[veh_id].faction_id != old_owner) {
             continue;
         }

@@ -2607,7 +2607,8 @@ void __cdecl base_yield() {
     // keeps it in one slot ([ebp-4]) for this loop, both specialist loops,
     // the radius scan and the tail loops; only the worked-square reuse loop
     // has its own counter.
-    for (int i = 0; i < 4; i++) {
+    int i;
+    for (i = 0; i < 4; i++) {
         if (i < 3) {
             BaseCurrent->intake_2[i] = PlayersData[faction].satellites_[i];
             if (!has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)
@@ -6698,7 +6699,8 @@ production_again:
             // offset or compiler temporary left there, and it is not reset
             // between bases either.
             int tries;
-            for (int i = 0; i < MaxPlayerNum; i++) {
+            int i;
+            for (i = 0; i < MaxPlayerNum; i++) {
                 handled[i] = !is_alive(i);
             }
             for (scan_id = 0; scan_id < GameDataStateStorage.fields_.base_current_count_;

@@ -642,7 +642,8 @@ int EditBox::text_position(int x) {
     }
     if (*text == 0) return 0;
     const int length = strlen(text);
-    for (int count = 1; count < length; ++count) {
+    int count;
+    for (count = 1; count < length; ++count) {
         if (text_width(text, count) > x) break;
     }
     if (count < cursor_)

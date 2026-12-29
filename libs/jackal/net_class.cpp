@@ -3701,7 +3701,8 @@ Return Value: 1 when a player was found (cut, or the abort answer taken), 0
 Status: Coverage transcription - unclaimed body
 */
 int Net::drop_player(unsigned long key, int reason) {
-    for (int index = 0; index < 0x10 && key != players_[index].player_id_; ++index) {
+    int index;
+    for (index = 0; index < 0x10 && key != players_[index].player_id_; ++index) {
     }
     if (index == 0x10) {
         return 0;
@@ -3984,7 +3985,8 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
 // TRIED: bare `strcat` intrinsic-expands to strlen(scasb)+memcpy; `#pragma function(strcat)` forces the real call. ecx is `this` (not the stdcall the IDA guess implied) - rewritten as a thiscall member of a throwaway class taking (char*, int, unsigned char), matching the "ret 0xc" 3-stack-arg cleanup. do-while / for over the 16-slot search loop UNROLLS the first iteration (duplicated body) under /O2, which the original does not show; `while(true){...; if(cond) break;}` keeps a single instance matching the original's layout, but still emits `jge` where the original has `jl` at the loop's back edge - flipping the break condition's polarity didn't change it. 84% mnemonic match, single divergence region.
 // symbol    ?add_player@Net@@QAEHPADHH@Z
 int Net::add_player(char *text, int id, int flag) {
-    for (int index = 0; index < 16; ++index) {
+    int index;
+    for (index = 0; index < 16; ++index) {
         const unsigned int row_id = players_[index].player_id_;
         if (row_id == 0) break;
         if (row_id == (unsigned int)id) {
