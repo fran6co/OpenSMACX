@@ -1600,10 +1600,10 @@ BOOL Path::sensors(int faction_id, int *x_sensor, int *y_sensor) {
             }
             if (!((map_loc(x, y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING
                 || !climate_at(x, y)
-                || ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF))) {
+                || ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF))) {
                 continue;
             }
-            if ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+            if ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF
                 && !has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
                 continue;
             }

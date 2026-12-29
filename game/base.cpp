@@ -4263,7 +4263,7 @@ int __cdecl base_connect(int priority) {
                 int owner;
                 if (base_who(x, y) < 0
                     && (!(bit_at(x, y) & BIT_FUNGUS)
-                        || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
+                        || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF
                         || has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current)
                         || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0],
                                     BaseCurrent->faction_id_current))
@@ -4691,7 +4691,7 @@ void __cdecl base_terraform(int force_improve) {
         if (!i) {
             continue;
         }
-        if ((items & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+        if ((items & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF
             && !has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction)) {
             continue;
         }
@@ -4909,7 +4909,7 @@ void __cdecl base_terraform(int force_improve) {
                     int dist = vector_dist(x2, y2, BaseCurrent->x, BaseCurrent->y);
                     if (dist <= 2) {
                         score++;
-                        if (dist <= 1 && (map_loc(x2, y2)->climate & ~0x1F) == ALT_BIT_OCEAN_SHELF) {
+                        if (dist <= 1 && altitude_at(x2, y2) == ALT_BIT_OCEAN_SHELF) {
                             ocean_left--;
                         }
                     }
@@ -5159,7 +5159,7 @@ void __cdecl base_terraform(int force_improve) {
                 break;
               case ORDER_FARM:
                 map_loc(x, y)->bit |= BIT_FARM | BIT_ROAD;
-                if (!temp_at(x, y) && (map_loc(x, y)->climate & ~0x1F) <= 0x60) {
+                if (!temp_at(x, y) && altitude_at(x, y) <= 0x60) {
                     map_loc(x, y)->bit |= BIT_MINE;
                 } else {
                     map_loc(x, y)->bit |= BIT_SOLAR_TIDAL;
@@ -5232,7 +5232,7 @@ void __cdecl base_terraform(int force_improve) {
         x = wrap_map_x(BaseCurrent->x - 8);
         y = BaseCurrent->y;
         if (on_map(x, y) && !is_ocean(x, y) && wet
-            && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
+            && altitude_at(x, y) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
             BaseCurrent->landing_x = (short)x;
             BaseCurrent->landing_y = (short)y;
         } else {
@@ -5250,7 +5250,7 @@ void __cdecl base_terraform(int force_improve) {
         // goal east of the base is never set.
         if (!(GameDataStateStorage.fields_.turn_current_num_ < wet ? 50 : 25)
             && on_map(x, y) && !is_ocean(x, y)
-            && (map_loc(x, y)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
+            && altitude_at(x, y) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
             int occupant = anything_at(x, y);
             if (occupant < 0 || occupant == faction) {
                 int base_id = base_find(x, y);

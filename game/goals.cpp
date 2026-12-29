@@ -768,7 +768,7 @@ reroll:
         break;
     }
     case 2:
-        if (is_sea || (map_loc(x, y)->climate & ~0x1F) >= 0xA0) {
+        if (is_sea || altitude_at(x, y) >= 0xA0) {
             for (int i = 0; i < 121; i++) {
                 const int tx = wrap_map_x(x + RadiusOffsetX[i]);
                 const int ty = y + RadiusOffsetY[i];
@@ -794,7 +794,7 @@ reroll:
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
-        if ((map_loc(x, y)->climate & ~0x1F) > 0x80) goto reroll;
+        if (altitude_at(x, y) > 0x80) goto reroll;
         if (PlayersData[faction_id].current_num_bases < 2) goto reroll;
         if (is_sea) goto reroll;
         if (IsMultiplayerNet) goto reroll;
@@ -1014,7 +1014,7 @@ reroll:
         for (int i = 0; i < 9; i++) {
             const int tx = wrap_map_x(x + RadiusOffsetX[i]);
             const int ty = y + RadiusOffsetY[i];
-            if (on_map(tx, ty) && (map_loc(tx, ty)->climate & ~0x1F) >= 0x40) {
+            if (on_map(tx, ty) && altitude_at(tx, ty) >= 0x40) {
                 bit_set(tx, ty, 0x20, 1);
                 bit_set(tx, ty, 0x28805C, 0);
                 synch_bit(tx, ty, faction_id);
@@ -1232,7 +1232,7 @@ reroll:
     case 11: {
         if (bad_reg(region_at(x, y))) goto reroll;
         if (!is_sea && rocky_at(x, y) > 1) goto reroll;
-        if ((map_loc(x, y)->climate & ~0x1F) < 0x40) {
+        if (altitude_at(x, y) < 0x40) {
             kind = 12;
             continue;
         }
@@ -1257,7 +1257,7 @@ reroll:
                 if (rocky > 0x40 && pick < 2) continue;
                 if (!rocky && pick == 2) continue;
             } else {
-                const int altitude = map_loc(tx, ty)->climate & ~0x1F;
+                const int altitude = altitude_at(tx, ty);
                 if (altitude >= 0x60) continue;
                 if (altitude < 0x40) {
                     if (k) continue;
@@ -1332,7 +1332,7 @@ reroll:
         if (BaseFindDist <= 1) goto reroll;
         if (kind > 13) {
             const int terrain = (bit_at(x, y) & 0x20
-                                 && (map_loc(x, y)->climate & ~0x1F) >= 0x40) ? 2 : 4;
+                                 && altitude_at(x, y) >= 0x40) ? 2 : 4;
             if ((GameDataStateStorage.fields_.game_state_ & 0x100000 ? 2 : 1) * pick
                 < (kind - 13) * terrain + (4 - MapNativeLifeForms) * 2) {
                 goto reroll;
@@ -1425,7 +1425,7 @@ reroll:
         if (IsMultiplayerNet) {
             found = 0;
             for (i = 1; i < MaxPlayerNum; i++) {
-                if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i) && is_human(i) && i != faction_id) {
+                if (is_alive(i) && is_human(i) && i != faction_id) {
                     if (is_sea) {
                         if (PlayersData[i].naval_census_packed >= PlayersData[faction_id].naval_census_packed) {
                             found = 1;
@@ -1461,8 +1461,8 @@ reroll:
         if (retry > 1) {
             return 0;
         }
-        if (is_sea && (map_loc(x, y)->climate & ~0x1F) < 0x40) goto reroll;
-        if (bit_at(x, y) & 0x20 && (map_loc(x, y)->climate & ~0x1F) >= 0x40) goto reroll;
+        if (is_sea && altitude_at(x, y) < 0x40) goto reroll;
+        if (bit_at(x, y) & 0x20 && altitude_at(x, y) >= 0x40) goto reroll;
         if (y <= 1) goto reroll;
         if (y >= MapLatitudeBounds - 2) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x10000) goto reroll;

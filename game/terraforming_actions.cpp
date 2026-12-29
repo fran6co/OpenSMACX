@@ -1089,7 +1089,7 @@ void __cdecl action_road_to(int veh_id) {
         // The image's altitude bound here is the ocean shelf, not the shoreline.
         // Mac order of the x/y/goal reads; map_loc per use, as the Mac
         // recomputes the tile address (a named tile local rotates the slots).
-        if (bit_at(x, y) & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+        if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF
             && !has_tech(Rules.tech_build_roads_fungus, faction_id)
             && has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id)
             && base_who(x, y) < 0) {
@@ -1103,7 +1103,7 @@ void __cdecl action_road_to(int veh_id) {
             }
             return;
         }
-        if ((!(bit_at(x, y) & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
+        if ((!(bit_at(x, y) & BIT_FUNGUS) || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF
                 || has_tech(Rules.tech_build_roads_fungus, faction_id))
             && base_who(x, y) < 0) {
             unsigned int bits = bit_at(x, y);
@@ -2317,7 +2317,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
             veh_init(BSC_MIND_WORMS, 0, x_spread, y_spread);
         }
         if (bit_at(x_spread, y_spread) & BIT_FUNGUS
-            && (map_loc(x_spread, y_spread)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+            && altitude_at(x_spread, y_spread) >= ALT_BIT_OCEAN_SHELF) {
             continue;
         }
         const int focus_faction = Vehs[vehicle_id].faction_id;

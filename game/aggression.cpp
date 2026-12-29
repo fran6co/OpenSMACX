@@ -360,7 +360,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     PlayersData[faction_id].diplo_combat_total[faction_id_def] += Bases[base_id].population_size * 2;
     strcpy(base_name, Bases[base_id].name_string);
     treaty_off(faction_id, faction_id_def, DTREATY_HOSTILE_INTENT);
-    if (is_human(faction_id) || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
+    if (is_human(faction_id) || is_human(faction_id_def)) {
         treaty_on(faction_id, faction_id_def, DTREATY_WANT_TO_TALK);
     }
     for (int player_id = 1; player_id < MaxPlayerNum; player_id++) {
@@ -475,7 +475,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 } else if (IsMultiplayerNet) {
                     veh_battle_msg("ESCAPED2", 0);
                 }
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
+                if (!is_human(faction_id_def)) {
                     base_reset(best_base, 0);
                 }
             }
@@ -643,7 +643,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     clear(label);
     says(label, liberated ? "LIBERATE" : "SEIZE");
     says(label, "BASE");
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) && base_id >= 0
+    if (is_human(faction_id_def) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) && base_id >= 0
         && !(Bases[base_id].state & BSTATE_SKIP_RENAME) && !liberated) {
         Bases[base_id].state |= BSTATE_RENAME_BASE;
     }

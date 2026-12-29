@@ -3156,7 +3156,7 @@ int __cdecl alien_move(int veh_id) {
         }
     }
     if (best_score < 999 && !Vehs[veh_id].moves_expended && Vehs[veh_id].dmg_incurred) {
-        if (!(bit_at(x, y) & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
+        if (!(bit_at(x, y) & BIT_FUNGUS) || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF) {
             retreat = (retreat + 1) / 2;
         }
         if (rnd(retreat + 1, "ALIENREPAIR")) {

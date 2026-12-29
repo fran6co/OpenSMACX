@@ -723,8 +723,8 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
                     == process_slots_[slot].state_.identity_) {
                 for (int next = GameDataStateStorage.fields_.net_turn_faction_ + 1;
                      next < 8; ++next) {
-                    if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next))
-                        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next))) {
+                    if (is_alive(next)
+                        && is_human(next)) {
                         message_data(NextPlayerTurn, 0, next, 0, 0, 0);
                         goto player_found;
                     }
@@ -749,8 +749,8 @@ player_found:
         && NetDaemonNet.primary_state_.session_phase_ == 2) {
         for (int faction = 1; faction < 8; ++faction) {
             PlayerLock *lock = &locks_.records_[faction];
-            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction))
-                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+            if (is_alive(faction)
+                && is_human(faction)
                 && faction != process_slots_[slot].state_.identity_ && lock->active()
                 && !(lock->active_ & 1)) {
                 lock->active_ |= 1 << slot;

@@ -2626,7 +2626,7 @@ void Console::give_hints() {
     // the short encoding of `and eax,-20h`, then dword compares; `& 0xE0`
     // loads without the zero extension); the land arm comes first.
     if ((bit_at(cursor_x, cursor_y) & 0x20u) != 0) {
-        const int altitude = map_loc(cursor_x, cursor_y)->climate & ~0x1F;
+        const int altitude = altitude_at(cursor_x, cursor_y);
         if (altitude >= 0x40) {
             if (altitude >= 0x60) {
                 if (tut_check(0x100) != 0) {

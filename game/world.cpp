@@ -368,7 +368,7 @@ void __cdecl brush(int x, int y, int altitude) {
                 int x_rad_base = wrap_map_x(x_radius + VehMoveDeltaX[k]);
                 int y_rad_base = y_radius + VehMoveDeltaY[k];
                 if (on_map(x_rad_base, y_rad_base)
-                    && (map_loc(x_rad_base, y_rad_base)->climate & ~0x1F) == ALT_BIT_SHORE_LINE) {
+                    && altitude_at(x_rad_base, y_rad_base) == ALT_BIT_SHORE_LINE) {
                     int x_rad_base2 = wrap_map_x(x_radius + VehMoveDeltaX[(k + 1) & 7]);
                     int y_rad_base2 = y_radius + VehMoveDeltaY[(k + 1) & 7];
                     int x_rad_base3 = wrap_map_x(x_radius + VehMoveDeltaX[(k - 1) & 7]);
@@ -664,7 +664,7 @@ void __cdecl world_erosion() {
                         int nx = wrap_map_x(x + VehMoveDeltaX[i]);
                         int ny = y + VehMoveDeltaY[i];
                         if (on_map(nx, ny)
-                            && (map_loc(nx, ny)->climate & ~0x1F) <= ALT_BIT_OCEAN_SHELF) {
+                            && altitude_at(nx, ny) <= ALT_BIT_OCEAN_SHELF) {
                             ++count;
                         }
                     }
@@ -804,7 +804,7 @@ void __cdecl world_rocky() {
             if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                 || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
                 bit_set(x, y, 0x10000, true);
-            } else if ((map_loc(x, y)->climate & ~0x1F) > 0x80 || climate_at(x, y) > 1) {
+            } else if (altitude_at(x, y) > 0x80 || climate_at(x, y) > 1) {
                 bit_set(x, y, 0x20000, true);
             }
         }

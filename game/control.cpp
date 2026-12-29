@@ -2016,7 +2016,7 @@ void __cdecl alien_fauna() {
             region = region_at(x, y);
             if (++attempt >= 1000) break;
         } while (!(((bit_at(x, y) & BIT_FUNGUS) &&
-                    (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ||
+                    altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) ||
                    (is_ocean(x, y) && anything_at(x, y) < 0 && !bad_reg(region) &&
                     Continents[region].tile_count >= 50)));
 
@@ -2112,7 +2112,7 @@ void __cdecl alien_fauna() {
         if (owner >= 0 ||
             BaseFindDist <= 1 || BaseFindDist >= 6 ||
             !(bit_at(x, y) & BIT_FUNGUS) ||
-            (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF ||
+            altitude_at(x, y) < ALT_BIT_OCEAN_SHELF ||
             goody_at(x, y)) continue;
         int veh_id;
         if (rand() % 5 == 0 && ExpansionEnabled) {
@@ -2151,7 +2151,7 @@ void __cdecl alien_fauna() {
             y2 = y + RadiusOffsetY[direction];
         } while (!on_map(x2, y2) ||
                  !(bit_at(x2, y2) & BIT_FUNGUS) ||
-                 (map_loc(x2, y2)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF ||
+                 altitude_at(x2, y2) < ALT_BIT_OCEAN_SHELF ||
                  region_at(x2, y2) != region ||
                  anything_at(x2, y2) > 0);
 

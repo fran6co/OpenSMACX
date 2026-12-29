@@ -743,7 +743,7 @@ inline int __cdecl sunny(int temp, int alt) {
 
 // INLINE: the image has no altitude_at - it open-codes what this names.
 inline int __cdecl altitude_at(unsigned int x, unsigned int y) {
-    return map_loc(x, y)->climate & 0xE0;
+    return map_loc(x, y)->climate & ~0x1F;
 }
 
 // INLINE: the image has no owner_at - it open-codes what this names.

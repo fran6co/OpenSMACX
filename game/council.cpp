@@ -601,20 +601,20 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                 int mask;
                 bitmask(FAC_PRESSURE_DOME, &offset, &mask);
                 if (!wants_prop_built(Bases[i].facilities_built[offset] & mask, 0)
-                    || altitude_at(x, y) != ALT_BIT_SHORE_LINE) {
+                    || alt_at(x, y) != ALT_SHORE_LINE) {
                     // Image loads AltNatural[3] (edi) first, then rises (ebx),
                     // `add ebx, edi` -> rises + AltNatural[3] (uncertain order).
                     // Signed `jg`, see above.
                     if (alt_detail_at(x, y) - MapSeaLevel
                         <= WorldBuilder.sea_level_rises + AltNatural[ALT_SHORE_LINE]) {
                         weight = -3;
-                    } else if ((map_loc(x, y)->climate & ~0x1F) == ALT_BIT_SHORE_LINE) {
+                    } else if (altitude_at(x, y) == ALT_BIT_SHORE_LINE) {
                         weight = -1;
-                    } else if ((map_loc(x, y)->climate & ~0x1F) > ALT_BIT_SHORE_LINE) {
+                    } else if (altitude_at(x, y) > ALT_BIT_SHORE_LINE) {
                         weight = 1;
                     }
                 }
-            } else if ((map_loc(x, y)->climate & ~0x1F) > ALT_BIT_SHORE_LINE) {
+            } else if (altitude_at(x, y) > ALT_BIT_SHORE_LINE) {
                 weight = -1;
             }
             // `imul edi, [weight]; shl edi, 1` -- `<< 1` per the shl rule

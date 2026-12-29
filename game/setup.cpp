@@ -978,7 +978,7 @@ void __cdecl scenario_setup() {
                 continue;
             }
             if ((Vehs[vehicle_id].flags & VFLAG_START_RAND_FUNGUS)
-                && !((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
+                && !((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= 0x40)
                 && counter < 0x26AC) {
                 continue;
             }
@@ -1303,10 +1303,10 @@ search:
             // 5B1888: the sea test precedes map_loc; each arm forms the tile
             // and compares altitude as a dword (`& ~0x1F`).
             if (Players[faction].rule_flags & 0x100) {
-                if ((bit_at(candidate_x, candidate_y) & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                if ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
                 score += (2 - (alt_at(candidate_x, candidate_y))) * 2;
             } else {
-                if ((bit_at(candidate_x, candidate_y) & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                if ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
                 if (is_ocean(candidate_x, candidate_y) || rocky_at(candidate_x, candidate_y) > 1
                     || !climate_at(candidate_x, candidate_y)) continue;
             }
@@ -1336,8 +1336,8 @@ search:
             // 5B1B23: each arm forms map_loc and materialises an int test.
             sea = Players[faction].rule_flags & 0x100;
             int bad_altitude = sea
-                ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
-            if (bad_altitude || ((bit_at(x, y) & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
+                ? altitude_at(x, y) > 0x40 : is_ocean(x, y);
+            if (bad_altitude || ((bit_at(x, y) & 0x20) && altitude_at(x, y) >= 0x40)
                 || (!sea && rocky_at(x, y) > 1)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
@@ -1345,7 +1345,7 @@ search:
             // first-pass `separation` local that already produced that CSE.
             int separation = (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282) ? 12 : 6;
             if (BaseFindDist < separation * MapAreaSqRoot / 56
-                || (map_loc(x, y)->climate & ~0x1F) >= 0xa0 || anything_at(x, y) >= 0
+                || altitude_at(x, y) >= 0xa0 || anything_at(x, y) >= 0
                 || y < 2 || y >= MapLatitudeBounds - 2
                 || score < 12 - attempts / 80) goto search;
             if (BaseFindDist < (16 - (attempts / 64)) * MapAreaSqRoot / 56

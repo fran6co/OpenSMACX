@@ -589,7 +589,7 @@ int __cdecl morale_alien(int veh_id, int faction_id_vs_native) {
             int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
             int y_radius = y + RadiusOffsetY[i];
             if (on_map(x_radius, y_radius) && bit_at(x_radius, y_radius) & BIT_FUNGUS
-                && (map_loc(x_radius, y_radius)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                && altitude_at(x_radius, y_radius) >= ALT_BIT_OCEAN_SHELF) {
                 fungus_count++;
             }
         }
@@ -1322,7 +1322,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                             // ocean arm ends `jne next; jmp join`, the land arm
                             // (laid out after it) `jl join; jne next` and falls
                             // into the join.
-                            if (!(!is_ocean(x_radius, y_radius))) {
+                            if (is_ocean(x_radius, y_radius)) {
                                 // Preserve the unchecked lookup result.
                                 if (Bases[base_find(x_radius, y_radius)].faction_id_current
                                     != Vehs[veh_id_def].faction_id) {

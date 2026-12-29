@@ -1038,7 +1038,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             line_y += row_pitch;
             if ((map_loc(x, y)->val3 & ~0x3F) < 0x80
                 && (!(bit_at(x, y) & BIT_FUNGUS)
-                    || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
+                    || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF)
                 && !(bit_at(x, y) & (BIT_FARM | BIT_MONOLITH))
                 && (crop < 2
                     || has_tech(Rules.tech_three_nutrients_sqr, ConsoleGlobal.faction_id_)
@@ -1065,7 +1065,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             if (!(bit_at(x, y) & (BIT_THERMAL_BORE | BIT_MONOLITH))
                 && !(bit_at(x, y) & BIT_MINE)
                 && (!(bit_at(x, y) & BIT_FUNGUS)
-                    || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
+                    || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF)
                 && mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1) > minerals) {
                 clear();
                 space();
@@ -1089,7 +1089,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             if (!(bit_at(x, y) & (BIT_THERMAL_BORE | BIT_MONOLITH))
                 && !(bit_at(x, y) & BIT_SOLAR_TIDAL)
                 && (!(bit_at(x, y) & BIT_FUNGUS)
-                    || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
+                    || altitude_at(x, y) < ALT_BIT_OCEAN_SHELF)) {
                 clear();
                 space();
                 space();
@@ -1223,7 +1223,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     say_label(0x3a8 / 4);
                 }
                 if ((bit_at(x, y) & BIT_FUNGUS)
-                    && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                    && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
@@ -1253,7 +1253,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     strcat(StringTemp, StringTable.get(Natural[10].name_short));
                 }
                 if ((bit_at(x, y) & BIT_FUNGUS)
-                    && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                    && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
