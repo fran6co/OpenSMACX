@@ -77,6 +77,7 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include "win.h"
 #include "ddinit.h"
 #include "general.h"
+#include "string_table.h"
 #include "imagebutton.h"
 #include <cstring>
 #include "palette.h"
@@ -2265,15 +2266,8 @@ void Win::set_caption(char * text) {
         if (caption_ == 0) {
             return;
         }
-        *caption_ = 0;
-        // WORKAROUND(inline): the strcat destination is a named value. The
-        // reload after the byte store takes the lowest free register, not the
-        // scratch cursor: Win::init's expansion reloads into eax (0x005EC227)
-        // where a plain `strcat(caption_, text)` gets edx. The original
-        // probably passed the field through an inline helper's by-value
-        // parameter; standalone (0x005EDF96) both spellings give eax.
-        char *caption = caption_;
-        strcat(caption, text);
+        clear(caption_);
+        says(caption_, text);
     }
     if (is_visible()) {
         this->on_nc_paint(0, -1);
