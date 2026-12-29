@@ -2583,17 +2583,10 @@ void BaseWin::draw_nutrients(int update_mode) {
     // compute rect_height(&rect) in the column-search arm and again for the
     // cell_height division; the top inset reuses the second (see `height` below).
     int rows = total / columns;
-    // WORKAROUND(decl): copying the span in both arms keeps the width
-    // spill at 0x4114E3. VC6 merges the copies before the single division
-    // at 0x41153E and gives cell_width its own slot at [ebp-0x6C].
-    int grid_width;
     if (rows * columns < total) {
         rows++;
-        grid_width = width;
-    } else {
-        grid_width = width;
     }
-    cell_width = grid_width / columns;
+    cell_width = width / columns;
     int height = rect_height(&rect);
     int cell_height = rect_height(&rect) / rows;
     int occupied_width = cell_width * columns;
