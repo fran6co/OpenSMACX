@@ -460,22 +460,14 @@ void SetupWin::on_mouse_move(int x, int y) {
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/unrecovered/004ae3e0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ae3e0; physical VC6 COFF emitted symbol ?on_key_click@SetupWin@@UAEHHH@Z."]}
 // symbol    ?on_key_click@SetupWin@@UAEHHH@Z
 int SetupWin::on_key_click(int, int key) {
-    int current;
     int next;
     switch (key) {
     case 0x26:
-        current = selected_row_;
-        next = current == 0 ? row_count_ - 1 : current - 1;
-        goto selection_changed;
+        next = selected_row_ == 0 ? row_count_ - 1 : selected_row_ - 1;
+        break;
     case 0x28:
-        current = selected_row_;
-        next = current == row_count_ - 1 ? 0 : current + 1;
-selection_changed:
-        draw_item(current, 0);
-        selected_row_ = next;
-        draw_item(next, 1);
-        soft_update();
-        return 1;
+        next = selected_row_ == row_count_ - 1 ? 0 : selected_row_ + 1;
+        break;
     case 0x1b:
         selected_row_ = -1;
         release_modal();
@@ -486,6 +478,11 @@ selection_changed:
     default:
         return 0;
     }
+    draw_item(selected_row_, 0);
+    selected_row_ = next;
+    draw_item(next, 1);
+    soft_update();
+    return 1;
 }
 
 // ORIGINAL: 0x004AE4D0 ?draw_item@SetupWin@@QAEHHH@Z 0x004AE4D0-0x004AE757 BYTE_EXACT

@@ -487,25 +487,7 @@ int Lock::lock(int slot, int flags, int first_x, int first_y, int second_flags, 
         return 1;
     }
 
-    PlayerLock &record = records_[slot];
-    for (int entry = 0; entry < 2; ++entry) {
-        record.entries_[entry].flag = 0;
-        record.entries_[entry].second = -1;
-        record.entries_[entry].first = -1;
-    }
-    record.active_ = 0;
-
-    if (record.entries_[0].lock(slot, flags, first_x, first_y) != 0) {
-        goto failed;
-    }
-    if (record.entries_[1].lock(slot, second_flags, second_x, second_y) != 0) {
-failed:
-        // A square failed: unlock both entries, clear the record, and drop
-        // the global lock if this slot holds it.
-        for (entry = 0; entry < 2; ++entry) {
-            record.entries_[entry].unlock(slot);
-        }
-        record.active_ = 0;
+    if (records_[slot].lock(slot, flags, first_x, first_y, second_flags, second_x, second_y)) {
         if (global_owner_ == slot) {
             global_held_ = 0;
             global_owner_ = 0;

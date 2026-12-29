@@ -1310,29 +1310,23 @@ void __cdecl say_loc(char *text, int x, int y, int want_name, int trailer_mode,
         if (base_id < 0) {
             want_coords = 0;
             base_id = base_find(x, y, -1, -1, -1, ConsoleGlobal.faction_id_);
-            if (base_id < 0) {
-                goto trailer;
+            if (base_id >= 0) {
+                says(text, label_get(62));
+                strcat_space(text);
             }
-            says(text, label_get(62));
-            strcat_space(text);
-        } else {
-            goto skip_first_check;
         }
     }
-    if (base_id < 0) {
-        goto trailer;
-    }
-skip_first_check:
-    if (want_coords != 0) {
-        says(text, label_get(8));
-        strcat_space(text);
-    }
-    says(text, Bases[base_id].name_string);
-    if (trailer_mode != 0) {
-        strcat_space(text);
+    if (base_id >= 0) {
+        if (want_coords != 0) {
+            says(text, label_get(8));
+            strcat_space(text);
+        }
+        says(text, Bases[base_id].name_string);
+        if (trailer_mode != 0) {
+            strcat_space(text);
+        }
     }
 
-trailer:
     if (trailer_mode == 1 || (trailer_mode == 2 && base_id < 0)) {
         paren_on(text);
         say_num(text, x);

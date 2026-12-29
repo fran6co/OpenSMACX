@@ -734,18 +734,16 @@ int __stdcall Buffer::load_tga(const char * source_name, Palette * target_palett
     while (end != path && *end != '.') {
         end--;
     }
-    if (end != path) {
-        goto has_ext;
-    }
-    switch (Language) {
+    if (end == path) {
+        switch (Language) {
 // RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG47658 0x005D7B40
-        case 1: says(path, ".tgf"); break;
+            case 1: says(path, ".tgf"); break;
 // RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG47660 0x005D7B40
-        case 2: says(path, ".tgg"); break;
+            case 2: says(path, ".tgg"); break;
 // RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG47662 0x005D7B40
-        default: says(path, ".tga"); break;
+            default: says(path, ".tga"); break;
+        }
     }
-  has_ext:
     if (fm.open_read(path, 1) == 0) {
         return 6;
     }
@@ -790,18 +788,16 @@ int __stdcall Buffer::load_bmp(const char * source_name, Palette * target_palett
     while (end != path && *end != '.') {
         end--;
     }
-    if (end != path) {
-        goto has_ext;
-    }
-    switch (Language) {
+    if (end == path) {
+        switch (Language) {
 // RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG47691 0x005D7CA0
-        case 1: says(path, ".bmf"); break;
+            case 1: says(path, ".bmf"); break;
 // RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG47693 0x005D7CA0
-        case 2: says(path, ".bmg"); break;
+            case 2: says(path, ".bmg"); break;
 // RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG47695 0x005D7CA0
-        default: says(path, ".bmp"); break;
+            default: says(path, ".bmp"); break;
+        }
     }
-  has_ext:
     if (fm.open_read(path, 1) == 0) {
         return 6;
     }
@@ -2712,14 +2708,8 @@ int Buffer::write_l(Font * font, char * text, int x, int y, int maxLen) {
     } else if (fonts->primary == 0 || fonts->primary->font_obj_ == 0) {
         result = 3;
     } else {
-        if (min((int)strlen(text), len) < 0) {
-            goto nothing_drawn;
-        }
-        len = min((int)strlen(text), len);
+        len = max(0, min((int)strlen(text), len));
         if (len == 0) {
-            // Both length exits share one block in the original: the negative
-            // case branches forward into the zero case's assignment.
-nothing_drawn:
             result = x;
         } else {
             result = write_multi_font_raw_l(text, x, y, len);
@@ -6681,15 +6671,10 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
     if (acquire_pixels() != 0) {
         RECT clip = rect1_;
         // Only a downward segment is clipped; the far edges are inclusive.
-        if (x1 < x2) {
-            if (y1 < y2 && (x1 < clip.left || y1 < clip.top || x2 > clip.right || y2 > clip.bottom
-                            || y2 < clip.top || y1 > clip.bottom)) {
-                goto done;
-            }
-        } else if (y1 < y2 && (x2 < clip.left || y1 < clip.top || x1 > clip.right
-                               || y2 > clip.bottom || y2 < clip.top || y1 > clip.bottom)) {
-            goto done;
-        }
+        if (!(x1 < x2 ? y1 < y2 && (x1 < clip.left || y1 < clip.top || x2 > clip.right || y2 > clip.bottom
+                                    || y2 < clip.top || y1 > clip.bottom)
+                      : y1 < y2 && (x2 < clip.left || y1 < clip.top || x1 > clip.right || y2 > clip.bottom
+                                    || y2 < clip.top || y1 > clip.bottom)))
         {
             int run = x2 - x1;
             int height = y2 - y1;
@@ -6734,7 +6719,6 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
                 }
             }
         }
-    done:
         free_data(1);
     }
 }

@@ -640,8 +640,8 @@ void __cdecl kill(int veh_id) {
     int faction_id = Vehs[veh_id].faction_id;
     BOOL worm = has_abil(Vehs[veh_id].proto_id, 2);
     int home_base_id = Vehs[veh_id].home_base_id;
+    BOOL ocean = FALSE;
     if (veh_cargo(veh_id)) {
-        BOOL ocean;
         if (on_map(x, y)) {
             ocean = is_ocean(x, y);
         } else {
@@ -651,14 +651,13 @@ void __cdecl kill(int veh_id) {
             }
             ocean = TRUE;
         }
-        if (ocean) {
-            stack_veh(veh_id, 2);
-            stack_kill(veh_id);
-            goto killed;
-        }
     }
-    veh_kill(veh_id);
-killed:
+    if (ocean) {
+        stack_veh(veh_id, 2);
+        stack_kill(veh_id);
+    } else {
+        veh_kill(veh_id);
+    }
     TutWinBaseWindow.check_base(home_base_id);
     if (!BattleStateWords[BattlePlanetBusting] && on_map(x, y)) {
         if (faction_id == ConsoleGlobal.faction_id_

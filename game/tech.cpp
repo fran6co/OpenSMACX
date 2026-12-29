@@ -2353,11 +2353,7 @@ void __cdecl tech_research(int faction, int points) {
     }
 
     PlayersData[faction].tech_accumulated += points;
-    if (IsMultiplayerNet == 0 && PlayersData[faction].tech_id_researching < 0) {
-        goto after_advance;
-    }
-
-    {
+    if (IsMultiplayerNet || PlayersData[faction].tech_id_researching >= 0) {
         const int research_rate = tech_rate(faction);
         if (PlayersData[faction].tech_id_researching >= 0x59) {
             PlayersData[faction].tech_accumulated += points;
@@ -2385,7 +2381,6 @@ void __cdecl tech_research(int faction, int points) {
         }
     }
 
-after_advance:
     if (PlayersData[faction].tech_accumulated >= 0 && PlayersData[faction].tech_id_researching < 0
         && TurnUpkeepPhase != 1
         && (!is_human(faction)

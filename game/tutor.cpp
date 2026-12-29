@@ -1291,17 +1291,13 @@ void TutWin::on_button_clicked(int button_id) {
         return;
     }
 
-    if (tour_running_ == 0) {
-        if (tour_was_shown != 0) {
-            TutWinTourPending = 1;
-        }
-        if (tour_running_ == 0) {
-            goto finish_button;
-        }
+    if (tour_running_ == 0 && tour_was_shown != 0) {
+        TutWinTourPending = 1;
     }
-    tour_running_ = 0;
+    if (tour_running_ != 0) {
+        tour_running_ = 0;
+    }
 
-finish_button:
     if (pending_seen_flags_ != 0) {
         GameDataStateStorage.fields_.tutorial_completed_mask_ |= pending_seen_flags_;
     }

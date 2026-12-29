@@ -1339,34 +1339,22 @@ int Popup::start(char *text_file, const char *text_label, int value,
                               owner_window);
     }
 
+    FILE *fp;
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
-        if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62415 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62414 0x00406380
-        FILE *const fp = fopen("alienIscript.txt", "rb");
-        if (fp == 0) goto fallback;
-        fclose(fp);
-        const int result = BasePop::start(PopupStartAltFile1, text_label, value,
-                                           override_text, flags, owner_window);
-        if (result != 0) goto fallback;
-        return result;
-    }
-
-    if (ExpansionEnabled == 0) goto fallback;
-    if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
-    if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
-    {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62430 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62429 0x00406380
-        FILE *const fp = fopen("alienuscript.txt", "rb");
-        if (fp == 0) goto fallback;
+        if (ExpansionEnabled && (fp = fopen("alienIscript.txt", "rb")) != 0) {
+            fclose(fp);
+            const int result = BasePop::start(PopupStartAltFile1, text_label, value,
+                                              override_text, flags, owner_window);
+            if (result == 0) return result;
+        }
+    } else if (ExpansionEnabled && PopupDialogFactionID > 0 && PopupDialogFactionID < 8
+               && (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0
+               && (fp = fopen("alienuscript.txt", "rb")) != 0) {
         fclose(fp);
         const int result = BasePop::start(PopupStartAltFile2, text_label, value,
-                                           override_text, flags, owner_window);
-        if (result != 0) goto fallback;
-        return result;
+                                          override_text, flags, owner_window);
+        if (result == 0) return result;
     }
-fallback:
     return BasePop::start(text_file, text_label, value, override_text, flags,
                           owner_window);
 }
