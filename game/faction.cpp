@@ -5961,53 +5961,56 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
                     spot_loc(Bases[attack_a].x, Bases[attack_a].y, faction_b);
                 }
                 int region = region_at(Bases[attack_a].x, Bases[attack_a].y);
+                int reachable = 1;
                 if ((region >= MaxRegionLandNum || !PlayersData[faction_b].region_total_bases[region])
                     && PlayersData[faction_b].region_total_bases[
                         region_at(Bases[plan_b].x, Bases[plan_b].y)]) {
+                    reachable = 0;
                     for (int i = 0; i < MaxRegionLandNum; i++) {
                         if (!bad_reg(i) && PlayersData[faction_b].region_total_bases[i]
                             && PlayersData[faction_b].region_base_plan[i] == PLAN_NAVAL_TRANSPORT) {
-                            goto naval;
+                            reachable = 1;
+                            break;
                         }
                     }
+                }
+                if (!reachable) {
                     X_pops("BATTLENO", 0x100000,
                            FactionDiplomacyPortraits[faction_b], pop_wait);
-                    goto done;
-                }
-            naval:
-                base_find(Bases[plan_b].x, Bases[plan_b].y, faction_b);
-                {
-                    // Its own block-local: the image homes it at [ebp+0xC]
-                    // (plan_a's), not in attack_a's [ebp+8].
-                    int dist = BaseFindDist;
-                    base_find(Bases[attack_a].x, Bases[attack_a].y, faction_b);
-                    if (BaseFindDist >= dist * 2) {
-                        X_pops("BATTLENO", 0x100000,
+                } else {
+                    base_find(Bases[plan_b].x, Bases[plan_b].y, faction_b);
+                    {
+                        // Its own block-local: the image homes it at [ebp+0xC]
+                        // (plan_a's), not in attack_a's [ebp+8].
+                        int dist = BaseFindDist;
+                        base_find(Bases[attack_a].x, Bases[attack_a].y, faction_b);
+                        if (BaseFindDist >= dist * 2) {
+                            X_pops("BATTLENO", 0x100000,
+                                   FactionDiplomacyPortraits[faction_b], pop_wait);
+                        } else {
+                        PlayersData[faction_b].base_id_atk_target = attack_a;
+                        X_pops("BATTLEYES", 0x100000,
                                FactionDiplomacyPortraits[faction_b], pop_wait);
-                        goto done;
-                    }
-                }
-                PlayersData[faction_b].base_id_atk_target = attack_a;
-                X_pops("BATTLEYES", 0x100000,
-                       FactionDiplomacyPortraits[faction_b], pop_wait);
-                if (PlayersData[faction_b].x_target >= 0
-                    && region_at(PlayersData[faction_b].x_target, PlayersData[faction_b].y_target)
-                       != region_at(Bases[attack_a].x, Bases[attack_a].y)) {
-                    for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
-                        if (Vehs[veh_id].faction_id == faction_b
-                            && (Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
-                            Vehs[veh_id].state &= ~(VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED);
+                        if (PlayersData[faction_b].x_target >= 0
+                            && region_at(PlayersData[faction_b].x_target, PlayersData[faction_b].y_target)
+                               != region_at(Bases[attack_a].x, Bases[attack_a].y)) {
+                            for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
+                                if (Vehs[veh_id].faction_id == faction_b
+                                    && (Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
+                                    Vehs[veh_id].state &= ~(VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED);
+                                }
+                            }
+                            PlayersData[faction_b].y_target = -1;
+                            PlayersData[faction_b].x_target = -1;
+                            PlayersData[faction_b].target_assault_flags = 0;
+                            PlayersData[faction_b].target_assault_units = 0;
+                        }
                         }
                     }
-                    PlayersData[faction_b].y_target = -1;
-                    PlayersData[faction_b].x_target = -1;
-                    PlayersData[faction_b].target_assault_flags = 0;
-                    PlayersData[faction_b].target_assault_units = 0;
                 }
             }
         }
     }
-done:
     PlanWindow.close();
 }
 

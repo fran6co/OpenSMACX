@@ -3616,8 +3616,10 @@ int __cdecl multiplayer_init(int startup_mode) {
         NetDaemonNet.voice_hotkey_4c_ = 0x100DC;
         NetDaemonNet.voice_flags_D8_ = initial_voice_flags | 1;
     } else if (NetDaemonNet.init(0) != 0) {
-        result = 1;
-        goto do_cleanup;
+        log_set_state(0);
+        NetDaemonNet.reset();
+        IsMultiplayerNet = 0;
+        return 1;
     }
 
     if (IsMultiplayerPBEM != 0) {

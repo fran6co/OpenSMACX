@@ -276,17 +276,21 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         }
         stride = buffer->stride_;
         iTopOffset_ = 0;
+        int found = 0;
         // TOP TRIM: walk down until a row carries a visible pixel.
         for (row_index = 0; row_index < height; row_index++) {
             for (col = 0; col < width; col++) {
                 if (pixels[col] != transparent) {
-                    goto top_done;
+                    found = 1;
+                    break;
                 }
+            }
+            if (found) {
+                break;
             }
             pixels += stride;
             iTopOffset_++;
         }
-    top_done:
         do_sound();
         if (iTopOffset_ == height) {
             buffer->free_data(2);
@@ -298,17 +302,21 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         // image indexes `row[col]` off `pixels - 1`, not `pixels[col - 1]`.
         pixels = buffer->get_data(left, top + height - 1);
         iSpriteHeight_ = height - iTopOffset_;
+        found = 0;
         for (row_index = 0; row_index < height; row_index++) {
             const unsigned char *from_right = pixels - 1;
             for (col = width; col > 0; col--) {
                 if (from_right[col] != transparent) {
-                    goto bottom_done;
+                    found = 1;
+                    break;
                 }
+            }
+            if (found) {
+                break;
             }
             pixels -= stride;
             iSpriteHeight_--;
         }
-    bottom_done:
         if (iSpriteHeight_ == 0) {
             buffer->free_data(2);
             return 9;
@@ -387,6 +395,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
                 iHeight_ = 0;
                 iLeftOffset_ = 0;
                 iTopOffset_ = 0;
+        int found = 0;
                 fObj1Exists_ = 0;
                 buffer->free_data(1);
                 return 4;

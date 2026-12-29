@@ -2298,7 +2298,8 @@ int DesignWin::design_it() {
             int id = factionID_ * 0x40 + i;
             if (!(VehPrototypes[id].flags & PROTO_ACTIVE)) {
                 protoID_ = id;
-                goto settled;
+                replaced = 1;
+                break;
             }
             if (VehPrototypes[id].obsolete_factions & (1 << factionID_)) {
                 if (VehPrototypes[id].category == VehPrototypes[protoID_].category
@@ -2344,7 +2345,6 @@ int DesignWin::design_it() {
         }
     }
 
-settled:
     make_proto(protoID_, protoChassisType_, protoWeaponType_, protoArmorType_,
                protoAbilityFlags_, protoReactorType_);
     VehPrototypes[protoID_].flags &= ~0xC0;

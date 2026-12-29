@@ -4907,40 +4907,34 @@ void __cdecl net_end_of_turn() {
                 log_say("Ready to proceed",
                         NetDaemonNet.factions_waiting_mask(),
                         GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
-            } else {
-                goto wait_for_players;
             }
         }
         if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-            wait_for_players:
                     if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
                         return;
                     }
-                    if (ExitTurnLoop != 0) {
-                        goto after_wait;
-                    }
-                    for (;;) {
-                        int locked_count = 0;
-                        // Native begins at 0x93E24C, which is records_[1], and visits
-                        // slots 1 .. player_count_-1 with the proven 0x1C PlayerLock stride.
-                        for (int slot = 1; slot < NetDaemonNet.player_count_; ++slot) {
-                            PlayerLock &player_lock = NetDaemonNet.locks_.records_[slot];
-                            if (player_lock.active() != 0 &&
-                                (player_lock.active_ & 1u) == 0) {
-                                ++locked_count;
+                    if (ExitTurnLoop == 0) {
+                        for (;;) {
+                            int locked_count = 0;
+                            // Native begins at 0x93E24C, which is records_[1], and visits
+                            // slots 1 .. player_count_-1 with the proven 0x1C PlayerLock stride.
+                            for (int slot = 1; slot < NetDaemonNet.player_count_; ++slot) {
+                                PlayerLock &player_lock = NetDaemonNet.locks_.records_[slot];
+                                if (player_lock.active() != 0 &&
+                                    (player_lock.active_ & 1u) == 0) {
+                                    ++locked_count;
+                                }
                             }
+                            if (locked_count == 0) {
+                                break;
+                            }
+                            wait_task();
+                            NetDaemonNet.receive();
                         }
-                        if (locked_count == 0) {
-                            break;
-                        }
-                        wait_task();
+                        message_data(0x4301, 0, 0, 0, 0, 0);
                         NetDaemonNet.receive();
                     }
-                    message_data(0x4301, 0, 0, 0, 0, 0);
-                    NetDaemonNet.receive();
         }
-
-    after_wait:
         if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
             return;
         }
