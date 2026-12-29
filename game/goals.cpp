@@ -26,7 +26,6 @@
 #include "time.h"
 #include "win.h"
 #include "veh.h"
-#include "council.h"
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "base.h"
 #include "faction.h"
@@ -438,56 +437,68 @@ void __cdecl monolith(int veh_id) {
     const int x = Vehs[veh_id].x;
     const int y = Vehs[veh_id].y;
     int value;
-    if (Vehs[veh_id].proto_id == 0x10 || Vehs[veh_id].proto_id == 0x11
-        || Vehs[veh_id].proto_id == 0x12) {
-        return;
-    }
-    if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet) {
-        if (Vehs[veh_id].order == 0x18 && Vehs[veh_id].waypoint_x[0] == x
-            && Vehs[veh_id].waypoint_y[0] == y) {
-            Vehs[veh_id].order = 0;
+    if (Vehs[veh_id].proto_id != 0x10 && Vehs[veh_id].proto_id != 0x11
+        && Vehs[veh_id].proto_id != 0x12) {
+        if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet) {
+            if (Vehs[veh_id].order == 0x18 && Vehs[veh_id].waypoint_x[0] == x
+                && Vehs[veh_id].waypoint_y[0] == y) {
+                Vehs[veh_id].order = 0;
+            }
+            if (Vehs[veh_id].order) {
+                return;
+            }
         }
-        if (Vehs[veh_id].order) {
+        if (!get_offense_rating(veh_id)) {
+            if (Vehs[veh_id].dmg_incurred) {
+                Vehs[veh_id].dmg_incurred = 0;
+                veh_skip(veh_id);
+                draw_tile(x, y, 2);
+                if (faction == ConsoleGlobal.faction_id_) {
+                    veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
+                    GameDataStateStorage.fields_.game_state_ |= 4u;
+                    return;
+                }
+            } else if (!(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) {
+                Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
+                if (faction == ConsoleGlobal.faction_id_
+                    && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x800u)
+                    && !IsMultiplayerNet) {
+                    NetMsg::pop("SEEMONOLITH", "monolith_sm.pcx");
+                    GameDataStateStorage.fields_.game_state_ |= 4u;
+                }
+            }
             return;
         }
-    }
-    if (!get_offense_rating(veh_id)) {
-        if (Vehs[veh_id].dmg_incurred) {
-            Vehs[veh_id].dmg_incurred = 0;
-            veh_skip(veh_id);
-            draw_tile(x, y, 2);
-            if (faction == ConsoleGlobal.faction_id_) {
-                veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
-                goto flag_redraw;
-            }
-        } else if (!(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) {
-            Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
-            if (faction == ConsoleGlobal.faction_id_
-                && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x800u)
-                && !IsMultiplayerNet) {
-                NetMsg::pop("SEEMONOLITH", "monolith_sm.pcx");
-                goto flag_redraw;
-            }
+        int i;
+        for (i = 1; i < MaxPlayerNum; i++) {
+            del_site(i, 0, x, y, 0);
         }
-        return;
-    }
-    int i;
-    for (i = 1; i < MaxPlayerNum; i++) {
-        del_site(i, 0, x, y, 0);
-    }
-    if (is_human(faction)) {
-        if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
-            value = 1;
-        } else {
-            SoundFX.play(6);
-            value = popp("MONOLITH", "monolith_sm.pcx", 0);
-            SoundFX.stop(6);
-            if (value == 2) {
-                GameDataStateStorage.fields_.game_more_preferences_ |= 0x800u;
-                prefs_save(0);
+        if (is_human(faction)) {
+            if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+                value = 1;
+            } else {
+                SoundFX.play(6);
+                value = popp("MONOLITH", "monolith_sm.pcx", 0);
+                SoundFX.stop(6);
+                if (value == 2) {
+                    GameDataStateStorage.fields_.game_more_preferences_ |= 0x800u;
+                    prefs_save(0);
+                }
             }
-        }
-        if (!value) {
+            if (!value) {
+                for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
+                    if (map_loc(x, y)->visible[site_id] & 0x2000u) {
+                        add_site(site_id, 0, 2, x, y);
+                    }
+                }
+                return;
+            }
+        } else if (!want_monolith(veh_id)) {
+            if (Vehs[veh_id].dmg_incurred) {
+                Vehs[veh_id].dmg_incurred = 0;
+                veh_skip(veh_id);
+                draw_tile(x, y, 2);
+            }
             for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
                 if (map_loc(x, y)->visible[site_id] & 0x2000u) {
                     add_site(site_id, 0, 2, x, y);
@@ -495,44 +506,32 @@ void __cdecl monolith(int veh_id) {
             }
             return;
         }
-    } else if (!want_monolith(veh_id)) {
         if (Vehs[veh_id].dmg_incurred) {
             Vehs[veh_id].dmg_incurred = 0;
             veh_skip(veh_id);
             draw_tile(x, y, 2);
-        }
-        for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
-            if (map_loc(x, y)->visible[site_id] & 0x2000u) {
-                add_site(site_id, 0, 2, x, y);
+            if (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED || morale_veh(veh_id, 1, 0) >= 6) {
+                if (faction == ConsoleGlobal.faction_id_) {
+                    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+                        veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
+                    } else {
+                        NetMsg::pop("MONOLITHHEAL", "monolith_sm.pcx");
+                    }
+                    GameDataStateStorage.fields_.game_state_ |= 4u;
+                }
+                return;
             }
         }
-        return;
-    }
-    if (Vehs[veh_id].dmg_incurred) {
-        Vehs[veh_id].dmg_incurred = 0;
-        veh_skip(veh_id);
-        draw_tile(x, y, 2);
         if (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED || morale_veh(veh_id, 1, 0) >= 6) {
             if (faction == ConsoleGlobal.faction_id_) {
                 if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
-                    veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
+                    veh_battle_msg("MONOLITHNO", "monolith_sm.pcx");
                 } else {
-                    NetMsg::pop("MONOLITHHEAL", "monolith_sm.pcx");
+                    NetMsg::pop("MONOLITHNO", "monolith_sm.pcx");
                 }
-                goto flag_redraw;
             }
             return;
         }
-    }
-    if (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED || morale_veh(veh_id, 1, 0) >= 6) {
-        if (faction == ConsoleGlobal.faction_id_) {
-            if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
-                veh_battle_msg("MONOLITHNO", "monolith_sm.pcx");
-            } else {
-                NetMsg::pop("MONOLITHNO", "monolith_sm.pcx");
-            }
-        }
-    } else {
         value = rnd(32, "GOODY1");
         if (!(bit_at(x, y) & 0x02000000u) || GameDataStateStorage.fields_.turn_current_num_ < 100) {
             value = 1;
@@ -562,13 +561,11 @@ void __cdecl monolith(int veh_id) {
             } else {
                 NetMsg::pop(StringTemp, "monolith_sm.pcx");
             }
-        // The image cross-jumps every `game_state_ |= 4` tail into this last copy; the Mac
-        // keeps per-arm stores (MATCHING_GUIDE "Shared tail-merge target").
-        flag_redraw:
             GameDataStateStorage.fields_.game_state_ |= 4u;
         }
     }
 }
+
 
 
 
