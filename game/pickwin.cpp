@@ -583,14 +583,11 @@ void PickWin::on_button_clicked(int button) {
       menu.init();
       int index;
       for (index = 0; index < custom_faction_count_ + 14; ++index) {
-        menu.dialogs().item(faction_menu_items_[index], index);
+        menu.item(faction_menu_items_[index], index);
       }
       clear();
       say_label(1122);
-      // WORKAROUND(inline): the image reads the row count as a named value
-      // (eax, outside the round-robin cursor), as through an inline accessor.
-      const int rows = custom_faction_count_;
-      menu.dialogs().item(StringTemp, rows + 14);
+      menu.item(StringTemp, custom_faction_count_ + 14);
       const int chosen = menu.exec(x, y, 0);
       flatButtons10_[button - 0x3039].is_hovered_ = 0;
       flatButtons10_[button - 0x3039].redraw();
