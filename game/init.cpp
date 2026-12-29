@@ -2995,7 +2995,6 @@ edit_names:
             }
             ConfigFactionPreview.close();
             PickWinGlobal.GraphicWin::close();
-            goto parse_factions;
         }
 
 parse_factions:

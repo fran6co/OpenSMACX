@@ -3196,7 +3196,6 @@ void Console::human_turn() {
     } while (player_turn_active_ != 0 && ExitTurnLoop == 0 && (IsMultiplayerNet == 0
         || (GameDataStateStorage.fields_.game_state_ & 0x800u) == 0) && end_of_game(0) == 0);
 
-finish_turn:
     ambience(0x1E);
     flush_input();
     player_turn_active_ = 0;

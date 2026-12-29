@@ -3102,7 +3102,6 @@ create:
         atoi(ParseStrBuffer[1].str) > 0x10) goto create;
   }
 
-created:
   {
     clear(name_buffer);
     says(name_buffer, ParseStrBuffer[0].str);

@@ -1539,7 +1539,6 @@ scan_base_radius:
             // (chunk 2 continues at 0x4fb622)
             // ---- chunk 2: 0x4FB622-0x4FCE6A ----
             // (inside the plan switch of the unit loop: tail of case PLAN_COLONIZATION)
-        check_ocean_base:
                 // land colony pod
                 if (is_ocean_base && (ocean_base_count < PlayersData[own_faction].current_num_bases || ocean_base_count < 3)) {
                     goto next_unit_candidate;

@@ -7300,7 +7300,6 @@ next_road_target:
                     }
                     // falls through into chunk 5 at 0x573fd0
                     // ---- chunk 5: 0x573fd0-0x575b27 ----
-L_573fd0:
                     if (!mode || vector_dist(x, y, tx, ty) <= 2) {
                         for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                             if (Vehs[other_id].faction_id == faction_id
@@ -8891,11 +8890,9 @@ L_578d5f:   // cross-jump entry (mid-call in the image); see notes
                         message_data(0x2413, veh_id, tx, ty, 0, 0);
 L_578d67:
                         NetDaemonNet.await_exec(1);
-L_578d73:
                         return 1;
                     }
                     log_say("Enemy doing ARTY DESTROY 2", veh_id, tx, ty);
-L_578d91:   // cross-jump entry (mid-call in the image); see notes
                     action_destroy(veh_id, 0, tx, ty);
                     return 1;
                 }
@@ -8912,7 +8909,6 @@ drop_move_order:
         Vehs[veh_id].order = 0;
         goto finish_orders;
     }
-L_578da8:
     tx = xrange(x + VehMoveDeltaX[move_choice.best_dir]);
     ty = y + VehMoveDeltaY[move_choice.best_dir];
     Vehs[veh_id].order = 0x58;

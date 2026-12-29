@@ -7434,7 +7434,6 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
                     }
                 }
             }
-        direct_hit:
             Win::mouse_direct_ = 1;
             return window;
         }
