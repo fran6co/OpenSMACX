@@ -22,9 +22,9 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825e8 selects original initializer0x496900..0x496916, registering fini0x496920..0x49692a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportIfGlobal@@3VReportIf@@A identifies original storage0x885f38. Startup arguments/calls: call 0x4ad170; push 0x496920. Cleanup receiver/calls: mov ecx, 0x885f38; jmp 0x4acda0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/reportif.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportIfGlobal@@3VReportIf@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "council.h"
-#include "map.h"
 #include "buttongroup.h"
+#include "map.h"
+#include "council.h"
 #include "faction.h"  // Players
 #include "spritebox.h"
 #include "reportif.h"
@@ -40,7 +40,6 @@
 #include "rectangle_operations.h"
 #include "pulldown.h"
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
-#include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "veh.h"
 #include "text.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
@@ -1516,9 +1515,7 @@ void ReportWin::draw_labs() {
     int tech;
     // One index (varset/same-name pass) for the column layout loop and the
     // child scan/draw loops below (rows 608 -> 563).
-    int i;
-    // WORKAROUND(volatile): `i` address-taken (kept in its frame slot); standin.py A axis.
-    (void)&i;
+    int i = 0;
     // One home in the image for the research rate and every index below.
     int item;
     // Seven technology ids in one array: the tech itself, its two
@@ -1557,7 +1554,7 @@ void ReportWin::draw_labs() {
         make_rect(&frame, x, y, rect1_.right, 0x46);
         icon_x = x + 3;
         icon_y = y + 3;
-        set_rect(&header, icon_x + 0x43, icon_y, frame.right - 3, 0x2F);
+        set_rect(&header, icon_x + 0x43, frame.top + 3, frame.right - 3, 0x2F);
         set_rect(&bar, icon_x + 0x43, header.bottom + 2, frame.right - 3, frame.bottom - 3);
         make_rect(&labs_box_, (rect1_.right - lab_text_width_) / 2 + frame.left, frame.bottom + 0x1D + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0), lab_text_width_, 0xAE);
         energy_compute(faction, 0);
@@ -1971,16 +1968,8 @@ void ReportWin::draw_labs() {
         CharUpperA(StringTemp);
         says("]");
         if (pass) {
-            // WORKAROUND(decl): the edge references keep bottom in EAX and
-            // top in ECX until their sum at 0x49A087. The left edge then
-            // replaces the temporary top in x before the rectangle is built.
-            int bottom = labs_box_.bottom;
-            int &bottom_edge = bottom;
-            int &top_edge = x;
-            top_edge = labs_box_.top;
-            y = bottom_edge + top_edge;
             x = labs_box_.left;
-            y = (y - labs_text_height_) / 2;
+            y = (labs_box_.bottom + labs_box_.top - labs_text_height_) / 2;
             make_rect(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
             host->box_sprite(&box, &BoxKinds[3]);
@@ -2710,13 +2699,8 @@ facilities 0..64 in one selected base. Those indices are not faction IDs.
 */
 void ReportWin::draw_energy() {
     int total = 0;
-    // One `odd` for both maintenance loops: the image keeps the two `maint & 1`
-    // values in one home whose 4 counted references rank it with `other`'s
-    // slot at [ebp-4] (slotmodel.py: per-loop locals put it at [ebp-0xC]).
-    // WORKAROUND(decl): see the base-mode loop; `join` is never set and
-    // only gives each loop's `odd` test a control-flow join.
-    int odd;
-    int join = 0;
+    int maint;
+    int odd = 0;
     const int faction = ReportIfGlobal.report_faction_id_;
     int base_id;
     int facility;
@@ -3017,34 +3001,12 @@ void ReportWin::draw_energy() {
                 say_facility(StringTemp, facility, 0);
                 says("|");
                 says("{");
-                const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
+                maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
                     odd = maint & 1;
-                    say_num(maint / 2);
-                    // WORKAROUND(decl): the image computes `maint & 1` before
-                    // the say_num calls (0x49CEC8, eax: a candidate, no
-                    // round-robin pick) into its own home ([ebp-4]) and tests
-                    // it after them. Straight-line, VC6 substitutes a plain
-                    // odd into the test as a byte read of maint (`mov al,
-                    // [maint]; test al,1`, maint then lives in memory), and a
-                    // volatile odd costs a pick (edx) that rotates the rest of
-                    // the arm (85 rows). A control-flow join between the
-                    // definition and the test stops the substitution (rr r1:
-                    // a real branch there leaves only its own rows); this
-                    // dead test of a zero local makes the join and folds
-                    // away after it (0 rows; a `for`/`while` form does too but
-                    // moves the unit's label counter and breaks the canary
-                    // ReportIF::on_iface_button_clicked). Also tried, all
-                    // folded the same:
-                    // const/non-const, function scope, BOOL, `!= 0`, `% 2`,
-                    // `maint /= 2`, the comma form, an inline helper, the
-                    // has_project result reused as odd, `odd = maint; odd &=
-                    // 1`, do/while(0), switch and if (0) blocks, `goto` to the
-                    // next line, `if (odd) {}`, `if (maint != maint)`.
-                    if (join) {
-                        StringTemp[1] = 0;
-                    }
+                    maint /= 2;
+                    say_num(maint);
                     if (odd) {
                         says(".5");
                     }
@@ -3094,15 +3056,12 @@ void ReportWin::draw_energy() {
                 say_base(StringTemp, base_id);
                 says("|");
                 says("{");
-                const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
+                maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
                     odd = maint & 1;
-                    say_num(maint / 2);
-                    // WORKAROUND(decl): the join, as in the base-mode loop.
-                    if (join) {
-                        StringTemp[1] = 0;
-                    }
+                    maint /= 2;
+                    say_num(maint);
                     if (odd) {
                         says(".5");
                     }
@@ -3121,8 +3080,10 @@ void ReportWin::draw_energy() {
         say_colon();
         says("|");
         if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
-            say_num(total / 2);
-            if (total & 1) {
+            odd = total & 1;
+            total /= 2;
+            say_num(total);
+            if (odd) {
                 says(".5");
             }
         } else {
@@ -3212,6 +3173,11 @@ static inline int base_text_color(int base_id) {
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
+    RECT upper;
+    RECT title;
+    RECT lower;
+    RECT icon;
+    RECT text;
     const int faction = ReportIfGlobal.report_faction_id_;       // edi, spilled to [ebp-0x74]
     Random rng;                                                  // [ebp-0x54]
     rng.reseed(timeGetTime());
@@ -3224,21 +3190,15 @@ void ReportWin::draw_ops() {
     // before reading the panel rectangle).
     lab_width_ = 40;
     lab_height_ = 40;
-    RECT upper;                                                  // [ebp-0x94]
     set_rect(&upper, energy_panel_rect_.left, energy_panel_rect_.top,
         energy_panel_rect_.right, energy_panel_rect_.top + report_line_height_ + 34);
     // Mac witness (+0x74..+0x13c): title and lower go through set_rect and
     // icon through make_rect (the last argument is read
     // first in each); text is four plain edge stores.
-    RECT title;                                                              // [ebp-0x6c]
     set_rect(&title, upper.left + 3, upper.top + 3, upper.right - 3, upper.top + report_line_height_ + 9);
-    RECT lower;                                                              // [ebp-0x84]
     set_rect(&lower, upper.left, upper.bottom + 2, upper.right, energy_panel_rect_.bottom);
-    RECT icon;                                                               // [ebp-0x34]
-    (void)(icon.left); // WORKAROUND(decl): first mention
     make_rect(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
-    RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
-        lower.right - 3, icon.bottom};
+    set_rect(&text, icon.right + 2, icon.top, lower.right - 3, icon.bottom);
     box_sprite(&upper, &BoxKinds[0]);
     box_sprite(&title, &BoxKinds[1]);
     box_sprite(&lower, &BoxKinds[0]);
