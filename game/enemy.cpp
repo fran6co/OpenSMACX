@@ -22,7 +22,8 @@ enum CombatMoveWeight {
     FungusNativeBonus = 256,
     FungusMoveBonus = 8,
     FungusMovePenalty = 256,
-    AssemblyTurns = 2
+    AssemblyTurns = 2,
+    MinSeaPatrolDistance = 8
 };
 
 #include "win.h"
@@ -8171,48 +8172,46 @@ finish_sea_orders:
         }
     }
     if (plan == 6) {
-        if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != '6') {
-            goto search_map_for_region;
-        }
-        if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
-            // 0x576865: hostile coastal base worth raiding ('6').
-            best_score = 0;
-            best_id = -1;
-            for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
-                if (Bases[search.base_id].faction_id_current == faction_id) continue;
-                if (!has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_VENDETTA)) continue;
-                // BUG(original): the base_on_sea arm tests home_base, not base_id.
-                if (!home_dist) {
-                    if (!port_to_port(home_base, search.base_id)) continue;
-                } else if (!base_on_sea(home_base, region)) {
-                    continue;
-                }
-                search.score = Bases[search.base_id].population_size * Bases[search.base_id].population_size * 32
-                    / (cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) + 1);
-                for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
-                    if (other_id == veh_id) continue;
-                    if (Vehs[other_id].faction_id != faction_id) continue;
-                    if (VehPrototypes[Vehs[other_id].proto_id].plan != 6) continue;
-                    if (cursor_dist(Vehs[other_id].x, Vehs[other_id].y, Bases[search.base_id].x, Bases[search.base_id].y) <= 2
-                        || (Vehs[other_id].move_to_ai_type == '6'
-                            && Vehs[other_id].waypoint_x[0] == Bases[search.base_id].x
-                            && Vehs[other_id].waypoint_y[0] == Bases[search.base_id].y)) {
-                        search.score /= 2;
+        if (Vehs[veh_id].order != ORDER_MOVE_TO || Vehs[veh_id].move_to_ai_type == '6') {
+            if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
+                // 0x576865: hostile coastal base worth raiding ('6').
+                best_score = 0;
+                best_id = -1;
+                for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
+                    if (Bases[search.base_id].faction_id_current == faction_id) continue;
+                    if (!has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_VENDETTA)) continue;
+                    // BUG(original): the base_on_sea arm tests home_base, not base_id.
+                    if (!home_dist) {
+                        if (!port_to_port(home_base, search.base_id)) continue;
+                    } else if (!base_on_sea(home_base, region)) {
+                        continue;
+                    }
+                    search.score = Bases[search.base_id].population_size * Bases[search.base_id].population_size * 32
+                        / (cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) + 1);
+                    for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
+                        if (other_id == veh_id) continue;
+                        if (Vehs[other_id].faction_id != faction_id) continue;
+                        if (VehPrototypes[Vehs[other_id].proto_id].plan != 6) continue;
+                        if (cursor_dist(Vehs[other_id].x, Vehs[other_id].y, Bases[search.base_id].x, Bases[search.base_id].y) <= 2
+                            || (Vehs[other_id].move_to_ai_type == '6'
+                                && Vehs[other_id].waypoint_x[0] == Bases[search.base_id].x
+                                && Vehs[other_id].waypoint_y[0] == Bases[search.base_id].y)) {
+                            search.score /= 2;
+                        }
+                    }
+                    if (search.score > best_score) {
+                        best_score = search.score;
+                        best_id = search.base_id;
+                        go_to(veh_id, '6', Bases[search.base_id].x, Bases[search.base_id].y);
                     }
                 }
-                if (search.score > best_score) {
-                    best_score = search.score;
-                    best_id = search.base_id;
-                    go_to(veh_id, '6', Bases[search.base_id].x, Bases[search.base_id].y);
+                if (best_id >= 0
+                    && cursor_dist(x, y, Bases[best_id].x, Bases[best_id].y) <= 1) {
+                    Vehs[veh_id].order = ORDER_NONE;
+                    goto choose_tactical_move;
                 }
             }
-            if (best_id >= 0
-                && cursor_dist(x, y, Bases[best_id].x, Bases[best_id].y) <= 1) {
-                Vehs[veh_id].order = ORDER_NONE;
-                goto choose_tactical_move;
-            }
         }
-search_map_for_region:
         if (Vehs[veh_id].order != ORDER_MOVE_TO
             && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)) {
             // 0x576ab9: open sea between a contested pair of land regions ('D').
@@ -8226,7 +8225,7 @@ search_map_for_region:
                     } else if (region_at(tx, ty) != region) {
                         continue;
                     }
-                    if (cursor_dist(x, y, tx, ty) < 8) continue;
+                    if (cursor_dist(x, y, tx, ty) < MinSeaPatrolDistance) continue;
                     for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                         if (Vehs[other_id].faction_id == faction_id && other_id != veh_id
                             && Vehs[other_id].waypoint_x[0] == tx
