@@ -601,19 +601,19 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                             if (--left.counter == 0) {
                                 if (!setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -847,19 +847,19 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -1093,19 +1093,19 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                             if (--left.counter == 0) {
                                 if (!setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -1367,19 +1367,19 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -1652,19 +1652,19 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -1943,19 +1943,19 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                             if (--left.counter == 0) {
                                 if (!setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -2236,19 +2236,19 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -2727,19 +2727,19 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -3009,19 +3009,19 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -3297,19 +3297,19 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -3564,19 +3564,19 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -4065,19 +4065,19 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -4357,19 +4357,19 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -4653,19 +4653,19 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -4939,19 +4939,19 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -7196,19 +7196,19 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
                             if (--left.counter == 0) {
                                 if (!setup_edge_cached(&left, left.id, cache)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_cached(&right, right.id, cache)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_cached(&right, right.id, cache)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -7673,19 +7673,19 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
                             if (--left.counter == 0) {
                                 if (!setup_edge_gouraud_cached(&left, left.id, cache)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -7961,19 +7961,19 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
                             if (--left.counter == 0) {
                                 if (!setup_edge_gouraud_cached(&left, left.id, cache)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -8464,19 +8464,19 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
                             if (--left.counter == 0) {
                                 if (!setup_edge_gouraud_cached(&left, left.id, cache)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -8759,19 +8759,19 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
                             if (--left.counter == 0) {
                                 if (!setup_edge_gouraud_cached(&left, left.id, cache)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!setup_edge_gouraud_cached(&right, right.id, cache)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -9031,19 +9031,19 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -9342,19 +9342,19 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -9658,19 +9658,19 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_uv_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_uv_edge_step(right);
                                 }
-                            } else {
-                                texture_uv_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -9988,19 +9988,19 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
@@ -10419,19 +10419,19 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
-                                    goto edges_done;
                                 }
                             } else {
                                 texture_lit_edge_step(left);
                             }
-                            if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
-                                    done = 1;
+                            if (!done) {
+                                if (--right.counter == 0) {
+                                    if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    texture_lit_edge_step(right);
                                 }
-                            } else {
-                                texture_lit_edge_step(right);
                             }
-                        edges_done:
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.

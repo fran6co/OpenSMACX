@@ -426,7 +426,6 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                                 if (--backward.counter == 0) {
                                     if (!setup_gouraud_polygon_edge(&backward, backward.id)) {
                                         done = 1;
-                                        goto edges_done;
                                     }
                                 } else {
                                     backward.accumC += backward.deltaC;
@@ -437,20 +436,21 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                                         backward.fracAccum -= backward.fracSub;
                                     }
                                 }
-                                if (--forward.counter == 0) {
-                                    if (!setup_gouraud_polygon_edge(&forward, forward.id)) {
-                                        done = 1;
-                                    }
-                                } else {
-                                    forward.accumC += forward.deltaC;
-                                    forward.accumD += forward.deltaD;
-                                    forward.fracAccum += forward.fracDelta;
-                                    if (forward.fracAccum > 0) {
-                                        forward.accumC += forward.extraDeltaC;
-                                        forward.fracAccum -= forward.fracSub;
+                                if (!done) {
+                                    if (--forward.counter == 0) {
+                                        if (!setup_gouraud_polygon_edge(&forward, forward.id)) {
+                                            done = 1;
+                                        }
+                                    } else {
+                                        forward.accumC += forward.deltaC;
+                                        forward.accumD += forward.deltaD;
+                                        forward.fracAccum += forward.fracDelta;
+                                        if (forward.fracAccum > 0) {
+                                            forward.accumC += forward.extraDeltaC;
+                                            forward.fracAccum -= forward.fracSub;
+                                        }
                                     }
                                 }
-                            edges_done:
                                 if (width > 0) {
                                     // Hand-written assembly: scale the light
                                     // slope and store it as a 16-bit step.

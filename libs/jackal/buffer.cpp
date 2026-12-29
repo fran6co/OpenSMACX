@@ -5482,19 +5482,19 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                 if (--left.counter == 0) {
                                     if (!setup_buffer_gouraud_edge(&left, left.id)) {
                                         done = 1;
-                                        goto edges_done;
                                     }
                                 } else {
                                     buffer_gouraud_edge_step(left);
                                 }
-                                if (--right.counter == 0) {
-                                    if (!setup_buffer_gouraud_edge(&right, right.id)) {
-                                        done = 1;
+                                if (!done) {
+                                    if (--right.counter == 0) {
+                                        if (!setup_buffer_gouraud_edge(&right, right.id)) {
+                                            done = 1;
+                                        }
+                                    } else {
+                                        buffer_gouraud_edge_step(right);
                                     }
-                                } else {
-                                    buffer_gouraud_edge_step(right);
                                 }
-                            edges_done:
                                 if (span > 0) {
                                     // Hand-written assembly: scale the light
                                     // slope and store it as a 16-bit step.
