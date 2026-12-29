@@ -46,7 +46,7 @@
 // decides register choices and the order of the inline functions.
 #include <io.h>
 #include "netdaemon.h"
-#include "net_checksum_report.h"
+#include "xpops.h"
 #include "log.h"  // log_say, source-owned at 0x006262F0
 #include "lock.h"
 #include "playerlock.h"
@@ -69,15 +69,15 @@
 #include "maininterface.h"
 #include "reportif.h"      // report_intel: actual report command owner
 #include "console.h"
-#include "filemap.h"
+#include "tutwin.h"
 #include "popup.h"
 #include "win.h"
-#include "fx.h"
+#include "video.h"
 #include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
 #include "terraforming.h"
 #include "path.h"
-#include "tutwin.h"
-#include "xpops.h"
+#include "filemap.h"
+#include "net_checksum_report.h"
 #include "general.h"
 #include "alpha.h"
 #include "zlib.h"
@@ -86,7 +86,7 @@
 #include <new>
 #include <cstring>
 #include "council.h"
-#include "video.h"
+#include "fx.h"
 
 // Observed network path window at 0x0093AC88, shared with send_files.
 // Complete allocation extent and producer migration remain unproved.
@@ -590,17 +590,11 @@ int NetDaemon::init(int option) {
 // are lock_state_[1].dword_[6..9] - one per faction.
 void NetDaemon::hang_up() {
     // Native 0x52E05B/0x52E068 skip popup cleanup on these two guards.
-    if (primary_state_.flags_ != 0) return;
-    if (IsMultiplayerNet == 0) return;
+    if (primary_state_.flags_ || !IsMultiplayerNet) return;
 
     primary_state_.flags_ = 1;
-    if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
-        const int in_transit = ConsoleControlTurnActive;
-        if (is_local_faction_net_turn() || in_transit != 0) {
-            if (in_transit != 0 &&
-                NetDaemonNet.primary_state_.leading_words_[0] == 0) goto L145;
-            message_data(TurnDoneAll, 0, 0, 0, 0, 0);
-        }
+    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && current_server()) {
+        message_data(TurnDoneAll, 0, 0, 0, 0, 0);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         locks_.records_[ConsoleGlobal.faction_id_].clear();
@@ -612,7 +606,6 @@ void NetDaemon::hang_up() {
             ~faction_masks_[ConsoleGlobal.faction_id_];
         message_data(ServerChange, 0, 0, 0, 0, 0);
     }
-L145:
     NetMsgPrimary.close();
 }
 
@@ -681,16 +674,6 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
     }
 }
 
-// The local faction holds the turn in a turn-based network game. Its two
-// expansions in on_player_deleted keep the inlined return value (sete) the
-// image tests at 52E559 and 52E78C.
-static inline int net_turn_is_local() {
-    if (!(GameDataStateStorage.fields_.net_turn_flags_ & 0x10) || ConsoleControlTurnActive) {
-        return 0;
-    }
-    return GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
-}
-
 // ORIGINAL: 0x0052E370 ?on_player_deleted@NetDaemon@@UAEXPADK@Z 0x0052E370-0x0052E8FD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned52E160..52E364 and52E370..52E8FD; retained recovered seeds are hints, not mandatory C++.", "The not-found delete tail still runs and decrements count. Slot8 identity/status bytes belong to the real ledger; lobby prefix/name writes are byte views wholly inside the existing168-byte session object. Keep both session object lifetimes and their original bindings.", "PlayerLock::active return controls notification; process identity offsets are not doubled. Two label_get calls remain independent, and prefix writes depend on live phase below2.", "Source-owned NextTurnReady, NetUpkeepPhase and NetHostChangeSlot replace private address aliases. Upkeep producer remains unfinished; ledger-derived lock index domain remains unproven.", "recovery/tasks/netdaemon-player-lifecycle-recovery.json; actual-source host damage controls and native compilation required", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0052e370.cpp", "Historical seed spelling ?on_player_deleted@NetDaemon@@QAEXPADK@Z; current source mapping ?on_player_deleted@NetDaemon@@UAEXPADK@Z; emitted symbol ?on_player_deleted@NetDaemon@@UAEXPADK@Z."], "reason": "Recover the complete derived network player lifecycle callback through actual AlphaNet records, PlayerLock behavior, NetWin storage and shared turn state. Preserve its original identity and useful seed findings; no exact, runtime or full acceptance claim is implied. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 void NetDaemon::on_player_deleted(char *, unsigned long id) {
@@ -719,22 +702,12 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
             pending_faction_mask_ &= ~(1 << process_slots_[slot].state_.identity_);
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0
                 && NetDaemonNet.primary_state_.leading_words_[0] != 0
-                && GameDataStateStorage.fields_.net_turn_faction_
-                    == process_slots_[slot].state_.identity_) {
-                for (int next = GameDataStateStorage.fields_.net_turn_faction_ + 1;
-                     next < 8; ++next) {
-                    if (is_alive(next)
-                        && is_human(next)) {
-                        message_data(NextPlayerTurn, 0, next, 0, 0, 0);
-                        goto player_found;
-                    }
-                }
-                NextTurnReady = 1;
+                && GameDataStateStorage.fields_.net_turn_faction_ == process_slots_[slot].state_.identity_) {
+                next_player_turn();
             }
             break;
         }
     }
-player_found:
 
     locks_.records_[process_slots_[slot].state_.identity_].clear();
     open_channel_mask_ &= ~faction_masks_[process_slots_[slot].state_.identity_];
@@ -743,9 +716,7 @@ player_found:
         locks_.global_held_ = 0;
     }
 
-    if ((net_turn_is_local()
-         || (!((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
-             && NetDaemonNet.primary_state_.leading_words_[0]))
+    if (current_server()
         && NetDaemonNet.primary_state_.session_phase_ == 2) {
         for (int faction = 1; faction < 8; ++faction) {
             PlayerLock *lock = &locks_.records_[faction];
@@ -781,9 +752,7 @@ player_found:
     --player_count_;
     primary_state_.leading_words_[0] = local_player_id_ == host_player_id_;
 
-    if (!net_turn_is_local()
-        && (((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
-            || !NetDaemonNet.primary_state_.leading_words_[0])
+    if (!current_server()
         && NetDaemonNet.primary_state_.session_phase_ == 2) {
         if (!(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
             && (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_))) {
@@ -3404,76 +3373,56 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
         synch_display(opcode, header->index + 1, total, first_value);
         char *payload = packet + sizeof(SyncHeaderPrefix);
         if (size) {
-            if (opcode == 0x11) {
-                if (total == 1 &&
-                    (((Veh *)payload)->x != ((Veh *)src)->x ||
-                     ((Veh *)payload)->y != ((Veh *)src)->y)) {
-                    parse_num(0, ((Veh *)payload)->x);
-                    parse_num(1, ((Veh *)payload)->y);
-                    parse_num(2, ((Veh *)src)->x);
-                    parse_num(3, ((Veh *)src)->y);
-                    parse_num(4, Vehs[first_value].faction_id);
-                    parse_num(5, Vehs[first_value].proto_id);
-                    parse_num(6, first_value);
-                    parse_says(0, VehPrototypes[Vehs[first_value].proto_id].veh_name, -1, -1);
-                    log_say("Synch changed vehicle", ParseStrBuffer[0].str, first_value, x, y);
-                    if (BaseAtDebugPopupFlag) {
-                        X_pop("VEHSYNCH", 0);
-                        if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
-                    }
-                    // The base branch below jumps into this branch's
-                    // notification and message blocks; VC6 places them after
-                    // that branch's gotos (image 0x533C14/0x533C20), where this
-                    // branch's sete and message exits reach them too.
-                    if (net_turn_is_local()
-                        || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
-                            && NetDaemonNet.primary_state_.leading_words_[0]) {
-                    notify_spock:
-                        SpockNotifyPending = 1;
-                    } else {
-                    notify_message:
-                        message_data(HelpRequest, 0, 0, 0, 0, 0);
-                    }
-                    goto chunk_done;
+            int changed = 0;
+            if (opcode == 0x11 && total == 1 &&
+                (((Veh *)payload)->x != ((Veh *)src)->x ||
+                 ((Veh *)payload)->y != ((Veh *)src)->y)) {
+                parse_num(0, ((Veh *)payload)->x);
+                parse_num(1, ((Veh *)payload)->y);
+                parse_num(2, ((Veh *)src)->x);
+                parse_num(3, ((Veh *)src)->y);
+                parse_num(4, Vehs[first_value].faction_id);
+                parse_num(5, Vehs[first_value].proto_id);
+                parse_num(6, first_value);
+                parse_says(0, VehPrototypes[Vehs[first_value].proto_id].veh_name, -1, -1);
+                log_say("Synch changed vehicle", ParseStrBuffer[0].str, first_value, x, y);
+                if (BaseAtDebugPopupFlag) {
+                    X_pop("VEHSYNCH", 0);
+                    if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
                 }
-            } else if (opcode == 0x13) {
-                if (total == 1 &&
-                    (((Base *)payload)->x != ((Base *)src)->x ||
-                     ((Base *)payload)->y != ((Base *)src)->y)) {
-                    parse_num(0, ((Base *)payload)->x);
-                    parse_num(1, ((Base *)payload)->y);
-                    parse_num(2, ((Base *)src)->x);
-                    parse_num(3, ((Base *)src)->y);
-                    parse_num(4, first_value);
-                    parse_says(0, payload + 0x13, -1, -1);
-                    parse_says(1, src + 0x13, -1, -1);
-                    log_say("Synch changed base", ParseStrBuffer[0].str, first_value, x, y);
-                    if (BaseAtDebugPopupFlag) {
-                        X_pop("VEHSYNCH", 0);
-                        if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
-                    }
-                    if (net_turn_is_local()) {
-                        goto notify_spock;
-                    }
-                    if (!((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
-                        && NetDaemonNet.primary_state_.leading_words_[0]) {
-                        goto notify_spock;
-                    }
-                    goto notify_message;
+                changed = 1;
+                if (current_server()) {
+                    SpockNotifyPending = 1;
+                } else {
+                    message_data(HelpRequest, 0, 0, 0, 0, 0);
                 }
             }
-            memcpy(src, payload, size);
+            if (opcode == 0x13 && total == 1 &&
+                (((Base *)payload)->x != ((Base *)src)->x ||
+                 ((Base *)payload)->y != ((Base *)src)->y)) {
+                parse_num(0, ((Base *)payload)->x);
+                parse_num(1, ((Base *)payload)->y);
+                parse_num(2, ((Base *)src)->x);
+                parse_num(3, ((Base *)src)->y);
+                parse_num(4, first_value);
+                parse_says(0, payload + 0x13, -1, -1);
+                parse_says(1, src + 0x13, -1, -1);
+                log_say("Synch changed base", ParseStrBuffer[0].str, first_value, x, y);
+                if (BaseAtDebugPopupFlag) {
+                    X_pop("VEHSYNCH", 0);
+                    if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
+                }
+                changed = 1;
+                if (current_server()) {
+                    SpockNotifyPending = 1;
+                } else {
+                    message_data(HelpRequest, 0, 0, 0, 0, 0);
+                }
+            }
+            if (!changed) memcpy(src, payload, size);
         }
-        // The image recomputes `total - 1` at these three tests (`mov eax,[ebp-4];
-        // dec eax` at 0x533C54/0x533C70/0x533C84). The plain int spelling now does
-        // the same (w2h r109, BACKEND 90.40; already so after w2g r106), so the
-        // unsigned `total - 1u` stand-in of BACKEND 90.5-90.6 is gone.
-        if (opcode == 0x12) {
-            if (header->index == total - 1) rebuild_vehicle_bits();
-        } else if (opcode == 0x14) {
-            if (header->index == total - 1) rebuild_base_bits();
-        }
-    chunk_done:
+        if (opcode == 0x12 && header->index == total - 1) rebuild_vehicle_bits();
+        if (opcode == 0x14 && header->index == total - 1) rebuild_base_bits();
         if (header->index == total - 1) {
             switch (opcode) {
             case SyncTechnology: {
