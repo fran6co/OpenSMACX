@@ -2181,13 +2181,6 @@ void Console::turn_hints() { // 0x00511800
     }
 }
 
-// WORKAROUND(inline): the original retains all six section names but
-// passes only the page number to PrefWin::display. The names follow the
-// retirement prompt in method order. The original helper is unknown.
-static inline void console_prefs_page(const char *, int page) {
-    ConsolePrefWin.PrefWin::display(page);
-}
-
 // ORIGINAL: 0x00511BB0 ?give_hints@Console@@QAEXXZ 0x00511BB0-0x00513B85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned511BB0..513B85; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00511bb0.cpp; original vehicle-turn caller513BD5", "Initial state2000 branch511C37 encloses early cards and colonist scan; clearstate enters51222C. Tutorial stage511E71 is TutorialWindow+53C0 via set_tour_stage, not separate DesignTutorState73396C. Colonist tail uses ConsoleGlobal faction and always returns; scan ownership uses faction snapshot across whose_territory.", "Native51318A..197 evaluates unowned or own-faction candidate sites, skips hostile-owned ones. Enemy-base scan exhaustion5136AE..B7 continues enemyvehicle/territory hints, never explorationchecker. Matchingpod513596 enters5135E6; valid six-sprite index uses captured triad and bounded coordinates. Historical intermediate source added a defensive bounds check under an earlier permission; faithful-milestone recovery supersedes that deviation and restores the unchecked original dispatch.", "Shared terra epilogue5134E1..F5 calls tut_map then GameState|400; farm writes before its call. All33 distinct original caption literals independently read bounded from pinned data. Actual Sprite sizeof2C and existing banks govern indices; no fixed executable data/function aliases.", "recovery/tasks/console-scenario-owner-wave.json; complete-owner expansion and corrected native-flow history retained; actual-source host controls required", "Pinned 0x5134xx..0x5135E6 predecessor walks the eight RadiusBase offsets, wraps longitude on round maps, rejects y outside [0,MapLatitudeBounds) and x outside [0,MapLongitudeBounds), requires goody_at, and retains the first candidate whose terrain triad matches the selected vehicle.", "Pinned 0x5135E6 calls tut_check(0x2000) before any Unity sprite-index arithmetic; rejection returns immediately. On acceptance, 0x5135FB..0x513623 computes (5*y+7*x) / 3 with signed idiv and forms the captured sea/land discriminator plus 2*remainder; 0x513628..0x513639 performs the indexed table-address calculation and draw call with no intervening range branch.", "Current source's matching-pod inputs are captured only after give_hints_in_map accepts bounded coordinates; selected_is_sea is the captured sea/land discriminator and the native modulo result selects one of the six existing g_TER1_UNITY_POD_SPRITES. Preserve callback/checker ordering and the unchecked native indexed dispatch; do not add an invalid-index runtime scenario."], "reason": "Recover the complete Console tutorial-hint owner using typed vehicle/design/rules/map/faction storage, real tutorial windows and source-owned sprite banks. Preserve original identity, seed and historical obligations; no matching or runtime acceptance is implied. Restore the original unchecked Unity-pod dispatch after the checker; earlier behavior-fix permission is superseded by the faithful milestone."}
 // TRIED: literal per-instruction register simulation (eax/ebx/ecx/edx/esi/edi as locals) with goto-labeled control flow matching every branch target; not tried: reconstructing idiomatic per-block source (member/local variable reuse) that would let the compiler's CSE match the original's code size - rebuilt is 4555 bytes against 8149 original, same first divergence at the prologue (push vs sub), so the whole body likely needs restructuring, not a single-instruction fix.
@@ -3428,18 +3421,12 @@ void Console::new_game() {
 }
 
 
-// Keep the section names together outside the auto_inline(off) region.
-// VC6 folds each constant page and retains the names in declaration order.
-static inline void display_preferences(int page) {
-    switch (page) {
-    case 0: console_prefs_page("BASICPREFS", page); break;
-    case 1: console_prefs_page("ADVANCEDPREFS", page); break;
-    case 3: console_prefs_page("AUTOMATIONPREFS", page); break;
-    case 2: console_prefs_page("BASEWARNINGS", page); break;
-    case 4: console_prefs_page("AUDIOVISUALPREFS", page); break;
-    case 5: console_prefs_page("MAPPREFS", page); break;
-    }
-}
+// The six page commands kept their old check-box popups after the return when
+// PrefWin replaced them. The compiler drops that code, but its traces remain:
+// each command owns its popup's label, is too large for /Ob2 to expand in
+// menu_proc and on_key_click, and has a Mac stack frame that grows with the
+// number of items in xscript.txt. The dead half is not recovered code: it
+// follows those item lists, PrefWin's bits and the live editor_rules.
 
 /*
 Purpose: Open the shared preferences window to the preferences page.
@@ -3454,11 +3441,37 @@ Purpose: Open the shared preferences window to the preferences page.
 Return Value: n/a
 Status: Complete
 */
-// WORKAROUND(noinline): menu_proc and on_key_click call all six page
-// commands out of line. VC6 otherwise expands them at both sites.
-#pragma auto_inline(off)
 void Console::set_preferences() {
-    display_preferences(0);
+    ConsolePrefWin.display(0);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_AUTO_DESIGN_VEH);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_BSC_AUTO_PRUNE_OBS_VEH);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_MOUSE_EDGE_SCROLL_VIEW);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_AUTOSAVE_EACH_TURN);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN);
+    popup_set_write_check_bit(6, !(GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH));
+    popup_set_write_check_bit(7, !(GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH));
+    if (x_pop_short("BASICPREFS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_BSC_TUTORIAL_MSGS
+        | PREF_BSC_AUTO_DESIGN_VEH
+        | PREF_BSC_MOUSE_EDGE_SCROLL_VIEW
+        | PREF_BSC_AUTOSAVE_EACH_TURN
+        | PREF_BSC_PAUSE_END_TURN
+        | PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH
+        | PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH);
+    GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_BSC_AUTO_PRUNE_OBS_VEH);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_TUTORIAL_MSGS;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_AUTO_DESIGN_VEH;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_BSC_AUTO_PRUNE_OBS_VEH;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_MOUSE_EDGE_SCROLL_VIEW;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_AUTOSAVE_EACH_TURN;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_PAUSE_END_TURN;
+    if (!popup_get_check_bit(6)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH;
+    if (!popup_get_check_bit(7)) GameDataStateStorage.fields_.game_preferences_ |= PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH;
+    prefs_save(0);
 }
 
 /*
@@ -3475,7 +3488,48 @@ Return Value: n/a
 Status: Complete
 */
 void Console::set_adv_preferences() {
-    display_preferences(1);
+    ConsolePrefWin.display(1);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK));
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_CLICK_VEH_CANCELS_ORDERS);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_CONFIRM_ODDS_BF_ATTACKING);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_QUICK_MOVE_VEH_ORDERS);
+    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_QUICK_MOVE_ALL_VEH);
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_NO_CENTER_VEH_ORDERS);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_ZOOM_BASE_NO_RECENTER_MAP);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS);
+    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU);
+    if (x_pop_short("ADVANCEDPREFS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK
+        | PREF_ADV_FAST_BATTLE_RESOLUTION
+        | PREF_ADV_NO_CENTER_VEH_ORDERS);
+    GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_ADV_CLICK_VEH_CANCELS_ORDERS
+        | MPREF_ADV_CONFIRM_ODDS_BF_ATTACKING
+        | MPREF_ADV_PAUSE_AFTER_BATTLES
+        | MPREF_ADV_QUICK_MOVE_VEH_ORDERS
+        | MPREF_ADV_QUICK_MOVE_ALL_VEH
+        | MPREF_ADV_ZOOM_BASE_NO_RECENTER_MAP
+        | MPREF_ADV_DETAIL_MAIN_MENUS
+        | MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS
+        | MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU);
+    if (!popup_get_check_bit(0)) GameDataStateStorage.fields_.game_preferences_ |= PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_CLICK_VEH_CANCELS_ORDERS;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_CONFIRM_ODDS_BF_ATTACKING;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_PAUSE_AFTER_BATTLES;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_preferences_ |= PREF_ADV_FAST_BATTLE_RESOLUTION;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_QUICK_MOVE_VEH_ORDERS;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_QUICK_MOVE_ALL_VEH;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_preferences_ |= PREF_ADV_NO_CENTER_VEH_ORDERS;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_ZOOM_BASE_NO_RECENTER_MAP;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_DETAIL_MAIN_MENUS;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU;
+    prefs_save(0);
 }
 
 /*
@@ -3492,7 +3546,54 @@ Return Value: n/a
 Status: Complete
 */
 void Console::set_auto_preferences() {
-    display_preferences(3);
+    ConsolePrefWin.display(3);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_PLANT_FORESTS);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_BUILD_ADV);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_REMOVE_FUNGUS);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_BUILD_SENSORS);
+    popup_set_write_check_bit(6, !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_CANT_BUILD_ROADS));
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_PACT);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_TREATY);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_END_MOVE_SPOT_VEH_WAR);
+    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD);
+    popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND);
+    popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH);
+    if (x_pop_short("AUTOMATIONPREFS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG
+        | PREF_AUTO_FORMER_PLANT_FORESTS
+        | PREF_AUTO_FORMER_RAISE_LWR_TERRAIN
+        | PREF_AUTO_FORMER_BUILD_ADV
+        | PREF_AUTO_END_MOVE_SPOT_VEH_PACT
+        | PREF_AUTO_END_MOVE_SPOT_VEH_TREATY
+        | PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE
+        | PREF_AUTO_END_MOVE_SPOT_VEH_WAR
+        | PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD
+        | PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND);
+    GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_AUTO_FORMER_REMOVE_FUNGUS
+        | MPREF_AUTO_FORMER_BUILD_SENSORS
+        | MPREF_AUTO_FORMER_CANT_BUILD_ROADS
+        | MPREF_AUTO_ALWAYS_INSPECT_MONOLITH);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_FORMER_PLANT_FORESTS;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_FORMER_RAISE_LWR_TERRAIN;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_FORMER_BUILD_ADV;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AUTO_FORMER_REMOVE_FUNGUS;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AUTO_FORMER_BUILD_SENSORS;
+    if (!popup_get_check_bit(6)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AUTO_FORMER_CANT_BUILD_ROADS;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_END_MOVE_SPOT_VEH_PACT;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_END_MOVE_SPOT_VEH_TREATY;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_END_MOVE_SPOT_VEH_WAR;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AUTO_ALWAYS_INSPECT_MONOLITH;
+    prefs_save(0);
 }
 
 /*
@@ -3509,7 +3610,63 @@ Return Value: n/a
 Status: Complete
 */
 void Console::set_base_preferences() {
-    display_preferences(2);
+    ConsolePrefWin.display(2);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_NEW_FAC_BUILT);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_NON_COMBAT_VEH_BUILT);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_COMBAT_VEH_BUILT);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_PROTOTYPE_COMPLETE);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_BUILT_VIA_GOV_QUEUE);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_DRONE_RIOTS);
+    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_DRONE_RIOTS_END);
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_GOLDEN_AGE);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_GOLDEN_AGE_END);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_NUTRIENT_SHORTAGE);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_BUILD_OUT_OF_DATE);
+    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_POP_LIMIT_REACHED);
+    popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_DELAY_IN_TRANSCEND);
+    popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_STARVATION);
+    popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_MINERAL_SHORTAGE);
+    popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_ENERGY_SHORTAGE);
+    popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_RANDOM_EVENT);
+    if (x_pop_short("BASEWARNINGS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_warnings_ &= ~(WARN_STOP_NEW_FAC_BUILT
+        | WARN_STOP_NON_COMBAT_VEH_BUILT
+        | WARN_STOP_COMBAT_VEH_BUILT
+        | WARN_STOP_PROTOTYPE_COMPLETE
+        | WARN_STOP_BUILT_VIA_GOV_QUEUE
+        | WARN_STOP_DRONE_RIOTS
+        | WARN_STOP_DRONE_RIOTS_END
+        | WARN_STOP_GOLDEN_AGE
+        | WARN_STOP_GOLDEN_AGE_END
+        | WARN_STOP_NUTRIENT_SHORTAGE
+        | WARN_STOP_BUILD_OUT_OF_DATE
+        | WARN_STOP_POP_LIMIT_REACHED
+        | WARN_STOP_DELAY_IN_TRANSCEND
+        | WARN_STOP_STARVATION
+        | WARN_STOP_MINERAL_SHORTAGE
+        | WARN_STOP_ENERGY_SHORTAGE
+        | WARN_STOP_RANDOM_EVENT);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_NEW_FAC_BUILT;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_NON_COMBAT_VEH_BUILT;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_COMBAT_VEH_BUILT;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_PROTOTYPE_COMPLETE;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_BUILT_VIA_GOV_QUEUE;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_DRONE_RIOTS;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_DRONE_RIOTS_END;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_GOLDEN_AGE;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_GOLDEN_AGE_END;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_NUTRIENT_SHORTAGE;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_BUILD_OUT_OF_DATE;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_POP_LIMIT_REACHED;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_DELAY_IN_TRANSCEND;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_STARVATION;
+    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_MINERAL_SHORTAGE;
+    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_ENERGY_SHORTAGE;
+    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_warnings_ |= WARN_STOP_RANDOM_EVENT;
+    prefs_save(0);
 }
 
 /*
@@ -3526,7 +3683,45 @@ Return Value: n/a
 Status: Complete
 */
 void Console::set_audiovisual() {
-    display_preferences(4);
+    ConsolePrefWin.display(4);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_VOLUME_MUSIC_TOGGLE);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_VOLUME_SFX_TOGGLE);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOLUME_VOICE_TOGGLE);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES);
+    popup_set_write_check_bit(5, !(GameDataStateStorage.fields_.game_preferences_ & PREF_AV_INTERLUDES_DISABLED));
+    popup_set_write_check_bit(6, !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_MONUMENTS_DISABLED));
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_MAP_ANIMATIONS);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_WHOLE_VEH_BLINKS);
+    if (x_pop_short("AUDIOVISUALPREFS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_AV_VOLUME_MUSIC_TOGGLE
+        | PREF_AV_VOLUME_SFX_TOGGLE
+        | PREF_AV_SECRET_PROJECT_MOVIES
+        | PREF_AV_INTERLUDES_DISABLED
+        | PREF_AV_MAP_ANIMATIONS
+        | PREF_AV_SLIDING_WINDOWS);
+    GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_AV_VOLUME_VOICE_TOGGLE
+        | MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP
+        | MPREF_AV_MONUMENTS_DISABLED
+        | MPREF_AV_SLIDING_SCROLLBARS
+        | MPREF_AV_WHOLE_VEH_BLINKS);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_VOLUME_MUSIC_TOGGLE;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_VOLUME_SFX_TOGGLE;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AV_VOLUME_VOICE_TOGGLE;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_SECRET_PROJECT_MOVIES;
+    if (!popup_get_check_bit(5)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_INTERLUDES_DISABLED;
+    if (!popup_get_check_bit(6)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AV_MONUMENTS_DISABLED;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_MAP_ANIMATIONS;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_SLIDING_WINDOWS;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AV_SLIDING_SCROLLBARS;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AV_WHOLE_VEH_BLINKS;
+    prefs_save(0);
 }
 
 /*
@@ -3543,9 +3738,37 @@ Return Value: n/a
 Status: Complete
 */
 void Console::set_map_display() {
-    display_preferences(5);
+    ConsolePrefWin.display(5);
+    return;
+
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_GRID);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_GRID_OCEAN_SQ);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_BASE_NAMES);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES);
+    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FLAT_TERRAIN);
+    popup_set_write_check_bit(7, !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH));
+    if (x_pop_short("MAPPREFS", 0x41, NULL) < 0) return;
+    GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_MAP_SHOW_GRID
+        | PREF_MAP_SHOW_BASE_GRID);
+    GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_MAP_SHOW_FOG_WAR
+        | MPREF_MAP_SHOW_GRID_OCEAN_SQ
+        | MPREF_MAP_SHOW_BASE_NAMES
+        | MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES
+        | MPREF_MAP_SHOW_FLAT_TERRAIN
+        | MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_SHOW_FOG_WAR;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_preferences_ |= PREF_MAP_SHOW_GRID;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_SHOW_GRID_OCEAN_SQ;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_preferences_ |= PREF_MAP_SHOW_BASE_GRID;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_SHOW_BASE_NAMES;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_SHOW_FLAT_TERRAIN;
+    if (!popup_get_check_bit(7)) GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH;
+    prefs_save(0);
 }
-#pragma auto_inline(on)
 
 
 
