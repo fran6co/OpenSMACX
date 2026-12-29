@@ -63,11 +63,4 @@ set_property(SOURCE checkbox.cpp radiobut.cpp filewin.cpp palette.cpp
     ddinit.cpp filefind.cpp whitespace.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
     env_open.cpp general.cpp net_class.cpp net_lists.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
-# Buffer's original hline5E1B94 and init5D77C3 call the CRT memset.
-# Keep memory-call selection at TU scope; this is an evidence-led build policy,
-# not proof of the original command line. Source byte loops retain inline fills.
-set_property(SOURCE buffer.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oi-")
-# Preserve original out-of-line close/bit-helper calls in this owner.
-# This optimized matching exception must not override Debug's /Ob0.
-set_property(SOURCE pulldown.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:/Ob1>")
+

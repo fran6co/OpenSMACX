@@ -46,7 +46,7 @@
 #include "wave.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "game.h"
-#include "rectangle_operations.h"
+#include "popmenu.h"
 #include "pulldown.h"
 #include "reportwin.h"
 #include "messagewin.h"
@@ -78,7 +78,7 @@
 #include "strings.h"
 #include "lock.h"
 #include "text.h"
-#include "popmenu.h"
+#include "rectangle_operations.h"
 #include "interface_palette.h"
 #include "win_pointer.h"
 #include "council.h"

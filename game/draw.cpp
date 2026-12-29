@@ -320,14 +320,14 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         Sprite::set_global_scale(zoom + 16, 16);
     }
 
-    if (!(((flags & 0x40) || (flags & 0x400)) && !no_sprite) && !(faction != ConsoleGlobal.faction_id_
-        && VehPrototypes[Vehs[veh_id].proto_id].plan == 11
+    if ((!((flags & 0x40) || (flags & 0x400)) || no_sprite) && (faction == ConsoleGlobal.faction_id_
+        || VehPrototypes[Vehs[veh_id].proto_id].plan != 11
         // WORKAROUND(type): the image tests the byte (`test byte [..],0x80`, 0x5599D7) but its IL has
         // no +0x80 constant here. A `& 0x80` joins the const-128 web of L415's test, which then hoists a
         // load into the L330 block (join hoist, BACKEND 101.10), and ConsoleGlobal.faction_id_ outranks
         // faction there (6 vs 5): global and faction swap registers. With -128, 4 vs 5 (sk r62, prioscreen).
         // The original spelling of this test is unknown.
-        && !((signed char)GameDataStateStorage.fields_.game_state_ & -128))) {
+        || ((signed char)GameDataStateStorage.fields_.game_state_ & -128))) {
         {
             // One shared `exhausted = 1` (0x559A44) reached from both arms.
             int exhausted = 0;

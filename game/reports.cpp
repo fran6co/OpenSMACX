@@ -23,7 +23,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "rectangle_operations.h"
-#include "help_link.h"
+#include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
 #include "faction.h"  // Players
 #include "spritebox.h"
@@ -50,7 +50,7 @@
 #include "log.h"
 #include "font.h"
 #include "text.h"
-#include "datalink.h"  // DatalinkMain - the research screen's host window
+#include "help_link.h"
 #include "font_metrics.h"
 #include <math.h>
 #include <stddef.h>

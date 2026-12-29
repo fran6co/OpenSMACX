@@ -741,7 +741,7 @@ raw field access where the original used inline accessors.
     run of spritebox.cpp.
   - *Jackal (2026-11-19).* `g_BUFFER` 0x009B6080 lies inside sprite.cpp's
     `.bss` run and its thunk 0x005E37B0 directly precedes Sprite::Sprite:
-    sprite.cpp starts there (buffer.cpp's /Oi- is a no-op, no Jackal unit
+    sprite.cpp starts there (no Jackal unit
     has /Oi, so flags do not separate the two). The blank cell sprite
     0x009BEAE8 with its compiler-generated cleanup guard 0x009BEAE0 is a
     class static of net_session_picker.cpp (thunk 0x0063BAE0 starts that
@@ -4786,7 +4786,7 @@ What the model does not predict (2026-11-19)
   GraphicWin::compute_min_size (two 4-test/4-store arms) stays over the cap
   in every member spelling; a reference-parameter helper passes it but moves
   the loads (52 rows), so apply_frame_sprites keeps its written-out copy.
-  Units whose last /Ob flag is /Ob1 (pulldown, uv/, Caviar) never
+  Units whose last /Ob flag is /Ob1 (uv/, Caviar) never
   auto-inline: an invented header helper there is not a cap question.
   Tools: `analysis/capprobe.py <unit> <0xADDR> '<call>'` (one callee) and
   `analysis/capscan.py [--max-callers N] [unit ...]` (every orphan or

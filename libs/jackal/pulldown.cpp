@@ -168,10 +168,10 @@ Purpose: Append an item, splitting its text at the first '|' into a left half
 //          the one address the image does fold from scratch
 //          (`lea ecx,[edi+edi*4+0x285]; lea ebp,[ebx+ecx*4]`), which is what
 //          spelling the mnemonic through items_[slot] twice lets VC6 CSE.
-// TRIED: the duplicate scan spelled out as a local loop rather than the
-//          shared find_item; the forwarder's Ghidra-derived stack-slot
-//          aliasing reading. find_item is both shorter and the family's
-//          established helper - and `if (duplicate != -1)` is exactly the
+// TRIED: the duplicate scan spelled out as a local loop rather than a
+//          call of id_to_index; the forwarder's Ghidra-derived stack-slot
+//          aliasing reading. id_to_index is both shorter and the family's
+//          own function - and `if (duplicate != -1)` is exactly the
 //          constant-propagation shape the image shows (the sentinel-break and
 //          loop-exhaust edges jump straight to the append block because they
 //          carry a known -1, only the dup edge gets a real `cmp eax,-1`).
@@ -195,7 +195,7 @@ int PullDown::add_item(int id, char *text) {
     }
 
     // A duplicate id is refused; an unused slot is only where the item lands.
-    const int duplicate = find_item(items_, id);
+    const int duplicate = id_to_index(id);
     if (duplicate != -1) {
         return 1;
     }
@@ -341,7 +341,6 @@ static const int ItemNotFound = 11;
 /*
 Purpose: Hide the first item with the requested ID.
 // ORIGINAL: 0x005F8CB0 ?hide_item@PullDown@@QAEHH@Z 0x005F8CB0-0x005F8D1F BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      111 bytes
 // prototype int (__thiscall ?hide_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -352,7 +351,7 @@ Purpose: Hide the first item with the requested ID.
 Status: Complete
 */
 int PullDown::hide_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -367,7 +366,6 @@ int PullDown::hide_item(int id) {
 /*
 Purpose: Show the first item with the requested ID.
 // ORIGINAL: 0x005F8D20 ?show_item@PullDown@@QAEHH@Z 0x005F8D20-0x005F8D8F BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      111 bytes
 // prototype int (__thiscall ?show_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -378,7 +376,7 @@ Purpose: Show the first item with the requested ID.
 Status: Complete
 */
 int PullDown::show_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -393,7 +391,6 @@ int PullDown::show_item(int id) {
 /*
 Purpose: Disable the first item with the requested ID.
 // ORIGINAL: 0x005F8D90 ?disable_item@PullDown@@QAEHH@Z 0x005F8D90-0x005F8DEF BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      95 bytes
 // prototype int (__thiscall ?disable_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   2   call targets   0
@@ -404,7 +401,7 @@ Purpose: Disable the first item with the requested ID.
 Status: Complete
 */
 int PullDown::disable_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -416,7 +413,6 @@ int PullDown::disable_item(int id) {
 /*
 Purpose: Enable the first item with the requested ID.
 // ORIGINAL: 0x005F8DF0 ?enable_item@PullDown@@QAEHH@Z 0x005F8DF0-0x005F8E4F BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      95 bytes
 // prototype int (__thiscall ?enable_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -427,7 +423,7 @@ Purpose: Enable the first item with the requested ID.
 Status: Complete
 */
 int PullDown::enable_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -463,7 +459,7 @@ int PullDown::rename_item(int id, char *text) {
     if (text == NULL) {
         return 3;
     }
-    const int index = find_item(items_, id);
+    const int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -525,7 +521,6 @@ int PullDown::rename_item(int id, char *text) {
 /*
 Purpose: Check the first item with the requested ID.
 // ORIGINAL: 0x005F9040 ?check_item@PullDown@@QAEHH@Z 0x005F9040-0x005F909F BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      95 bytes
 // prototype int (__thiscall ?check_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -536,7 +531,7 @@ Purpose: Check the first item with the requested ID.
 Status: Complete
 */
 int PullDown::check_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -548,7 +543,6 @@ int PullDown::check_item(int id) {
 /*
 Purpose: Uncheck the first item with the requested ID.
 // ORIGINAL: 0x005F90A0 ?uncheck_item@PullDown@@QAEHH@Z 0x005F90A0-0x005F90FF BYTE_EXACT
-// LEVER: find_item moved to pulldown.h (inline, no ORIGINAL marker) and made index-returning: image recomputes the item address from the loop index at each field access instead of caching a pointer.
 // size      95 bytes
 // prototype int (__thiscall ?uncheck_item@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -559,7 +553,7 @@ Purpose: Uncheck the first item with the requested ID.
 Status: Complete
 */
 int PullDown::uncheck_item(int id) {
-    int index = find_item(items_, id);
+    int index = id_to_index(id);
     if (index == -1) {
         return ItemNotFound;
     }
@@ -583,29 +577,18 @@ int PullDown::uncheck_item(int id) {
 
 
 void PullDown::free_items() {
-    // THE IMAGE BASES ITS WALK POINTER ON THE ITEM'S SECOND MEMBER, not on
-    // the item: `lea esi,[ebp+0xa1c]` is &items_[0].right_text, and every
-    // access in the loop is a displacement off that pointer - [-4] text,
-    // [0] right_text, [+4] id, [+8] flags. Basing a PullDownItem* on the
-    // item instead shifts all four displacements by four bytes (same
-    // mnemonics, wrong bytes), so the walk is spelled over the text slot.
-    // cursor[1] and cursor[2] are the id and flags words that follow the two
-    // owned strings in PullDownItem.
-    char **cursor = &items_->right_text;
-    int count = 0x40;
-    do {
-        if (cursor[-1] != NULL) {
-            free(cursor[-1]);
-            cursor[-1] = NULL;
+    for (int index = 0; index < 64; ++index) {
+        if (items_[index].text != NULL) {
+            free(items_[index].text);
+            items_[index].text = NULL;
         }
-        if (cursor[0] != NULL) {
-            free(cursor[0]);
-            cursor[0] = NULL;
+        if (items_[index].right_text != NULL) {
+            free(items_[index].right_text);
+            items_[index].right_text = NULL;
         }
-        cursor[1] = (char *)(-1);
-        cursor[2] = NULL;
-        cursor += sizeof(PullDownItem) / sizeof(char *);
-    } while (--count != 0);
+        items_[index].id = -1;
+        items_[index].flags = 0;
+    }
     field_F18_ = 0;
     item_count_ = 0;
     visible_count_ = 0;
