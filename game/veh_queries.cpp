@@ -1025,19 +1025,11 @@ int __cdecl speed(int veh_id, BOOL skip_morale) {
         speed_val += Rules.move_rate_roads;
     }
     if (Vehs[veh_id].dmg_incurred) {
-        int proto_id = Vehs[veh_id].proto_id;
-        unsigned char triad = get_proto_triad(proto_id);
-        if (triad != TRIAD_AIR) {
-            // proto_power()'s body, written against this block's proto_id
-            // twice: the image shares one prototype address across the
-            // triad, plan and reactor reads, which proto_power(veh_id) breaks.
-            int power = range((VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : reactor_power(VehPrototypes[proto_id].reactor_id), 1, 99);
+        if (get_triad(veh_id) != TRIAD_AIR) {
+            int power = range(proto_power(veh_id), 1, 99);
             int moves = speed_val / Rules.move_rate_roads;
-            speed_val = (moves * range(((VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : reactor_power(VehPrototypes[proto_id].reactor_id))
-                - Vehs[veh_id].dmg_incurred, 0, 9999) + power - 1) / power;
-            speed_val = range(speed_val, (triad == TRIAD_SEA) ? 2 : 1, 999) * Rules.move_rate_roads;
+            speed_val = (moves * veh_health(veh_id) + power - 1) / power;
+            speed_val = range(speed_val, (get_triad(veh_id) == TRIAD_SEA) ? 2 : 1, 999) * Rules.move_rate_roads;
         }
     }
     return (Vehs[veh_id].proto_id != BSC_FUNGAL_TOWER) ? speed_val : 0;

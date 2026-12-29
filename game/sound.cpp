@@ -1548,14 +1548,7 @@ void Wave::init(char *group_id, unsigned long flags) {
     memset(&flags_54_, 0, 4);
     if (streaming) {
         flags_54_ |= 2;
-        if (!device_) {
-            const int created = soundx_create_sound(&device_, resolved, 1);
-            if (!created) {
-                device_->set_attrib(
-                    get_attrib());
-                attach();
-            }
-        }
+        dyna_load(resolved);
         if (device_) {
             device_->set_attrib(flags);
         }

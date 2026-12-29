@@ -1743,22 +1743,14 @@ void __cdecl action_destruct(int veh_id) {
         int killed;
         do {
             killed = 0;
-            int veh_id_kill = stack_fix(veh_at(x_radius, y_radius));
-            if (veh_id_kill >= 0) {
-              for (;;) {
-            int threshold = (VehPrototypes[Vehs[veh_id_kill].proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : reactor_power(VehPrototypes[Vehs[veh_id_kill].proto_id].reactor_id);
-                if (Vehs[veh_id_kill].dmg_incurred >= threshold) {
+            for (int veh_id_kill = stack_fix(veh_at(x_radius, y_radius)); veh_id_kill >= 0;
+                 veh_id_kill = Vehs[veh_id_kill].next_veh_id_stack) {
+                if (Vehs[veh_id_kill].dmg_incurred >= proto_power(veh_id_kill)) {
                     stack_veh(veh_id_kill, 1);
                     stack_kill(veh_id_kill);
                     killed = 1;
                     break;
                 }
-                veh_id_kill = Vehs[veh_id_kill].next_veh_id_stack;
-                if (veh_id_kill < 0) {
-                    break;
-                }
-              }
             }
         } while (killed);
     }
