@@ -19,7 +19,7 @@
 #include "popup.h"
 #include "text.h"
 #include "technology.h"
-#include "tutwin.h"
+#include "xpops.h"
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -44,8 +44,7 @@
 #include "socialwin.h"
 #include "random.h"
 #include "planwin.h"
-#include "strings.h"
-#include "xpops.h"
+#include "tutwin.h"
 #include "diplopop.h"
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "infowin.h"
@@ -1798,14 +1797,10 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         } else {
             int near_y = 0;
             for (int i = 0; i < 21; ++i) {
-                // WORKAROUND(decl): Binding the unwrapped X temporary keeps
-                // the EBX and ESI reloads in image order at 0x0053C236.
-                const int &raw_x = Bases[base_id].x + RadiusOffsetX[i];
-                int near_x = raw_x;
-                near_x = xrange(near_x);
-                near_y = RadiusOffsetY[i] + Bases[base_id].y;
-                if (near_y < 0 || near_y >= (int)MapLatitudeBounds
-                    || near_x < 0 || near_x >= (int)MapLongitudeBounds) {
+                int near_x = Bases[base_id].x + RadiusOffsetX[i];
+                near_x = wrap_map_x(near_x);
+                near_y = Bases[base_id].y + RadiusOffsetY[i];
+                if (!on_map(near_x, near_y)) {
                     continue;
                 }
                 Map *near_tile = &MapTiles[(near_x >> 1) + near_y * stride];
