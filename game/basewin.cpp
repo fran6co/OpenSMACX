@@ -2985,7 +2985,6 @@ void BaseWin::draw_expenses(int update_mode) {
     Font font;
     RECT saved_clip;
     RECT clip;
-    char number[80];
     RECT box;
     int wide;
     int deficit;
@@ -3027,16 +3026,10 @@ void BaseWin::draw_expenses(int update_mode) {
     clip = production_outer_rect_;
     saved_clip = Buffer::rect1_;
     set_clip(&clip);
-    box.left = 23;
-    box.top = 0;
-    box.right = 703;
-    box.bottom = 404;
+    make_rect(&box, 23, 0, 680, 404);
     box_sprite(&box, &BoxKinds[9]);
     box_sprite(&production_outer_rect_, &BoxKinds[3]);
-    box.left = 298;
-    box.top = 263;
-    box.right = 697;
-    box.bottom = 325;
+    make_rect(&box, 298, 263, 399, 62);
     box_sprite(&box, &BoxKinds[0]);
     box = production_outer_rect_;
 
@@ -3060,10 +3053,7 @@ void BaseWin::draw_expenses(int update_mode) {
     const int span = 194 / (int)unit + 1;
     total = (int)unit * span;
 
-    line.left = 169;
-    line.top = 263;
-    line.right = 696;
-    line.bottom = 283;
+    make_rect(&line, 169, 263, 527, 20);
     row = line;
     set_font(&font, NULL, NULL, NULL);
 
@@ -3103,19 +3093,16 @@ void BaseWin::draw_expenses(int update_mode) {
         clear();
     }
     if (ABS(v) < 100 && v >= 0) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     says(" - ");
@@ -3123,19 +3110,16 @@ void BaseWin::draw_expenses(int update_mode) {
     clear();
     v = nutrient_cost;
     if (v < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = write_l(StringTemp, &line);
         clear();
     }
     if (v < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     space();
     space();
     line.left = Buffer::write_l(StringTemp, &line);
@@ -3148,43 +3132,37 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, rect_height(&tile));
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < span - nutrient - nutrient_cons; i++) {
             fill(&tile, 0xF0);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < nutrient; i++) {
             Buffer::tile(&sprites3_[1], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     } else {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < ABS(nutrient); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += (int)unit;
-        tile.right += (int)unit;
+        offset_rect(&tile, (int)unit, 0);
     }
     line.left += total;
     clear();
@@ -3205,24 +3183,20 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     clear();
     if (ABS(v) < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     Buffer::write_l(StringTemp, &line);
 
     // ---- Minerals (help rectangle 2) ----
-    row.top += 21;
-    row.bottom += 21;
+    offset_rect(&row, 0, 21);
     line = row;
     title = row;
     expenses_help_rects_[2] = row;
@@ -3250,19 +3224,16 @@ void BaseWin::draw_expenses(int update_mode) {
         clear();
     }
     if (ABS(v) < 100 && v >= 0) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     says(" - ");
@@ -3271,19 +3242,16 @@ void BaseWin::draw_expenses(int update_mode) {
     clear();
     v = mineral_cost;
     if (v < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (v < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     space();
     space();
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
@@ -3296,22 +3264,19 @@ void BaseWin::draw_expenses(int update_mode) {
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < span - mineral - mineral_cons; i++) {
             fill(&tile, 0xF0);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < mineral; i++) {
             Buffer::tile(&sprites2_[1], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     } else {
@@ -3320,23 +3285,20 @@ void BaseWin::draw_expenses(int update_mode) {
         }
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < ABS(mineral); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += (int)unit;
-        tile.right += (int)unit;
+        offset_rect(&tile, (int)unit, 0);
     }
     line.left += total;
     clear();
@@ -3358,27 +3320,23 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     clear();
     if (ABS(v) < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     if (v >= 0 && BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY) {
         says("*");
     }
     Buffer::write_l(StringTemp, &line);
 
     // ---- Energy (help rectangle 0) ----
-    row.top += 21;
-    row.bottom += 21;
+    offset_rect(&row, 0, 21);
     line = row;
     title = row;
     expenses_help_rects_[0] = row;
@@ -3410,19 +3368,16 @@ void BaseWin::draw_expenses(int update_mode) {
         clear();
     }
     if (ABS(v) < 100 && v >= 0) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     says(" - ");
@@ -3430,19 +3385,16 @@ void BaseWin::draw_expenses(int update_mode) {
     clear();
     v = energy_cost;
     if (v < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (v < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     space();
     space();
     line.left = Buffer::write_l(StringTemp, &line);
@@ -3454,45 +3406,39 @@ void BaseWin::draw_expenses(int update_mode) {
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     } else {
         deficit = 1;
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += (int)unit;
-            tile.right += (int)unit;
+                         rect_width(&tile), rect_height(&tile));
+            offset_rect(&tile, (int)unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += (int)unit;
-        tile.right += (int)unit;
+        offset_rect(&tile, (int)unit, 0);
     }
     line.left += total;
     eq_x = line.left;
@@ -3513,25 +3459,21 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     clear();
     if (ABS(v) < 100) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
-        itoa(0, number, 10);
-        says(number);
+        say_num(0);
         line.left = Buffer::write_l(StringTemp, &line);
         clear();
     }
-    itoa(ABS(v), number, 10);
-    says(number);
+    say_num(ABS(v));
     line.left = Buffer::write_l(StringTemp, &line);
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
 
     // ---- Net line ----
-    row.top += 21;
-    row.bottom += 21;
+    offset_rect(&row, 0, 21);
     line = row;
     Buffer::box_sprite(&line, &BoxKinds[6]);
     line.left = eq_x;
