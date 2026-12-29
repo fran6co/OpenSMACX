@@ -5649,9 +5649,7 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     offset_rect(&remap, 0, thickness);
     // get_hdc itself performs the one native locked-pixels query. The seed
     // prequery followed by get_hdc would incorrectly call the virtual twice.
-    // WORKAROUND(decl): initializing the brushes before dc puts the dc
-    // reload before this at 0x005DF44F after the inlined change_color.
-    HBRUSH first_brush = 0;
+    HBRUSH first_brush;
     HBRUSH second_brush = 0;
     HDC dc = get_hdc();
     SetArcDirection(dc, AD_CLOCKWISE);
