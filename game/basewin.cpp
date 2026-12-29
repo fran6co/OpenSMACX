@@ -1889,14 +1889,14 @@ void BaseWin::draw_production(int update_mode) {
                 || (facility_id >= 0x46
                     && base_project(facility_id - FacilitySPStart) == BaseIDCurrentSelected))) {
             clear();
-            says(label_get(489));
+            say_label(489);
             MainInterfaceGlobal.set_text_color(TextColourTable[120],
                                                TextColourTable[121], 1, 1);
             MainInterfaceGlobal.write_cent_l(&detail_font, StringTemp, &content);
         } else {
             clear();
             if (BaseCurrent->surplus[RSC_MINERALS] > 0) {
-                says(label_get(49));
+                say_label(49);
                 CharUpperA(StringTemp);
                 // ": " then the join space - two spaces (0x0040EF26).
                 say_colon();
@@ -1912,7 +1912,7 @@ void BaseWin::draw_production(int update_mode) {
                     say_num(0);
                 }
             } else {
-                says(label_get(67));
+                say_label(67);
             }
             content.top = content.bottom;
             content.bottom += 2 * unit_font.pixel_height();

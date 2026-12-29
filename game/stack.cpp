@@ -1389,7 +1389,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
                 sleep(i);
                 Vehs[i].waypoint_x[0] = (short)veh_id;
                 if (mode) {
-                    veh_drop(veh_lift(i), -2, -2);
+                    veh_put(i, -2, -2);
                     Vehs[i].state &= ~VSTATE_HAS_FACING;
                 } else {
                     Vehs[i].state |= VSTATE_IN_TRANSPORT;

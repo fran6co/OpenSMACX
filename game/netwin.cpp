@@ -2099,7 +2099,7 @@ void NetWin::draw_session_info() {
     // Difficulty: {label: } <difficulty name>.
     clear();
     says("{");
-    says(label_get(0xFA4 / 4));
+    say_label(0xFA4 / 4);
     say_colon();
     says("}");
     space();
@@ -2117,7 +2117,7 @@ void NetWin::draw_session_info() {
     // Time controls.
     clear();
     says("{");
-    says(label_get(0x100C / 4));
+    say_label(0x100C / 4);
     say_colon();
     says("}");
     space();
@@ -2135,32 +2135,32 @@ void NetWin::draw_session_info() {
     // Rules or scenario, with the game mode in parentheses.
     clear();
     says("{");
-    says(label_get(0x1078 / 4));
+    say_label(0x1078 / 4);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
         says(NetWinSessionData.fields_.scenario_text_wire_tail_);
     } else {
-        says(label_get(0x107C / 4));
+        say_label(0x107C / 4);
     }
     switch (NetWinSessionData.fields_.mode_) {
     case 3:
         space();
         paren_on();
-        says(label_get(0x1014 / 4));
+        say_label(0x1014 / 4);
         paren_off();
         break;
     case 2:
         space();
         paren_on();
-        says(label_get(0x1018 / 4));
+        say_label(0x1018 / 4);
         paren_off();
         break;
     case 1:
         space();
         paren_on();
-        says(label_get(0x10 / 4));
+        say_label(0x10 / 4);
         paren_off();
         break;
     }
@@ -2179,7 +2179,7 @@ void NetWin::draw_session_info() {
     // Planet size, or the scenario map's dimensions.
     clear();
     says("{");
-    says(label_get(0xFAC / 4));
+    say_label(0xFAC / 4);
     say_colon();
     says("}");
     space();
@@ -2190,7 +2190,7 @@ void NetWin::draw_session_info() {
         space();
         say_num(NetWinSessionOptions.fields_.option_5_);
     } else if (NetWinSessionOptions.fields_.planet_size_ == -1) {
-        says(label_get(0xFE4 / 4));
+        say_label(0xFE4 / 4);
     } else {
         says(world_size_labels_[range(
             NetWinSessionOptions.fields_.planet_size_, 0, 0x1F)]);
@@ -2216,16 +2216,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    says(label_get(0xFB0 / 4));
+    say_label(0xFB0 / 4);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        says(label_get(0x1000 / 4));
+        say_label(0x1000 / 4);
     } else if (NetWinSessionOptions.fields_.ocean_coverage_ == -1) {
-        says(label_get(0xFE4 / 4));
+        say_label(0xFE4 / 4);
     } else {
-        says(label_get(NetWinSessionOptions.fields_.ocean_coverage_ + 0x3D8));
+        say_label(NetWinSessionOptions.fields_.ocean_coverage_ + 0x3D8);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2249,16 +2249,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    says(label_get(0xFB4 / 4));
+    say_label(0xFB4 / 4);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        says(label_get(0x1000 / 4));
+        say_label(0x1000 / 4);
     } else if (NetWinSessionOptions.fields_.erosion_ == -1) {
-        says(label_get(0xFE4 / 4));
+        say_label(0xFE4 / 4);
     } else {
-        says(label_get(NetWinSessionOptions.fields_.erosion_ + 0x3DB));
+        say_label(NetWinSessionOptions.fields_.erosion_ + 0x3DB);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2282,16 +2282,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    says(label_get(0xFB8 / 4));
+    say_label(0xFB8 / 4);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        says(label_get(0x1000 / 4));
+        say_label(0x1000 / 4);
     } else if (NetWinSessionOptions.fields_.native_life_ == -1) {
-        says(label_get(0xFE4 / 4));
+        say_label(0xFE4 / 4);
     } else {
-        says(label_get(NetWinSessionOptions.fields_.native_life_ + 0x3E4));
+        say_label(NetWinSessionOptions.fields_.native_life_ + 0x3E4);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2315,16 +2315,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    says(label_get(0xFBC / 4));
+    say_label(0xFBC / 4);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        says(label_get(0x1000 / 4));
+        say_label(0x1000 / 4);
     } else if (NetWinSessionOptions.fields_.cloud_cover_ == -1) {
-        says(label_get(0xFE4 / 4));
+        say_label(0xFE4 / 4);
     } else {
-        says(label_get(NetWinSessionOptions.fields_.cloud_cover_ + 0x3E1));
+        say_label(NetWinSessionOptions.fields_.cloud_cover_ + 0x3E1);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2370,7 +2370,7 @@ void NetWin::draw_session_info() {
         set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
         clear();
         says("{");
-        says(label_get(0x113C / 4));
+        say_label(0x113C / 4);
         say_colon();
         says("}");
         space();

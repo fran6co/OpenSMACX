@@ -2040,7 +2040,7 @@ again:
     parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
     parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
     clear();
-    says(label_get(0));
+    say_label(0);
     space();
     say_year(StringTemp);
     parse_says(4, StringTemp, -1, -1);

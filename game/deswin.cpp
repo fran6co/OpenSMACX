@@ -1958,7 +1958,7 @@ void DesignWin::draw_vehicle(int redraw) {
                           / 100 * mineralCostFactor_;
             clear();
             says("{");                          // 0x683588
-            says(label_get(0x2fc / 4));
+            say_label(0x2fc / 4);
             say_colon();                         // 0x682e94
             space();                          // 0x682820
             says("}");                          // 0x68358c
@@ -4752,20 +4752,20 @@ void DesignWin::draw_flash() {
                 clear();
                 say_num(PlayersData[factionID_].proto_id_active[shown]);
                 space();
-                says(label_get(0xE80 / 4));
+                say_label(0xE80 / 4);
                 y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rect_width(&rc));
 
                 clear();
                 say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
-                says(label_get(0xE84 / 4));
+                say_label(0xE84 / 4);
                 y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rect_width(&rc));
 
                 if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
                     clear();
-                    says(label_get(0xE40 / 4));
+                    say_label(0xE40 / 4);
                     CharUpperA(StringTemp);
                     MainInterfaceGlobal.wrap_cent(
                         StringTemp, line_left, y, rect_width(&rc));

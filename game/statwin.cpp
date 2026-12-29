@@ -1131,10 +1131,10 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             // at 0x4B72BB before pushing the coordinates for elev_at.
             clear();
             if (alt >= 0) {
-                says(table_text(Labels.strings_ptr[0x2c / 4]));
+                say_label(0x2c / 4);
                 say_colon();
             } else {
-                says(table_text(Labels.strings_ptr[0x30 / 4]));
+                say_label(0x30 / 4);
                 say_colon();
             }
             int elevation = elev_at(x, y);
@@ -1206,7 +1206,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     says(StringTable.get(Natural[11].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80002000) == BIT2_NEXUS) {
-                    strcat(StringTemp, StringTable.get(Natural[13].name_short));
+                    says(StringTable.get(Natural[13].name_short));
                 }
                 if (ExpansionEnabled
                     && (bit2_at(x, y) & 0x80004000) == BIT2_UNITY) {
@@ -1245,7 +1245,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 }
                 if ((bit2_at(x, y) & BIT2_FRESH)
                     && is_ocean(x, y)) {
-                    strcat(StringTemp, StringTable.get(Natural[7].name_short));
+                    says(StringTable.get(Natural[7].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000400) == BIT2_GEOTHERMAL) {
                     strcat(StringTemp, StringTable.get(Natural[10].name_short));

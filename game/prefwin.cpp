@@ -1441,7 +1441,7 @@ void PrefWin::update_pref_buttons() {
     case 6: {
       warnContPrefCheckBox_.show(0);
       clear();
-      says(table_text(Labels.strings_ptr[label_index(0xA60)]));
+      say_label(label_index(0xA60));
       moreButton_.set_name(StringTemp);
       moreButton_.show(0);
       break;

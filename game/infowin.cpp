@@ -223,7 +223,7 @@ void InfoWin::setup_text() {
                 says(text, label_get(0x6A));
                 strcat_colon(text);
                 says(text, "{");
-                strcat(text, table_text(
+                says(text, table_text(
                     Technology[PlayersData[faction].tech_id_researching].name));
                 says(text, "}");
                 strcpy(row_text_[pane][k++], text);

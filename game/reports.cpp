@@ -3336,7 +3336,7 @@ void ReportWin::draw_ops() {
     // reused by is_alien_faction(faction) in the 0x8B4 page below.
     says(get_adjective(faction));
     space();
-    says(label_get(0xACC / 4));
+    say_label(0xACC / 4);
     if (selected_topic_) {
         // Image: three separate strcats, not one " - " literal.
         space();
@@ -3346,28 +3346,28 @@ void ReportWin::draw_ops() {
         // tail is VC6 cross-jumping.
         switch (selected_topic_) {
         case 1:
-            says(label_get(0xA0 / 4));
+            say_label(0xA0 / 4);
             break;
         case 2:
-            says(label_get(0xA4 / 4));
+            say_label(0xA4 / 4);
             break;
         case 3:
-            says(label_get(0xE4 / 4));
+            say_label(0xE4 / 4);
             break;
         case 4:
-            says(label_get(0xAAC / 4));
+            say_label(0xAAC / 4);
             break;
         case 5:
-            says(label_get(0xAB0 / 4));
+            say_label(0xAB0 / 4);
             break;
         case 6:
-            says(label_get(0xAB4 / 4));
+            say_label(0xAB4 / 4);
             break;
         case 7:
-            says(label_get(0xFC / 4));
+            say_label(0xFC / 4);
             break;
         case 8:
-            says(label_get(0xAB8 / 4));
+            say_label(0xAB8 / 4);
             break;
         }
     }
@@ -3470,19 +3470,19 @@ void ReportWin::draw_ops() {
             // sorted base id (Bases[list_index]).
             set_text_color(base_text_color(list_index),
                 -1, 1, 1);
-            says(label_get(0xE08 / 4));
+            say_label(0xE08 / 4);
             CharUpperA(StringTemp);
         } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
             for (int status_priority = 0; status_priority < 4; ++status_priority) {
                 if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & (0x1000000u << status_priority)) {
                     set_text_color(mandate_color(status_priority), -1, 1, 1);
-                    says(label_get(0x824 / 4 + status_priority));
+                    say_label(0x824 / 4 + status_priority);
                     break;
                 }
             }
         } else {
             set_text_color(0xE1, -1, 1, 1);
-            strcat(StringTemp, label_get(0xBFC / 4));
+            say_label(0xBFC / 4);
         }
         write_l(StringTemp, rect1_.left + 20, text.bottom - report_line_height_ - 1);
         rect1_.left += 192;
@@ -4662,7 +4662,7 @@ void ReportWin::draw_intel() {
     says(get_adjective(viewer));
     CharUpperA(StringTemp);
     space();
-    says(label_get(0xAE0 / 4));
+    say_label(0xAE0 / 4);
     says("]");
     --title.top;
     --title.bottom;
@@ -5312,7 +5312,7 @@ void ReportIF::on_status(int mode) {
         // Seven category buttons (0x4A42B8..0x4A4391).
         for (int topic = 0; topic <= 6; ++topic) {
             clear();
-            strcat(StringTemp, label_get(0x2B1 + topic));
+            say_label(0x2B1 + topic);
             flatButtonsB_[topic].init(0, topic + 2, report_category_positions_[topic],
                            report_category_center_, spritesA_[0].width(),
                            spritesA_[0].height(), &MainInterfaceGlobal, 0);
@@ -7799,7 +7799,7 @@ void ReportIF::draw_intel() {
     int i;
     int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         || spying(target) != 0
-        || (has_treaty(report_faction_id_, target, 1));
+        || has_treaty(report_faction_id_, target, 1);
     MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;

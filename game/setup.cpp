@@ -2041,8 +2041,8 @@ void __cdecl setup_game(int reload) {
                         if (first != second) {
                             first_key[0] = 0;
                             second_key[0] = 0;
-                            strcat(first_key, Players[first].search_key);
-                            strcat(second_key, Players[second].search_key);
+                            says(first_key, Players[first].search_key);
+                            says(second_key, Players[second].search_key);
                             CharUpperA(first_key);
                             CharUpperA(second_key);
                             if ((!strcmp(first_key, "PEACE") && !strcmp(second_key, "SPARTANS"))

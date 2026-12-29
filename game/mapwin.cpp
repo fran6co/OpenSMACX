@@ -3565,7 +3565,7 @@ void MapWin::draw_base_names() {
                 // 0x0046812E: the line reuses the name buffer.
                 text[0] = '\0';
                 paren_on(text);
-                strcat(text, table_text(PlansShortName[
+                says(text, table_text(PlansShortName[
                     PlayersData[Bases[base_id].faction_id_current].region_base_plan[region]]));
                 strcat_colon(text);
                 // 0x0046819D/0x004685B6: two strcat statements cross-jumped

@@ -3280,7 +3280,7 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
             switch (slot) {
             case 1:
                 filename[0] = 0;
-                strcat(filename, "S1L1C1.PCX");
+                says(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
                     filename[1] = '1' + image;
                     filename[3] = planet_digit(MapNativeLifeForms);
@@ -3313,7 +3313,7 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 break;
             case 5:
                 filename[0] = 0;
-                strcat(filename, "S1L1C1.PCX");
+                says(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
                     filename[1] = planet_digit(MapOceanCoverage);
                     filename[3] = planet_digit(MapNativeLifeForms);
@@ -3331,7 +3331,7 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 break;
             case 6:
                 filename[0] = 0;
-                strcat(filename, "S1L1C1.PCX");
+                says(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
                     filename[1] = planet_digit(MapOceanCoverage);
                     filename[3] = '1' + image;

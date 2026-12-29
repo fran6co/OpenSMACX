@@ -460,7 +460,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 }
             } else {
                 clear(text_buffer);
-                says(text_buffer, table_text(Labels.strings_ptr[0x200 / 4]));
+                says(text_buffer, label_get(0x200 / 4));
                 // Native485C81 retains only the label's first byte.
                 text_buffer[1] = '\0';
                 says(text_buffer);

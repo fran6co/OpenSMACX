@@ -2275,7 +2275,7 @@ void Console::go_to(int subject, int order, int grouped) {
             if (order == -3) {
                 space();
                 if (Bases[id].state & 0x20000000) {
-                    says(label_get(0x212));
+                    say_label(0x212);
                 } else {
                     says(label_get(0x211));
                 }

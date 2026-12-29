@@ -557,7 +557,7 @@ void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
         if (VehPrototypes[proto_id].plan != PLAN_DEFENSIVE || (get_proto_offense_rating(proto_id) >= 0 && get_proto_offense_rating(proto_id) <= get_proto_defense_rating(proto_id))) {
             says(stat, table_text(PlansShortName[VehPrototypes[proto_id].plan]));
         } else {
-            says(stat, table_text(Labels.strings_ptr[312]));
+            says(stat, label_get(312));
         }
         strcat_comma(stat);
     }
@@ -3044,7 +3044,7 @@ again:
                 continue;
             clear();
             says("- ");
-            says(label_get(0x1b8 / 4));
+            say_label(0x1b8 / 4);
             says(" -");
             popup.item(StringTemp, prototype_id);
         } else {

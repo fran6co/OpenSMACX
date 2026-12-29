@@ -278,7 +278,7 @@ void __cdecl say_project(char *output, int project_id, int with_cost) {
     if (with_cost != 0) {
         strcat_space(output);
         paren_on(output);
-        says(table_text(Labels.strings_ptr[179]));
+        say_label(179);
         paren_off(output);
     }
 }
@@ -311,7 +311,7 @@ void __cdecl say_society(char *text, int society_id, int with_model) {
     if (with_model != 0) {
         strcat_space(text);
         paren_on(text);
-        says(label_get(0x45));
+        say_label(0x45);
         paren_off(text);
     }
 }
@@ -381,7 +381,7 @@ void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
     if (with_height != 0) {
         strcat_space(text);
         paren_on(text);
-        says(table_text(Labels.strings_ptr[0x314 / 4]));
+        say_label(0x314 / 4);
         paren_off(text);
     }
 }
