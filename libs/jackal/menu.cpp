@@ -1023,7 +1023,7 @@ int Menu::on_key_click(int repeat, int key) {
                     ? (*closing_slot)->item_id(item_index) : no_menu;
                 menu_event(item_id);
             }
-            break;
+            return 1;
         }
         case 0x1B: {
             hide_menus();
@@ -1046,14 +1046,9 @@ int Menu::on_key_click(int repeat, int key) {
             ClientToScreen(HandleMain, &point);
             MenuPullDownInputOrigin = 1;
             mouse_move(point.x, point.y);
-            break;
-        default:
-            goto search_menu_mnemonics;
+            return 1;
         }
-        return 1;
     }
-
-search_menu_mnemonics:
     for (int index = 0; index < count_; ++index) {
         if (!entries_[index].mnemonic) continue;
         // 5FC0F8/5FC10E: the mnemonic is matched against the first argument.

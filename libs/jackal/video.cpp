@@ -822,11 +822,9 @@ int Video::play_frame() {
           if (frame_queue_.count() != 0) {
             flags_ &= 0xFFFFEFFFU;
             decode_frame(0);
-            goto finish;
           } else {
             read_frame();
             flags_ &= 0xFFFFEFFFU;
-            goto finish;
           }
         } else {
           const int nearest = next_key_frame(current_frame);
@@ -847,8 +845,10 @@ int Video::play_frame() {
               if (decode_frame(1) == 0) read_frame();
             }
             flags_ &= 0xFFFFEFFFU;
-            if (decode_frame(0) != 0) goto finish;
-            read_frame();
+            if (decode_frame(0) == 0) {
+              read_frame();
+              decode_frame(0);
+            }
           } else {
             if (nearest > buffered_frame_ - 1) {
               frame_queue_.set_limit(0x28);
@@ -864,13 +864,10 @@ int Video::play_frame() {
             }
             flags_ &= 0xFFFFEFFFU;
             decode_frame(0);
-            goto finish;
           }
         }
-        decode_frame(0);
       }
   }
-finish:
   if ((decode_output_flags_ & 1) == 0) {
     const int doubled = flags_ & 4;
     int height = main_header_.dwHeight;

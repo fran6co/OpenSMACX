@@ -1017,10 +1017,10 @@ void __cdecl ambience_veh(int vehicle) {
     if (Vehs[vehicle].order != 0) return;
     const short prototype = Vehs[vehicle].proto_id;
     if (VehPrototypes[prototype].plan == 8) {
-        if (!(Players[Vehs[vehicle].faction_id].rule_flags & 0x80)) {
-            goto play_42;
-        } else if (!SoundFX.effect(0x5C).is_playing()) {
-            SoundFX.play(0x5C);
+        if (Players[Vehs[vehicle].faction_id].rule_flags & 0x80) {
+            if (!SoundFX.effect(0x5C).is_playing()) SoundFX.play(0x5C);
+        } else {
+            SoundFX.play(0x42);
         }
     } else if (VehPrototypes[prototype].chassis_id == 0 && get_proto_offense_rating(prototype) != 0) {
         if (Players[Vehs[vehicle].faction_id].rule_flags & 0x80) {
@@ -1038,7 +1038,6 @@ void __cdecl ambience_veh(int vehicle) {
         }
     } else if (VehPrototypes[prototype].chassis_id == 0) {
         if (!SoundFX.effect(0x42).is_playing()) {
-        play_42:
             SoundFX.play(0x42);
         }
     } else if (VehPrototypes[prototype].chassis_id == 1) {
@@ -2327,20 +2326,21 @@ void AAmbience::begin() {
 void AAmbience::general() {
     ++AAmbiencePass;
     if (AAmbiencePhase == 1) {
-        if (AAmbiencePass % 7 != 0) goto finish_phase;
-        xpose_trackset(14, AAmbienceCents);
-        xpose_trackset(15, AAmbienceCents);
-        xpose_trackset(16, AAmbienceCents);
-        xpose_trackset(13, AAmbienceCents);
-        AAmbienceCents += AAmbienceCentsStep;
-        play_trackset(14);
-        play_trackset(2);
-        play_trackset(1);
-        if (AAmbienceCents >= 300 || AAmbienceCents < -900)
-            AAmbienceCentsStep = -AAmbienceCentsStep;
-        if (AAmbiencePass > 10) play_trackset(15);
-        if (AAmbiencePass > 20) play_trackset(16);
-        if (AAmbiencePass > 25) play_trackset(13);
+        if (AAmbiencePass % 7 == 0) {
+            xpose_trackset(14, AAmbienceCents);
+            xpose_trackset(15, AAmbienceCents);
+            xpose_trackset(16, AAmbienceCents);
+            xpose_trackset(13, AAmbienceCents);
+            AAmbienceCents += AAmbienceCentsStep;
+            play_trackset(14);
+            play_trackset(2);
+            play_trackset(1);
+            if (AAmbienceCents >= 300 || AAmbienceCents < -900)
+                AAmbienceCentsStep = -AAmbienceCentsStep;
+            if (AAmbiencePass > 10) play_trackset(15);
+            if (AAmbiencePass > 20) play_trackset(16);
+            if (AAmbiencePass > 25) play_trackset(13);
+        }
     }
     if (AAmbiencePhase == 2) {
         play_trackset(27);
@@ -2374,7 +2374,6 @@ void AAmbience::general() {
         if (track == 3 || (track == 8 && AAmbiencePhase3Cents >= 0)) ++track;
         if (!is_trackset_playing(track)) play_trackset(track);
     }
-finish_phase:
     if (AAmbiencePass < 40) return;
     if (AAmbiencePhase == 1) {
         stop_trackset(13);

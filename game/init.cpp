@@ -3461,14 +3461,6 @@ int __cdecl size_of_planet(int mode) {
                 }
             }
             if (choice == 0x63) {
-            } else {
-                width = width_for_choice[choice];
-                MapLatitudeBounds = height_for_choice[choice];
-                goto size_complete;
-            }
-        }
-
-        {
             popup.start("CUSTOMMAP", 0x44);
             const int pref_x = prefs_get("Custom Map X", 0x28, 0);
             const int pref_y = prefs_get("Custom Map Y", 0x50, 0);
@@ -3498,10 +3490,12 @@ int __cdecl size_of_planet(int mode) {
             prefs_put("Custom Map Y", custom_height, 0);
             MapLatitudeBounds = custom_height;
             width = custom_width;
+            } else {
+                width = width_for_choice[choice];
+                MapLatitudeBounds = height_for_choice[choice];
+            }
         }
     }
-
-size_complete:
     MapLongitudeBounds = width * 2;
     prefs_save(0);
     if (mode < 2) {

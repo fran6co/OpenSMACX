@@ -247,14 +247,19 @@ void PlanWin::on_redraw() {
                 endpoint_x = line_records_[line_index].x2;
                 endpoint_y = line_records_[line_index].y2;
             }
+            int found = 0;
             for (base_index = 0;
                  base_index < GameDataStateStorage.fields_.base_current_count_;
                  ++base_index) {
                 if (planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)
                     && Bases[base_index].x == endpoint_x
                     && Bases[base_index].y == endpoint_y)
-                    goto next_endpoint;
+                {
+                    found = 1;
+                    break;
+                }
             }
+            if (found) continue;
 
             tile_to_pixel(endpoint_x, endpoint_y, &pixel_x, &pixel_y);
             pixel_y -= tile_center_dy_;
@@ -263,7 +268,6 @@ void PlanWin::on_redraw() {
                 veh_draw(this, vehicle_id, pixel_x, pixel_y,
                          zoom_offset_, 0x100 | (blink_phase_ ? 0x200 : 0), 1);
             }
-        next_endpoint:;
         }
     }
 
