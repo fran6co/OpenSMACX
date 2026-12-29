@@ -257,6 +257,13 @@ void __cdecl social_upkeep(int faction_id) {
     PlayersData[faction_id].soc_upheaval_cost_paid = 0;
 }
 
+// Name is ours. The difficulty a faction plays at: its own for a human player,
+// Librarian for the AI.
+static inline int difficulty(int faction_id) {
+    return is_human(faction_id) ? PlayersData[faction_id].diff_level : DLVL_LIBRARIAN;
+}
+
+
 /*
 Purpose: Calculate the cost of the social upheaval for the specified faction.
 // ORIGINAL: 0x005B4550 ?social_upheaval@@YAHHPAH@Z 0x005B4550-0x005B45F8 BYTE_EXACT
@@ -286,7 +293,7 @@ int __cdecl social_upheaval(int faction_id, SocialCategory *category_new) {
     }
     change_count++;
     int cost = change_count * change_count * change_count *
-        (is_human(faction_id) ? PlayersData[faction_id].diff_level : DLVL_LIBRARIAN);
+        difficulty(faction_id);
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
         cost += cost / 2;
     }
@@ -370,33 +377,6 @@ BOOL __cdecl society_avail(int soc_category, int soc_model, int faction_id) {
 /*
 Purpose: Calculate an AI faction's social engineering.
 // ORIGINAL: 0x005B4790 ?social_ai@@YAXHHHHHPAH@Z 0x005B4790-0x005B5612 BYTE_EXACT
-// LEVER (2026-09-03): `has_tech_call` at the loop site (0x005B4AA1 in the
-//        image's own calls list) - 22/1353 -> 50/1353. Still MISMATCH, and
-//        call_diff still says MORE (9 vs 7), for two reasons this file cannot
-//        reach: do_all_non_input is MEASURED inline in temp.h, so the image's
-//        single `call 0x005FCB20` arrives here as its do_non_input/do_net/
-//        check_net expansion - the same ceiling the brief records on
-//        Path::continent - and the social_calc call both sides make resolves
-//        to DIFFERENT SYMBOLS (the image's `?social_calc@@YAXPAHPAHHHH@Z`
-//        spells both pointers `PAH`/char *, this tree's spells the class
-//        pointers), so call_diff pairs neither. Measured and rejected:
-//        `#pragma auto_inline(off)` around social_calc's definition changes
-//        nothing at all (compiled stays 1308 instructions, same call set) -
-//        VC6 was never folding it into social_ai.
-// LEVER: call_diff showed 9 vs the image's 7 - this body's two calls to
-//        social_upheaval() are not in the image's own `calls` list below
-//        (no 0x005B4550), so both are inlined there even though 0x005B4550
-//        also exists as a real out-of-line body. Moved social_upheaval to
-//        faction.h as `MEASURED inline` (see its ORIGINAL marker, which now
-//        points there) per the "helper the image inlines" lever.
-//        TRIED: `MEASURED __forceinline` on the same definition - call
-//        count stayed 9 vs 7 under every flag set `call_diff` tries, so this
-//        tree's O2 will not fold social_upheaval's 4-iteration loop in
-//        either spelling; reverted to plain `MEASURED inline` since it did
-//        not help. This is a 1353-instruction function ("likely has multiple
-//        issues due to length + complexity" per its own status line);
-//        MISMATCH at 24/1353 agreeing, left for a dedicated pass rather than
-//        chased further here.
 // symbol    ?social_ai@@YAXHHHHHPAUSocialCategory@@@Z
 // size      3714 bytes
 // prototype void (__cdecl ?social_ai@@YAXHHHHHPAH@Z)(int factionID, int growthVal, int techVal, int wealthVal, int powerVal, social_category* output)
@@ -407,13 +387,6 @@ Purpose: Calculate an AI faction's social engineering.
 Return Value: n/a
 Status: Complete - testing (likely has multiple issues due to length + complexity)
 */
-// Rewritten from the image 2026-11-11 (0.866 -> 0.972); remaining: one extra
-// frame slot (0x80 vs 0x7c) and the efficiency/planet tail-merge layout.
-// WORKAROUND(decl): the named locals tagged in the body (vehs, top_rank, our_rank,
-// bases x2, effic_idx, factor x2, support_idx, morale, effic) each compile to
-// the same code; together they give the function the local-symbol count the image's
-// operand keys and registers need before growth_weight. Which locals the
-// original named is unknown.
 void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_val,
                        int power_val, SocialCategory *output) {
     int fight_val;
@@ -445,13 +418,6 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     // Four models for each of the four categories: 4^4 combinations.
     // A shift, like the best_combo >>= 2 decode below: `*= 4` gives the
     // counter ecx and combo_count eax; the image (0x5B4831) has the reverse.
-    // WORKAROUND(decl): value-number pad. The second inline social_upheaval
-    // builds its cube on a copy of change_count in the image (0x5B5356
-    // `mov ecx,eax`), which needs the difficulty ternary's value number about a
-    // dozen higher than ours. The original evidently numbers more values before
-    // that point; which ones is unknown. Writing the economy clamp as range(),
-    // as the Mac twin has it, supplied some of them (8 dead terms before, 5 now).
-    int vn_pad = faction_id * 3 + faction_id * 4 + faction_id * 5 + faction_id * 6 + faction_id * 7;
     int combo_count = MaxSocialModelNum;
     for (int i = 1; i < MaxSocialCatNum; i++) {
         combo_count <<= 2;
@@ -473,7 +439,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (PlayersData[faction_id].region_total_bases[region]) {
                 unsigned char plan = PlayersData[faction_id].region_base_plan[region];
                 if (plan == PLAN_DEFENSIVE || PlayersData[faction_id].region_flags[region] & 0x400) {
-                    int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
+                    int vehs = PlayersData[faction_id].region_total_combat_vehs[region];
                     threat += vehs * 2;
                 } else if (plan == PLAN_OFFENSIVE) {
                     threat += PlayersData[faction_id].region_total_combat_vehs[region];
@@ -501,8 +467,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     int rank_factor = 1;
     if (GameDataStateStorage.fields_.game_state_ & 0x200
         && PlayersData[faction_id].ranking < 6) {
-        int top_rank = PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking / 2;  // WORKAROUND(decl): named local, see above
-        int our_rank = PlayersData[faction_id].tech_ranking / 2;  // WORKAROUND(decl): named local, see above
+        int top_rank = PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking / 2;
+        int our_rank = PlayersData[faction_id].tech_ranking / 2;
         int tech_rank_diff = top_rank - our_rank;
         if (tech_rank_diff > 5) {
             rank_factor = 2;
@@ -558,8 +524,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                         unavailable_1 = true;
                     }
                     if (model == ideology_model) {
-                        int bases = PlayersData[faction_id].current_num_bases;  // WORKAROUND(decl): named local, see above
-                        score += bases;
+                        score += PlayersData[faction_id].current_num_bases;
                     }
                 }
             }
@@ -567,8 +532,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (ideology_eff >= 0) {
                 int value = soc_eff.values_[ideology_eff];
                 if (value > 0) {
-                    int bases = PlayersData[faction_id].current_num_bases;  // WORKAROUND(decl): named local, see above
-                    score += bases;
+                    score += PlayersData[faction_id].current_num_bases;
                 }
                 if (value < 0) {
                     unavailable_1 = true;
@@ -579,7 +543,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             continue;
         }
         // economy
-        int effic_idx = range(4 - soc_eff.values_[SocialEffect::EFFICIENCY], 0, 8);  // WORKAROUND(decl): named local, see above
+        int effic_idx = range(4 - soc_eff.values_[SocialEffect::EFFICIENCY], 0, 8);
         int effic_val = PlayersData[faction_id].efficiency_energy_by_level[effic_idx];
         int econ_weight = 0;
         if (soc_eff.values_[SocialEffect::ECONOMY] >= 2) {
@@ -588,13 +552,13 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 + (range(soc_eff.values_[SocialEffect::ECONOMY], 2, 4) - 2) * 2) / (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] > 0) {
             for (int r = 0; r < MaxContinentNum; r++) {
-                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;  // WORKAROUND(decl): named local, see above
+                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;
                 econ_weight += PlayersData[faction_id].region_total_bases[r] * factor;
             }
             econ_weight /= (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] < -1) {
             for (int r = 0; r < MaxContinentNum; r++) {
-                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;  // WORKAROUND(decl): named local, see above
+                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;
                 econ_weight -= PlayersData[faction_id].region_total_bases[r] * factor
                     * (soc_eff.values_[SocialEffect::ECONOMY] + 1);
             }
@@ -624,7 +588,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += econ_weight / rank_factor;
         // support
-        int support_idx = range(soc_eff.values_[SocialEffect::SUPPORT] + 4, 0, 7);  // WORKAROUND(decl): named local, see above
+        int support_idx = range(soc_eff.values_[SocialEffect::SUPPORT] + 4, 0, 7);
         int support_weight = PlayersData[faction_id].support_cost_by_level[support_idx];
         if (soc_eff.values_[SocialEffect::SUPPORT] <= -4) {
             support_weight *= 3;
@@ -669,8 +633,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score -= support_weight;
         // morale
-        int morale = soc_eff.values_[SocialEffect::MORALE];  // WORKAROUND(decl): named local, see above
-        int morale_val = range(morale, -4, 4) * 2;
+        int morale_val = range(soc_eff.values_[SocialEffect::MORALE], -4, 4) * 2;
         if (morale_val < -6) {
             morale_val++;
         }
@@ -708,11 +671,10 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         // Mac twin (0x1C308C..0x1C30A4): two independent tests scaling the copy
         // in place (`slwi 1`, `slwi 2`); VC6 compiles it like the else-if.
         int effic_weight = effic_val;
-        int effic = soc_eff.values_[SocialEffect::EFFICIENCY];  // WORKAROUND(decl): named local, see above
-        if (effic == -3) {
+        if (soc_eff.values_[SocialEffect::EFFICIENCY] == -3) {
             effic_weight *= 2;
         }
-        if (effic <= -4) {
+        if (soc_eff.values_[SocialEffect::EFFICIENCY] <= -4) {
             effic_weight *= 4;
         }
         if (!threat) {
@@ -777,9 +739,9 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += police_weight / (2 - fight_val);
         // talent
-        int talent_weight = PlayersData[faction_id].talent_score_by_level
-            [range(soc_eff.values_[SocialEffect::TALENT] + 4, 0, 7)]
-            [range(soc_eff.values_[SocialEffect::POLICE] + 5, 0, 8)];
+        int talent_idx = range(soc_eff.values_[SocialEffect::TALENT] + 4, 0, 7);
+        int police_idx = range(soc_eff.values_[SocialEffect::POLICE] + 5, 0, 8);
+        int talent_weight = PlayersData[faction_id].talent_score_by_level[talent_idx][police_idx];
         if (threat) {
             talent_weight += soc_eff.values_[SocialEffect::POLICE]
                 * PlayersData[faction_id].current_num_bases;
@@ -799,32 +761,6 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 talent_weight /= 2;
             }
         }
-        // OPEN (w1 r69): ours' extra jmp (layout rung) is an edge block that reloads
-        // tech_val (`mov edi,[ebp+0x14]`) after `talent_weight /= 2`; the image reads
-        // the flag parameters from memory at each test. It is a register-piece
-        // boundary, not a control-flow difference (reginverse: first decision
-        // diff_lvl eax vs edx at L853, margin 9 to change_count).
-        // r73: L853 is the inlined social_upheaval (BYTE_EXACT on its own).
-        // `if (..) change_count++;` in its loop gives 191 rows and breaks the
-        // standalone body (31). `change_count = change_count + 1` and a split cube
-        // are neutral (179, standalone still exact). The slot rung comes first:
-        // the frame is 0x7C, so slots are not re-sorted, membership has 0 pairs
-        // off, and the -0xC/-0x14 swap at L461 is an order fact. The model
-        // reaches 4 rows with the PlayersData[faction_id] CSE temporary (sym7,
-        // count 12) at 3-4 fewer and rank_factor at +1. That points to fewer
-        // CSE'd PlayersData[faction_id] references in the original.
-        // r74: the Mac twin recomputes `faction * 0x20cc` at each site off the
-        // PlayersData base (0x1C2530, 0x1C2590, 0x1C2644) and caches the offset
-        // in its own stack temporary. No source pointer or reference, and no
-        // sub-struct path. The temporary is the faction offset CSE (defined at
-        // 0x5B48C0 and 0x5B4C84, homed -0x14 in the image). symc is the
-        // soc_cat.models_ pointer (0x5B4A62/0x5B4ACA). In the image's walk,
-        // rank_factor (-0xC) comes before fight_val (-0x10) and the CSE (-0x14).
-        // Tried, none flips it:
-        // - `rank_factor++` or `+= 1` for `= 2`: 183;
-        // - `= 3` for `++`: 179;
-        // - a region-loop `bases` local: 739;
-        // - `plan <= PLAN_DEFENSIVE`: 184.
         score += talent_weight;
         // planet: the image forms the weight here, after the talent score
         // (0x5B5172), not before the talent lookup.
