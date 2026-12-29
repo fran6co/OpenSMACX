@@ -194,7 +194,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
             parse_says(5, get_title(other_id), -1, -1);
             parse_says(6, get_name(other_id), -1, -1);
             if (has_treaty(faction_id, other_id, DTREATY_PACT)) {
-                veh_battle_msg(is_ocean(x, y) ? "TERRPACT2" : "TERRPACT", NULL);
+                veh_battle_msg((char *)(is_ocean(x, y) ? "TERRPACT2" : "TERRPACT"), NULL);
                 return;
             }
             if (has_treaty(faction_id, other_id, DTREATY_TREATY)) {
@@ -511,15 +511,15 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
 
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             LOAD_POPUP_PICTURE(popup,
-                get_triad(veh_id) == TRIAD_AIR
+                (char *)(get_triad(veh_id) == TRIAD_AIR
                     ? "alair_sm.pcx"
-                    : get_triad(veh_id) == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx",
+                    : get_triad(veh_id) == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx"),
                 width, height);
         } else {
             LOAD_POPUP_PICTURE(popup,
                 get_triad(veh_id) == TRIAD_AIR
-                    ? "air_sm.pcx"
-                    : get_triad(veh_id) == TRIAD_SEA ? "navun_sm.pcx" : "unit_sm.pcx",
+                    ? (char *)"air_sm.pcx"
+                    : get_triad(veh_id) == TRIAD_SEA ? (char *)"navun_sm.pcx" : (char *)"unit_sm.pcx",
                 width, height);
         }
     }

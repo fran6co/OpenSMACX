@@ -294,9 +294,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     return success_rate;
 }
 
-enum ProbeActionBits {
-    PROBE_CHOICE_SHIFT = 3,
-};
+const int PROBE_CHOICE_SHIFT = 3;
 
 // Values other than facility IDs in the sabotage menu.
 enum SabotageTarget {
@@ -624,7 +622,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
                     &pcx_width, &pcx_height)
                 && !popup.sprite_.init(
-                    is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
+                    (char *)(is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx"),
                     pcx_width, pcx_height)) {
                 popup.caller_sprite_ = &popup.sprite_;
             }
