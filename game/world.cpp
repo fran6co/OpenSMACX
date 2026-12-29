@@ -641,11 +641,7 @@ void __cdecl world_erosion() {
                 Map *tile = map_loc(x, y);
                 int alt = tile->climate >> 5;
                 int contour = tile->contour;
-                int coarse_x = x << 4;
-                int coarse_y = y << 4;
-                int level = fractal.sample(coarse_x, coarse_y) * 5;
-                level += fractal.sample(coarse_x << 3, coarse_y << 3) * 2;
-                int intensity = range(level * 7 >> 8, 0, 100);
+                int intensity = fractal.contour(x, y, 3);
                 int result = intensity;
 
                 if (alt <= 2) {
@@ -852,11 +848,7 @@ void __cdecl world_fungus() {
 
     for (int y_coord = 0; y_coord < MapLatitudeBounds; y_coord++) {
         for (int x_coord = y_coord & 1; x_coord < MapLongitudeBounds; x_coord += 2) {
-            int coarse_x = x_coord << 4;
-            int coarse_y = y_coord << 4;
-            int level = fractal.sample(coarse_x, coarse_y) * 5;
-            level += fractal.sample(coarse_x << 4, coarse_y << 4) * 2;
-            level = range(level * 7 >> 8, 0, 100);
+            int level = fractal.contour(x_coord, y_coord, 4);
 
             unsigned int bit2 = bit2_at(x_coord, y_coord);
             if ((bit2 & 0x80000002) == 2 && (int)(bit2 & 0xff000000) < 0x9000000) {
