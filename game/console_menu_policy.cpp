@@ -606,9 +606,9 @@ expansion_gate:
                     say_num(turns + 1);
                     space();
                     if (turns == 1) {
-                        say_label(0x30);
+                        say_label(48);
                     } else {
-                        say_label(0x31);
+                        say_label(49);
                     }
                     paren_off();
                     says("|");

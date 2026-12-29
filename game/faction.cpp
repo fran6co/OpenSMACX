@@ -939,7 +939,7 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
         (has_treaty(faction_id_with, faction_id, DTREATY_PACT) != 0 &&
          has_treaty(faction_id_with, faction_id, DTREATY_HAVE_SURRENDERED) != 0);
     if (use_special_label) {
-        says(caption, label_get(0x1E8));
+        says(caption, label_get(488));
     } else {
         char *mood_text = Mood[mood];
         say_fac_special(caption, StringTable.get(mood_text), faction_id_with);
@@ -2576,9 +2576,9 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
                 word = StringTable.get(Might[range(7 - PlayersData[faction_id].ranking, 0, 6)].adj);
                 if (word[0] != 'A' && word[0] != 'E' && word[0] != 'I'
                     && word[0] != 'O' && word[0] != 'U') {
-                    says(description, label_get(0x450 / 4));
+                    says(description, label_get(276));
                 } else {
-                    says(description, label_get(0x454 / 4));
+                    says(description, label_get(277));
                 }
                 strcat_space(description);
             } else {

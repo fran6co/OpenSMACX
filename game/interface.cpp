@@ -496,22 +496,22 @@ int MainInterface::init(int) {
     // Scroll-down, scroll-up and editor-tab buttons: a one-character caption
     // cut from their labels.
     clear();
-    say_label(0xABC / 4);
+    say_label(687);
     StringTemp[1] = 0;
     flat_button_[1].init(StringTemp, 1001, &scroll_down_rect_, this, 0);
-    flat_button_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC48 / 4]));
+    flat_button_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[786]));
     clear();
-    say_label(0xAC0 / 4);
+    say_label(688);
     StringTemp[1] = 0;
     flat_button_[0].init(StringTemp, 1000, &scroll_up_rect_, this, 0);
-    flat_button_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC44 / 4]));
+    flat_button_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[785]));
     clear();
-    say_label(0xDBC / 4);
+    say_label(879);
     StringTemp[1] = 0;
     flat_button_[2].init(StringTemp, 1002, &editor_tab_rect_, this, 0);
     flat_button_[2].set_border_styles(&BoxKinds[27], &BoxKinds[28],
                                       &BoxKinds[29]);
-    flat_button_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[0xDC0 / 4]));
+    flat_button_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[880]));
     flat_button_[2].hide();
     for (k = 0; k < 3; k++) {
         button_group_[0].add(&flat_button_[k]);
@@ -520,7 +520,7 @@ int MainInterface::init(int) {
         flat_button_[k].redraw();
     }
     button_group_[0].set(1, 1);
-    flat_button_[3].init(StringTable.get(Labels.strings_ptr[0x9C0 / 4]), 1003, &menu_button_rect_, this, 0);
+    flat_button_[3].init(StringTable.get(Labels.strings_ptr[624]), 1003, &menu_button_rect_, this, 0);
     flat_button_[3].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[3].set_font_redraw(&font1_);
     flat_button_[3].set_text_color(64, -1, 1, 1);
@@ -528,8 +528,8 @@ int MainInterface::init(int) {
     flat_button_[3].state_text_color_[1] = 65;
     flat_button_[3].state_text_color_[2] = 65;
     flat_button_[3].redraw();
-    flat_button_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC3C / 4]));
-    flat_button_[4].init(StringTable.get(Labels.strings_ptr[0x83C / 4]), 1004, &multiplayer_button_rect_,
+    flat_button_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[783]));
+    flat_button_[4].init(StringTable.get(Labels.strings_ptr[527]), 1004, &multiplayer_button_rect_,
                          this, 0);
     flat_button_[4].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[4].set_font_redraw(&font1_);
@@ -538,12 +538,12 @@ int MainInterface::init(int) {
     flat_button_[4].state_text_color_[1] = 65;
     flat_button_[4].state_text_color_[2] = 65;
     flat_button_[4].redraw();
-    flat_button_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC40 / 4]));
+    flat_button_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[784]));
     flat_button_[6].init(0, 1006, &rect2_, this, 0);
-    flat_button_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[0x4C8 / 4]));
+    flat_button_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[306]));
     flat_button_[6].set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flat_button_[7].init(0, 1007, &rect3_, this, 0);
-    flat_button_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[0xF20 / 4]));
+    flat_button_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[968]));
     flat_button_[7].set_report_icons(&sprites7_[3], &sprites7_[4], &sprites7_[5]);
     for (k = 6; k < 8; k++) {
         button_group_[1].add(&flat_button_[k]);
@@ -618,22 +618,22 @@ int MainInterface::init(int) {
             clear();
             switch (k - 11) {
               case 0:
-                say_label(0xEBC / 4);
+                say_label(943);
                 break;
               case 1:
-                say_label(0xEC0 / 4);
+                say_label(944);
                 break;
               case 2:
-                say_label(0xEC4 / 4);
+                say_label(945);
                 break;
               case 3:
-                say_label(0xEC8 / 4);
+                say_label(946);
                 break;
               case 4:
-                say_label(0xECC / 4);
+                say_label(947);
                 break;
               case 5:
-                say_label(0xED0 / 4);
+                say_label(948);
                 break;
               case 21:
                 says(table_text(Natural[2].name_short));
@@ -663,7 +663,7 @@ int MainInterface::init(int) {
                                  this, 0);
             flat_button_[k].hide();
             flat_button_[k].set_report_icons(&sprites10_[(k - 36) * 3], &sprites10_[(k - 36) * 3 + 1], &sprites10_[(k - 36) * 3 + 2]);
-            flat_button_[k].set_bubble_text(StringTable.get(Labels.strings_ptr[0xF64 / 4 + k - 36]));
+            flat_button_[k].set_bubble_text(StringTable.get(Labels.strings_ptr[985 + k - 36]));
             button_group_[3].add(&flat_button_[k]);
         }
         expand_rect(&editor_tools_rect_, 3, 3);
@@ -717,7 +717,7 @@ void MainInterface::draw_edit_pane() {
     char line[256];
 
     clear(line);
-    says(line, label_get(0x6A8 / 4));
+    says(line, label_get(426));
     strcat_colon(line);
     says(line, "{");
     says(line, MapFilePath);
@@ -726,15 +726,15 @@ void MainInterface::draw_edit_pane() {
     y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
-    says(line, label_get(0x6A4 / 4));
+    says(line, label_get(425));
     strcat_colon(line);
     switch (MapEditorPaintId) {
-    case 0: { LPSTR name = Labels.strings_ptr[0xEBC / 4]; says(line, StringTable.get(name)); } break;
-    case 1: { LPSTR name = Labels.strings_ptr[0xEC0 / 4]; says(line, StringTable.get(name)); } break;
-    case 2: { LPSTR name = Labels.strings_ptr[0xEC4 / 4]; says(line, StringTable.get(name)); } break;
-    case 3: { LPSTR name = Labels.strings_ptr[0xEC8 / 4]; says(line, StringTable.get(name)); } break;
-    case 4: { LPSTR name = Labels.strings_ptr[0xECC / 4]; says(line, StringTable.get(name)); } break;
-    case 5: { LPSTR name = Labels.strings_ptr[0xED0 / 4]; says(line, StringTable.get(name)); } break;
+    case 0: { LPSTR name = Labels.strings_ptr[943]; says(line, StringTable.get(name)); } break;
+    case 1: { LPSTR name = Labels.strings_ptr[944]; says(line, StringTable.get(name)); } break;
+    case 2: { LPSTR name = Labels.strings_ptr[945]; says(line, StringTable.get(name)); } break;
+    case 3: { LPSTR name = Labels.strings_ptr[946]; says(line, StringTable.get(name)); } break;
+    case 4: { LPSTR name = Labels.strings_ptr[947]; says(line, StringTable.get(name)); } break;
+    case 5: { LPSTR name = Labels.strings_ptr[948]; says(line, StringTable.get(name)); } break;
     case 26: { LPSTR name = Natural[2].name_short; says(line, StringTable.get(name)); } break;
     case 27: { LPSTR name = Natural[6].name_short; says(line, StringTable.get(name)); } break;
     case 28: { LPSTR name = Natural[3].name_short; says(line, StringTable.get(name)); } break;
@@ -745,10 +745,10 @@ void MainInterface::draw_edit_pane() {
     y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
-    says(line, label_get(0x684 / 4));
+    says(line, label_get(417));
     strcat_colon(line);
     if (MapEditorBrushId == 1) {
-        { LPSTR name = Labels.strings_ptr[0x688 / 4]; says(line, StringTable.get(name)); }
+        { LPSTR name = Labels.strings_ptr[418]; says(line, StringTable.get(name)); }
     } else {
         say_num(line, MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0);
     }
@@ -756,26 +756,26 @@ void MainInterface::draw_edit_pane() {
     y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
-    says(line, label_get(0xD7C / 4));
+    says(line, label_get(863));
     strcat_colon(line);
     say_num(line, MapLongitudeBounds / 2);
     says(line, "x");
     say_num(line, MapLatitudeBounds);
     strcat_space(line);
     if (MapIsFlat & 1) {
-        says(line, label_get(0xD80 / 4));
+        says(line, label_get(864));
     } else {
-        says(line, label_get(0xD84 / 4));
+        says(line, label_get(865));
     }
     MainInterfaceGlobal.write_l(line, x, y);
     y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
-    says(line, label_get(0x84 / 4));
+    says(line, label_get(33));
     strcat_colon(line);
     says(line, "{");
     // Original 0x45BA7E loads the cloud setting, not the planet-size setting.
-    says(line, label_get(0x50 / 4 + MapCloudCover));
+    says(line, label_get(20 + MapCloudCover));
     says(line, "}");
     MainInterfaceGlobal.write_l(line, x, y);
     y += MainInterfaceGlobal.text_line_height();
@@ -783,11 +783,11 @@ void MainInterface::draw_edit_pane() {
     clear(line);
     says(line, "{");
     if (GetKeyState(VK_SCROLL) & 1) {
-        says(line, label_get(0xF50 / 4));
+        says(line, label_get(980));
     } else if (ConsoleGlobal.edit_lock()) {
-        says(line, label_get(0x1020 / 4));
+        says(line, label_get(1032));
     } else {
-        says(line, label_get(0xF54 / 4));
+        says(line, label_get(981));
     }
     says(line, "}");
     MainInterfaceGlobal.write_l(line, x, y);
@@ -873,7 +873,7 @@ void MainInterface::set_date(char *) {
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     y += text_line_height();
     clear();
-    say_label(0x90 / 4);
+    say_label(36);
     say_colon();
     say_num(PlayersData[ConsoleGlobal.faction_id_].energy_reserves
           - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total);
@@ -1066,7 +1066,7 @@ void MainInterface::redraw_complete() {
     RECT button_rect;
     MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
     clear(text);
-    says(text, label_text(0x68 / 4));
+    says(text, label_text(26));
     CharUpperA(text);
     spot_.get_rect(5, 0, &button_rect);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
@@ -1087,10 +1087,10 @@ void MainInterface::redraw_complete() {
         && NetDaemonNet.factions_waiting_mask() != 0xFF
         && (NetDaemonNet.factions_waiting_mask() & (1u << ConsoleGlobal.faction_id_))) {
         clear(text);
-        says(text, label_text(0x3FC / 4));
+        says(text, label_text(255));
     } else {
         clear(text);
-        says(text, label_text(0x68 / 4));
+        says(text, label_text(26));
     }
     ++MainInterfaceRedrawCount;
     CharUpperA(text);

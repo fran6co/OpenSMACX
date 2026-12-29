@@ -1136,7 +1136,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
             PlayersData[faction].saved_queue_size[queue] = 0;
             char number[80];
             clear();
-            say_label(0x984 / 4);
+            say_label(609);
             space();
             say_num(queue + 1);
             strcpy(PlayersData[faction].saved_queue_name[queue], StringTemp);

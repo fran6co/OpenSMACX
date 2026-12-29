@@ -622,7 +622,6 @@ static Win *preference_window() {
   return static_cast<Win *>(static_cast<GraphicWin *>(&ConsolePrefWin));
 }
 
-static int label_index(int byte_offset) { return byte_offset / 4; }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004921E0 ??0PrefWin@@QAE@XZ 0x004921E0-0x004923DA;0x00658930-0x00658ABC FILE BYTE_EXACT
@@ -1189,16 +1188,16 @@ void PrefWin::init() {
 
   // 0x48F59E: label string pointer passed straight from StringTable.get (no
   // StringTemp copy, no null substitution).
-  volumeMainToggle_.init(StringTable.get(Labels.strings_ptr[0x10E0 / 4]), 0x55, PreferenceSoundLabelOriginX,
+  volumeMainToggle_.init(StringTable.get(Labels.strings_ptr[1080]), 0x55, PreferenceSoundLabelOriginX,
       PrefSoundLabelTop - PrefWinNarrowDisplayVerticalOffset,
       PrefWinToggleWidth, PrefWinToggleHeight, preference_window(), 0);
-  volumeVoiceToggle_.init(StringTable.get(Labels.strings_ptr[0x10E8 / 4]), 0x57, PreferenceSoundLabelOriginX,
+  volumeVoiceToggle_.init(StringTable.get(Labels.strings_ptr[1082]), 0x57, PreferenceSoundLabelOriginX,
       PrefSoundLabelTop - PrefWinNarrowDisplayVerticalOffset + 0x16,
       PrefWinToggleWidth, PrefWinToggleHeight, preference_window(), 0);
-  volumeSFXToggle_.init(StringTable.get(Labels.strings_ptr[0x10F0 / 4]), 0x56, PreferenceSoundLabelOriginX,
+  volumeSFXToggle_.init(StringTable.get(Labels.strings_ptr[1084]), 0x56, PreferenceSoundLabelOriginX,
       PrefSoundLabelTop - PrefWinNarrowDisplayVerticalOffset + 0x2C,
       PrefWinToggleWidth, PrefWinToggleHeight, preference_window(), 0);
-  volumeMusicToggle_.init(StringTable.get(Labels.strings_ptr[0x10F8 / 4]), 0x58, PreferenceSoundLabelOriginX,
+  volumeMusicToggle_.init(StringTable.get(Labels.strings_ptr[1086]), 0x58, PreferenceSoundLabelOriginX,
       PrefSoundLabelTop - PrefWinNarrowDisplayVerticalOffset + 0x42,
       PrefWinToggleWidth, PrefWinToggleHeight, preference_window(), 0);
   volumeMainToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
@@ -1216,16 +1215,16 @@ void PrefWin::init() {
   volumeMusicToggle_.hide();
 
   // 0x48F7B9: restore takes the raw string; OK and Cancel go through StringTemp.
-  restoreDefaultButton_.init(StringTable.get(Labels.strings_ptr[0x10DC / 4]), 0x5A, PrefWinCategoryX,
+  restoreDefaultButton_.init(StringTable.get(Labels.strings_ptr[1079]), 0x5A, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x45,  // ? 0x48F7E6 lea [eax+ecx-0x45]
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
   clear();
-  say_label(0x194 / 4);
+  say_label(101);
   okButton_.init(StringTemp, 0x5C, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x2E,
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
   clear();
-  say_label(0x198 / 4);
+  say_label(102);
   cancelButton_.init(StringTemp, 0x5B, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x17,
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
@@ -1241,7 +1240,7 @@ void PrefWin::init() {
   cancelButton_.hide();
 
   // 0x48F989
-  moreButton_.init(StringTable.get(Labels.strings_ptr[0x1100 / 4]), 0x5E, PrefWinOptionLeft,
+  moreButton_.init(StringTable.get(Labels.strings_ptr[1088]), 0x5E, PrefWinOptionLeft,
       PrefWinSettingsPanelY + PrefWinOptionPanelExtentY - 0x17,  // ? 0x48F9AE lea [eax+ecx-0x17], eax=857898, ecx=8578A4
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
   moreButton_.toggled_ = 0;  // +0x1B280
@@ -1434,14 +1433,14 @@ void PrefWin::update_pref_buttons() {
     case 2: {
       warnPrefCheckBox_.show(0);
       FlatButton &more_button = moreButton_;
-      more_button.set_name(label_text(label_index(0x1100)));
+      more_button.set_name(label_text(1088));
       more_button.show(0);
       break;
     }
     case 6: {
       warnContPrefCheckBox_.show(0);
       clear();
-      say_label(label_index(0xA60));
+      say_label(664);
       moreButton_.set_name(StringTemp);
       moreButton_.show(0);
       break;
@@ -1958,27 +1957,27 @@ void PrefWin::change_volume_button_text(int button_id) {
   switch (button_id) {
     case 0x57:
       if (!volumeVoiceToggle_.toggled_)
-        volumeVoiceToggle_.set_name(label_text(0x43A));
+        volumeVoiceToggle_.set_name(label_text(1082));
       else
-        volumeVoiceToggle_.set_name(label_text(0x43B));
+        volumeVoiceToggle_.set_name(label_text(1083));
       return;
     case 0x56:
       if (!volumeSFXToggle_.toggled_)
-        volumeSFXToggle_.set_name(label_text(0x43C));
+        volumeSFXToggle_.set_name(label_text(1084));
       else
-        volumeSFXToggle_.set_name(label_text(0x43D));
+        volumeSFXToggle_.set_name(label_text(1085));
       return;
     case 0x58:
       if (!volumeMusicToggle_.toggled_)
-        volumeMusicToggle_.set_name(label_text(0x43E));
+        volumeMusicToggle_.set_name(label_text(1086));
       else
-        volumeMusicToggle_.set_name(label_text(0x43F));
+        volumeMusicToggle_.set_name(label_text(1087));
       return;
     case 0x55:
       if (!volumeMainToggle_.toggled_)
-        volumeMainToggle_.set_name(label_text(0x438));
+        volumeMainToggle_.set_name(label_text(1080));
       else
-        volumeMainToggle_.set_name(label_text(0x439));
+        volumeMainToggle_.set_name(label_text(1081));
       return;
     default:
       return;

@@ -270,9 +270,9 @@ void MessageWin::on_selected(int code, int) {
     menu.init(0);
     // The three labels are written at the call: two round-robin temporaries
     // each (Labels base, then the offset), as the image rotates them.
-    menu.add_item(1, label_text(0x44C));
-    menu.add_item(2, label_text(0x44D));
-    menu.add_item(3, label_text(0x44E));
+    menu.add_item(1, label_text(1100));
+    menu.add_item(2, label_text(1101));
+    menu.add_item(3, label_text(1102));
     menu.show(mouse_x, mouse_y, 0);
     const int selected = menu.get_selected();
     const int action = selected < 64 ? menu.item_id(selected) : -1;

@@ -1022,7 +1022,7 @@ confirm_action:
         says(prod_name);
         space();
         paren_on();
-        says(label_get(0xF9));
+        says(label_get(249));
         paren_off();
         popup.item(StringTemp, 0);
         parse_it(ScriptPopupFile, "ABORTSTRING");
@@ -1742,7 +1742,7 @@ resolve_mission:
                     space();
                     says(get_name(FactionMonuments[faction_tgt].records_[k].word_8_));
                     space();
-                    say_label(0xB4);
+                    say_label(180);
                     space();
                     says(get_noun(FactionMonuments[faction_tgt].records_[k].word_8_));
                     popup.item(StringTemp, FactionMonuments[faction_tgt].records_[k].word_8_);

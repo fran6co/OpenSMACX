@@ -663,37 +663,37 @@ void NetWin::pick_player() {
     // The Mac's per-arm copies (two Strings::get + strcpy calls, 0x15CD60..
     // 0x15CD9C); VC6 merges the arms' tails and hoists the Labels base.
     if (NetWinLobbyRows.rows_[slot].is_leader_female_ != 0) {
-        strcpy(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]));
+        strcpy(gender_text, StringTable.get(Labels.strings_ptr[739]));
     } else {
-        strcpy(gender_text, StringTable.get(Labels.strings_ptr[0xB88 / 4]));
+        strcpy(gender_text, StringTable.get(Labels.strings_ptr[738]));
     }
     popup.start("CUSTOMNAMES", 0x200044);
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x2B8 / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[174]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].leader_name_, 0x17);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x2BC / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[175]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].formal_faction_name_, 0x27);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x2C0 / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[176]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].noun_faction_, 0x17);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x2C4 / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[177]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].adjective_faction_, 0x17);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x78C / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[483]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].leader_title_, 0x17);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x790 / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[484]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].adjective_leader_, 0x17);
     }
     {
-        char *label = StringTable.get(Labels.strings_ptr[0x794 / 4]);
+        char *label = StringTable.get(Labels.strings_ptr[485]);
         popup.dialogs().edit(label, gender_text, 0x17);
     }
     popup.set_loc(0x1000, 0x1000);
@@ -716,12 +716,12 @@ void NetWin::pick_player() {
                 Players[faction].is_leader_female;
         } else {
             // Native 47C073..47C13E interleaves six fresh lookups/copies.
-            strcpy(updated.leader_name_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-            strcpy(updated.formal_faction_name_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-            strcpy(updated.noun_faction_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-            strcpy(updated.adjective_faction_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-            strcpy(updated.leader_title_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-            strcpy(updated.adjective_leader_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
+            strcpy(updated.leader_name_, StringTable.get(Labels.strings_ptr[1017]));
+            strcpy(updated.formal_faction_name_, StringTable.get(Labels.strings_ptr[1017]));
+            strcpy(updated.noun_faction_, StringTable.get(Labels.strings_ptr[1017]));
+            strcpy(updated.adjective_faction_, StringTable.get(Labels.strings_ptr[1017]));
+            strcpy(updated.leader_title_, StringTable.get(Labels.strings_ptr[1017]));
+            strcpy(updated.adjective_leader_, StringTable.get(Labels.strings_ptr[1017]));
             updated.is_leader_female_ = 10; // Native 47C146, not a boolean default.
         }
     } else {
@@ -731,7 +731,7 @@ void NetWin::pick_player() {
         strcpy(updated.adjective_faction_, ParseStrBuffer[3].str);
         strcpy(updated.leader_title_, ParseStrBuffer[4].str);
         strcpy(updated.adjective_leader_, ParseStrBuffer[5].str);
-        updated.is_leader_female_ = strnicmp(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]), 1) == 0;
+        updated.is_leader_female_ = strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1) == 0;
     }
 
     // Native 47C1E8..47C268: send_lobby_row inline.
@@ -759,7 +759,7 @@ void NetWin::pick_faction(int slot) {
     NetWinLobbyRow updated;
     pop_menu.init();
 
-    pop_menu.dialogs().item(label_text(0xFE4 / 4), 0);
+    pop_menu.dialogs().item(label_text(1017), 0);
 
     const int count = faction_records_->record_count_;
     for (int faction = 0; faction < count; ++faction) {
@@ -971,13 +971,13 @@ void NetWin::pick_map() {
     // closing 0x2F0E packet.
     int loaded_game = 0;
     menu.init();
-    char *label = StringTable.get(Labels.strings_ptr[0x107C / 4]);
+    char *label = StringTable.get(Labels.strings_ptr[1055]);
     menu.dialogs().item(label, 0);
-    label = StringTable.get(Labels.strings_ptr[0x0FD8 / 4]);
+    label = StringTable.get(Labels.strings_ptr[1014]);
     menu.dialogs().item(label, 1);
-    label = StringTable.get(Labels.strings_ptr[0x0FDC / 4]);
+    label = StringTable.get(Labels.strings_ptr[1015]);
     menu.dialogs().item(label, 2);
-    label = StringTable.get(Labels.strings_ptr[0x0FE0 / 4]);
+    label = StringTable.get(Labels.strings_ptr[1016]);
     menu.dialogs().item(label, 3);
 
     // Native 47D463: a cancelled pick skips to the session broadcast.
@@ -1111,7 +1111,7 @@ void NetWin::pick_map() {
                 strcpy(NetWinLobbyRows.rows_[row_index].leader_name_, Players[player_slot].name_leader);
                 strcpy(NetWinLobbyRows.rows_[row_index].formal_faction_name_, Players[player_slot].formal_name_faction);
                 strcpy(NetWinLobbyRows.rows_[row_index].noun_faction_,
-                       label_text(0xFE4 / 4));
+                       label_text(1017));
                 strcpy(NetWinLobbyRows.rows_[row_index].adjective_faction_, get_adjective(player_slot));
                 strcpy(NetWinLobbyRows.rows_[row_index].leader_title_, Players[player_slot].title_leader);
                 strcpy(NetWinLobbyRows.rows_[row_index].adjective_leader_, Players[player_slot].adj_leader);
@@ -1131,9 +1131,9 @@ void NetWin::pick_map() {
                 // Labels and would hold the label load behind it (0x0047DB9A).
                 NetWinLobbyRows.rows_[player_slot].faction_ = -1;
                 strcpy(NetWinLobbyRows.rows_[player_slot].leader_name_,
-                       label_text(0xFE4 / 4));
+                       label_text(1017));
                 strcpy(NetWinLobbyRows.rows_[player_slot].noun_faction_,
-                       label_text(0xFE4 / 4));
+                       label_text(1017));
             }
         }
 
@@ -1277,7 +1277,7 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_planet_size() {
     PopMenu pop_menu;
     pop_menu.init();
-    pop_menu.dialogs().item(label_text(0xFE4 / 4), 0);
+    pop_menu.dialogs().item(label_text(1017), 0);
     // Native 47E9F4 reloads the bound after each owned-dialog insertion.
     for (int index = 0; index < NetWinPlanetSizeLabelCount; ++index) {
         pop_menu.dialogs().item(world_size_labels_[index], index + 1);
@@ -1326,10 +1326,10 @@ void NetWin::pick_ocean() {
     PopMenu pop_menu;
     pop_menu.init();
     int index = 0;
-    char *label = label_text(0xFE4 / 4);
+    char *label = label_text(1017);
     pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = label_text(slot + 0xF60 / 4);
+        label = label_text(slot + 984);
         pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
@@ -1361,10 +1361,10 @@ void NetWin::pick_erosion() {
     PopMenu pop_menu;
     pop_menu.init();
     int index = 0;
-    char *label = label_text(0xFE4 / 4);
+    char *label = label_text(1017);
     pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = label_text(slot + 0xF6C / 4);
+        label = label_text(slot + 987);
         pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
@@ -1396,10 +1396,10 @@ void NetWin::pick_native() {
     PopMenu pop_menu;
     pop_menu.init();
     int index = 0;
-    char *label = label_text(0xFE4 / 4);
+    char *label = label_text(1017);
     pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = label_text(slot + 0xF90 / 4);
+        label = label_text(slot + 996);
         pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
@@ -1432,10 +1432,10 @@ void NetWin::pick_clouds() {
     PopMenu pop_menu;
     pop_menu.init();
     int index = 0;
-    char *label = label_text(0xFE4 / 4);
+    char *label = label_text(1017);
     pop_menu.dialogs().item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = label_text(slot + 0xF84 / 4);
+        label = label_text(slot + 993);
         pop_menu.dialogs().item(label, slot + 1);
     }
     int x;
@@ -1545,7 +1545,7 @@ void NetWin::draw_custom_rules() {
     box_sprite(&setup_rects_[46], &BoxKinds[0]);
 
     clear();
-    say_label(0xF9C / 4);
+    say_label(999);
     CharUpperA(StringTemp);
     set_font(find_font(0xE, 1), 0, 0, 0);
     set_text_color(0xE1, -1, 1, 1);
@@ -1581,7 +1581,7 @@ void NetWin::draw_custom_rules() {
     }
     char text[0x100];
     clear(text);
-    says(text, label_get(0x10A4 / 4));
+    says(text, label_get(1065));
     says(text, ".");
     write_l(text, &rect);
     rect.left -= 0x19;
@@ -1791,8 +1791,8 @@ void NetWin::draw_factions() {
                 says(NetWinLobbyRows.rows_[index + 1].noun_faction_);
             }
         } else {
-            says(label_text(0xFE4 / 4));
-            if (strcmp(StringTable.get(Labels.strings_ptr[0xFE4 / 4]),
+            says(label_text(1017));
+            if (strcmp(StringTable.get(Labels.strings_ptr[1017]),
                        NetWinLobbyRows.rows_[index + 1].noun_faction_) != 0) {
                 say_colon();
                 space();
@@ -1912,7 +1912,7 @@ void NetWin::draw_player_names() {
     box_sprite(title_rect, &BoxKinds[6]);
 
     clear();
-    say_label(0x414 / 4);
+    say_label(261);
     CharUpperA(StringTemp);
     set_font(find_font(0xE, 1), 0, 0, 0);
     set_text_color(0xE1, -1, 1, 1);
@@ -2025,9 +2025,9 @@ void NetWin::draw_player_names() {
         // button address before the test (0x0048089B), the merged prefix
         // of both arms.
         if (NetWinLobbyRows.rows_[pid_idx].ready_ != 0) {
-            flatButton1_.set_name(StringTable.get(Labels.strings_ptr[0x1054 / 4]));
+            flatButton1_.set_name(StringTable.get(Labels.strings_ptr[1045]));
         } else {
-            flatButton1_.set_name(StringTable.get(Labels.strings_ptr[0x1050 / 4]));
+            flatButton1_.set_name(StringTable.get(Labels.strings_ptr[1044]));
         }
         flatButton1_.redraw();
     }
@@ -2099,7 +2099,7 @@ void NetWin::draw_session_info() {
     // Difficulty: {label: } <difficulty name>.
     clear();
     says("{");
-    say_label(0xFA4 / 4);
+    say_label(1001);
     say_colon();
     says("}");
     space();
@@ -2117,7 +2117,7 @@ void NetWin::draw_session_info() {
     // Time controls.
     clear();
     says("{");
-    say_label(0x100C / 4);
+    say_label(1027);
     say_colon();
     says("}");
     space();
@@ -2135,32 +2135,32 @@ void NetWin::draw_session_info() {
     // Rules or scenario, with the game mode in parentheses.
     clear();
     says("{");
-    say_label(0x1078 / 4);
+    say_label(1054);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
         says(NetWinSessionData.fields_.scenario_text_wire_tail_);
     } else {
-        say_label(0x107C / 4);
+        say_label(1055);
     }
     switch (NetWinSessionData.fields_.mode_) {
     case 3:
         space();
         paren_on();
-        say_label(0x1014 / 4);
+        say_label(1029);
         paren_off();
         break;
     case 2:
         space();
         paren_on();
-        say_label(0x1018 / 4);
+        say_label(1030);
         paren_off();
         break;
     case 1:
         space();
         paren_on();
-        say_label(0x10 / 4);
+        say_label(4);
         paren_off();
         break;
     }
@@ -2179,7 +2179,7 @@ void NetWin::draw_session_info() {
     // Planet size, or the scenario map's dimensions.
     clear();
     says("{");
-    say_label(0xFAC / 4);
+    say_label(1003);
     say_colon();
     says("}");
     space();
@@ -2190,7 +2190,7 @@ void NetWin::draw_session_info() {
         space();
         say_num(NetWinSessionOptions.fields_.option_5_);
     } else if (NetWinSessionOptions.fields_.planet_size_ == -1) {
-        say_label(0xFE4 / 4);
+        say_label(1017);
     } else {
         says(world_size_labels_[range(
             NetWinSessionOptions.fields_.planet_size_, 0, 0x1F)]);
@@ -2216,16 +2216,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    say_label(0xFB0 / 4);
+    say_label(1004);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        say_label(0x1000 / 4);
+        say_label(1024);
     } else if (NetWinSessionOptions.fields_.ocean_coverage_ == -1) {
-        say_label(0xFE4 / 4);
+        say_label(1017);
     } else {
-        say_label(NetWinSessionOptions.fields_.ocean_coverage_ + 0x3D8);
+        say_label(NetWinSessionOptions.fields_.ocean_coverage_ + 984);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2249,16 +2249,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    say_label(0xFB4 / 4);
+    say_label(1005);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        say_label(0x1000 / 4);
+        say_label(1024);
     } else if (NetWinSessionOptions.fields_.erosion_ == -1) {
-        say_label(0xFE4 / 4);
+        say_label(1017);
     } else {
-        say_label(NetWinSessionOptions.fields_.erosion_ + 0x3DB);
+        say_label(NetWinSessionOptions.fields_.erosion_ + 987);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2282,16 +2282,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    say_label(0xFB8 / 4);
+    say_label(1006);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        say_label(0x1000 / 4);
+        say_label(1024);
     } else if (NetWinSessionOptions.fields_.native_life_ == -1) {
-        say_label(0xFE4 / 4);
+        say_label(1017);
     } else {
-        say_label(NetWinSessionOptions.fields_.native_life_ + 0x3E4);
+        say_label(NetWinSessionOptions.fields_.native_life_ + 996);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2315,16 +2315,16 @@ void NetWin::draw_session_info() {
 
     clear();
     says("{");
-    say_label(0xFBC / 4);
+    say_label(1007);
     say_colon();
     says("}");
     space();
     if (NetWinSessionData.fields_.scenario_text_wire_tail_[0] != 0) {
-        say_label(0x1000 / 4);
+        say_label(1024);
     } else if (NetWinSessionOptions.fields_.cloud_cover_ == -1) {
-        say_label(0xFE4 / 4);
+        say_label(1017);
     } else {
-        say_label(NetWinSessionOptions.fields_.cloud_cover_ + 0x3E1);
+        say_label(NetWinSessionOptions.fields_.cloud_cover_ + 993);
     }
     avail = field.right - col - 10;
     bottom = next;
@@ -2370,7 +2370,7 @@ void NetWin::draw_session_info() {
         set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
         clear();
         says("{");
-        say_label(0x113C / 4);
+        say_label(1103);
         say_colon();
         says("}");
         space();
@@ -2425,7 +2425,7 @@ void NetWin::on_redraw() {
     box_sprite(&banner, &BoxKinds[6]);
 
     clear();
-    say_label(0x3F0 / 4);
+    say_label(252);
     CharUpperA(StringTemp);
     set_font(find_font(0xE, 1), 0, 0, 0);
     set_text_color(0xE1, -1, 1, 1);
@@ -2555,7 +2555,7 @@ void NetWin::fill_player(NetWinLobbyRow *lobby_row, int slot) {
     if (slot == -1) {
         clear(lobby_row->noun_faction_);
         says(lobby_row->noun_faction_,
-               label_text(0xFE4 / 4));
+               label_text(1017));
         return;
     }
     strcpy(lobby_row->leader_name_, faction_records_->records_[slot].leader_name_);
@@ -2624,7 +2624,7 @@ void NetWin::config_players() {
         strcpy(NetWinLobbyRows.rows_[i].leader_name_, Players[i].name_leader);
         strcpy(NetWinLobbyRows.rows_[i].formal_faction_name_, Players[i].formal_name_faction);
         strcpy(NetWinLobbyRows.rows_[i].noun_faction_,
-               label_text(0xFE4 / 4));
+               label_text(1017));
         strcpy(NetWinLobbyRows.rows_[i].adjective_faction_, get_adjective(i));
         strcpy(NetWinLobbyRows.rows_[i].leader_title_, Players[i].title_leader);
         strcpy(NetWinLobbyRows.rows_[i].adjective_leader_, get_adjective_leader(i));
@@ -3006,8 +3006,8 @@ int NetWin::exec() {
     // Mac build (2000-05-03): one StringTable.get per arm; VC6 cross-jumps
     // the shared call (0x482ADF).
     char *button_text = NetDaemonNet.primary_state_.leading_words_[0] != 0
-        ? label_text(0x1058 / 4)
-        : label_text(0x1050 / 4);
+        ? label_text(1046)
+        : label_text(1044);
     flatButton1_.init(button_text, 10, setup_rects_[34].left, setup_rects_[34].top,
                       setup_rects_[34].right - setup_rects_[34].left, setup_rects_[34].bottom - setup_rects_[34].top,
                       this, 0);
@@ -3015,7 +3015,7 @@ int NetWin::exec() {
     flatButton1_.set_text_color(0x41, -1, 1, 1);
 
     clear();
-    say_label(0x198 / 4);
+    say_label(102);
     if (Language != 2) {
         CharUpperA(StringTemp);
     }

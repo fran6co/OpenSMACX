@@ -4525,7 +4525,7 @@ void Console::governor_directives() { // 0x00516DA0
             case 0:
                 BaseCurrent->governor &= 0x7FFFFFFFu;
                 BaseCurrent->governor &= 0xF0FFFFFFu;
-                say_label(0xAF8 / 4);
+                say_label(702);
                 break;
             case 1:
             case 2:
@@ -4536,26 +4536,26 @@ void Console::governor_directives() { // 0x00516DA0
                 switch (directive) {
                 case 1:
                     BaseCurrent->governor |= 0x01000000u;
-                    say_label(0x824 / 4);
+                    say_label(521);
                     break;
                 case 2:
                     BaseCurrent->governor |= 0x02000000u;
-                    say_label(0x828 / 4);
+                    say_label(522);
                     break;
                 case 3:
                     BaseCurrent->governor |= 0x04000000u;
-                    say_label(0x82C / 4);
+                    say_label(523);
                     break;
                 case 4:
                     BaseCurrent->governor |= 0x08000000u;
-                    say_label(0x830 / 4);
+                    say_label(524);
                     break;
                 }
                 break;
             case 5:
                 BaseCurrent->governor = static_cast<unsigned int>(
                     PlayersData[faction_id_].base_governor_adv);
-                say_label(0xAFC / 4);
+                say_label(703);
                 break;
             }
         }
@@ -6715,7 +6715,7 @@ void Console::init(int) {
         PanelInitState |= 1u;
     }
 
-    GraphicWin::init(&ConsoleMenuBounds, label_text(0x1C), 0x02400000, 0,
+    GraphicWin::init(&ConsoleMenuBounds, label_text(28), 0x02400000, 0,
                      &alpha_menu_, 0);
 
     cover_window_.init(0, 0, pixel_width(), pixel_height(), 0, 0x01000022,

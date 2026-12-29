@@ -397,14 +397,14 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         int mode = Weapon[slot].mode;
         clear();
         says(StringTable.get(
-            mode < 3 ? Labels.strings_ptr[0x204 / 4]
-                     : Labels.strings_ptr[0x200 / 4]));
+            mode < 3 ? Labels.strings_ptr[129]
+                     : Labels.strings_ptr[128]));
         write_l(StringTemp, &rect);
 
         set_font(&font2_, 0, 0, 0);
         clear();
         if (Weapon[slot].offense_rating == -1) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else {
             char num_buf[80];
             say_num(mode < 3 ? (unsigned char)Weapon[slot].offense_rating : Weapon[slot].cost);
@@ -500,13 +500,13 @@ int SelectPartWin::draw_armor(int part_index, RECT *cell, int is_selected) {
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         if (Armor[slot].mode < 3) {
-            say_label(0x1F8 / 4);
+            say_label(126);
         }
         write_l(StringTemp, &rect);
 
         clear();
         if (Armor[slot].defense_rating < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else {
             say_num(Armor[slot].defense_rating);
         }
@@ -587,7 +587,7 @@ int SelectPartWin::draw_reactor(int part_index, RECT *cell, int is_selected) {
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
-        say_label(0x1E4 / 4);
+        say_label(121);
         write_l(StringTemp, &rect);
 
         set_font(&font2_, 0, 0, 0);
@@ -1245,21 +1245,21 @@ void DesignWin::draw_info() {
     RECT text = panel;
     text.bottom = text.top + font_line_advance(font);
     clear();
-    say_label(0xE4C / 4);
+    say_label(915);
     MainInterfaceGlobal.write_cent_l(StringTemp, &text);
 
     clear();
     if (protoID_ < 0x40) {
         if (matches_prototype(protoID_)) {
-            say_label(0xE44 / 4);
+            say_label(913);
         } else {
-            say_label(0xE54 / 4);
+            say_label(917);
         }
     } else if ((VehPrototypes[protoID_].flags & PROTO_ACTIVE)
                && !(VehPrototypes[protoID_].obsolete_factions
                     & (1 << factionID_))) {
         if (matches_prototype(protoID_)) {
-            say_label(0xE50 / 4);
+            say_label(916);
         } else {
             // Look for a replacement prototype in the faction's own block.
             int found = 0;
@@ -1293,16 +1293,16 @@ void DesignWin::draw_info() {
                 }
             }
             if (found) {
-                say_label(0xE54 / 4);
+                say_label(917);
             } else {
-                say_label(0xC38 / 4);
+                say_label(782);
             }
         }
     } else {
-        say_label(0xC34 / 4);
+        say_label(781);
         space();
         paren_on();
-        say_label(0xE48 / 4);
+        say_label(914);
         says(" #");
         int slot = protoID_ % 64 + 1;
         say_num(slot);
@@ -1332,7 +1332,7 @@ void DesignWin::draw_chassis(int redraw) {
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
     clear();
-    say_label(0x140 / 4);
+    say_label(80);
     CharUpperA(StringTemp);
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1399,7 +1399,7 @@ void DesignWin::draw_weapon(int redraw) {
     area.top = title.bottom;
     clear();
     says(StringTable.get(Weapon[protoWeaponType_].offense_rating
-        ? Labels.strings_ptr[0x204 / 4] : Labels.strings_ptr[0x200 / 4]));
+        ? Labels.strings_ptr[129] : Labels.strings_ptr[128]));
     CharUpperA(StringTemp);
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1454,14 +1454,14 @@ void DesignWin::draw_weapon(int redraw) {
     clear();
     char number[80];
     if (mode >= 3) {
-        say_label(0x200 / 4);
+        say_label(128);
         space();
         say_num(Weapon[protoWeaponType_].cost);
     } else {
-        say_label(0x204 / 4);
+        say_label(129);
         space();
         if (Weapon[protoWeaponType_].offense_rating < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
             says("*");
         } else {
@@ -1485,7 +1485,7 @@ void DesignWin::draw_armor(int redraw) {
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
     ::clear();
-    say_label(0x1F8 / 4);
+    say_label(126);
     CharUpperA(StringTemp);
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1515,7 +1515,7 @@ void DesignWin::draw_armor(int redraw) {
     set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     ::clear();
     says(table_text(protoArmorType_
-        ? Armor[protoArmorType_].name : Labels.strings_ptr[0x64 / 4]));
+        ? Armor[protoArmorType_].name : Labels.strings_ptr[25]));
     CharUpperA(StringTemp);
     width = rect_width(&area);
     if (font1_.width(StringTemp) > width) {
@@ -1533,10 +1533,10 @@ void DesignWin::draw_armor(int redraw) {
     set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     if (Armor[protoArmorType_].mode < 3) {
         ::clear();
-        say_label(0xA6C / 4);
+        say_label(667);
         space();
         if (Armor[protoArmorType_].defense_rating < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else {
             say_num(Armor[protoArmorType_].defense_rating);
         }
@@ -1557,7 +1557,7 @@ void DesignWin::draw_reactor(int redraw) {
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
     clear();
-    say_label(0x13C / 4);
+    say_label(79);
     CharUpperA(StringTemp);
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1568,7 +1568,7 @@ void DesignWin::draw_reactor(int redraw) {
     set_font(&font1_, 0, 0, 0);
     clear();
     if (protoAbilityFlags_ & 0x8000) {
-        say_label(0x584 / 4);
+        say_label(353);
         space();
     }
     says(table_text(Reactor[protoReactorType_ - 1].name));
@@ -1591,7 +1591,7 @@ void DesignWin::draw_reactor(int redraw) {
     area.bottom = area.top + font1_.pixel_height();
     set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     clear();
-    say_label(0x1E4 / 4);
+    say_label(121);
     space();
     say_num(protoReactorType_);
     write_cent_l(StringTemp, &area);
@@ -1612,7 +1612,7 @@ void DesignWin::draw_special_1(int redraw) {
     title.left += 5;
     title.right -= 5;
     clear();
-    say_label(0x228 / 4);
+    say_label(138);
     space();
 // RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63872 0x00435B30
     says("1"); // Original first special-ability title numeral.
@@ -1624,7 +1624,7 @@ void DesignWin::draw_special_1(int redraw) {
 
     if (protoAbilityIDs_[0] < 0) {
         clear();
-        say_label(0x64 / 4);
+        say_label(25);
         write_cent_l(StringTemp, &area);
         return;
     }
@@ -1656,7 +1656,7 @@ void DesignWin::draw_special_2(int redraw) {
     title.left += 5;
     title.right -= 5;
     clear();
-    say_label(0x228 / 4);
+    say_label(138);
     space();
 // RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63883 0x00435DE0
     says("2"); // Original second special-ability title numeral.
@@ -1668,7 +1668,7 @@ void DesignWin::draw_special_2(int redraw) {
 
     if (protoAbilityIDs_[1] < 0) {
         clear();
-        say_label(0x64 / 4);
+        say_label(25);
         write_cent_l(StringTemp, &area);
         return;
     }
@@ -1802,7 +1802,7 @@ void DesignWin::draw_vehicle(int redraw) {
         dest.bottom += n;
         set_font(&font2_, 0, 0, 0);
         clear();
-        say_label(0x360 / 4);
+        say_label(216);
         say_colon();                         // 0x682e94
         const int capacity = transport_val(protoChassisType_, protoAbilityFlags_,
                                            protoReactorType_);
@@ -1822,7 +1822,7 @@ void DesignWin::draw_vehicle(int redraw) {
         says("+");                          // 0x68356c
         say_num(Rules.combat_pct_infantry_vs_base);
         says("% ");                         // 0x683570
-        say_label(0x88c / 4);
+        say_label(547);
         write_cent_l(StringTemp, &dest);
     }
     // 0x436912
@@ -1838,7 +1838,7 @@ void DesignWin::draw_vehicle(int redraw) {
         says("+");                          // 0x683574
         say_num(Rules.combat_pct_mobile_open_ground);
         says("% ");                         // 0x683578
-        say_label(0x98c / 4);
+        say_label(611);
         write_cent_l(StringTemp, &dest);
     }
 
@@ -1853,13 +1853,13 @@ void DesignWin::draw_vehicle(int redraw) {
                           protoAbilityFlags_, protoReactorType_);   // edi
     clear();
     says("{");                              // 0x68357c
-    say_label(0x160 / 4);
+    say_label(88);
     say_colon();                             // 0x682e94
     space();                              // 0x682820
     says("}");                              // 0x683580
     if (cost < protoReactorType_) {
         paren_on();                          // 0x682e9c
-        say_label(0x1e8 / 4);
+        say_label(122);
         say_colon();                         // 0x682e94
         total_cost = protoReactorType_ * mineralCostFactor_;   // mov reactor; imul [factor]
         say_num(total_cost);
@@ -1940,7 +1940,7 @@ void DesignWin::draw_vehicle(int redraw) {
         set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
         if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
             clear();
-            say_label(0xe40 / 4);
+            say_label(912);
             CharUpperA(StringTemp);
             write_cent_l(&font2_, StringTemp, &dest);         // guarded; tail-merged at 0x4371af
         }
@@ -1958,7 +1958,7 @@ void DesignWin::draw_vehicle(int redraw) {
                           / 100 * mineralCostFactor_;
             clear();
             says("{");                          // 0x683588
-            say_label(0x2fc / 4);
+            say_label(191);
             say_colon();                         // 0x682e94
             space();                          // 0x682820
             says("}");                          // 0x68358c
@@ -1976,7 +1976,7 @@ void DesignWin::draw_vehicle(int redraw) {
             offset_rect(&src, 0, adv);
         } else if (protoID_ >= 0x40) {      // 0x4371d6: cmp; jl 0x43723a
             clear();
-            say_label(0x3a4 / 4);
+            say_label(233);
             CharUpperA(StringTemp);
             write_cent_l(&font2_, StringTemp, &dest);         // guarded; jumps into 0x43719d
             adv = font_line_advance(font2_);
@@ -2012,7 +2012,7 @@ void DesignWin::draw_vehicle(int redraw) {
         says("}");                              // 0x683598
         space();
         if (Weapon[protoWeaponType_].offense_rating < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
             says("*");                          // 0x68359c
         } else {
@@ -2036,7 +2036,7 @@ void DesignWin::draw_vehicle(int redraw) {
     space();
     if (Armor[protoArmorType_].mode < 3) {                    // unsigned (jae)
         if (Armor[protoArmorType_].defense_rating < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else {
             say_num(Armor[protoArmorType_].defense_rating);
         }
@@ -2121,7 +2121,7 @@ void DesignWin::on_redraw() {
     expand_rect(&caption, -3, -3);
     clear();
     MainInterfaceGlobal.set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-    say_label(0xA70 / 4);
+    say_label(668);
     MainInterfaceGlobal.set_text_color(0xF0, -1, 1, 1);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &caption);
@@ -2763,22 +2763,22 @@ void DesignWin::on_right_click(int x, int y) {
     if (spot2_.check(x, y, &position, &category) == -1) return;
     switch (category) {
     case 0:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCD4 / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[821]), x, y);
         return;
     case 1:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCD8 / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[822]), x, y);
         return;
     case 2:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCDC / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[823]), x, y);
         return;
     case 3:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCE0 / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[824]), x, y);
         return;
     case 4:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCE4 / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[825]), x, y);
         return;
     case 5:
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCE4 / 4]), x, y);
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[825]), x, y);
         break;
     }
 }
@@ -3335,7 +3335,7 @@ void DesignWin::select_special(int which) {
     popup.start("UNITSPECIAL", 0x200042);
 
     clear(StringTemp);
-    say_label(0x88);
+    say_label(136);
     popup.item(StringTemp, 0x1D);
 
     int count = 1;
@@ -3376,7 +3376,7 @@ void DesignWin::select_special(int which) {
         says(StringTemp, select_special_colon_text());
         says(StringTemp, table_text(Ability[i].description));
         says(StringTemp, "|");
-        say_label(0x58);
+        say_label(88);
         says(StringTemp, select_special_colon_text());
 
         RulesAbility *ability = &Ability[i];
@@ -3387,9 +3387,9 @@ void DesignWin::select_special(int which) {
                               / Armor[protoArmorType_].cost, 0, 2));
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x7C);
+                say_label(124);
                 says(StringTemp, "/");
-                say_label(0x55);
+                say_label(85);
                 says(StringTemp, select_special_close_paren_text());
                 break;
             }
@@ -3397,7 +3397,7 @@ void DesignWin::select_special(int which) {
                 say_num(Weapon[protoWeaponType_].cost - 1);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x7C);
+                say_label(124);
                 says(StringTemp, "-1");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3405,7 +3405,7 @@ void DesignWin::select_special(int which) {
                 say_num(Armor[protoArmorType_].cost - 1);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x55);
+                say_label(85);
                 says(StringTemp, "-1");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3413,7 +3413,7 @@ void DesignWin::select_special(int which) {
                 say_num(Chassis[protoChassisType_].speed - 1);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x2C5);
+                say_label(709);
                 says(StringTemp, "-1");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3422,9 +3422,9 @@ void DesignWin::select_special(int which) {
                         + Weapon[protoWeaponType_].cost - 2);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x7C);
+                say_label(124);
                 says(StringTemp, "+");
-                say_label(0x55);
+                say_label(85);
                 says(StringTemp, "-2");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3433,9 +3433,9 @@ void DesignWin::select_special(int which) {
                         + Weapon[protoWeaponType_].cost - 2);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x7C);
+                say_label(124);
                 says(StringTemp, "+");
-                say_label(0x2C5);
+                say_label(709);
                 says(StringTemp, "-2");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3444,9 +3444,9 @@ void DesignWin::select_special(int which) {
                         + Armor[protoArmorType_].cost - 2);
                 says(StringTemp, select_special_space_text());
                 says(StringTemp, select_special_open_paren_text());
-                say_label(0x55);
+                say_label(85);
                 says(StringTemp, "+");
-                say_label(0x2C5);
+                say_label(709);
                 says(StringTemp, "-2");
                 says(StringTemp, select_special_close_paren_text());
                 break;
@@ -3884,7 +3884,7 @@ int DesignWin::init() {
                 TextBufferGetPtr, DesignGridButtonIndex + 9, column_x, y,
                 grid_width, 0x15, &MainInterfaceGlobal, 0);
             flatButtons_[DesignGridButtonIndex + 9].set_bubble_text(
-                label_text(0xCEC / 4));
+                label_text(827));
             y += 0x17;
             ++DesignGridButtonIndex;
         }
@@ -3928,35 +3928,35 @@ int DesignWin::init() {
     offset_rect(&retire_all_rect_, row_rect.left - row_rect.right - 3, 0);
 
     clear();
-    say_label(0xE58 / 4);
+    say_label(918);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1, &apply_rect_, this, 0);
-    flatButtons_[1].set_bubble_text(label_text(0xE7C / 4));
+    flatButtons_[1].set_bubble_text(label_text(927));
 
     clear();
-    say_label(0x1024 / 4);
+    say_label(1033);
     CharUpperA(StringTemp);
     flatButtons_[2].init(StringTemp, 2, proto_rect_.left, proto_rect_.top,
         proto_rect_.right - proto_rect_.left,
         proto_rect_.bottom - proto_rect_.top, this, 0);
-    flatButtons_[2].set_bubble_text(label_text(0x1028 / 4));
+    flatButtons_[2].set_bubble_text(label_text(1034));
 
     clear();
-    say_label(0xE74 / 4);
+    say_label(925);
     CharUpperA(StringTemp);
     flatButtons_[0].init(StringTemp, 0, &retire_rect_, this, 0);
-    flatButtons_[0].set_bubble_text(label_text(0xE78 / 4));
+    flatButtons_[0].set_bubble_text(label_text(926));
 
     clear();
-    say_label(0x1034 / 4);
+    say_label(1037);
     CharUpperA(StringTemp);
     flatButtons_[3].init(StringTemp, 3, retire_all_rect_.left, retire_all_rect_.top,
         retire_all_rect_.right - retire_all_rect_.left,
         retire_all_rect_.bottom - retire_all_rect_.top, this, 0);
-    flatButtons_[3].set_bubble_text(label_text(0x1038 / 4));
+    flatButtons_[3].set_bubble_text(label_text(1038));
 
     clear();
-    say_label(0xBD0 / 4);
+    say_label(756);
     CharUpperA(StringTemp);
     flatButtons_[6].init(StringTemp, 6,
         lower_panel_rows_[lower_panel_obsolete].left,
@@ -3966,10 +3966,10 @@ int DesignWin::init() {
         lower_panel_rows_[lower_panel_obsolete].bottom
             - lower_panel_rows_[lower_panel_obsolete].top,
         this, 0);
-    flatButtons_[6].set_bubble_text(label_text(0xC58 / 4));
+    flatButtons_[6].set_bubble_text(label_text(790));
 
     clear();
-    say_label(0xBD4 / 4);
+    say_label(757);
     CharUpperA(StringTemp);
     flatButtons_[7].init(StringTemp, 7,
         lower_panel_rows_[lower_panel_upgrade].left,
@@ -3979,12 +3979,12 @@ int DesignWin::init() {
         lower_panel_rows_[lower_panel_upgrade].bottom
             - lower_panel_rows_[lower_panel_upgrade].top,
         this, 0);
-    flatButtons_[7].set_bubble_text(label_text(0xC5C / 4));
+    flatButtons_[7].set_bubble_text(label_text(791));
 
     // Index select (and/neg/sbb) for the label, but a branch per bubble arm.
     clear();
     say_label((VehPrototypes[protoID_].flags & 0x80)
-                                 ? 0x864 / 4 : 0x198 / 4);
+                                 ? 537 : 102);
     if (Language != 2) {
         CharUpperA(StringTemp);
     }
@@ -3997,11 +3997,11 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_cancel].top,
         this, 0);
     flatButtons_[8].set_bubble_text((VehPrototypes[protoID_].flags & 0x80)
-                                    ? label_text(0xC64 / 4)
-                                    : label_text(0xC60 / 4));
+                                    ? label_text(793)
+                                    : label_text(792));
 
     clear();
-    say_label(0x438 / 4);
+    say_label(270);
     CharUpperA(StringTemp);
     flatButtons_[4].init(StringTemp, 4,
         lower_panel_rows_[lower_panel_done].left,
@@ -4011,11 +4011,11 @@ int DesignWin::init() {
         lower_panel_rows_[lower_panel_done].bottom
             - lower_panel_rows_[lower_panel_done].top,
         this, 0);
-    flatButtons_[4].set_bubble_text(label_text(0xC50 / 4));
+    flatButtons_[4].set_bubble_text(label_text(788));
 
     // Rename has its own label (0x0043CEBF..CF0), not Done's StringTemp.
     clear();
-    say_label(0x1F4 / 4);
+    say_label(125);
     CharUpperA(StringTemp);
     flatButtons_[5].init(StringTemp, 5,
         lower_panel_rows_[lower_panel_rename].left,
@@ -4025,7 +4025,7 @@ int DesignWin::init() {
         lower_panel_rows_[lower_panel_rename].bottom
             - lower_panel_rows_[lower_panel_rename].top,
         this, 0);
-    flatButtons_[5].set_bubble_text(label_text(0xC54 / 4));
+    flatButtons_[5].set_bubble_text(label_text(789));
 
     flatButtons_[23].init("", 0x17, stack_button_rect_.left,
         stack_button_rect_.top, stack_button_rect_.right - stack_button_rect_.left,
@@ -4542,7 +4542,7 @@ void DesignWin::draw_stack() {
         if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
             clear();
             // The "undesigned" caption and the slot number.
-            say_label(0x1B8 / 4);
+            say_label(110);
             space();
             says("#");
             say_num(proto_id % 64 + 1);
@@ -4567,7 +4567,7 @@ void DesignWin::draw_stack() {
                 says("* ");
                 if (VehPrototypes[proto_id].obsolete_factions & (1 << factionID_)) {
                     MainInterfaceGlobal.set_text_color(0xF8, -1, 1, 1);
-                    say_label(0xE40 / 4);
+                    say_label(912);
                 } else {
                     says(VehPrototypes[proto_id].veh_name);
                 }
@@ -4575,7 +4575,7 @@ void DesignWin::draw_stack() {
                 MainInterfaceGlobal.set_text_color(
                     0xF8 + (PlayersData[factionID_].proto_id_active[proto_id] ? 7 : 0),
                     -1, 1, 1);
-                say_label(0xE40 / 4);
+                say_label(912);
                 space();
                 paren_on();
                 say_num(proto_id % 64 + 1);
@@ -4752,20 +4752,20 @@ void DesignWin::draw_flash() {
                 clear();
                 say_num(PlayersData[factionID_].proto_id_active[shown]);
                 space();
-                say_label(0xE80 / 4);
+                say_label(928);
                 y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rect_width(&rc));
 
                 clear();
                 say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
-                say_label(0xE84 / 4);
+                say_label(929);
                 y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rect_width(&rc));
 
                 if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
                     clear();
-                    say_label(0xE40 / 4);
+                    say_label(912);
                     CharUpperA(StringTemp);
                     MainInterfaceGlobal.wrap_cent(
                         StringTemp, line_left, y, rect_width(&rc));

@@ -617,7 +617,7 @@ void SocialWin::draw_info() {
     MainInterfaceGlobal.box_sprite(&title, &BoxKinds[6]);
 
     clear();
-    say_label(0x2BB);
+    say_label(699);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0x9c, -1, 1, 1);
@@ -641,7 +641,7 @@ void SocialWin::draw_info() {
     }
 
     clear();
-    say_label(0x3BF);
+    say_label(959);
     say_colon();
     say_num(NetIncomeGlobal);
     MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);
@@ -758,7 +758,7 @@ void SocialWin::draw_overview() {
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
 
-    char *title = label_text(0x2e4);
+    char *title = label_text(740);
     if (title != 0) {
         MainInterfaceGlobal.write_cent_l(title, &title_rect, strlen(title));
     }
@@ -1108,7 +1108,7 @@ void SocialWin::draw_mouseover() {
     if (hover_selection_ != -1) {
         if (hover_selection_ == -2) {
             clear();
-            say_label(0xB94 / 4);
+            say_label(741);
             CharUpperA(StringTemp);
             MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
             MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
@@ -2356,7 +2356,7 @@ void SocialWin::init(int faction_id) {
             // round-robin register of an anonymous temporary, not label_get's
             // named local (eax).
             button->set_bubble_text(
-                label_text(0xCF0 / 4));
+                label_text(828));
             buttonGroups_[faction_id].add(button);
         }
         // 0x4B34AF: the selected button id is the model plus row * 4. A named
@@ -2396,13 +2396,13 @@ void SocialWin::init(int faction_id) {
         // pick), as at 0xCF0 above; with label_get's named local the pointer
         // is one pick behind and 0x4B362F loads Labels into eax, not ecx.
         button->set_bubble_text(
-            label_text(0xCF4 / 4 + index));
+            label_text(829 + index));
         buttonGroup_.add(button);
     }
 
     {
         clear();
-        say_label(0x198 / 4);
+        say_label(102);
         if (Language != 2) {
             CharUpperA(StringTemp);
         }
@@ -2429,7 +2429,7 @@ void SocialWin::init(int faction_id) {
     // Initialize SocialWin flat buttons 27 and 28 from their separate labels.
     {
         clear();
-        say_label(0x4F4 / 4);
+        say_label(317);
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[27];
         BaseButton *base_button = button;
@@ -2439,12 +2439,12 @@ void SocialWin::init(int faction_id) {
         button->set_font(&font2_, 0, 0, 0);
         base_button->redraw();
         base_button->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD34 / 4]));
+            StringTable.get(Labels.strings_ptr[845]));
     }
 
     {
         clear();
-        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
+        strcat(StringTemp, StringTable.get(Labels.strings_ptr[101]));
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[28];
         BaseButton *base_button = button;
@@ -2502,7 +2502,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD24 / 4]));
+            StringTable.get(Labels.strings_ptr[841]));
     }
     {
         FlatButton *toggle = &flatButtons_[30];
@@ -2519,7 +2519,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD24 / 4]));
+            StringTable.get(Labels.strings_ptr[841]));
     }
     {
         FlatButton *toggle = &flatButtons_[31];
@@ -2536,7 +2536,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD28 / 4]));
+            StringTable.get(Labels.strings_ptr[842]));
     }
     {
         FlatButton *toggle = &flatButtons_[32];
@@ -2545,7 +2545,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD28 / 4]));
+            StringTable.get(Labels.strings_ptr[842]));
     }
     {
         FlatButton *toggle = &flatButtons_[33];
@@ -2554,7 +2554,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD2C / 4]));
+            StringTable.get(Labels.strings_ptr[843]));
     }
     {
         FlatButton *toggle = &flatButtons_[34];
@@ -2563,7 +2563,7 @@ void SocialWin::init(int faction_id) {
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
         toggle->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xD2C / 4]));
+            StringTable.get(Labels.strings_ptr[843]));
     }
 
     if (positive == 0) {

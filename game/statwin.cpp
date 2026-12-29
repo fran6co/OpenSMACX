@@ -239,7 +239,7 @@ void __cdecl say_orders(char *text, int veh_id) {
         paren_on(text);
         if (Vehs[veh_id].order_auto_type == 10) {
             clear(prefix);
-            ::says(prefix, label_get(0x6F0 / 4));
+            ::says(prefix, label_get(444));
             const int base_id = base_at(Vehs[veh_id].waypoint_x[1],
                                         Vehs[veh_id].waypoint_y[1]);
             if (base_id >= 0) {
@@ -250,12 +250,12 @@ void __cdecl say_orders(char *text, int veh_id) {
         } else {
             char *label;
             if (Vehs[veh_id].order_auto_type == 11) {
-                label = label_get(0x6F4 / 4);
+                label = label_get(445);
             } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
                        && Vehs[veh_id].order_auto_type != 0) {
-                label = label_get(0x62C / 4 + Vehs[veh_id].order_auto_type);
+                label = label_get(395 + Vehs[veh_id].order_auto_type);
             } else {
-                label = label_get(0x62C / 4);
+                label = label_get(395);
             }
             ::says(text, label);
         }
@@ -270,14 +270,14 @@ void __cdecl say_orders(char *text, int veh_id) {
     }
 
     if ((state_after_prefix & 0x01000200u) == 0x01000200u) {
-        ::strcat(text, label_get(0x65C / 4));
+        ::strcat(text, label_get(407));
         strcat_colon(text);
         for (int index = 0; index < Vehs[veh_id].waypoint_count + 1; ++index) {
             say_loc(text, Vehs[veh_id].waypoint_x[index],
                     Vehs[veh_id].waypoint_y[index], 0, 2, 0);
             if (index < Vehs[veh_id].waypoint_count) {
                 strcat_space(text);
-                ::says(text, label_get(0x660 / 4));
+                ::says(text, label_get(408));
                 strcat_space(text);
             }
         }
@@ -296,7 +296,7 @@ void __cdecl say_orders(char *text, int veh_id) {
         const int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
         if (base_id >= 0) {
             strcat_space(text);
-            ::says(text, label_get(0x6C8 / 4));
+            ::says(text, label_get(434));
             strcat_space(text);
             say_base(text, Vehs[veh_id].home_base_id);
         } else {
@@ -305,7 +305,7 @@ void __cdecl say_orders(char *text, int veh_id) {
                 Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
                 Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
             say_num(text, yield);
-            ::says(text, label_get(0x5EC / 4));
+            ::says(text, label_get(379));
             paren_off(text);
             strcat_space(text);
         }
@@ -322,7 +322,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
             for (int index = 0; index < Vehs[veh_id].waypoint_count; ++index) {
                 strcat_space(text);
-                ::says(text, label_get(0x664 / 4));
+                ::says(text, label_get(409));
                 strcat_space(text);
                 say_loc(text, Vehs[veh_id].waypoint_x[index + 1],
                         Vehs[veh_id].waypoint_y[index + 1], 0, 2, 0);
@@ -393,26 +393,26 @@ void StatusWin::set_title(int title_id) {
 
     if (flags != 0) {
         if (flags & 1) {
-            say_label(0x6B4 / 4);
+            say_label(429);
         } else if (flags & 0x10) {
-            say_label(0x6F8 / 4);
+            say_label(446);
         } else if (flags & 8) {
-            say_label(0x6FC / 4);
+            say_label(447);
         } else if (flags & 2) {
-            say_label(0x6B8 / 4);
+            say_label(430);
         } else {
-            say_label(0x250 / 4);
+            say_label(148);
         }
         return;
     }
 
-    say_label(0x8C / 4);
+    say_label(35);
     if (GameDataStateStorage.fields_.turn_current_num_ != 0) {
         say_colon();
         int x;
         int y;
         if (ConsoleGlobal.cursor_active_ == 0) {
-            say_label(0xC / 4);
+            say_label(3);
             x = iTileX_;
             y = iTileY_;
         } else {
@@ -565,7 +565,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             base_id = Vehs[vehicle_id].home_base_id;
             clear();
             if (base_id < 0) {
-                say_label(0x308 / 4);
+                say_label(194);
             } else {
                 says(Bases[base_id].name_string);
             }
@@ -574,13 +574,13 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
                 if (!veh_moves(vehicle_id)) {
                     clear();
-                    say_label(0x9e4 / 4);
+                    say_label(633);
                     MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                     line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
                                           rect_width(&area));
                 } else {
                     clear();
-                    say_label(0x1c / 4);
+                    say_label(7);
                     say_colon();
                     int moves = veh_moves(vehicle_id);
                     int fraction = moves % Rules.move_rate_roads;
@@ -597,7 +597,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
                 clear();
-                say_label(0x30c / 4);
+                say_label(195);
                 say_colon();
                 next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
                 clear();
@@ -631,7 +631,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
             if (veh_cargo(vehicle_id)) {
                 clear();
-                say_label(0x360 / 4);
+                say_label(216);
                 say_colon();
                 int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
                 say_num(cargo);
@@ -644,7 +644,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         if (Vehs[vehicle_id].dmg_incurred) {
             clear();
-            say_label(0x628 / 4);
+            say_label(394);
             say_colon();
             next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
             MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
@@ -666,7 +666,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
              || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1))
             && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
             clear();
-            say_label(0x1048 / 4);
+            say_label(1042);
             MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
             MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
             line_y += row_pitch;
@@ -683,7 +683,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
                 clear();
                 says("[");
-                say_label(0x71c / 4);
+                say_label(455);
                 say_colon();
                 say_num(turns + 1);
                 says("]");
@@ -758,10 +758,10 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 space();
             }
             strcat(StringTemp, has_fac(FAC_HEADQUARTERS, base_id, 0)
-                ? label_get(0x5c4 / 4)
-                : Bases[base_id].population_size <= 1 ? label_get(0x2f0 / 4)
+                ? label_get(369)
+                : Bases[base_id].population_size <= 1 ? label_get(188)
                 : Bases[base_id].population_size <= Rules.pop_limit_sans_hab_complex
-                    ? label_get(0x2f4 / 4) : label_get(0x570 / 4));
+                    ? label_get(189) : label_get(348));
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        rect_width(&area));
             clear();
@@ -776,14 +776,14 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
                 clear();
-                say_label(0xb04 / 4);
+                say_label(705);
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                            rect_width(&area));
             }
             if (Bases[base_id].nerve_staple_turns_left) {
                 clear();
-                say_label(0xb08 / 4);
+                say_label(706);
                 say_colon();
                 say_num(Bases[base_id].nerve_staple_turns_left);
                 MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
@@ -797,7 +797,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)
             || spying(Bases[base_id].faction_id_current)) {
             clear();
-            say_label(0x798 / 4);
+            say_label(486);
             say_colon();
             int cost;
             if (Bases[base_id].queue_production_id[0] >= 0) {
@@ -1010,7 +1010,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         && !is_known(x, y, ConsoleGlobal.faction_id_)) {
         clear();
-        say_label(0x300 / 4);
+        say_label(192);
         MainInterfaceGlobal.write_cent_l(StringTemp, &area);
     } else {
         MapWinCaptionScale = rect_width(&area) - 4;
@@ -1045,7 +1045,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 clear();
                 space();
                 space();
-                say_label(0xfc4 / 4);
+                say_label(1009);
                 say_colon();
                 space();
                 say_num(crop + 1);
@@ -1068,7 +1068,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 clear();
                 space();
                 space();
-                say_label(0xfc8 / 4);
+                say_label(1010);
                 say_colon();
                 space();
                 int mine_bonus = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
@@ -1091,7 +1091,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 clear();
                 space();
                 space();
-                say_label(0xfcc / 4);
+                say_label(1011);
                 say_colon();
                 space();
                 int energy_bonus = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
@@ -1109,13 +1109,13 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 LPSTR label;
                 switch (alt) {
                 case -1:
-                    label = Labels.strings_ptr[0x564 / 4];
+                    label = Labels.strings_ptr[345];
                     break;
                 case -2:
-                    label = Labels.strings_ptr[0x304 / 4];
+                    label = Labels.strings_ptr[193];
                     break;
                 case -3:
-                    label = Labels.strings_ptr[0x568 / 4];
+                    label = Labels.strings_ptr[346];
                     break;
                 default:
                     goto ocean_width_line;
@@ -1131,16 +1131,16 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             // at 0x4B72BB before pushing the coordinates for elev_at.
             clear();
             if (alt >= 0) {
-                say_label(0x2c / 4);
+                say_label(11);
                 say_colon();
             } else {
-                say_label(0x30 / 4);
+                say_label(12);
                 say_colon();
             }
             int elevation = elev_at(x, y);
             elevation = ABS(elevation);
             say_num(elevation);
-            say_label(0x34 / 4);
+            say_label(13);
             col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (alt < 0) {
@@ -1149,7 +1149,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                         >= (int)AltNatural[3]
                             + GameDataStateStorage.fields_.climate_sea_level_delta_) {
                     clear();
-                    say_label(0x7fc / 4);
+                    say_label(511);
                     MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                     MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                     line_y += row_pitch;
@@ -1159,7 +1159,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                            < (int)AltNatural[3]
                                + GameDataStateStorage.fields_.climate_sea_level_delta_) {
                 clear();
-                say_label(0x7fc / 4);
+                say_label(511);
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 line_y += row_pitch;
@@ -1168,14 +1168,14 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             int rocky = rocky_at(x, y);
             if (alt >= 0) {
                 clear();
-                say_label(0x164 / 4 + rocky);
+                say_label(89 + rocky);
                 space();
                 says("&");
                 space();
             }
             if (max_width <= col) max_width = col;
             if (alt >= 0) {
-                say_label(0x50 / 4 + (climate_at(x, y)));
+                say_label(20 + (climate_at(x, y)));
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
@@ -1218,19 +1218,19 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 }
                 clear();
                 if (map_loc(x, y)->bit & BIT_RIVER) {
-                    say_label(0x3a8 / 4);
+                    say_label(234);
                 }
                 if ((bit_at(x, y) & BIT_FUNGUS)
                     && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    say_label(0x21c / 4);
+                    say_label(135);
                 } else if (bit_at(x, y) & BIT_FOREST) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    say_label(0x48c / 4);
+                    say_label(291);
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -1255,7 +1255,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    say_label(0x398 / 4);
+                    say_label(230);
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -1266,9 +1266,9 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             int bonus = bonus_at(x, y, 0);
             if (bonus > 0) {
                 clear();
-                say_label(0x16c / 4 + bonus);
+                say_label(91 + bonus);
                 space();
-                say_label(0x17c / 4);
+                say_label(95);
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
@@ -1293,7 +1293,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 if (strlen(StringTemp)) {
                     say_comma();
                 }
-                say_label(0x238 / 4);
+                say_label(142);
             }
             if (strlen(StringTemp)) {
                 area.top = line_y;
@@ -1444,8 +1444,8 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             say_num(turns + 1);
             space();
             // 0x004B85E5: two branch loads joined before one get call.
-            says(table_text(turns != 1 ? Labels.strings_ptr[0xc4 / 4]
-                                                          : Labels.strings_ptr[0xc0 / 4]));
+            says(table_text(turns != 1 ? Labels.strings_ptr[49]
+                                                          : Labels.strings_ptr[48]));
             MainInterfaceGlobal.set_text_color(0xfb, 3, 1, 1);
         } else {
             say_stats_3(Vehs[v].proto_id);
@@ -1736,11 +1736,11 @@ void StatusWin::on_right_click(int x, int y, int) {
     if (spot_.check(x, y, &object_index, &menu_id) >= 0) {
         if (menu_id == 3) {
             display_menu.init();
-            char *text = label_text(0xFEC / 4);
+            char *text = label_text(1019);
             display_menu.dialogs().item(text, 0);
-            text = label_text(0xFF0 / 4);
+            text = label_text(1020);
             display_menu.dialogs().item(text, 1);
-            text = label_text(0xFF4 / 4);
+            text = label_text(1021);
             display_menu.dialogs().item(text, 2);
             MainInterfaceGlobal.get_mouse_pos(&screen_x, &screen_y);
             MainInterfaceGlobal.client_to_screen(&screen_x, &screen_y);
@@ -1765,10 +1765,10 @@ void StatusWin::on_right_click(int x, int y, int) {
         if (menu_id != 2) {
             if (menu_id == 0 || menu_id == 10) {
                 if (menu_id == 10) object_index = ConsoleGlobal.selected_vehicle_;
-                menu.add_item(6, label_text(0x958 / 4));
-                menu.add_item(7, label_text(0x112C / 4));
+                menu.add_item(6, label_text(598));
+                menu.add_item(7, label_text(1099));
                 if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
-                    menu.add_item(90, label_text(0xDFC / 4));
+                    menu.add_item(90, label_text(895));
                 }
                 menu.add_separator(99);
             } else {
@@ -1777,17 +1777,17 @@ void StatusWin::on_right_click(int x, int y, int) {
                     || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                     || spying(Bases[base_id].faction_id_current)
                     || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)) {
-                    menu.add_item(5, label_text(0x894 / 4));
+                    menu.add_item(5, label_text(549));
                 }
                 if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                     || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 ::clear();
                 space();
-                says(label_text(0x898 / 4));
+                says(label_text(550));
                 menu.add_item(51, StringTemp);
                 ::clear();
                 space();
-                says(label_text(0x89C / 4));
+                says(label_text(551));
                 space();
                 // This caller passes the facility name through Strings::get.
                 // RulesFacility still types its stored string offset as LPSTR;
@@ -1799,26 +1799,26 @@ void StatusWin::on_right_click(int x, int y, int) {
                 menu.add_item(52, StringTemp);
                 ::clear();
                 space();
-                say_label(0x8A0 / 4);
+                say_label(552);
                 menu.add_item(53, StringTemp);
                 ::clear();
                 space();
-                say_label(0x8A4 / 4);
+                say_label(553);
                 menu.add_item(54, StringTemp);
                 ::clear();
                 space();
-                say_label(0x8A8 / 4);
+                say_label(554);
                 menu.add_item(55, StringTemp);
                 ::clear();
                 space();
-                say_label(0x8AC / 4);
+                say_label(555);
                 menu.add_item(56, StringTemp);
                 menu.add_separator(99);
                 }
             }
         }
     }
-    menu.add_item(20, label_text(0x8FC / 4));
+    menu.add_item(20, label_text(575));
     MainInterfaceGlobal.client_to_screen(&x, &y);
     menu.show(x, y, 0);
     // Only the signed upper bound is tested, as in the image (0x004B95EB).

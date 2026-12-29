@@ -400,7 +400,7 @@ void ReplayWin::init() {
     rect.bottom = rect.top + 0x14;
     // Named written-out label (MATCHING_GUIDE 4.0x): the image loads the
     // label into edx before ecx = &StringTable (2 -> 0 rows).
-    flat_button_.init(label_text(0xDB), -1, rect.left, rect.top,
+    flat_button_.init(label_text(219), -1, rect.left, rect.top,
                                   rect_width(&rect),
                                   rect_height(&rect), this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);

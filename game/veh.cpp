@@ -832,11 +832,11 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     alternate[strlen(output) - 1] = '\0';
                 }
             } else if (Weapon[weapon_id].offense_rating >= 2) {
-                strcat(output, label_get(0x2D8 / 4));
-                strcat(alternate, label_get(0x2D8 / 4));
+                strcat(output, label_get(182));
+                strcat(alternate, label_get(182));
             } else {
-                strcat(output, label_get(0x248 / 4));
-                strcat(alternate, label_get(0x248 / 4));
+                strcat(output, label_get(146));
+                strcat(alternate, label_get(146));
             }
             unique = 1;
             gendered = Chassis[chassis_id].speed > 1;
@@ -933,8 +933,8 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     || !strchr(output, ' '))) {
                 if ((Weapon[weapon_id].mode == 8 || Weapon[weapon_id].mode == 9)
                     && chassis_id == 3) {
-                    strcat(output, label_get(0x28C / 4));
-                    strcat(alternate, label_get(0x28C / 4));
+                    strcat(output, label_get(163));
+                    strcat(alternate, label_get(163));
                 } else {
                     strcat(output, table_text(Chassis[chassis_id].offsv_1_name));
                     strcat(alternate, table_text(Chassis[chassis_id].offsv_2_name));
@@ -951,15 +951,15 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
         if (Weapon[weapon_id].mode < 3) {
             if (ability_flags & ABL_ARTILLERY) {
                 strcat_space(output);
-                strcat(output, label_get(0x87C / 4));
+                strcat(output, label_get(543));
                 strcat_space(alternate);
-                strcat(alternate, label_get(0x880 / 4));
+                strcat(alternate, label_get(544));
             } else if (ability_flags & ABL_AMPHIBIOUS && Chassis[chassis_id].speed == 1
                        && Weapon[weapon_id].offense_rating > Armor[armor_id].defense_rating) {
                 strcat_space(output);
-                strcat(output, label_get(0x998 / 4));
+                strcat(output, label_get(614));
                 strcat_space(alternate);
-                strcat(alternate, label_get(0x99C / 4));
+                strcat(alternate, label_get(615));
             } else {
                 strcat_space(output);
                 if (lower) {
@@ -998,9 +998,9 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
             {
                 char *found = 0;
                 do {
-                    found = strstr(found ? found + 1 : output, StringTable.get(Labels.strings_ptr[0xE5C / 4]));
-                } while (found && strstr(found + 1, StringTable.get(Labels.strings_ptr[0xE5C / 4])));
-                if (found && strlen(found) <= strlen(StringTable.get(Labels.strings_ptr[0xE5C / 4])) + 1) {
+                    found = strstr(found ? found + 1 : output, StringTable.get(Labels.strings_ptr[919]));
+                } while (found && strstr(found + 1, StringTable.get(Labels.strings_ptr[919])));
+                if (found && strlen(found) <= strlen(StringTable.get(Labels.strings_ptr[919])) + 1) {
                     char *last = &output[strlen(output) - 1];
                     if (*last >= '2' && *last < '9') {
                         (*last)++;
@@ -1010,7 +1010,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 } else {
                     char number[80];
                     strcat_space(output);
-                    strcat(output, label_text(0xE5C / 4));
+                    strcat(output, label_text(919));
                     say_num(output, 2);
                 }
             }
@@ -1025,9 +1025,9 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
         {
             char *found = 0;
             do {
-                found = strstr(found ? found + 1 : alternate, StringTable.get(Labels.strings_ptr[0xE5C / 4]));
-            } while (found && strstr(found + 1, StringTable.get(Labels.strings_ptr[0xE5C / 4])));
-            if (found && strlen(found) <= strlen(StringTable.get(Labels.strings_ptr[0xE5C / 4])) + 1) {
+                found = strstr(found ? found + 1 : alternate, StringTable.get(Labels.strings_ptr[919]));
+            } while (found && strstr(found + 1, StringTable.get(Labels.strings_ptr[919])));
+            if (found && strlen(found) <= strlen(StringTable.get(Labels.strings_ptr[919])) + 1) {
                 char *last = &alternate[strlen(alternate) - 1];
                 if (*last >= '2' && *last < '9') {
                     (*last)++;
@@ -1037,7 +1037,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
             } else {
                 char number[80];
                 strcat_space(alternate);
-                strcat(alternate, label_text(0xE5C / 4));
+                strcat(alternate, label_text(919));
                 say_num(alternate, 2);
             }
         }
@@ -3044,7 +3044,7 @@ again:
                 continue;
             clear();
             says("- ");
-            say_label(0x1b8 / 4);
+            say_label(110);
             says(" -");
             popup.item(StringTemp, prototype_id);
         } else {
@@ -3057,14 +3057,14 @@ again:
             says(VehPrototypes[prototype_id].veh_name);
             says("|");
             if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id)) {
-                says(label_get(0x368 / 4));
+                says(label_get(218));
                 say_comma();
             }
             if (!(VehPrototypes[prototype_id].flags & 4) && prototype_id >= MaxVehProtoFactionNum) {
-                says(label_get(0x2e4 / 4));
+                says(label_get(185));
                 say_comma();
             }
-            says(label_get(0x160 / 4));
+            says(label_get(88));
             say_colon();
             const int cost = cost_factor(faction_id, 1, -1) * VehPrototypes[prototype_id].cost;
             say_num(cost);

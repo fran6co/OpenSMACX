@@ -770,8 +770,8 @@ player_found:
     if (NetDaemonNet.primary_state_.session_phase_ < 2) {
         NetWinLobbyRows.rows_[slot].identity_ = -1;
     }
-    strcpy(NetWinLobbyRows.rows_[slot].leader_name_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-    strcpy(NetWinLobbyRows.rows_[slot].noun_faction_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
+    strcpy(NetWinLobbyRows.rows_[slot].leader_name_, StringTable.get(Labels.strings_ptr[1017]));
+    strcpy(NetWinLobbyRows.rows_[slot].noun_faction_, StringTable.get(Labels.strings_ptr[1017]));
 
     for (; slot <= player_count_ - 1; ++slot) {
         process_slots_[slot] = process_slots_[slot + 1];

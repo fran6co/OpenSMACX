@@ -301,7 +301,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
             for (int row = 0; row < providers.num(); ++row) {
                 popup->item(next_name(&providers), row);
             }
-            if (allow_pbem != 0) popup->item(label_text(0x1128 / 4), 9999);
+            if (allow_pbem != 0) popup->item(label_text(1098), 9999);
             const int selected = popup->exec();
             if (selected == -1) result = 1;
             else if (selected == 9999) {

@@ -238,7 +238,7 @@ int MonuWin::init() {
   offset_rect(&icon_rects_[4], client_rect_.left, client_rect_.top);
   offset_rect(&icon_rects_[5], client_rect_.left, client_rect_.top);
   clear();
-  say_label(0xA64 / 4);
+  say_label(665);
   if (monitor_mode_) {
     set_rect(&scratch_rect_, 0x338, 0x2EB, 0x400, 0x300);
   } else {
@@ -251,7 +251,7 @@ int MonuWin::init() {
   button_first_.set_font_redraw(&TutWinBaseWindow.font1_);
   button_first_.hide();
   clear();
-  say_label(0xB60 / 4);
+  say_label(728);
   if (monitor_mode_) {
     set_rect(&scratch_rect_, 0x338, 0x2EB, 0x400, 0x300);
   } else {

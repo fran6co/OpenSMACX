@@ -153,7 +153,7 @@ void NewTechWin::on_redraw() {
 
     this->box_sprite(&label_rects_[0], &BoxKinds[6]);
     clear();
-    say_label(0x110 / 4);
+    say_label(68);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[0],
@@ -162,7 +162,7 @@ void NewTechWin::on_redraw() {
 
     this->box_sprite(&label_rects_[1], &BoxKinds[6]);
     clear();
-    say_label(0x130 / 4);
+    say_label(76);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[1],
@@ -171,7 +171,7 @@ void NewTechWin::on_redraw() {
 
     this->box_sprite(&label_rects_[2], &BoxKinds[6]);
     clear();
-    say_label(0xEF0 / 4);
+    say_label(956);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[2],
@@ -180,7 +180,7 @@ void NewTechWin::on_redraw() {
 
     this->box_sprite(&label_rects_[3], &BoxKinds[6]);
     clear();
-    say_label(0xEF4 / 4);
+    say_label(957);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[3],
@@ -453,7 +453,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     // the button address after the label read (lea edi at 0x0048457D), a
     // reference bound before the call is formed ahead of it. The rect goes
     // through the RECT overload (its reads stay out of the `this` alias group).
-    flatButtons_[0].init(label_text(0x194 / 4), -1, &ok_button_rect_, this, 0);
+    flatButtons_[0].init(label_text(101), -1, &ok_button_rect_, this, 0);
     FlatButton &ok_button = flatButtons_[0];
     ok_button.set_border_styles(&BoxKinds[27], &BoxKinds[28],
                                 &BoxKinds[29]);

@@ -139,14 +139,14 @@ void WorldWin::right_menu(int x, int y) {
     }
     client_to_screen(&x, &y);
     menu.init(0);
-    menu.add_item(4, label_text(0x300));
+    menu.add_item(4, label_text(768));
     menu.add_separator(0x63);
     if (in_range) {
-        menu.add_item(1, label_text(0x244));
-        menu.add_item(2, label_text(0x245));
+        menu.add_item(1, label_text(580));
+        menu.add_item(2, label_text(581));
     }
     menu.add_separator(0x63);
-    menu.add_item(0x14, label_text(0x23F));
+    menu.add_item(0x14, label_text(575));
     menu.show(x, y, pop_expire);
 
     if ((GameDataStateStorage.fields_.game_state_ & 0x800) != 0) {

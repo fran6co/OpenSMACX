@@ -360,7 +360,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60196 0x00424870
                 // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60197 0x00424870
                 LOAD_POPUP_PICTURE(popup, "council_sm.pcx", width, height);
-                popup.item(label_text(0x7c4 / 4), 0);
+                popup.item(label_text(497), 0);
                 for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                     if ((Players[faction].rule_flags & RFLAG_ALIEN) == 0
                         && is_alive(faction)
@@ -738,23 +738,23 @@ void CouncWin::draw_leader(int factionID) {
             switch (leader_label_kind_[factionID]) {
             case -1:
                 box_sprite(&badgeRect, &BoxKinds[31]);
-                say_label(0x7BC / 4);
+                say_label(495);
                 break;
             case -2:
                 box_sprite(&badgeRect, &BoxKinds[30]);
-                say_label(0x7C0 / 4);
+                say_label(496);
                 break;
             case -3:
                 box_sprite(&badgeRect, &BoxKinds[32]);
-                say_label(0x7C4 / 4);
+                say_label(497);
                 break;
             case -4:
                 box_sprite(&badgeRect, &BoxKinds[32]);
-                say_label(0x7D4 / 4);
+                say_label(501);
                 break;
             case -5:
                 box_sprite(&badgeRect, &BoxKinds[32]);
-                say_label(0x7D8 / 4);
+                say_label(502);
                 break;
             default:
                 // A vote for a faction: its colour and its leader's name.
@@ -782,8 +782,8 @@ void CouncWin::draw_leader(int factionID) {
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).
         // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00425DB0
         space();
-        says(StringTable.get(leader_tech_[factionID] != 1 ? Labels.strings_ptr[0x80C / 4]
-                                                                  : Labels.strings_ptr[0x808 / 4]));
+        says(StringTable.get(leader_tech_[factionID] != 1 ? Labels.strings_ptr[515]
+                                                                  : Labels.strings_ptr[514]));
         CharUpperA(StringTemp);
         set_text_color(0xA0, -1, 1, 1);
         write_cent_l(StringTemp, &badgeRect);
@@ -811,7 +811,7 @@ redraw:
     }
 
     clear();
-    say_label(0x7c8 / 4);
+    say_label(498);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &line);
 
@@ -828,7 +828,7 @@ redraw:
     if (proposal_id_ != 0) {
         clear();
         if (proposal_id_ == 1) {
-            say_label(0xe10 / 4);
+            say_label(900);
             say_colon();
             const int leader = proposal_target_;
             says(get_name(leader));
@@ -891,7 +891,7 @@ redraw:
         }
         MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
         clear();
-        say_label(0x7bc / 4);
+        say_label(495);
         say_colon();
         say_num(votes);
         MainInterfaceGlobal.write_l(StringTemp, &line);
@@ -905,7 +905,7 @@ redraw:
         }
         MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
         clear();
-        say_label(0x7c0 / 4);
+        say_label(496);
         say_colon();
         say_num(votes);
         MainInterfaceGlobal.write_right_l(StringTemp, &line);
@@ -975,14 +975,14 @@ void CouncWin::on_redraw() {
         }
         if (proposal_id_ != 0) {
             if (proposal_id_ == 1) {
-                say_label(0xe10 / 4);
+                say_label(900);
                 say_colon();
                 const int faction = proposal_target_;
                 says(get_name(faction));
                 says("!!!");
                 set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
             } else {
-                say_label(0x7dc / 4);
+                say_label(503);
             }
         } else {
             const int faction = proposal_target_;
@@ -996,20 +996,20 @@ void CouncWin::on_redraw() {
     case -1:
         set_text_color(0xf9, -1, 1, 1);
         if (proposal_id_ != 0) {
-            say_label(0x7e0 / 4);
+            say_label(504);
             if (proposal_id_ == 1) {
                 space();
                 paren_on();
-                say_label(0xe6c / 4);
+                say_label(923);
                 paren_off();
             }
         } else {
-            say_label(0x804 / 4);
+            say_label(513);
         }
         break;
     case -2:
         set_text_color(0xf9, -1, 1, 1);
-        say_label(0x7e4 / 4);
+        say_label(505);
         break;
     }
 

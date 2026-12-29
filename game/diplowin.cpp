@@ -568,7 +568,7 @@ void DiploWin::on_button_clicked(int button_id) {
       if (!diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
                               0x270F)) {
         clear();
-        says(label_get(0x132));
+        says(label_get(306));
         popup.item(StringTemp, 0x270F);
         ++line_count;
       }
@@ -899,29 +899,29 @@ void DiploWin::draw_who() {
         clear();
         switch (offer_state_[0]) {
         case 0:
-            say_label(0x73C / 4);
+            say_label(463);
             break;
         case 1:
-            say_label(0x740 / 4);
+            say_label(464);
             break;
         case 2:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x744 / 4);
+            say_label(465);
             break;
         case 3:
-            say_label(0x780 / 4);
+            say_label(480);
             break;
         case 4:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x968 / 4);
+            say_label(602);
             break;
         case 5:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x95C / 4);
+            say_label(599);
             break;
         case 6:
             set_text_color(251, 0, 1, 1);
-            say_label(0x960 / 4);
+            say_label(600);
             break;
         }
         CharUpperA(StringTemp);
@@ -971,29 +971,29 @@ void DiploWin::draw_whom() {
         clear();
         switch (offer_state_[1]) {
         case 0:
-            say_label(0x73C / 4);
+            say_label(463);
             break;
         case 1:
-            say_label(0x740 / 4);
+            say_label(464);
             break;
         case 2:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x744 / 4);
+            say_label(465);
             break;
         case 3:
-            say_label(0x780 / 4);
+            say_label(480);
             break;
         case 4:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x968 / 4);
+            say_label(602);
             break;
         case 5:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            say_label(0x95C / 4);
+            say_label(599);
             break;
         case 6:
             set_text_color(251, 0, 1, 1);
-            say_label(0x960 / 4);
+            say_label(600);
             break;
         }
         CharUpperA(StringTemp);
@@ -1055,10 +1055,10 @@ void DiploWin::draw_offers() {
         int count = offer_count_[side];
         clear();
         if (count == 0) {
-            say_label(0x734 / 4);
+            say_label(461);
             write_cent_text(StringTemp, panel.left, panel.top, width);
         } else {
-            say_label(0x738 / 4);
+            say_label(462);
             write_cent_text(StringTemp, panel.left, panel.top, width);
         }
         int top = panel.top + line_height;
@@ -1087,20 +1087,20 @@ void DiploWin::draw_offers() {
             case 1: {
                 say_num(offer_value_[side][i]);
                 space();
-                say_label(0x90 / 4);
+                say_label(36);
                 break;
             }
             case 2:
-                say_label(0x34C / 4);
+                say_label(211);
                 break;
             case 3:
-                say_label(0x350 / 4);
+                say_label(212);
                 break;
             case 4:
-                say_label(0x354 / 4);
+                say_label(213);
                 break;
             case 5: {
-                say_label(0x980 / 4);
+                say_label(608);
                 space();
                 int f = offer_value_[side][i];
                 says(get_noun(f));
@@ -1181,31 +1181,31 @@ void DiploWin::on_redraw() {
   clear();
   // A named, written-out label: the image loads it before `mov ecx` and
   // rotates the scratch registers of the label_get site after it.
-  title = label_text(0x748 / 4);
+  title = label_text(466);
   says(title);
   space();
   space();
   paren_on();
-  say_label(0x788 / 4);
+  say_label(482);
   say_colon();
   says("{");
 
   const unsigned int treaties =
       PlayersData[faction_id_].diplo_treaties[faction_id_with_];
   if ((treaties & 1) != 0) {
-    say_label(0x34C / 4);
+    say_label(211);
     set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 2) != 0) {
-    say_label(0x350 / 4);
+    say_label(212);
     set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 4) != 0) {
-    say_label(0x354 / 4);
+    say_label(213);
     set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 0x10) != 0) {
-    say_label(0x358 / 4);
+    say_label(214);
     set_text_color2(0xF9, -1, 1, 1);
   } else {
-    say_label(0x784 / 4);
+    say_label(481);
     set_text_color2(0xFB, -1, 1, 1);
   }
   says("}");
@@ -1715,7 +1715,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
       // The Mac indexes both arrays in every call (no element reference);
       // the image steps the rect pointer before the button pointer.
       flatButtons_[button_index].init(
-          label_get(0x371 + button_index), button_index,
+          label_get(881 + button_index), button_index,
           button_rects_[button_index].left,
           button_rects_[button_index].top,
           rect_width(&button_rects_[button_index]),

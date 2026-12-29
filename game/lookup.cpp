@@ -82,7 +82,7 @@ void __cdecl say_reactor(char *text, int reactor_id, int with_detail) {
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
-        LPSTR label = Labels.strings_ptr[0x13C / 4];
+        LPSTR label = Labels.strings_ptr[79];
         LPSTR detail = strings->get(label);
         says(detail);
         strcat_colon(text);
@@ -104,11 +104,11 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
         strcat_space(output);
         paren_on(output);
         if (Weapon[weapon_id].offense_rating != 0) {
-            LPSTR label = Labels.strings_ptr[0x204 / 4];
+            LPSTR label = Labels.strings_ptr[129];
             says(output, strings->get(label));
             strcat_colon(output);
             if (Weapon[weapon_id].offense_rating < 0) {
-                label = Labels.strings_ptr[0x310 / 4];
+                label = Labels.strings_ptr[196];
                 says(output, strings->get(label));
             } else {
                 say_num(output, Weapon[weapon_id].offense_rating);
@@ -117,7 +117,7 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
                 says(output, SayWeaponModeStarText);
             }
         } else {
-            LPSTR label = Labels.strings_ptr[0x284 / 4];
+            LPSTR label = Labels.strings_ptr[161];
             says(output, strings->get(label));
         }
         paren_off(output);
@@ -136,12 +136,12 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
     if (with_detail != 0) {
         strcat_space(output);
         paren_on(output);
-        LPSTR label = Labels.strings_ptr[0x154 / 4];
+        LPSTR label = Labels.strings_ptr[85];
         LPSTR detail = strings->get(label);
         says(detail);
         strcat_colon(output);
         if (Armor[armor_id].defense_rating < 0) {
-            LPSTR negative_label = Labels.strings_ptr[0x310 / 4];
+            LPSTR negative_label = Labels.strings_ptr[196];
             says(output, strings->get(negative_label));
         } else {
             say_num(output, Armor[armor_id].defense_rating);
@@ -164,7 +164,7 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
-        LPSTR label = Labels.strings_ptr[0x140 / 4];
+        LPSTR label = Labels.strings_ptr[80];
         LPSTR detail = strings->get(label);
         says(detail);
         strcat_colon(text);
@@ -173,11 +173,11 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         switch (Chassis[chassis_id].triad) {
         case 1:
             strcat_space(text);
-            triad_label = Labels.strings_ptr[0x28C / 4];
+            triad_label = Labels.strings_ptr[163];
             break;
         case 2:
             strcat_space(text);
-            triad_label = Labels.strings_ptr[0x288 / 4];
+            triad_label = Labels.strings_ptr[162];
             break;
         default:
             goto close_detail;
@@ -311,7 +311,7 @@ void __cdecl say_society(char *text, int society_id, int with_model) {
     if (with_model != 0) {
         strcat_space(text);
         paren_on(text);
-        say_label(0x45);
+        say_label(69);
         paren_off(text);
     }
 }
@@ -362,7 +362,7 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
         strcat_space(text);
         paren_on(text);
         LPSTR *label_table = Labels.strings_ptr;
-        says(table_text(label_table[0x274 / 4]));
+        says(table_text(label_table[157]));
         paren_off(text);
     }
 }
@@ -381,7 +381,7 @@ void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
     if (with_height != 0) {
         strcat_space(text);
         paren_on(text);
-        say_label(0x314 / 4);
+        say_label(197);
         paren_off(text);
     }
 }

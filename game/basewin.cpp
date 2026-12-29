@@ -783,7 +783,7 @@ void BaseWin::pop_click(int position, int, int, int) {
     if (current < 0) current = CITIZEN_DOCTOR;
     popup.start("CITIZEN", 0x40);
     ::clear();
-    say_label(0x2C8 / 4);
+    say_label(178);
     popup.item(StringTemp, 999);
     for (int i = 0; i < 7; ++i) {
         if (!has_tech(Citizen[i].preq_tech, BaseCurrent->faction_id_current)) continue;
@@ -942,19 +942,19 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         || (Vehs[vehicle_id].state & 0x1000200u) == 0x1000200u
         || ((Vehs[vehicle_id].state & 0x2000200u) == 0x2000200u
             && Vehs[vehicle_id].patrol_current_point < Vehs[vehicle_id].waypoint_count))
-        menu.add_item(1, StringTable.get(Labels.strings_ptr[0xB6C / 4]));
-    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x958 / 4]));
-    if (GameDataStateStorage.fields_.game_state_ & 0x40u) menu.add_item(90, StringTable.get(Labels.strings_ptr[0xDFC / 4]));
+        menu.add_item(1, StringTable.get(Labels.strings_ptr[731]));
+    menu.add_item(2, StringTable.get(Labels.strings_ptr[598]));
+    if (GameDataStateStorage.fields_.game_state_ & 0x40u) menu.add_item(90, StringTable.get(Labels.strings_ptr[895]));
     menu.add_separator(99);
-    menu.add_item(10, StringTable.get(Labels.strings_ptr[0xB70 / 4]));
-    menu.add_item(11, StringTable.get(Labels.strings_ptr[0xB74 / 4]));
-    menu.add_item(12, StringTable.get(Labels.strings_ptr[0xB78 / 4]));
+    menu.add_item(10, StringTable.get(Labels.strings_ptr[732]));
+    menu.add_item(11, StringTable.get(Labels.strings_ptr[733]));
+    menu.add_item(12, StringTable.get(Labels.strings_ptr[734]));
     if (Vehs[vehicle_id].home_base_id >= 0
         && Vehs[vehicle_id].home_base_id != BaseIDCurrentSelected) {
         menu.add_separator(99);
         if (Bases[BaseIDCurrentSelected].faction_id_current == Vehs[vehicle_id].faction_id)
-            menu.add_item(20, StringTable.get(Labels.strings_ptr[0xB7C / 4]));
-        menu.add_item(21, StringTable.get(Labels.strings_ptr[0xB80 / 4]));
+            menu.add_item(20, StringTable.get(Labels.strings_ptr[735]));
+        menu.add_item(21, StringTable.get(Labels.strings_ptr[736]));
     }
     if (Vehs[vehicle_id].home_base_id == BaseIDCurrentSelected
         && (Vehs[vehicle_id].x != BaseCurrent->x || Vehs[vehicle_id].y != BaseCurrent->y)) {
@@ -962,9 +962,9 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
                 == MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].region
             || get_triad(vehicle_id) != 0) {
             menu.add_separator(99);
-            menu.add_item(30, StringTable.get(Labels.strings_ptr[0xB84 / 4]));
+            menu.add_item(30, StringTable.get(Labels.strings_ptr[737]));
         }
-        menu.add_item(31, StringTable.get(Labels.strings_ptr[0x910 / 4]));
+        menu.add_item(31, StringTable.get(Labels.strings_ptr[580]));
     }
     const int previous_vehicle = vehicle_id;
     // This pointer is borrowed only; the modal callback may remap its referent.
@@ -1245,7 +1245,7 @@ void BaseWin::draw_supported(int update_mode) {
     expand_rect(&content, -3, -3);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
-    clear(); say_label(0x100 / 4); CharUpperA(StringTemp);
+    clear(); say_label(64); CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &content);
     MainInterfaceGlobal.set_font(&font, 0, 0, 0);
     content = supported_content_rect_;
@@ -1506,7 +1506,7 @@ void BaseWin::draw_flash(int redraw_mode) {
         // `push StringTemp; call strcat`): two strcat statements, cross-jumped, not one ternary argument.
         int home = Vehs[vehicle_id].home_base_id;
         if (home < 0) {
-            say_label(0x308 / 4);
+            say_label(194);
         } else {
             says(Bases[home].name_string);
         }
@@ -1514,12 +1514,12 @@ void BaseWin::draw_flash(int redraw_mode) {
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
             if (veh_moves(vehicle_id) == 0) {
                 clear();
-                say_label(0x9E4 / 4);
+                say_label(633);
                 MainInterfaceGlobal.set_text_color(0xF9, -1, 1, 1);
                 y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
             } else {
                 clear();
-                say_label(0x1C / 4);
+                say_label(7);
                 say_colon();
                 const int moves = veh_moves(vehicle_id);
                 const int whole = moves / Rules.move_rate_roads;
@@ -1538,7 +1538,7 @@ void BaseWin::draw_flash(int redraw_mode) {
         // (0x0040DAD3/0x0040DBAB/0x0040DC2F/0x0040DC9D/0x0040DCDA).
         if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
             clear();
-            say_label(0x30C / 4);
+            say_label(195);
             say_colon();
             const int next_x = MainInterfaceGlobal.write_l(StringTemp, x, y);
             clear();
@@ -1567,7 +1567,7 @@ void BaseWin::draw_flash(int redraw_mode) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (veh_cargo(vehicle_id)) {
             clear();
-            say_label(0x360 / 4);
+            say_label(216);
             say_colon();
             int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
             say_num(cargo);
@@ -1580,7 +1580,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     }
     if (Vehs[vehicle_id].dmg_incurred) {
         clear();
-        say_label(0x628 / 4);
+        say_label(394);
         say_colon();
         const int next_x = MainInterfaceGlobal.write_l(StringTemp, x, y);
         MainInterfaceGlobal.set_text_color(0xFA, -1, 1, 1);
@@ -1608,7 +1608,7 @@ void BaseWin::draw_flash(int redraw_mode) {
             const int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
             clear();
             says("[");
-            say_label(0x71C / 4);
+            say_label(455);
             say_colon();
             say_num(turns + 1);
             says("]");
@@ -2188,7 +2188,7 @@ void BaseWin::draw_facilities(int update_mode) {
     RECT content = facilities_title_rect_;
     box_sprite(&content, &BoxKinds[6]); expand_rect(&content, -3, -3);
     set_font(&font1_, 0, 0, 0);
-    say_label(0x110 / 4);
+    say_label(68);
     set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     CharUpperA(StringTemp);
     write_cent_l(StringTemp, &content);
@@ -2232,7 +2232,7 @@ void BaseWin::draw_facilities(int update_mode) {
         says(table_text(Facility[facility].name));
         if (facility == 8 && (BaseCurrent->state & 0x400u)) {
             space(); paren_on();
-            say_label(0x3A0 / 4); paren_off();
+            say_label(232); paren_off();
         }
         const int width = content.right - content.left;
         while (font.width(StringTemp) > width) {
@@ -3969,19 +3969,19 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
         // Panel help only answers a right click (0x4161A3).
         if (right) {
             if (in_box(x, y, &population_rect_)) {
-                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCA4 / 4]), x, y);
+                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[809]), x, y);
                 return;
             }
             if (in_box(x, y, &interface_help_rect_)) {
-                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC9C / 4]), x, y);
+                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[807]), x, y);
                 return;
             }
             if (in_box(x, y, &garrison_rect_)) {
-                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCA0 / 4]), x, y);
+                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[808]), x, y);
                 return;
             }
             if (in_box(x, y, &queue_help_rect_))
-                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xCD0 / 4]), x, y);
+                ::bubble_me_elmo2(StringTable.get(Labels.strings_ptr[820]), x, y);
         }
         if (!in_box(x, y, &population_rect_)) return;
         type = 1;
@@ -4054,62 +4054,62 @@ void BaseWin::click(int x, int y, int right, int is_double) {
     if (right) {
         if (in_box(x, y, &rect1_)) {
             if (center_panel_mode_ == 0) {
-                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC98 / 4]), x, y);
+                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[806]), x, y);
                 return;
             }
             if (center_panel_mode_ == 2) {
-                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC20 / 4]), x, y);
+                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[776]), x, y);
                 return;
             }
             if (center_panel_mode_ == 1) {
-                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC24 / 4]), x, y);
+                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[777]), x, y);
             }
             return;
         }
         if (in_box(x, y, &commerce_outer_rect_)) {
             if (Players[Bases[focusedBaseID_].faction_id_current].rule_flags & 0x80) {
-                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0x1190 / 4]), x, y);
+                bubble_me_elmo2(StringTable.get(Labels.strings_ptr[1124]), x, y);
                 return;
             }
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC74 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[797]), x, y);
             return;
         }
         if (in_box(x, y, &facilities_help_rect_)) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC78 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[798]), x, y);
             return;
         }
         if (in_box(x, y, &nutrient_outer_rect_)) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC7C / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[799]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[0])
             && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC80 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[800]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[2])
             && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC84 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[801]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[1])
             && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC88 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[802]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[3])
             && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC8C / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[803]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[4])
             && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC90 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[804]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[5])
             && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC94 / 4]), x, y);
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[805]), x, y);
             return;
         }
     }
@@ -4436,8 +4436,8 @@ setup:
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
                     if (BaseCurrent->queue_size == 0)
-                        popup.item(StringTable.get(Labels.strings_ptr[0xB0C / 4]), 2);
-                    popup.item(StringTable.get(Labels.strings_ptr[0xB10 / 4]), 3);
+                        popup.item(StringTable.get(Labels.strings_ptr[707]), 2);
+                    popup.item(StringTable.get(Labels.strings_ptr[708]), 3);
                     switch (popup.exec()) {
                     case 0:
                         if (from_network == 0)
@@ -5469,24 +5469,24 @@ void BaseWin::base_editor_fac() {
         PopupStylePreset = 6;
         parse_says(0, BaseCurrent->name_string, -1, -1);
         popup.start("EDITORFAC", 0x42);
-        popup.set_cancel_text(label_text(0x438 / 4));
-        popup.set_ok_text(label_text(0xFC0 / 4));
+        popup.set_cancel_text(label_text(270));
+        popup.set_ok_text(label_text(1008));
         for (int facility = 1; facility < 65; ++facility) {
             say_facility(facility, "|");
             if (has_fac_built(facility)) {
                 // Unlike the old seed, retain the facility-name prefix on
                 // the already-built branch (original41B859..41B8A6).
-                say_label(0xD50 / 4);
+                say_label(852);
             } else if (facility_avail(facility, BaseCurrent->faction_id_current,
                                       BaseIDCurrentSelected, 0)) {
                 say_facility(facility, "|");
                 // say_label names the label value, which reaches eax
                 // in all three arms, so VC6 cross-jumps their common
                 // push/get/strcat tail (0x41B8A6 and 0x41B907 jump to 0x41B937).
-                say_label(0x3DC / 4);
+                say_label(247);
             } else {
                 say_facility(facility, "|");
-                say_label(0x4D8 / 4);
+                say_label(310);
             }
             popup.item(StringTemp, facility);
         }
@@ -5536,13 +5536,13 @@ void BaseWin::base_editor_proj() {
         says("|");
         const int owner_base = *owner;
         if (owner_base == -2) {
-            says(StringTemp, label_get((0xD54 / 4)));
+            says(StringTemp, label_get((853)));
         } else if (owner_base == -1) {
             if (has_tech(Facility[FacilitySPStart + project_index].preq_tech,
                          BaseCurrent->faction_id_current)) {
-                say_label(0x3DC / 4);
+                say_label(247);
             } else {
-                says(label_text(0x4D8 / 4));
+                says(label_text(310));
             }
         } else {
             // Original41BCCD..41BCDD computes Base's0x134 stride, not
@@ -5562,8 +5562,8 @@ void BaseWin::base_editor_proj() {
     parse_say(0, Facility[facility_id].name, -1, -1);
     PopupStylePreset = 6;
     popup.start(PopupStartCaption, "PICKAPLACE", -1, 0, 0x42);
-    popup.item(label_text(0xD64 / 4), 9999);
-    popup.item(label_text(0xD68 / 4), 9998);
+    popup.item(label_text(857), 9999);
+    popup.item(label_text(858), 9998);
     // Current-faction bases precede other bases, preserving original index IDs.
     // Re-read BaseCurrent and the live base count after each item call, as
     // original41BEBA..41EC2 does; neither is captured as immutable UI state.
@@ -5673,30 +5673,30 @@ void BaseWin::base_editor() {
     get_mouse_pos(&x, &y);
     client_to_screen(&x, &y);
     menu.init(0);
-    menu.add_item(1, StringTable.get(Labels.strings_ptr[0xD40 / 4]));
-    menu.add_item(2, StringTable.get(Labels.strings_ptr[0xD44 / 4]));
+    menu.add_item(1, StringTable.get(Labels.strings_ptr[848]));
+    menu.add_item(2, StringTable.get(Labels.strings_ptr[849]));
     menu.add_separator(99);
-    menu.add_item(5, StringTable.get(Labels.strings_ptr[0xD58 / 4]));
-    menu.add_item(10, StringTable.get(Labels.strings_ptr[0xE60 / 4]));
-    menu.add_item(6, StringTable.get(Labels.strings_ptr[0xD5C / 4]));
-    menu.add_item(7, StringTable.get(Labels.strings_ptr[0xD60 / 4]));
+    menu.add_item(5, StringTable.get(Labels.strings_ptr[854]));
+    menu.add_item(10, StringTable.get(Labels.strings_ptr[920]));
+    menu.add_item(6, StringTable.get(Labels.strings_ptr[855]));
+    menu.add_item(7, StringTable.get(Labels.strings_ptr[856]));
     menu.add_separator(99);
     // 0x41C906..0x41C937: each arm pushes its own Labels slot and jumps into
     // the other's get/add_item tail (VC6 tail-merges the two calls).
     if (BaseCurrent->event & 0x8000)
-        menu.add_item(8, StringTable.get(Labels.strings_ptr[0xE04 / 4]));
+        menu.add_item(8, StringTable.get(Labels.strings_ptr[897]));
     else
-        menu.add_item(8, StringTable.get(Labels.strings_ptr[0xE00 / 4]));
+        menu.add_item(8, StringTable.get(Labels.strings_ptr[896]));
     menu.add_separator(99);
-    menu.add_item(3, StringTable.get(Labels.strings_ptr[0xD48 / 4]));
-    menu.add_item(4, StringTable.get(Labels.strings_ptr[0xD4C / 4]));
+    menu.add_item(3, StringTable.get(Labels.strings_ptr[850]));
+    menu.add_item(4, StringTable.get(Labels.strings_ptr[851]));
     menu.add_separator(99);
-    menu.add_item(11, StringTable.get(Labels.strings_ptr[0xF58 / 4]));
-    menu.add_item(12, StringTable.get(Labels.strings_ptr[0xF5C / 4]));
+    menu.add_item(11, StringTable.get(Labels.strings_ptr[982]));
+    menu.add_item(12, StringTable.get(Labels.strings_ptr[983]));
     menu.add_separator(99);
-    menu.add_item(13, StringTable.get(Labels.strings_ptr[0x103C / 4]));
-    menu.add_item(14, StringTable.get(Labels.strings_ptr[0x1040 / 4]));
-    menu.add_item(9, StringTable.get(Labels.strings_ptr[0xE18 / 4]));
+    menu.add_item(13, StringTable.get(Labels.strings_ptr[1039]));
+    menu.add_item(14, StringTable.get(Labels.strings_ptr[1040]));
+    menu.add_item(9, StringTable.get(Labels.strings_ptr[902]));
     menu.show(x, y, pop_expire);
     int action = menu.get_selected_id();
     if (action < 0) return;
@@ -5894,13 +5894,13 @@ void BaseWin::on_button_clicked(int button_id) {
         // keeps zero in ebx for the whole function (0x41D524).
         if (flatButtons_[17].selected_state()) {
             clear();
-            say_label(0xA4C / 4);
+            say_label(659);
             CharUpperA(StringTemp);
             flatButtons_[17].set_name(StringTemp);
             flatButtons_[17].set(0);
         } else {
             clear();
-            say_label(0xA50 / 4);
+            say_label(660);
             CharUpperA(StringTemp);
             flatButtons_[17].set_name(StringTemp);
             flatButtons_[17].set(1);
@@ -6868,7 +6868,7 @@ void BaseWin::init() {
     sprite5_.extract(&assets, WinFillColour, 418, 64, 20, 20, 0);
     sprite6_.extract(&assets, WinFillColour, 439, 64, 20, 20, 0);
     clear();
-    say_label(0x77C / 4);
+    say_label(479);
     CharUpperA(StringTemp);
     // The buttons are placed through BaseButton's RECT overload (its reads go
     // through the parameter, not through `this`). That keeps the later `this`
@@ -6879,9 +6879,9 @@ void BaseWin::init() {
     // WORKAROUND(decl): which site keeps the direct reads is not evidenced:
     // flash_rect_a_ measures the same as rect6_.
     flatButtons_[20].init(StringTemp, 20, &queue_button_rect_, &MainInterfaceGlobal, 0);
-    flatButtons_[20].set_bubble_text(label_text(0xC30 / 4));
+    flatButtons_[20].set_bubble_text(label_text(780));
     clear();
-    say_label(0x108 / 4);
+    say_label(66);
     r = info_title_rect_;
     r.left += 3;
     r.top += 3;
@@ -6894,7 +6894,7 @@ void BaseWin::init() {
     flatButtons_[2].set_report_icons(&sprites8_[6], &sprites8_[7], &sprites8_[8]);
     flatButtons_[2].set_bubble_text(StringTemp);
     clear();
-    say_label(0x104 / 4);
+    say_label(65);
     r.right = info_title_rect_.right - 3;
     r.left = r.right - sprites8_[6].width();
     RECT *next = &next_button_rect_;
@@ -6905,44 +6905,44 @@ void BaseWin::init() {
     flatButtons_[3].set_field_A14(1);
     flatButtons_[3].set_bubble_text(StringTemp);
     clear();
-    say_label(0x194 / 4);
+    say_label(101);
     CharUpperA(StringTemp);
     flatButtons_[0].init(StringTemp, 0, rect6_.left, rect6_.top,
         rect6_.right - rect6_.left, rect6_.bottom - rect6_.top, this, 0);
     clear();
-    say_label(0x1F4 / 4);
+    say_label(125);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1, &rect7_, this, 0);
     clear();
-    say_label(0x814 / 4);
+    say_label(517);
     CharUpperA(StringTemp);
     flatButtons_[12].init(StringTemp, 12, &flash_rect_a_, &MainInterfaceGlobal, 0);
-    flatButtons_[12].set_bubble_text(label_text(0xC28 / 4));
+    flatButtons_[12].set_bubble_text(label_text(778));
     clear();
-    say_label(0xAC / 4);
+    say_label(43);
     CharUpperA(StringTemp);
     flatButtons_[13].init(StringTemp, 13, &flash_rect_b_, &MainInterfaceGlobal, 0);
-    flatButtons_[13].set_bubble_text(label_text(0xC2C / 4));
+    flatButtons_[13].set_bubble_text(label_text(779));
     clear();
-    say_label(0x4FC / 4);
+    say_label(319);
     CharUpperA(StringTemp);
     set_rect(&rect10_, 169, 234, 297, 254);
     flatButtons_[10].init(StringTemp, 10, &rect10_, this, 0);
-    flatButtons_[10].set_bubble_text(label_text(0xC1C / 4));
+    flatButtons_[10].set_bubble_text(label_text(775));
     clear();
-    say_label(0xD4 / 4);
+    say_label(53);
     CharUpperA(StringTemp);
     set_rect(&rect9_, 299, 234, 427, 254);
     flatButtons_[9].init(StringTemp, 9, &rect9_, this, 0);
-    flatButtons_[9].set_bubble_text(label_text(0xC20 / 4));
+    flatButtons_[9].set_bubble_text(label_text(776));
     clear();
-    say_label(0x4F8 / 4);
+    say_label(318);
     CharUpperA(StringTemp);
     set_rect(&rect11_, 429, 234, 557, 254);
     flatButtons_[11].init(StringTemp, 11, &rect11_, this, 0);
-    flatButtons_[11].set_bubble_text(label_text(0xC24 / 4));
+    flatButtons_[11].set_bubble_text(label_text(777));
     clear();
-    say_label(0x824 / 4);
+    say_label(521);
     CharUpperA(StringTemp);
     set_rect(&rect14_, 30, 7, 142, 27);
     flatButtons_[4].init(StringTemp, 4, &rect14_, this, 0);
@@ -6952,9 +6952,9 @@ void BaseWin::init() {
     flatButtons_[4].state_text_color_[0] = TextColourTable[62];
     flatButtons_[4].state_text_color_[1] = TextColourTable[63];
     flatButtons_[4].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[4].set_bubble_text(label_text(0xC08 / 4));
+    flatButtons_[4].set_bubble_text(label_text(770));
     clear();
-    say_label(0x828 / 4);
+    say_label(522);
     CharUpperA(StringTemp);
     set_rect(&rect15_, 144, 7, 256, 27);
     flatButtons_[5].init(StringTemp, 5, &rect15_, this, 0);
@@ -6964,9 +6964,9 @@ void BaseWin::init() {
     flatButtons_[5].state_text_color_[0] = TextColourTable[62];
     flatButtons_[5].state_text_color_[1] = TextColourTable[63];
     flatButtons_[5].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[5].set_bubble_text(label_text(0xC0C / 4));
+    flatButtons_[5].set_bubble_text(label_text(771));
     clear();
-    say_label(0xA54 / 4);
+    say_label(661);
     CharUpperA(StringTemp);
     set_rect(&rect16_, 258, 7, 258 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[18].init(0, 18, &rect16_, this, 0);
@@ -6976,7 +6976,7 @@ void BaseWin::init() {
     flatButtons_[18].state_text_color_[1] = TextColourTable[66];
     flatButtons_[18].state_text_color_[2] = TextColourTable[67];
     clear();
-    say_label(0x724 / 4);
+    say_label(457);
     CharUpperA(StringTemp);
     set_rect(&rect8_, 280, 7, 446, 27);
     flatButtons_[8].init(StringTemp, 8, &rect8_, this, 0);
@@ -6986,9 +6986,9 @@ void BaseWin::init() {
     flatButtons_[8].state_text_color_[0] = TextColourTable[65];
     flatButtons_[8].state_text_color_[1] = TextColourTable[66];
     flatButtons_[8].state_text_color_[2] = TextColourTable[67];
-    flatButtons_[8].set_bubble_text(label_text(0xC18 / 4));
+    flatButtons_[8].set_bubble_text(label_text(774));
     clear();
-    say_label(0xA54 / 4);
+    say_label(661);
     CharUpperA(StringTemp);
     set_rect(&rect17_, 448, 7, 448 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[19].init(0, 19, &rect17_, this, 0);
@@ -6998,7 +6998,7 @@ void BaseWin::init() {
     flatButtons_[19].state_text_color_[1] = TextColourTable[66];
     flatButtons_[19].state_text_color_[2] = TextColourTable[67];
     clear();
-    say_label(0x82C / 4);
+    say_label(523);
     CharUpperA(StringTemp);
     set_rect(&rect18_, 470, 7, 582, 27);
     flatButtons_[6].init(StringTemp, 6, &rect18_, this, 0);
@@ -7008,9 +7008,9 @@ void BaseWin::init() {
     flatButtons_[6].state_text_color_[0] = TextColourTable[62];
     flatButtons_[6].state_text_color_[1] = TextColourTable[63];
     flatButtons_[6].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[6].set_bubble_text(label_text(0xC10 / 4));
+    flatButtons_[6].set_bubble_text(label_text(772));
     clear();
-    say_label(0x830 / 4);
+    say_label(524);
     CharUpperA(StringTemp);
     set_rect(&rect19_, 584, 7, 696, 27);
     flatButtons_[7].init(StringTemp, 7, &rect19_, this, 0);
@@ -7020,27 +7020,27 @@ void BaseWin::init() {
     flatButtons_[7].state_text_color_[0] = TextColourTable[62];
     flatButtons_[7].state_text_color_[1] = TextColourTable[63];
     flatButtons_[7].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[7].set_bubble_text(label_text(0xC14 / 4));
+    flatButtons_[7].set_bubble_text(label_text(773));
     clear();
-    say_label(0xA58 / 4);
+    say_label(662);
     CharUpperA(StringTemp);
     flatButtons_[16].init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButtons_[16].set_report_icons(&sprites8_[12], &sprites8_[13], &sprites8_[14]);
     flatButtons_[16].set_bubble_text(StringTemp);
     clear();
-    say_label(0xA58 / 4);
+    say_label(662);
     CharUpperA(StringTemp);
     flatButton_.init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButton_.set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flatButton_.set_bubble_text(StringTemp);
     clear();
-    say_label(0xD38 / 4);
+    say_label(846);
     CharUpperA(StringTemp);
     flatButtons_[21].init(StringTemp, 21, &rect20_, this, 0);
-    flatButtons_[21].set_bubble_text(label_text(0xD3C / 4));
+    flatButtons_[21].set_bubble_text(label_text(847));
     if (!expanded) {
     clear();
-    say_label(0xA4C / 4);
+    say_label(659);
     CharUpperA(StringTemp);
     set_rect(&rect13_, 169, 263, 169 + sprites8_[3].width(), 263 + sprites8_[3].height());
     flatButtons_[17].init(0, 17, &rect13_, this, 0);

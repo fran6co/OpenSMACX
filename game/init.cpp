@@ -2240,21 +2240,21 @@ void __cdecl time_controls_dialog(Popup *popup) {
         if (index != 0) {
             say_num(TimeControl[index].turn);
             space();
-            say_label(0x468 / 4);
+            say_label(282);
             space();
-            say_label(0x1094 / 4);
+            say_label(1061);
             space();
 
             say_num(TimeControl[index].base);
             space();
-            say_label(0x46C / 4);
+            say_label(283);
             says(" + ");
 
             say_num(TimeControl[index].unit);
             space();
-            say_label(0x470 / 4);
+            say_label(284);
         } else {
-            say_label(0x474 / 4);
+            say_label(285);
         }
         paren_off();
         popup->dialogs().item(StringTemp, index);
@@ -3438,7 +3438,7 @@ int __cdecl size_of_planet(int mode) {
                 height_for_choice[item] = text_item_number();
             }
             clear();
-            say_label(0x1104 / 4);
+            say_label(1089);
             popup.item(StringTemp, 0x63);
 
             int choice = DefaultPrefs.ini.custom_world[0];
@@ -3477,11 +3477,11 @@ int __cdecl size_of_planet(int mode) {
             char number[80];
             size_of_planet_number(pref_x, number);
             {
-                popup.dialogs().edit(label_text(0x1108 / 4), StringTemp, 8);
+                popup.dialogs().edit(label_text(1090), StringTemp, 8);
             }
             size_of_planet_number(pref_y, number);
             {
-                popup.dialogs().edit(label_text(0x110C / 4), StringTemp, 8);
+                popup.dialogs().edit(label_text(1091), StringTemp, 8);
             }
 
             if (popup.exec() < 0) {

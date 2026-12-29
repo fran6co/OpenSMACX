@@ -2111,7 +2111,7 @@ void Console::go_to(int subject, int order, int grouped) {
     {
     const int region = region_at(source_x, source_y);
     const int ocean = is_ocean(source_x, source_y);
-    PlanWindow.init(label_text(0x21A));
+    PlanWindow.init(label_text(538));
     GotoSourceColumn = source_x;
     PlanWindow.center_x_ = source_x;
     RouteFromY = source_y;
@@ -2143,18 +2143,18 @@ void Console::go_to(int subject, int order, int grouped) {
             break;
         }
         popup.start(StringTemp, 0x42);
-        popup.button(label_text(0x1C3));
-        popup.button(label_text(0x1C4));
-        popup.button(label_text(0x1C5));
+        popup.button(label_text(451));
+        popup.button(label_text(452));
+        popup.button(label_text(453));
         popup.set_loc(-10, -10);
         if (order == -2) {
-            popup.button(label_text(0x1C6));
+            popup.button(label_text(454));
         }
         int count = 0;
         if (order == -1) {
             ::clear();
             paren_on();
-            say_label(0xFB);
+            say_label(251);
             paren_off();
             popup.item(StringTemp, 9999);
             count = 1;
@@ -2268,25 +2268,25 @@ void Console::go_to(int subject, int order, int grouped) {
                 } else if (has_fac(FAC_NETWORK_NODE, id, 0) && !(Bases[id].state & 0x400)) {
                     space();
                     paren_on();
-                    say_label(0x131);
+                    say_label(305);
                     paren_off();
                 }
             }
             if (order == -3) {
                 space();
                 if (Bases[id].state & 0x20000000) {
-                    say_label(0x212);
+                    say_label(530);
                 } else {
-                    says(label_get(0x211));
+                    says(label_get(529));
                 }
             } else {
                 space();
-                say_label(0xFA);
+                say_label(250);
                 say_colon();
                 say_num(cursor_dist(source_x, source_y, Bases[id].x, Bases[id].y));
                 if (sorting == 1) {
                     say_comma();
-                    say_label(0x243);
+                    say_label(579);
                     say_colon();
                     say_num(Bases[id].population_size);
                 }
@@ -4431,19 +4431,19 @@ void Console::custom_my_faction() {
     // The question's wording follows the leader's current gender; one strcpy
     // per arm, as the Mac build calls it (VC6 merges the tails).
     if (Players[faction_idx].is_leader_female) {
-        strcpy(name_buf, label_text(0x2E3));
+        strcpy(name_buf, label_text(739));
     } else {
-        strcpy(name_buf, label_text(0x2E2));
+        strcpy(name_buf, label_text(738));
     }
 
     popup.start("CUSTOMNAMES", 0x44);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2B8 / 4]), Players[faction_idx].name_leader, 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2BC / 4]), Players[faction_idx].formal_name_faction, 0x27);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C0 / 4]), Players[faction_idx].noun_faction, 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C4 / 4]), get_adjective(faction_idx), 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x78C / 4]), Players[faction_idx].title_leader, 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x790 / 4]), get_adjective_leader(faction_idx), 0x17);
-    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x794 / 4]), name_buf, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[174]), Players[faction_idx].name_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[175]), Players[faction_idx].formal_name_faction, 0x27);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[176]), Players[faction_idx].noun_faction, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[177]), get_adjective(faction_idx), 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[483]), Players[faction_idx].title_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[484]), get_adjective_leader(faction_idx), 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[485]), name_buf, 0x17);
 
     if (popup.exec() < 0) {
         return;

@@ -230,7 +230,7 @@ void __cdecl tech_heck(void (__cdecl *emit)(char *), int technology) {
             if (technology == Proposal[proposal].preq_tech) {
                 clear();
                 says(TechnologyHelpSeparatorText);
-                say_label(0x7C8 / 4);
+                say_label(498);
                 say_colon();
                 says(table_text(Proposal[proposal].name));
                 strcpy(TextBufferGetPtr, StringTemp);
@@ -292,7 +292,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x234 / 4));
+                    strcat(buf, label_get(141));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -324,7 +324,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    says(buf, label_get(0x120 / 4));
+                    says(buf, label_get(72));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -372,7 +372,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     strcat(buf, "^");
                     // label_get, as in the armor section (0x0044BCDC's idbuf lea
                     // then takes eax).
-                    strcat(buf, label_get(0x124 / 4));
+                    strcat(buf, label_get(73));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -393,11 +393,11 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                 // label_get, as in the 0x200 arm: the image loads the label into eax
                 // and jumps (0x0044BD86) into that arm's StringTable::get/strcat
                 // tail; label_text leaves it in ecx and keeps a second copy.
-                strcat(buf, label_get(0x310 / 4));
+                strcat(buf, label_get(196));
             } else if (Weapon[idx].mode < 3) {
                 say_num(buf, Weapon[idx].offense_rating);
             } else {
-                strcat(buf, label_get(0x200 / 4));
+                strcat(buf, label_get(128));
             }
             paren_off(buf);
             if (only_section >= 0) {
@@ -426,7 +426,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     // label_get here (named local, first fit, no round-robin pick)
                     // and the armor name written at the call below (one pick):
                     // the image's idbuf lea takes eax and the name ecx (0x0044BEBD).
-                    strcat(buf, label_get(0x128 / 4));
+                    strcat(buf, label_get(74));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -442,7 +442,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             strcat_space(buf);
             paren_on(buf);
             if (Armor[idx].defense_rating < 0) {
-                strcat(buf, label_get(0x310 / 4));
+                strcat(buf, label_get(196));
             } else {
                 say_num(buf, Armor[idx].defense_rating);
             }
@@ -471,7 +471,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x12C / 4));
+                    strcat(buf, label_get(75));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -507,7 +507,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x318 / 4));
+                    strcat(buf, label_get(198));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -540,7 +540,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x110 / 4));
+                    strcat(buf, label_get(68));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -558,7 +558,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             help_create_link(buf, StringTable.get(record.name), idbuf);
             if (record.free_tech == tech_id) {
                 strcat_space(buf);
-                strcat(buf, label_get(0x4DC / 4));
+                strcat(buf, label_get(311));
                 paren_off(buf);
             }
             if (only_section >= 0 && *buf != 0) {
@@ -581,7 +581,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     if (only_section < 0) {
                         if (*buf == 0) {
                             strcat(buf, "^");
-                            strcat(buf, label_get(0x118 / 4));
+                            strcat(buf, label_get(70));
                             strcat_colon(buf);
                         } else {
                             strcat_comma(buf);
@@ -609,7 +609,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x4CC / 4));
+                    strcat(buf, label_get(307));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -636,7 +636,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    strcat(buf, label_get(0x130 / 4));
+                    strcat(buf, label_get(76));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);

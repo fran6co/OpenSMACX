@@ -274,19 +274,19 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   }
 
   clear();
-  say_label(0x45B);
+  say_label(1115);
   flatButton1_.init(0, 0x100, &factions_button_rect_, this, 0);
   flatButton1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
   flatButton1_.set_bubble_text(StringTemp);
   flatButton1_.hide();
   clear();
-  say_label(0x45C);
+  say_label(1116);
   flatButton2_.init(0, 0x101, &new_factions_button_rect_, this, 0);
   flatButton2_.set_report_icons(&sprites2_[0], &sprites2_[1], &sprites2_[2]);
   flatButton2_.set_bubble_text(StringTemp);
   flatButton2_.hide();
   clear();
-  say_label(0x45D);
+  say_label(1117);
   flatButton3_.init(0, 0x102, &custom_factions_button_rect_, this, 0);
   flatButton3_.set_report_icons(&sprites3_[0], &sprites3_[1], &sprites3_[2]);
   flatButton3_.set_bubble_text(StringTemp);
@@ -304,7 +304,7 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   listBox_.double_click_callback_ = list_was_dblclicked;
 
   clear();
-  say_label(0x45E);
+  say_label(1118);
   flatButton4_.init(StringTemp, 0x106, &change_name_rect_, this, 0);
   flatButton4_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton4_.hide();
@@ -315,24 +315,24 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   flatButton5_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton5_.hide();
   clear();
-  say_label(0x66);
+  say_label(102);
   CharUpperA(StringTemp);
   flatButton6_.init(StringTemp, 0x103, &cancel_rect_, this, 0);
   flatButton6_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton6_.hide();
   clear();
-  say_label(0x65);
+  say_label(101);
   CharUpperA(StringTemp);
   flatButton9_.init(StringTemp, 0x108, &ok_rect_, this, 0);
   flatButton9_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton9_.hide();
   clear();
-  say_label(0x460);
+  say_label(1120);
   flatButton8_.init(StringTemp, 0x105, &play_random_rect_, this, 0);
   flatButton8_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton8_.hide();
   clear();
-  say_label(0x461);
+  say_label(1121);
   flatButton7_.init(StringTemp, 0x104, &play_selected_rect_, this, 0);
   flatButton7_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton7_.hide();
@@ -354,7 +354,7 @@ void PickWin::on_redraw() {
   expand_rect(&header_panel_rect_, -3, -3);
   box_sprite(&header_panel_rect_, &BoxKinds[6]);
   clear();
-  say_label(0x45A);
+  say_label(1114);
   write_cent_l(StringTemp, &header_panel_rect_);
   expand_rect(&header_panel_rect_, 3, 3);
 
@@ -527,7 +527,7 @@ void PickWin::on_button_clicked(int button) {
           says(Players[faction].desc_name_faction);
           paren_off();
         } else {
-          say_label(0x462);
+          say_label(1122);
         }
         listBox_.item(StringTemp, faction);
       }
@@ -586,7 +586,7 @@ void PickWin::on_button_clicked(int button) {
         menu.dialogs().item(faction_menu_items_[index], index);
       }
       clear();
-      say_label(0x462);
+      say_label(1122);
       // WORKAROUND(inline): the image reads the row count as a named value
       // (eax, outside the round-robin cursor), as through an inline accessor.
       const int rows = custom_faction_count_;
@@ -624,7 +624,7 @@ void PickWin::on_button_clicked(int button) {
             says(Players[row].desc_name_faction);
             paren_off();
           } else {
-            say_label(0x462);
+            say_label(1122);
           }
           listBox_.item(StringTemp, row);
         }

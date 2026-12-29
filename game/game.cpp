@@ -1739,7 +1739,7 @@ int __cdecl save_game(int mode) {
         says(StringTemp, name);
     }
     strcat_space(StringTemp);
-    says(StringTemp, label_get(0x2D0 / 4));
+    says(StringTemp, label_get(180));
     strcat_space(StringTemp);
     {
         const int faction = ConsoleGlobal.faction_id_;
@@ -1770,7 +1770,7 @@ int __cdecl save_game(int mode) {
     clear(name);
     says(name, "*.");
     says(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    file_box.add_filter(name, mode != 0 ? label_text(0x9C8 / 4) : label_text(0x674 / 4));
+    file_box.add_filter(name, mode != 0 ? label_text(626) : label_text(413));
 
     clear(name);
     says(name, ".");
@@ -1924,8 +1924,8 @@ again:
     }
     file_box.set_def_name(name);
     file_box.set_def_ext(mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    file_box.add_filter(filter, mode != 0 ? label_text(0x9C8 / 4)
-                                          : label_text(0x674 / 4));
+    file_box.add_filter(filter, mode != 0 ? label_text(626)
+                                          : label_text(413));
 
     clear(extension);
     says(extension, ".");
@@ -2152,7 +2152,7 @@ void __cdecl save_map() {
     clear(filter);
     says(filter, "*.");
     says(filter, MapFileExtension);
-    box.add_filter(filter, label_text(0x678 / 4));
+    box.add_filter(filter, label_text(414));
 
     char *const selection = box.save();
     do_all_draws();

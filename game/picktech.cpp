@@ -289,7 +289,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             if (page_state_ == 0) says("{");
             says(table_text(Facility[i].name));
             strcat_space(StringTemp);
-            say_label(0x4dc / 4);
+            say_label(311);
             // RECOVERY_LITERAL: v1 0x006869CC 0x006869CE $SG59393 0x00484C60
             if (page_state_ == 0) says("}");
             write_page_line(StringTemp);
@@ -346,7 +346,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         clear();
         // RECOVERY_LITERAL: v1 0x006869E8 0x006869EA $SG59425 0x00484C60
         says("{");
-        say_label(0x460 / 4);
+        say_label(280);
         // RECOVERY_LITERAL: v1 0x006869EC 0x006869EE $SG59426 0x00484C60
         says("}");
         write_page_line(StringTemp);
@@ -355,7 +355,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         clear();
         // RECOVERY_LITERAL: v1 0x006869F0 0x006869F2 $SG59428 0x00484C60
         says("{");
-        say_label(0x45c / 4);
+        say_label(279);
         // RECOVERY_LITERAL: v1 0x006869F4 0x006869F6 $SG59429 0x00484C60
         says("}");
         write_page_line(StringTemp);
@@ -364,7 +364,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         clear();
         // RECOVERY_LITERAL: v1 0x006869F8 0x006869FA $SG59431 0x00484C60
         says("{");
-        say_label(0x458 / 4);
+        say_label(278);
         // RECOVERY_LITERAL: v1 0x006869FC 0x006869FE $SG59432 0x00484C60
         says("}");
         write_page_line(StringTemp);
@@ -433,7 +433,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat_space(StringTemp);
             paren_on(StringTemp);
             if (Armor[armor_id].defense_rating < 0) {
-                say_label(0x310 / 4);
+                say_label(196);
             } else {
                 say_num(Armor[armor_id].defense_rating);
                 paren_off(StringTemp);
@@ -454,13 +454,13 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             paren_on(StringTemp);
             if (Weapon[weapon_id].offense_rating != 0) {
                 if (Weapon[weapon_id].offense_rating < 0) {
-                    say_label(0x310 / 4);
+                    say_label(196);
                 } else {
                     say_num(Weapon[weapon_id].offense_rating);
                 }
             } else {
                 clear(text_buffer);
-                says(text_buffer, label_get(0x200 / 4));
+                says(text_buffer, label_get(128));
                 // Native485C81 retains only the label's first byte.
                 text_buffer[1] = '\0';
                 says(text_buffer);
@@ -482,7 +482,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             paren_on(StringTemp);
             // Native485D8B truncates this label to one byte too.
             clear(text_buffer);
-            says(text_buffer, label_get(0x13c / 4));
+            says(text_buffer, label_get(79));
             text_buffer[1] = '\0';
             says(text_buffer);
             strcat_colon(StringTemp);
@@ -497,7 +497,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             clear();
             // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59493 0x00484C60
             says("{");
-            say_label(0x314 / 4);
+            say_label(197);
             strcat_colon(StringTemp);
             says(VehPrototypes[proto_id].veh_name);
             // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59494 0x00484C60
@@ -779,7 +779,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     } else {
                         noted = 1;
                         paren_on();
-                        say_label(0x458 / 4);
+                        say_label(278);
                         paren_off();
                     }
                 }
@@ -789,7 +789,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     } else {
                         noted = 1;
                         paren_on();
-                        say_label(0x45C / 4);
+                        say_label(279);
                         paren_off();
                     }
                 }
@@ -799,7 +799,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     } else {
                         noted = 1;
                         paren_on();
-                        say_label(0x460 / 4);
+                        say_label(280);
                         paren_off();
                     }
                 }
@@ -810,7 +810,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             paren_on();
-                            say_label(0x314 / 4);
+                            say_label(197);
                             say_colon();
                             strcat(StringTemp, VehPrototypes[i].veh_name);
                             paren_off();
@@ -824,7 +824,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             paren_on();
-                            say_label(0x13C / 4);
+                            say_label(79);
                             say_colon();
                             strcat(StringTemp, table_text(Reactor[i].name));
                             paren_off();
@@ -842,7 +842,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             // WORKAROUND(inline): label_get here and at the Technology note, say_label at
                             // the other eight: any two of the ten give the image's last-teardown ~FlatButton
                             // expansions (same bytes per site; which two is unknown).
-                            strcat(StringTemp, label_get(0x80 + (Weapon[i].offense_rating != 0)));
+                            strcat(StringTemp, label_get(128 + (Weapon[i].offense_rating != 0)));
                             say_colon();
                             strcat(StringTemp, table_text(Weapon[i].name));
                             paren_off();
@@ -856,7 +856,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         } else {
                             noted = 1;
                             paren_on();
-                            strcat(StringTemp, label_get(0x154 / 4));
+                            strcat(StringTemp, label_get(85));
                             say_colon();
                             strcat(StringTemp, table_text(Armor[i].name));
                             paren_off();
@@ -870,7 +870,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         } else {
                             noted = 1;
                             paren_on();
-                            say_label(0x140 / 4);
+                            say_label(80);
                             say_colon();
                             strcat(StringTemp, table_text(Chassis[i].offsv_1_name));
                             paren_off();
@@ -884,9 +884,9 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         } else if (i < FacilitySPStart || base_project(i - FacilitySPStart) == -1) {
                             paren_on();
                             if (i >= FacilitySPStart)
-                                strcat(StringTemp, label_get(0x2CC / 4));
+                                strcat(StringTemp, label_get(179));
                             else
-                                strcat(StringTemp, label_get(0x26C / 4));
+                                strcat(StringTemp, label_get(155));
                             noted = 1;
                             say_colon();
                             strcat(StringTemp, table_text(Facility[i].name));
@@ -917,7 +917,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         } else {
                             noted = 1;
                             paren_on();
-                            say_label(0x270 / 4);
+                            say_label(156);
                             say_colon();
                             strcat(StringTemp, table_text(Ability[i].name));
                             paren_off();
@@ -931,7 +931,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         } else {
                             noted = 1;
                             paren_on();
-                            say_label(0x4D0 / 4);
+                            say_label(308);
                             say_colon();
                             strcat(StringTemp, table_text(Citizen[i].singular_name));
                             paren_off();
@@ -943,7 +943,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                          Technology[i].preq_tech[1] == tech_id) && !noted) {
                         noted = 1;
                         paren_on();
-                        strcat(StringTemp, label_get(0x274 / 4));
+                        strcat(StringTemp, label_get(157));
                         say_colon();
                         says(table_text(Technology[i].name));
                         paren_off();

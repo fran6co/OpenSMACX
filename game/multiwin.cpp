@@ -234,7 +234,7 @@ void MultiWin::on_right_click(int x, int y) {
     menu.init(0);
 
     clear();
-    say_label(0x9F0 / 4);
+    say_label(636);
     space();
     char *const title = get_title(faction);
     says(title);
@@ -242,22 +242,22 @@ void MultiWin::on_right_click(int x, int y) {
     char *const name = get_name(faction);
     says(name);
     menu.add_item(1, StringTemp);
-    menu.add_item(2, label_text(0x9F4 / 4));
+    menu.add_item(2, label_text(637));
 
     if (has_treaty(ConsoleGlobal.faction_id_, faction, 7)) {
         menu.add_separator(0x63);
         if (has_treaty(ConsoleGlobal.faction_id_, faction, 1))
-            menu.add_item(8, label_text(0xE20 / 4));
+            menu.add_item(8, label_text(904));
         else
-            menu.add_item(9, label_text(0xE24 / 4));
+            menu.add_item(9, label_text(905));
     }
 
     menu.add_separator(0x63);
-    menu.add_item(3, label_text(0x9F8 / 4));
+    menu.add_item(3, label_text(638));
     if (IsMultiplayerNet) {
         menu.add_separator(0x63);
-        menu.add_item(0xA, label_text(0x9FC / 4));
-        menu.add_item(0xB, label_text(0xA00 / 4));
+        menu.add_item(0xA, label_text(639));
+        menu.add_item(0xB, label_text(640));
     }
 
     menu.show(x, y, pop_expire);
@@ -382,24 +382,24 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   if (!IsMultiplayerNet) {
     unsigned int treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
     if (treaties & 1) {
-      say_label(0x34C / 4);
+      say_label(211);
     } else if (treaties & 2) {
-      say_label(0x350 / 4);
+      say_label(212);
     } else if (treaties & 4) {
-      say_label(0x354 / 4);
+      say_label(213);
     } else if (treaties & 0x10) {
       if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
-        say_label(0xA1C / 4);
+        say_label(647);
         CharUpperA(StringTemp);
       } else {
-        say_label(0x358 / 4);
+        say_label(214);
       }
     }
   } else {
     unsigned int turn_flags = GameDataStateStorage.fields_.net_turn_flags_ & 0x10;
     if (!turn_flags &&
         (NetDaemonNet.primary_state_.trailing_words_[3] & (1 << faction_id))) {
-      say_label(0x444 / 4);
+      say_label(273);
     } else {
       unsigned int faction_bit = 1 << faction_id;
       unsigned int in_turn = faction_bit & selected_turn_word;
@@ -411,13 +411,13 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
                       (GameDataStateStorage.fields_.game_state_ & 0x80) ||
                       (selected_turn_word & (1 << ConsoleGlobal.faction_id_)))) {
         if (ConsoleControlTurnActive) {
-          say_label(0x42C / 4);
+          say_label(267);
           space();
           say_num(NetUpkeepPhase);
         }
       } else if (ConsoleControlTurnActive) {
         says("*");
-        say_label(0x42C / 4);
+        say_label(267);
         space();
         say_num(NetUpkeepPhase);
       } else if (turn_flags) {
@@ -450,13 +450,13 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
     if (!ConsoleControlTurnActive) {
       unsigned int treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
       if (treaties & 1) {
-        say_label(0xA14 / 4);
+        say_label(645);
       } else if (treaties & 2) {
-        say_label(0xA10 / 4);
+        say_label(644);
       } else if (treaties & 4) {
-        say_label(0xA0C / 4);
+        say_label(643);
       } else if (treaties & 0x10) {
-        say_label(0xA1C / 4);
+        say_label(647);
       }
     }
   }
@@ -529,7 +529,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   if (council != 0) {
     clear();
-    say_label(0x7e8 / 4);
+    say_label(506);
     CharUpperA(StringTemp);
     say_colon();
     say_num(minutes);
@@ -559,7 +559,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   if (ConsoleControlTurnActive != 0) {
     clear();
-    say_label(0x410 / 4);
+    say_label(260);
     CharUpperA(StringTemp);
     space();
     say_num(NetUpkeepPhase);
@@ -605,22 +605,22 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   }
 
   clear();
-  say_label(0x40c / 4);
+  say_label(259);
   say_colon();
   if (NetDaemonNet.primary_state_.trailing_words_[3] != 0) {
     clear();
-    say_label(0x988 / 4);
+    say_label(610);
     say_colon();
-    say_label(0x444 / 4);
+    say_label(273);
   } else {
     if (ConsoleControlTurnActive != 0) {
       clear();
-      say_label(0x988 / 4);
+      say_label(610);
       say_colon();
-      say_label(0x410 / 4);
+      say_label(260);
     } else if (GameDataStateStorage.fields_.time_controls_selection_ == 0) {
       clear();
-      say_label(0xa04 / 4);
+      say_label(641);
     } else {
       say_num(minutes);
       says(":");
@@ -739,7 +739,7 @@ void MultiWin::draw(int draw_type) {
     y += sprites1_[0].height() - sprite5_.height();
     sprite5_.draw(this, 0, y);
     clear();
-    say_label(0x80c / 4);
+    say_label(515);
     say_colon();
     space();
     const int votes = council_votes(ConsoleGlobal.faction_id_);
@@ -758,7 +758,7 @@ void MultiWin::draw(int draw_type) {
 
   if (!drew_player) {
     clear();
-    say_label(0x9d0 / 4);
+    say_label(628);
     set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
     rect = saved;
     set_font(find_font(12, 1), 0, 0, 0);

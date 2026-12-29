@@ -92,7 +92,7 @@ int QuayleWin::init() {
   offset_rect(&introduction_rect_, window_rect_.left, window_rect_.top);
 
   clear();
-  say_label(0xA64 / 4);
+  say_label(665);
   FlatButton *button = &chapter_button_;
   button->init(StringTemp, 999, navigation_button_rect_.left, navigation_button_rect_.top,
                        navigation_button_rect_.right - navigation_button_rect_.left,
@@ -106,7 +106,7 @@ int QuayleWin::init() {
   button->hide();
 
   clear();
-  say_label(0xB60 / 4);
+  say_label(728);
   button = &pages_button_;
   button->init(StringTemp, 999, navigation_button_rect_.left, navigation_button_rect_.top,
                      navigation_button_rect_.right - navigation_button_rect_.left,
@@ -275,7 +275,7 @@ void QuayleWin::on_redraw() {
     }
     chapter_ = -1;
     clear();
-    say_label(0x424);
+    say_label(1060);
     says(":");
     space();
     space();

@@ -1053,18 +1053,18 @@ void ReportWin::right_menu(int base_id, int x, int y) {
         || reportwin_input_blocked()) return;
     client_to_screen(&x, &y);
     menu.init(0);
-    menu.add_item(1, label_text(0x894 / 4));
-    menu.add_item(100, label_text(0x910 / 4));
+    menu.add_item(1, label_text(549));
+    menu.add_item(100, label_text(580));
     menu.add_separator(99);
-    menu.add_item(2, label_text(0x898 / 4));
-    menu.add_item(3, label_text(0x89C / 4));
+    menu.add_item(2, label_text(550));
+    menu.add_item(3, label_text(551));
     menu.add_separator(99);
-    menu.add_item(4, label_text(0x8A0 / 4));
-    menu.add_item(5, label_text(0x8A4 / 4));
-    menu.add_item(6, label_text(0x8A8 / 4));
-    menu.add_item(7, label_text(0x8AC / 4));
-    menu.add_item(8, label_text(0xBFC / 4));
-    menu.add_item(9, label_text(0xA54 / 4));
+    menu.add_item(4, label_text(552));
+    menu.add_item(5, label_text(553));
+    menu.add_item(6, label_text(554));
+    menu.add_item(7, label_text(555));
+    menu.add_item(8, label_text(767));
+    menu.add_item(9, label_text(661));
     menu.show(x, y, pop_expire);
     if (GameDataStateStorage.fields_.game_state_ & 0x800) return;
     const int selected = menu.get_selected();
@@ -1647,7 +1647,7 @@ void ReportWin::draw_labs() {
                     WorldTechnologySymbols[PlayersData[faction].tech_id_researching].width());
             }
             box_sprite(&header, &BoxKinds[1]);
-            say_label(0x254 / 4);
+            say_label(149);
             space();
             space();
             says("]");
@@ -1686,7 +1686,7 @@ void ReportWin::draw_labs() {
             header.left = frame.left + 3;
             x = header.left + 5;
             box_sprite(&header, &BoxKinds[1]);
-            say_label(0xAC4 / 4);
+            say_label(689);
         }
 
         // 0x4990AF: the image re-reads both globals for a second test.
@@ -2067,7 +2067,7 @@ void ReportWin::draw_labs() {
                                       -1, 1, 1);
         clear();
         says("[");
-        say_label(0x209 + tech_category(tech));
+        say_label(521 + tech_category(tech));
         space();
         say_num(tech_recurse(tech, 0));
         says("]");
@@ -2115,7 +2115,7 @@ void ReportWin::draw_labs() {
             for (v_4_L1788 = 0; v_4_L1788 < 4; v_4_L1788++) {
                 if (Reactor[v_4_L1788].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x234 / 4);
+                        say_label(141);
                         say_colon();
                     } else {
                         say_comma();
@@ -2144,7 +2144,7 @@ void ReportWin::draw_labs() {
             for (v_4 = 0; v_4 < 9; v_4++) {
                 if (Chassis[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x120 / 4);
+                        say_label(72);
                         say_colon();
                     } else {
                         say_comma();
@@ -2180,7 +2180,7 @@ void ReportWin::draw_labs() {
             for (v_4 = 0; v_4 < 26; v_4++) {
                 if (Weapon[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x124 / 4);
+                        say_label(73);
                         say_colon();
                     } else {
                         say_comma();
@@ -2199,12 +2199,12 @@ void ReportWin::draw_labs() {
                     paren_on();
                     // The two label arms share their get/strcat tail.
                     if (Weapon[v_4].offense_rating < 0) {
-                        say_label(0x310 / 4);
+                        say_label(196);
                     } else if (Weapon[v_4].mode < 3) {
                         say_num(
                                                 Weapon[v_4].offense_rating);
                     } else {
-                        say_label(0x200 / 4);
+                        say_label(128);
                     }
                     paren_off();
                 }
@@ -2224,7 +2224,7 @@ void ReportWin::draw_labs() {
             for (v_4 = 0; v_4 < 14; v_4++) {
                 if (Armor[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x128 / 4);
+                        say_label(74);
                         say_colon();
                     } else {
                         say_comma();
@@ -2240,7 +2240,7 @@ void ReportWin::draw_labs() {
                     space();
                     paren_on();
                     if (Armor[v_4].defense_rating < 0) {
-                        say_label(0x310 / 4);
+                        say_label(196);
                     } else {
                         say_num(
                                                 Armor[v_4].defense_rating);
@@ -2263,7 +2263,7 @@ void ReportWin::draw_labs() {
             for (v_4 = 0; v_4 < 29; v_4++) {
                 if (Ability[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x12C / 4);
+                        say_label(75);
                         say_colon();
                     } else {
                         say_comma();
@@ -2293,7 +2293,7 @@ void ReportWin::draw_labs() {
                 if ((VehPrototypes[v_4_L2454].flags & 1)
                     && VehPrototypes[v_4_L2454].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x318 / 4);
+                        say_label(198);
                         say_colon();
                     } else {
                         say_comma();
@@ -2323,7 +2323,7 @@ void ReportWin::draw_labs() {
                 if (LAB_TECH_ID(facility.preq_tech) == tech
                     || LAB_TECH_ID(facility.free_tech) == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x110 / 4);
+                        say_label(68);
                         say_colon();
                     } else {
                         say_comma();
@@ -2345,7 +2345,7 @@ void ReportWin::draw_labs() {
                     }
                     if (LAB_TECH_ID(facility.free_tech) == tech) {
                         space();
-                        say_label(0x4DC / 4);
+                        say_label(311);
                         paren_off();
                     }
                 }
@@ -2373,7 +2373,7 @@ void ReportWin::draw_labs() {
                     if (SocialCategories[v_4].preq_tech[j]
                         == static_cast<const volatile int &>(tech)) {
                         if (!StringTemp[0]) {
-                            say_label(0x118 / 4);
+                            say_label(70);
                             say_colon();
                         } else {
                             say_comma();
@@ -2405,7 +2405,7 @@ void ReportWin::draw_labs() {
             for (v_4 = 0; v_4 < 7; v_4++) {
                 if (Citizen[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        say_label(0x4CC / 4);
+                        say_label(307);
                         say_colon();
                     } else {
                         say_comma();
@@ -2823,7 +2823,7 @@ void ReportWin::draw_energy() {
     says(Players[faction].formal_name_faction);
     CharUpperA(StringTemp);
     space();
-    say_label(0xA98 / 4);
+    say_label(678);
     says("]");
     --title.top;
     --title.bottom;
@@ -2833,7 +2833,7 @@ void ReportWin::draw_energy() {
 
     clear();
     says("[");
-    say_label(0xB9C / 4);
+    say_label(743);
     says("]");
     --account_head.top;
     --account_head.bottom;
@@ -2848,7 +2848,7 @@ void ReportWin::draw_energy() {
     // Reserves.
     clear();
     says("{");
-    say_label(0xE4 / 4);
+    say_label(57);
     say_colon();
     write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
@@ -2863,7 +2863,7 @@ void ReportWin::draw_energy() {
     rect1_.top += report_line_height_;
     clear();
     says("{");
-    say_label(0x5F4 / 4);
+    say_label(381);
     say_colon();
     write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
@@ -2877,7 +2877,7 @@ void ReportWin::draw_energy() {
     rect1_.top += report_line_height_;
     clear();
     says("{");
-    say_label(0x5F8 / 4);
+    say_label(382);
     say_colon();
     write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
@@ -2892,7 +2892,7 @@ void ReportWin::draw_energy() {
     rect1_.top += report_line_height_;
     clear();
     says("{");
-    say_label(0x5FC / 4);
+    say_label(383);
     say_colon();
     write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
@@ -2916,8 +2916,8 @@ void ReportWin::draw_energy() {
         // conditional expression keeps the unit's symbol counter (an if/else
         // costs the ReportIF::on_iface_button_clicked/sat_attack canaries).
         (Players[faction].rule_flags & 0x80)
-            ? says(label_get(0x1194 / 4))
-            : say_label(0x708 / 4);
+            ? says(label_get(1125))
+            : say_label(450);
         say_colon();
         says("}");
         CharUpperA(StringTemp);
@@ -2926,7 +2926,7 @@ void ReportWin::draw_energy() {
         says("{");
         say_num(PlayersData[faction].sanction_turns);
         space();
-        say_label(0x71C / 4);
+        say_label(455);
         says("}");
         write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
     }
@@ -2972,7 +2972,7 @@ void ReportWin::draw_energy() {
         clear();
         if (has_treaty(faction, other, 0x10)) {
             says("*");
-            say_label(0x604 / 4);
+            say_label(385);
             space();
         } else if ((PlayersData[faction].loan_balance[other] != 0
                     && PlayersData[other].sanction_turns != 0)
@@ -2983,7 +2983,7 @@ void ReportWin::draw_energy() {
             // parameter, an allocator candidate, so it makes no round-robin
             // pick and get_title/get_name/get_noun below take eax/edx/ecx as
             // in the image (BACKEND 83; Mac twin: both arms Strings::get).
-            say_label(0x708 / 4);
+            say_label(450);
             space();
         }
         parse_says(3, StringTemp, -1, -1);
@@ -3017,7 +3017,7 @@ void ReportWin::draw_energy() {
     rect1_.top += report_line_height_;
     clear();
     says("{");
-    say_label(0xEFC / 4);
+    say_label(959);
     say_colon();
     write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
@@ -3027,7 +3027,7 @@ void ReportWin::draw_energy() {
         says("+");
     }
     say_num(NetIncomeGlobal);
-    say_label(0x5EC / 4);
+    say_label(379);
     says("}");
     write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
@@ -3071,7 +3071,7 @@ void ReportWin::draw_energy() {
         say_base(StringTemp, base_id);
         CharUpperA(StringTemp);
         space();
-        say_label(0xA98 / 4);
+        say_label(678);
         says("]");
         --list_head.top;
         --list_head.bottom;
@@ -3127,7 +3127,7 @@ void ReportWin::draw_energy() {
         list->item(" | ", 99999998);
         clear();
         says("{");
-        say_label(0xA9C / 4);
+        say_label(679);
         say_colon();
         says("|");
         if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
@@ -3147,7 +3147,7 @@ void ReportWin::draw_energy() {
         say_facility(StringTemp, facility, 0);
         CharUpperA(StringTemp);
         space();
-        say_label(0x160 / 4);
+        say_label(88);
         says("]");
         CharUpperA(StringTemp);
         --list_head.top;
@@ -3185,7 +3185,7 @@ void ReportWin::draw_energy() {
         list->item(" | ", 99999998);
         clear();
         says("{");
-        say_label(0xA9C / 4);
+        say_label(679);
         say_colon();
         says("|");
         if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
@@ -3336,7 +3336,7 @@ void ReportWin::draw_ops() {
     // reused by is_alien_faction(faction) in the 0x8B4 page below.
     says(get_adjective(faction));
     space();
-    say_label(0xACC / 4);
+    say_label(691);
     if (selected_topic_) {
         // Image: three separate strcats, not one " - " literal.
         space();
@@ -3346,28 +3346,28 @@ void ReportWin::draw_ops() {
         // tail is VC6 cross-jumping.
         switch (selected_topic_) {
         case 1:
-            say_label(0xA0 / 4);
+            say_label(40);
             break;
         case 2:
-            say_label(0xA4 / 4);
+            say_label(41);
             break;
         case 3:
-            say_label(0xE4 / 4);
+            say_label(57);
             break;
         case 4:
-            say_label(0xAAC / 4);
+            say_label(683);
             break;
         case 5:
-            say_label(0xAB0 / 4);
+            say_label(684);
             break;
         case 6:
-            say_label(0xAB4 / 4);
+            say_label(685);
             break;
         case 7:
-            say_label(0xFC / 4);
+            say_label(63);
             break;
         case 8:
-            say_label(0xAB8 / 4);
+            say_label(686);
             break;
         }
     }
@@ -3470,19 +3470,19 @@ void ReportWin::draw_ops() {
             // sorted base id (Bases[list_index]).
             set_text_color(base_text_color(list_index),
                 -1, 1, 1);
-            say_label(0xE08 / 4);
+            say_label(898);
             CharUpperA(StringTemp);
         } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
             for (int status_priority = 0; status_priority < 4; ++status_priority) {
                 if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & (0x1000000u << status_priority)) {
                     set_text_color(mandate_color(status_priority), -1, 1, 1);
-                    say_label(0x824 / 4 + status_priority);
+                    say_label(521 + status_priority);
                     break;
                 }
             }
         } else {
             set_text_color(0xE1, -1, 1, 1);
-            say_label(0xBFC / 4);
+            say_label(767);
         }
         write_l(StringTemp, rect1_.left + 20, text.bottom - report_line_height_ - 1);
         rect1_.left += 192;
@@ -3544,9 +3544,9 @@ void ReportWin::draw_ops() {
             // 0x0049E26D/0x0049E2F2 read Base+0xD4 (mineral_surplus), not
             // mineral_surplus_final (+0x98).
             if (BaseCurrent->surplus[RSC_MINERALS] <= 0) {
-                say_label(0x10C / 4);
+                say_label(67);
             } else {
-                say_label(0xC4 / 4);
+                say_label(49);
                 say_colon();
                 space();
                 if (cost > BaseCurrent->minerals_accumulated) {
@@ -3672,7 +3672,7 @@ void ReportWin::draw_projects() {
     says(get_adjective(viewer));
     CharUpperA(StringTemp);
     space();
-    say_label(0xAD0 / 4);
+    say_label(692);
     says("]");
     --title.top;
     --title.bottom;
@@ -3789,7 +3789,7 @@ void ReportWin::draw_projects() {
                     if (mode < 2) {
                         set_text_color(0xF9, -1, 1, 1);
                         set_text_color3(0xF9, -1, 1, 1);
-                        say_label(0x6BC / 4);
+                        say_label(431);
                     } else {
                         says(get_noun(Bases[base_id].faction_id_current));
                     }
@@ -3837,7 +3837,7 @@ void ReportWin::draw_sat() {
     says(get_adjective(faction_id));
     CharUpperA(StringTemp);
     space();
-    say_label(0xAD4 / 4);
+    say_label(693);
     says("]");
     --title.top;
     --title.bottom;
@@ -3941,7 +3941,7 @@ void ReportWin::draw_sat() {
             set_font(ReportIfGlobal.font14_s1_, 0, 0, 0);
             set_text_color(0xE1, -1, 1, 1);
             clear();
-            say_label(0xCC4 / 4);
+            say_label(817);
             // Genuine original: passes right/bottom as width/height.
             write_cent(StringTemp, rect1_.left, rect1_.top,
                                      rect1_.right, rect1_.bottom);
@@ -4292,7 +4292,7 @@ void ReportWin::draw_security() {
     says(get_adjective(faction_id));
     CharUpperA(StringTemp);
     space();
-    say_label(0xAD8 / 4);
+    say_label(694);
     says("]");
     --title.top;
     --title.bottom;
@@ -4383,18 +4383,18 @@ void ReportWin::draw_security() {
         say_num(PlayersData[faction_id].proto_id_active[id] > 250
             ? 0 : PlayersData[faction_id].proto_id_active[id]);
         space();
-        say_label(0x614 / 4);
+        say_label(389);
         say_comma();
         says("}");
         say_num(PlayersData[faction_id].proto_id_queue[id] > 250
             ? 0 : PlayersData[faction_id].proto_id_queue[id]);
         space();
-        say_label(0x618 / 4);
+        say_label(390);
         say_comma();
         says("[");
         say_num(PlayersData[faction_id].proto_id_lost[id]);
         space();
-        say_label(0x61C / 4);
+        say_label(391);
         says("]");
         write_right_l(StringTemp, rect1_.right - 2, text_y);
         rect1_.top += 43;
@@ -4422,7 +4422,7 @@ void ReportWin::draw_score() {
     says(get_adjective(faction));
     CharUpperA(StringTemp);
     space();
-    say_label(0xADC / 4);
+    say_label(695);
     says("]");
     --title.top;
     --title.bottom;
@@ -4447,13 +4447,13 @@ void ReportWin::draw_score() {
             if (total > own) {
                 say_num(own);
                 space();
-                say_label(0xE0C / 4);
+                say_label(899);
                 write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
                 clear();
                 say_num(total - own);
                 space();
-                say_label(0x1030 / 4);
+                say_label(1036);
                 write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_ * 3 / 2;
                 clear();
@@ -4467,10 +4467,10 @@ void ReportWin::draw_score() {
         // Mac witness (draw_score__9ReportWinFv +0x3d4): the item-7 test
         // follows the item-6 block, and every arm makes its own strcat.
         if (item == 7) {
-            if (GameDataStateStorage.fields_.game_state_ & 0x200000) say_label(0xE70 / 4);
-            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) say_label(0xE88 / 4);
-            else if (PlayersData[faction].flags & 0x100000) say_label(0x1198 / 4);
-            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) say_label(0xE10 / 4);
+            if (GameDataStateStorage.fields_.game_state_ & 0x200000) say_label(924);
+            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) say_label(930);
+            else if (PlayersData[faction].flags & 0x100000) say_label(1126);
+            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) say_label(900);
             else says(TextBufferGetPtr);
         } else {
             says(TextBufferGetPtr);
@@ -4491,11 +4491,11 @@ void ReportWin::draw_score() {
         item = 5;
         clear();
         if (MapNativeLifeForms) {
-            say_label(0x908 / 4);
+            say_label(578);
             space();
             says("+25%");
         } else {
-            say_label(0x904 / 4);
+            say_label(577);
             space();
             says("-25%");
         }
@@ -4512,7 +4512,7 @@ void ReportWin::draw_score() {
         && PlayersData[faction].score_total > 0) {
         rect1_.top += report_line_height_;
         clear();
-        say_label(0x1044 / 4);
+        say_label(1041);
         CharUpperA(StringTemp);
         write_l(StringTemp, rect1_.left, rect1_.top);
         clear();
@@ -4523,7 +4523,7 @@ void ReportWin::draw_score() {
     rect1_.top += report_line_height_;
     clear();
     says("{");
-    say_label(0x6C0 / 4);
+    say_label(432);
     says("}");
     write_l(StringTemp, rect1_.left, rect1_.top);
     clear();
@@ -4539,9 +4539,9 @@ void ReportWin::draw_score() {
             clear();
             if (PlayersData[faction].score_items_[7]) {
                 // Genuine original: this label is built but never drawn.
-                say_label(0xE10 / 4);
+                say_label(900);
             } else {
-                say_label(0xE14 / 4);
+                say_label(901);
                 for (int other = 1; other < 8; ++other) {
                     if (other == faction) continue;
                     compute_score(other, 0, 0, 0);
@@ -4550,7 +4550,7 @@ void ReportWin::draw_score() {
                         paren_on();
                         says(get_name(other));
                         space();
-                        say_label(0x101C / 4);
+                        say_label(1031);
                         paren_off();
                         break;
                     }
@@ -4570,30 +4570,30 @@ void ReportWin::draw_score() {
                 most = most_objectives(&leader, &pacts);
                 if (objectives >= max(0, most)) {
                     if (pacts) {
-                        say_label(0x102C / 4);
+                        say_label(1035);
                         outcome = 2;
                     } else {
-                        say_label(0xE10 / 4);
+                        say_label(900);
                         outcome = 1;
                     }
                 } else {
-                    say_label(0xE14 / 4);
+                    say_label(901);
                     if (leader > 0) {
                         space();
                         paren_on();
                         says(get_name(leader));
                         space();
-                        say_label(0x101C / 4);
+                        say_label(1031);
                         paren_off();
                     }
                     outcome = 0;
                 }
             } else if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000)
                        >= ScenarioSave.objective_req_victory) {
-                say_label(0xE10 / 4);
+                say_label(900);
                 outcome = 1;
             } else if (PlayersData[faction].score_items_[8] == 0) {
-                say_label(0xE14 / 4);
+                say_label(901);
                 outcome = 0;
             }
             // Genuine original: a nonzero item 8 here leaves `outcome` as the
@@ -4637,7 +4637,7 @@ void ReportWin::draw_score() {
         set_text_color(0xF9, -1, 1, 1);
         set_font(ReportIfGlobal.font32_, 0, 0, 0);
         clear();
-        say_label(0x1060 / 4);
+        say_label(1048);
         says("!");
         write_cent(StringTemp, rect1_.left, energy_panel_rect_.bottom - 50,
                                  rect1_.right, 50);
@@ -4662,7 +4662,7 @@ void ReportWin::draw_intel() {
     says(get_adjective(viewer));
     CharUpperA(StringTemp);
     space();
-    say_label(0xAE0 / 4);
+    say_label(696);
     says("]");
     --title.top;
     --title.bottom;
@@ -4684,7 +4684,7 @@ void ReportWin::draw_intel() {
     space();
     says(get_name(subject));
     space();
-    say_label(0x2D0 / 4);
+    say_label(180);
     space();
     says(get_noun(subject));
     says("]");
@@ -4693,32 +4693,32 @@ void ReportWin::draw_intel() {
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
-    report_intel_label(0xE98 / 4);
+    report_intel_label(934);
     const unsigned int relation = PlayersData[viewer].diplo_treaties[subject];
     if (relation & 0x17) {
-        if (relation & 0x10) say_label(0x358 / 4);
-        else if (relation & 1) say_label(0x34C / 4);
-        else if (relation & 2) say_label(0x350 / 4);
-        else if (relation & 4) say_label(0x354 / 4);
+        if (relation & 0x10) say_label(214);
+        else if (relation & 1) say_label(211);
+        else if (relation & 2) say_label(212);
+        else if (relation & 4) say_label(213);
     }
     write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
-    report_intel_label(0xE94 / 4);
+    report_intel_label(933);
     say_special(StringTemp, table_text(Mood[get_mood(DiploFriction)]), subject);
     CharUpperA(StringTemp);
     write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
-    report_intel_label(0x5A0 / 4);
-    if (PlayersData[subject].ai_fight > 0) say_label(0x5A4 / 4);
-    else if (PlayersData[subject].ai_fight < 0) say_label(0x5AC / 4);
-    else say_label(0x5A8 / 4);
+    report_intel_label(360);
+    if (PlayersData[subject].ai_fight > 0) say_label(361);
+    else if (PlayersData[subject].ai_fight < 0) say_label(363);
+    else say_label(362);
     CharUpperA(StringTemp);
     write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     clear();
     says("[");
-    say_label(0x5B0 / 4);
+    say_label(364);
     CharUpperA(StringTemp);
     say_colon();
     space();
@@ -4726,26 +4726,26 @@ void ReportWin::draw_intel() {
     says("]");
     int priorities = 0;
     if (PlayersData[subject].ai_growth) {
-        say_label(0x824 / 4);
+        say_label(521);
         priorities = 1;
     }
     if (PlayersData[subject].ai_tech) {
         if (priorities) say_comma();
-        say_label(0x828 / 4);
+        say_label(522);
         ++priorities;
     }
     if (PlayersData[subject].ai_wealth) {
         if (priorities) say_comma();
-        say_label(0x82C / 4);
+        say_label(523);
         ++priorities;
     }
     if (PlayersData[subject].ai_power) {
         if (priorities) say_comma();
-        say_label(0x830 / 4);
+        say_label(524);
     }
     write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
-    report_intel_label(0x5C0 / 4);
+    report_intel_label(368);
     int shown = 0;
     // A one-trip loop over the ideology entry: the image keeps shown at the
     // join (xor ecx,ecx; mov ecx,1; test ecx,ecx; je), which VC6 threads away
@@ -4774,12 +4774,12 @@ void ReportWin::draw_intel() {
             break;
         }
     }
-    report_intel_label(0x5C4 / 4);
+    report_intel_label(369);
     say_base(StringTemp, headquarters);
     CharUpperA(StringTemp);
     write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
-    report_intel_label(0xE4 / 4);
+    report_intel_label(57);
     say_num(PlayersData[subject].energy_reserves);
     if (informed) {
         write_l(StringTemp, text_x, rect1_.top);
@@ -4788,7 +4788,7 @@ void ReportWin::draw_intel() {
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
         clear();
         says("[");
-        say_label(0x254 / 4);
+        say_label(149);
         say_colon();
         says("]");
         say_tech(PlayersData[subject].tech_id_researching, 0);
@@ -4800,7 +4800,7 @@ void ReportWin::draw_intel() {
     if (!(Players[subject].rule_flags & RFLAG_ALIEN)) {
         clear();
         says("[");
-        say_label(0xF00 / 4);
+        say_label(960);
         CharUpperA(StringTemp);
         say_colon();
         space();
@@ -4830,26 +4830,26 @@ void ReportWin::draw_intel() {
             (!informed && faction != viewer && !has_treaty(viewer, faction, 1))) continue;
         clear();
         if (has_treaty(subject, faction, 0x10)) {
-            say_label(0x358 / 4); space();
-            say_label(0x5C8 / 4);
+            say_label(214); space();
+            say_label(370);
         } else if (has_treaty(subject, faction, 1)) {
             says(get_pact(subject)); space();
-            say_label(0x43C / 4);
+            say_label(271);
         } else if (has_treaty(subject, faction, 2)) {
             // Mac twin: each arm writes its own 0x5CC tail (VC6 cross-jumps them).
-            say_label(0x350 / 4); space();
-            say_label(0x5CC / 4);
+            say_label(212); space();
+            say_label(371);
         } else {
-            if (has_treaty(subject, faction, 0x10000)) { say_label(0x5D0 / 4); space(); }
-            say_label(0x354 / 4); space();
-            say_label(0x5CC / 4);
+            if (has_treaty(subject, faction, 0x10000)) { say_label(372); space(); }
+            say_label(213); space();
+            say_label(371);
         }
         space();
         says(get_title(faction));
         space();
         says(get_name(faction));
         space();
-        say_label(0x2D0 / 4);
+        say_label(180);
         space();
         says(get_noun(faction));
         write_l(StringTemp, text_x + 125, rect1_.top);
@@ -5312,7 +5312,7 @@ void ReportIF::on_status(int mode) {
         // Seven category buttons (0x4A42B8..0x4A4391).
         for (int topic = 0; topic <= 6; ++topic) {
             clear();
-            say_label(0x2B1 + topic);
+            say_label(689 + topic);
             flatButtonsB_[topic].init(0, topic + 2, report_category_positions_[topic],
                            report_category_center_, spritesA_[0].width(),
                            spritesA_[0].height(), &MainInterfaceGlobal, 0);
@@ -5355,7 +5355,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton3_.GraphicWin::redraw();
         clear();
-        strcat(StringTemp, label_get(0x299));
+        strcat(StringTemp, label_get(665));
         make_rect(&draw_workspace_rect_, center + 1, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton2_.init(StringTemp, 9, &draw_workspace_rect_, &window, 0);
@@ -5368,7 +5368,7 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup1_.init(2, 0);
         clear();
-        strcat(StringTemp, label_get(0x175));
+        strcat(StringTemp, label_get(373));
         // The image halves draw_width_ signed (cdq/sar 0x4A45B0); the casts on
         // the int field are kept for the unit's symbol counter.
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
@@ -5377,7 +5377,7 @@ void ReportIF::on_status(int mode) {
         flatButton1_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
         clear();
-        strcat(StringTemp, label_get(0x176));
+        strcat(StringTemp, label_get(374));
         make_rect(&draw_workspace_rect_,
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
@@ -5394,14 +5394,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup2_.init(4, 0);
         clear();
-        strcat(StringTemp, label_get(0x1EE));
+        strcat(StringTemp, label_get(494));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                                  draw_width_ / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
         clear();
-        strcat(StringTemp, label_get(0x2AA));
+        strcat(StringTemp, label_get(682));
         make_rect(&draw_workspace_rect_,
                                  draw_x_ + draw_width_ / 2 + 1, draw_y_,
                                  draw_width_ / 2, 20);
@@ -5418,14 +5418,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&panel) - 6;
         window.buttonGroup1_.init(4, 0);
         clear();
-        strcat(StringTemp, label_get(0x2E8));
+        strcat(StringTemp, label_get(744));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
         window.flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton4_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(0x2E9));
+        strcat(StringTemp, label_get(745));
         set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 3,
                         draw_y_, draw_x_ + draw_width_ / 3 * 2,
                         draw_y_ + 20);
@@ -5433,7 +5433,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton5_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(0x3F));
+        strcat(StringTemp, label_get(63));
         set_rect(&draw_workspace_rect_,
                         draw_x_ + draw_width_ / 3 * 2 + 2, draw_y_,
                         draw_x_ + draw_width_, draw_y_ + 20);
@@ -5452,14 +5452,14 @@ void ReportIF::on_status(int mode) {
         draw_width_ = rect_width(&panel) - 6;
         window.buttonGroup2_.init(6, 0);
         clear();
-        strcat(StringTemp, label_get(0x32C));
+        strcat(StringTemp, label_get(812));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + draw_width_ / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
         window.flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton7_.BaseButton::hide();
         clear();
-        strcat(StringTemp, label_get(0x32D));
+        strcat(StringTemp, label_get(813));
         set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton8_.init(StringTemp, 0xD3D, &draw_workspace_rect_, &window, 0);
@@ -5471,7 +5471,7 @@ void ReportIF::on_status(int mode) {
 
         // Full-width window button (0x4A4E1C..0x4A4EFA).
         clear();
-        strcat(StringTemp, label_get(0x32E));
+        strcat(StringTemp, label_get(814));
         set_rect(&draw_workspace_rect_, frame.left, panel.bottom - 26,
                         frame.right, panel.bottom - 6);
         window.flatButton9_.init(StringTemp, 0xD3E, &draw_workspace_rect_, &window, 0);
@@ -5625,7 +5625,7 @@ void ReportIF::on_status(int mode) {
                 space();
                 says(get_name(leader));
                 space();
-                say_label(0xB4);
+                say_label(180);
                 space();
                 says(get_noun(leader));
                 if (leader < ConsoleGlobal.faction_id_) {
@@ -6332,7 +6332,7 @@ void ReportIF::draw_labs() {
                 say_tech(best, 0);
                 says("|");
                 says("[");
-                say_label(0x275 + (levels[best] & 3));
+                say_label(629 + (levels[best] & 3));
                 space();
                 say_num(levels[best] >> 2);
                 says("]");
@@ -6361,7 +6361,7 @@ void ReportIF::draw_labs() {
                     say_num(scaled % 100 / 10);
                 }
                 paren_off();
-                say_label(0x17B);
+                say_label(379);
                 list->item(StringTemp, base + 0x400);
             }
         }
@@ -6390,11 +6390,11 @@ void ReportIF::draw_labs() {
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B1);
+    say_label(689);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -6403,7 +6403,7 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     clear();
-    say_label(0x178);
+    say_label(376);
     say_colon();
     int rate = tech_rate(report_faction_id_);
     say_num(rate);
@@ -6411,7 +6411,7 @@ void ReportIF::draw_labs() {
     space();
     space();
     space();
-    say_label(0x179);
+    say_label(377);
     say_colon();
     say_num(PlayersData[report_faction_id_].tech_accumulated);
     if (monitor_mode_) {
@@ -6424,7 +6424,7 @@ void ReportIF::draw_labs() {
         draw_y_ += line_advance_;
         clear();
     }
-    say_label(0x17A);
+    say_label(378);
     say_colon();
     energy_compute(report_faction_id_, 0);
     say_num(EnergyLabsTotal / 100);
@@ -6456,7 +6456,7 @@ void ReportIF::draw_labs() {
         say_num(PlayersData[report_faction_id_].theory_of_everything);
     } else {
         MainInterfaceGlobal.set_text_color3(0xE1, -1, 1, 1);
-        say_label(0x2C0);
+        say_label(704);
     }
     says("]");
     draw_y_ += 4;
@@ -6513,7 +6513,7 @@ void ReportIF::draw_labs() {
     draw_y_ += 15;
     MainInterfaceGlobal.set_text_color3(mandate_color(0), -1, 1, 1);
     says("[");
-    say_label(0x209);
+    say_label(521);
     space();
     space();
     space();
@@ -6535,7 +6535,7 @@ void ReportIF::draw_labs() {
     draw_y_ += 15;
     MainInterfaceGlobal.set_text_color3(mandate_color(1), -1, 1, 1);
     says("[");
-    say_label(0x20A);
+    say_label(522);
     space();
     space();
     space();
@@ -6557,7 +6557,7 @@ void ReportIF::draw_labs() {
     draw_y_ += 15;
     MainInterfaceGlobal.set_text_color3(mandate_color(2), -1, 1, 1);
     says("[");
-    say_label(0x20B);
+    say_label(523);
     space();
     space();
     space();
@@ -6579,7 +6579,7 @@ void ReportIF::draw_labs() {
     draw_y_ += 15;
     MainInterfaceGlobal.set_text_color3(mandate_color(3), -1, 1, 1);
     says("[");
-    say_label(0x20C);
+    say_label(524);
     space();
     space();
     space();
@@ -6625,9 +6625,9 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
-    say_label(0xBE);
+    say_label(190);
     space();
-    say_label(0x2E6);
+    say_label(742);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
@@ -6659,7 +6659,7 @@ void ReportIF::draw_energy() {
             says(" = ");
             if (Bases[base].energy_total_[0] >= BaseFacilityMaintenance[base]) says("+");
             say_num(Bases[base].energy_total_[0] - BaseFacilityMaintenance[base]);
-            say_label(0x17B);
+            say_label(379);
             bases->item(StringTemp, base + 0x400);
         }
     }
@@ -6690,11 +6690,11 @@ void ReportIF::draw_energy() {
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B2);
+    say_label(690);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -6703,7 +6703,7 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     clear();
-    say_label(0x39);
+    say_label(57);
     say_colon();
     say_num(PlayersData[report_faction_id_].energy_reserves);
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
@@ -6719,7 +6719,7 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
-    say_label(0x3C2);
+    say_label(962);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
@@ -6755,7 +6755,7 @@ void ReportIF::draw_energy() {
             } else {
                 say_num(fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility]);
             }
-            say_label(0x17B);
+            say_label(379);
             facilities->item(StringTemp, facility);
         }
     }
@@ -7157,7 +7157,7 @@ void ReportIF::draw_projects() {
     MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
-    say_label(0x32A);
+    say_label(810);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
@@ -7190,7 +7190,7 @@ void ReportIF::draw_projects() {
         }
     } else if (ReportWinGlobal.shared_report_selection() + 1 == 0) {
         clear();
-        say_label(0x32B);
+        say_label(811);
         MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
         MainInterfaceGlobal.wrap(StringTemp, draw_workspace_rect_.left,
             draw_workspace_rect_.top,
@@ -7214,11 +7214,11 @@ void ReportIF::draw_projects() {
     }
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B4);
+    say_label(692);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -7242,7 +7242,7 @@ void ReportIF::draw_projects() {
     MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
-    say_label(0x3C3);
+    say_label(963);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -7340,7 +7340,7 @@ void ReportIF::draw_sat() {
         MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, 0);
         clear();
         says("[");
-        say_label(0x3C6);
+        say_label(966);
         says("]");
         MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         for (i = 1; i < 8; ++i) {
@@ -7377,11 +7377,11 @@ void ReportIF::draw_sat() {
     }
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B5);
+    say_label(693);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -7447,7 +7447,7 @@ void ReportIF::draw_sat() {
         MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, 0);
         clear();
         says("[");
-        say_label(0x3C7);
+        say_label(967);
         says("]");
         MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         draw_x_ = right_frame_rect_.left + 9;
@@ -7597,7 +7597,7 @@ void ReportIF::draw_security() {
     MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
-    say_label(0x38A);
+    say_label(906);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
@@ -7631,7 +7631,7 @@ void ReportIF::draw_security() {
             lost += PlayersData[report_faction_id_].proto_id_lost[prototype_id];
         }
         clear();
-        say_label(0x38B + filter);
+        say_label(907 + filter);
         MainInterfaceGlobal.write_l(StringTemp, draw_x_, draw_y_);
         clear();
         say_num(active);
@@ -7665,11 +7665,11 @@ void ReportIF::draw_security() {
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B6);
+    say_label(694);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -7694,7 +7694,7 @@ void ReportIF::draw_security() {
     MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
-    say_label(0x3BB);
+    say_label(955);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     flatButton12_.show(0);
@@ -7743,12 +7743,12 @@ void ReportIF::draw_score() {
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B7);
+    say_label(695);
 
     if (monitor_mode_ != 0) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -7810,7 +7810,7 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
-    say_label(0x175);
+    say_label(373);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
@@ -7857,11 +7857,11 @@ void ReportIF::draw_intel() {
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
-    say_label(0x2B8);
+    say_label(696);
     if (monitor_mode_) {
         say_comma();
         space();
-        say_label(0x2DA);
+        say_label(730);
         space();
         say_year(StringTemp);
     }
@@ -7877,7 +7877,7 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
-    say_label(0x176);
+    say_label(374);
     says("]");
     MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,

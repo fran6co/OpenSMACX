@@ -1313,7 +1313,7 @@ void __cdecl say_loc(char *text, int x, int y, int want_name, int trailer_mode,
             if (base_id < 0) {
                 goto trailer;
             }
-            strcat(text, label_get(0xf8 / 4));
+            strcat(text, label_get(62));
             strcat_space(text);
         } else {
             goto skip_first_check;
@@ -1324,7 +1324,7 @@ void __cdecl say_loc(char *text, int x, int y, int want_name, int trailer_mode,
     }
 skip_first_check:
     if (want_coords != 0) {
-        strcat(text, label_get(0x20 / 4));
+        strcat(text, label_get(8));
         strcat_space(text);
     }
     strcat(text, Bases[base_id].name_string);

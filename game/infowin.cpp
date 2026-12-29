@@ -220,7 +220,7 @@ void InfoWin::setup_text() {
                 && (GameDataStateStorage.fields_.game_state_ & 0x80
                     || !(GameDataStateStorage.fields_.game_rules_ & 0x200))) {
                 clear(text);
-                says(text, label_get(0x6A));
+                says(text, label_get(106));
                 strcat_colon(text);
                 says(text, "{");
                 says(text, table_text(
@@ -244,7 +244,7 @@ void InfoWin::setup_text() {
             }
             say_num(text, NetIncomeGlobal);
             says(text, "/");
-            says(text, label_get(0x30));
+            says(text, label_get(48));
             paren_off(text);
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -268,7 +268,7 @@ void InfoWin::setup_text() {
                 paren_on(text);
                 say_num(text, TurnsToNextTech);
                 strcat_space(text);
-                says(text, label_get(0x31));
+                says(text, label_get(49));
                 paren_off(text);
             }
             says(text, "}");
@@ -312,7 +312,7 @@ void InfoWin::setup_text() {
                 strcpy(row_text_[pane][k++], text);
             }
             clear(text);
-            says(text, label_get(0x3BF));
+            says(text, label_get(959));
             strcat_colon(text);
             says(text, "{");
             say_num(text, NetIncomeGlobal);
@@ -338,13 +338,13 @@ void InfoWin::setup_text() {
             strcpy(row_text_[pane][k++], text);
             clear(text);
             if (has_treaty(faction, other, 1)) {
-                says(text, label_get(0xD3));
+                says(text, label_get(211));
             } else if (has_treaty(faction, other, 2)) {
-                says(text, label_get(0xD4));
+                says(text, label_get(212));
             } else if (has_treaty(faction, other, 4)) {
-                says(text, label_get(0xD5));
+                says(text, label_get(213));
             } else if (has_treaty(faction, other, 0x10)) {
-                says(text, label_get(0xD6));
+                says(text, label_get(214));
             }
             // The image tests the buffer address itself (0x00456EE2), not its
             // first character, so the treaty row is always published.
@@ -366,7 +366,7 @@ void InfoWin::setup_text() {
             says(text, get_name(faction));
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0xDE));
+            says(text, label_get(222));
             strcat_colon(text);
             says(text, "{");
             say_special(text, table_text(
@@ -374,7 +374,7 @@ void InfoWin::setup_text() {
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0xDF));
+            says(text, label_get(223));
             strcat_colon(text);
             says(text, "{");
             say_special(text, table_text(
@@ -382,7 +382,7 @@ void InfoWin::setup_text() {
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0x3C0));
+            says(text, label_get(960));
             strcat_colon(text);
             says(text, "{");
             say_num(text, council_votes(faction));
@@ -402,7 +402,7 @@ void InfoWin::setup_text() {
                 }
             }
             clear(text);
-            says(text, label_get(0x41C / 4));
+            says(text, label_get(263));
             strcat_colon(text);
             says(text, "{");
             says(text, get_title(best));
@@ -421,7 +421,7 @@ void InfoWin::setup_text() {
                 }
             }
             clear(text);
-            says(text, label_get(0x420 / 4));
+            says(text, label_get(264));
             strcat_colon(text);
             says(text, "{");
             says(text, get_title(best));
@@ -440,7 +440,7 @@ void InfoWin::setup_text() {
                 }
             }
             clear(text);
-            says(text, label_get(0x424 / 4));
+            says(text, label_get(265));
             strcat_colon(text);
             says(text, "{");
             says(text, get_title(best));
@@ -459,7 +459,7 @@ void InfoWin::setup_text() {
                 }
             }
             clear(text);
-            says(text, label_get(0x4F0 / 4));
+            says(text, label_get(316));
             strcat_colon(text);
             says(text, "{");
             says(text, get_title(best));
@@ -488,7 +488,7 @@ void InfoWin::setup_text() {
                 }
             }
             clear(text);
-            says(text, label_get(0x97C / 4));
+            says(text, label_get(607));
             strcat_colon(text);
             says(text, "{");
             says(text, get_title(best));
@@ -499,7 +499,7 @@ void InfoWin::setup_text() {
             // Signed test in the image (test/jle, 0x004577F4).
             if ((int)GameDataStateStorage.fields_.top_human_faction_ > 0) {
                 clear(text);
-                says(text, label_get(0x428 / 4));
+                says(text, label_get(266));
                 strcat_colon(text);
                 says(text, "{");
                 says(text, get_title(GameDataStateStorage.fields_.faction_rankings_[7]));
@@ -520,7 +520,7 @@ void InfoWin::setup_text() {
                 says(text, label_get(899));
                 CharUpperA(text);
             } else {
-                says(text, label_get(0x1B8));
+                says(text, label_get(440));
             }
             strcpy(row_text_[pane][k++], text);
             {
@@ -579,7 +579,7 @@ void InfoWin::setup_text() {
                 says(text, label_get(899));
                 CharUpperA(text);
             } else {
-                says(text, label_get(0x1B8));
+                says(text, label_get(440));
             }
             strcpy(row_text_[pane][k++], text);
             {
@@ -649,36 +649,36 @@ void InfoWin::setup_text() {
         case 7:
             clear(text);
             line_height = 0;
-            says(text, label_get(0x6AC / 4));
+            says(text, label_get(427));
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0x6A8 / 4));
+            says(text, label_get(426));
             strcat_colon(text);
             says(text, "{");
             says(text, MapFilePath);
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0x6A4 / 4));
+            says(text, label_get(425));
             strcat_colon(text);
             switch (MapEditorPaintId) {
             case 0:
-                says(text, label_get(0xEBC / 4));
+                says(text, label_get(943));
                 break;
             case 1:
-                says(text, label_get(0xEC0 / 4));
+                says(text, label_get(944));
                 break;
             case 2:
-                says(text, label_get(0xEC4 / 4));
+                says(text, label_get(945));
                 break;
             case 3:
-                says(text, label_get(0xEC8 / 4));
+                says(text, label_get(946));
                 break;
             case 4:
-                says(text, label_get(0xECC / 4));
+                says(text, label_get(947));
                 break;
             case 5:
-                says(text, label_get(0xED0 / 4));
+                says(text, label_get(948));
                 break;
             case 26:
                 says(text, table_text(Natural[2].name_short));
@@ -698,32 +698,32 @@ void InfoWin::setup_text() {
             }
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0x684 / 4));
+            says(text, label_get(417));
             strcat_colon(text);
             if (MapEditorBrushId == 1) {
-                says(text, label_get(0x688 / 4));
+                says(text, label_get(418));
             } else {
                 say_num(text, MapEditorBrushId ? MapEditorBrushId - 1 : 0);
             }
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0xD7C / 4));
+            says(text, label_get(863));
             strcat_colon(text);
             say_num(text, MapLongitudeBounds / 2);
             says(text, "x");
             say_num(text, MapLatitudeBounds);
             strcat_space(text);
             if (MapIsFlat & 1) {
-                says(text, label_get(0xD80 / 4));
+                says(text, label_get(864));
             } else {
-                says(text, label_get(0xD84 / 4));
+                says(text, label_get(865));
             }
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            says(text, label_get(0x84 / 4));
+            says(text, label_get(33));
             strcat_colon(text);
             says(text, "{");
-            says(text, label_get(0x14 + MapCloudCover));
+            says(text, label_get(20 + MapCloudCover));
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
@@ -945,16 +945,16 @@ void InfoWin::right_menu(int x, int y) {
     PullDown menu;
     MainInterfaceGlobal.client_to_screen(&x, &y);
     menu.init(0);
-    if (state_valid(0)) menu.add_item(0, label_text(0x92C / 4));
-    if (state_valid(1)) menu.add_item(1, label_text(0x930 / 4));
-    if (state_valid(2)) menu.add_item(2, label_text(0x934 / 4));
-    if (state_valid(3)) menu.add_item(3, label_text(0x938 / 4));
-    if (state_valid(4)) menu.add_item(4, label_text(0x948 / 4));
-    if (state_valid(5)) menu.add_item(5, label_text(0x94C / 4));
-    if (state_valid(6)) menu.add_item(6, label_text(0x950 / 4));
-    if (state_valid(7)) menu.add_item(7, label_text(0x954 / 4));
+    if (state_valid(0)) menu.add_item(0, label_text(587));
+    if (state_valid(1)) menu.add_item(1, label_text(588));
+    if (state_valid(2)) menu.add_item(2, label_text(589));
+    if (state_valid(3)) menu.add_item(3, label_text(590));
+    if (state_valid(4)) menu.add_item(4, label_text(594));
+    if (state_valid(5)) menu.add_item(5, label_text(595));
+    if (state_valid(6)) menu.add_item(6, label_text(596));
+    if (state_valid(7)) menu.add_item(7, label_text(597));
     menu.add_separator(99);
-    menu.add_item(20, label_text(0x8FC / 4));
+    menu.add_item(20, label_text(575));
     menu.show(x, y, pop_expire);
 
     if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_800) == 0) {

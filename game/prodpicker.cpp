@@ -723,18 +723,18 @@ void ProdPicker::on_right_click(int x, int y) {
 
     menu.init();
     if (queue_slot_ == 0)
-        menu.add_item(5, label_text(0x1148 / 4));
-    menu.add_item(4, label_text(0x1144 / 4));
+        menu.add_item(5, label_text(1106));
+    menu.add_item(4, label_text(1105));
     // Faction-designed prototypes (id >= 0x40) always offer the obsolete row.
     if (productionId >= 0
         && (productionId >= 0x40
             || (get_proto_offense_rating(productionId) >= 0
                 && productionId != 0x0F))) {
-        menu.add_item(1, label_text(0xE40 / 4));
+        menu.add_item(1, label_text(912));
     }
     if (!IsMultiplayerNet)
-        menu.add_item(3, label_text(0x1140 / 4));
-    menu.add_item(2, label_text(0x8FC / 4));
+        menu.add_item(3, label_text(1104));
+    menu.add_item(2, label_text(575));
     menu.show(x, y, 0);
 
     const int selectedItem = menu.get_selected();
@@ -1119,7 +1119,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         footer.right = button_width_ + x;
 
         clear();
-        says(label_text(0x198 / 4));
+        says(label_text(102));
         if (Language != 2) CharUpperA(StringTemp);
         flatButtons_[0].init(StringTemp, -2, x, yFixed,
                              button_width_, 0x14, this, 0);
@@ -1127,28 +1127,28 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
         if (queue_slot_ != 0) {
             clear();
-            says(label_text(0x728 / 4));
+            says(label_text(458));
             CharUpperA(StringTemp);
             flatButtons_[3].init(StringTemp, 4, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
             x += -3 - button_width_;
             clear();
-            says(label_text(0x72C / 4));
+            says(label_text(459));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, 5, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
             x += -3 - button_width_;
             clear();
-            say_label(0xFE8 / 4);
+            say_label(1018);
             CharUpperA(StringTemp);
             flatButtons_[1].init(StringTemp, 7, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
             clear();
-            says(label_text(0x194 / 4));
+            says(label_text(101));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, -1, x, yFixed,
                                  button_width_, 0x14,
@@ -1161,7 +1161,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                     && BaseCurrent->governor & 0x80000000U
                     && GameDataStateStorage.fields_.game_state_ & 0x40)) {
                 clear();
-                says(label_text(0x4F4 / 4));
+                says(label_text(317));
                 CharUpperA(StringTemp);
                 flatButtons_[6].init(StringTemp, 6, x, yFixed,
                                      button_width_, 0x14,
@@ -1170,14 +1170,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             }
 
             clear();
-            says(label_text(0x194 / 4));
+            says(label_text(101));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, -1, x, yFixed,
                                  button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
             clear();
-            says(label_text(0x9B4 / 4));
+            says(label_text(621));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, 1, x, yFixed,
                                  button_width_, 0x14,
@@ -1188,7 +1188,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         footer.left = x;
         footer.top = yFixed;
         clear();
-        says(label_text(0x19C / 4));
+        says(label_text(103));
         CharUpperA(StringTemp);
         flatButtons_[5].init(StringTemp, 0, x, yFixed,
                              button_width_, 0x14, this, 0);

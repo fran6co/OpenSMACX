@@ -304,7 +304,7 @@ void DiploPop::draw_bioscan() {
     MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0xA0, -1, 1, 1);
     clear();
-    say_label(0xE8C / 4);
+    say_label(931);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &rect);
 
@@ -351,7 +351,7 @@ void DiploPop::draw_portrait() {
 
     MainInterfaceGlobal.set_font(&font2_, 0, 0, 0);
     clear();
-    say_label(0xE90 / 4);
+    say_label(932);
     say_colon();
     int faction = counterpart_faction_;
     say_special(StringTemp, table_text(Repute[range(PlayersData[faction].integrity_blemishes, 0, 7)]), faction);
@@ -359,7 +359,7 @@ void DiploPop::draw_portrait() {
     text.top += font_line_advance(font2_);
 
     clear();
-    say_label(0xE94 / 4);
+    say_label(933);
     say_colon();
     faction = counterpart_faction_;
     char *mood =
@@ -449,21 +449,21 @@ void DiploPop::draw_info() {
 
         if (panel == 0) {
             clear();
-            say_label(0xE98 / 4);
+            say_label(934);
             say_colon();
             const unsigned int relation =
                 PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction];
             LPSTR relation_label;
             if (relation & DTREATY_PACT) {
-                relation_label = Labels.strings_ptr[0xA14 / 4];
+                relation_label = Labels.strings_ptr[645];
             } else if (relation & DTREATY_TREATY) {
-                relation_label = Labels.strings_ptr[0xA10 / 4];
+                relation_label = Labels.strings_ptr[644];
             } else if (relation & DTREATY_TRUCE) {
-                relation_label = Labels.strings_ptr[0xA0C / 4];
+                relation_label = Labels.strings_ptr[643];
             } else if (relation & DTREATY_VENDETTA) {
-                relation_label = Labels.strings_ptr[0xA1C / 4];
+                relation_label = Labels.strings_ptr[647];
             } else {
-                relation_label = Labels.strings_ptr[0x64 / 4];
+                relation_label = Labels.strings_ptr[25];
             }
             says(table_text(relation_label));
             CharUpperA(StringTemp);
@@ -471,15 +471,15 @@ void DiploPop::draw_info() {
         }
 
         clear();
-        say_label(0xE9C / 4);
+        say_label(935);
         say_colon();
-        strcat(StringTemp, table_text(spying(faction) ? Labels.strings_ptr[0x614 / 4]
-                                                           : Labels.strings_ptr[0xEA0 / 4]));
+        strcat(StringTemp, table_text(spying(faction) ? Labels.strings_ptr[389]
+                                                           : Labels.strings_ptr[936]));
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, r.right - x);
 
         if (faction == ConsoleGlobal.faction_id_ || spying(faction)) {
             clear();
-            say_label(0x90 / 4);
+            say_label(36);
             say_colon();
             say_num(PlayersData[faction].energy_reserves
                     - PlayersData[faction].hurry_cost_total);
@@ -488,7 +488,7 @@ void DiploPop::draw_info() {
         }
 
         clear();
-        say_label(0x37C / 4);
+        say_label(223);
         say_colon();
         x = MainInterfaceGlobal.write_l(StringTemp, x, y);
 
@@ -532,7 +532,7 @@ void DiploPop::draw_hq() {
             && has_fac(FAC_HEADQUARTERS, base_id, 0)) break;
     }
     if (base_id == GameDataStateStorage.fields_.base_current_count_) {
-        say_label(0x3A9);
+        say_label(937);
     } else {
         says(Bases[base_id].name_string);
     }
@@ -971,12 +971,12 @@ void DiploPop::init() {
     rect.right -= 0x37;
     Buffer::box_sprite(&rect, &BoxKinds[9]);
 
-    flatButtons_[0].init(StringTable.get(Labels.strings_ptr[0xEA8 / 4]), 0,
+    flatButtons_[0].init(StringTable.get(Labels.strings_ptr[938]), 0,
                          button_left_rect_.left, button_left_rect_.top,
                          rect_width(&button_left_rect_),
                          rect_height(&button_left_rect_),
                          &MainInterfaceGlobal, 0);
-    flatButtons_[2].init(StringTable.get(Labels.strings_ptr[0xEAC / 4]), 2,
+    flatButtons_[2].init(StringTable.get(Labels.strings_ptr[939]), 2,
                          right_panel_button_rect_.left,
                          right_panel_button_rect_.top,
                          rect_width((&right_panel_button_rect_)),
@@ -984,7 +984,7 @@ void DiploPop::init() {
                          &MainInterfaceGlobal, 0);
 
     clear();
-    say_label(0x774 / 4);
+    say_label(477);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1,
                          button_right_rect_.left, button_right_rect_.top,

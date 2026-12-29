@@ -2960,7 +2960,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x5078E2: nerve gas bonus (inlined add_bat; label_get runs unconditionally)
     if (nerve_gas) {
         att_strength += att_strength / 2;
-        add_bat(0, 50, label_text(0x155));
+        add_bat(0, 50, label_text(341));
     }
 
     // 0x507944

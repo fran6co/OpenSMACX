@@ -578,7 +578,7 @@ void Datalink::init() {
         const RECT &row = topic_button_bounds_[i];
         // A named label written out: the image loads it before ecx is set
         // (label_get or the call-argument form load it after).
-        topic_buttons_[i].init(label_text(0xb20 / 4 + i), i,
+        topic_buttons_[i].init(label_text(712 + i), i,
                                row.left, row.top, row.right - row.left,
                                row.bottom - row.top,
                                &MainInterfaceGlobal, 0);
@@ -593,7 +593,7 @@ void Datalink::init() {
     }
 
     clear();
-    say_label(0x9c / 4);
+    say_label(39);
     CharUpperA(StringTemp);
     FlatButton *button = &topic_buttons_[17];
     button->init(StringTemp, 0x11,
@@ -608,7 +608,7 @@ void Datalink::init() {
     button->hide();
 
     clear();
-    say_label(0xa60 / 4);
+    say_label(664);
     CharUpperA(StringTemp);
     button = &topic_buttons_[16];
     button->init(StringTemp, 0x10,
@@ -2033,19 +2033,19 @@ void Datalink::draw_unit() {
     clear();
     const unsigned char mode = Weapon[VehPrototypes[id].weapon_id].mode;
     if (mode < 3) {
-        say_label(0x204 / 4);
+        say_label(129);
         say_colon();
         space();
         says("{");
         if (get_proto_offense_rating(id) < 0) {
-            say_label(0x310 / 4);
+            say_label(196);
         } else {
             say_num(Weapon[VehPrototypes[id].weapon_id].offense_rating);
         }
         says("}");
         description.add(StringTemp, 0, 4);
     } else {
-        say_label(0x200 / 4);
+        say_label(128);
         say_colon();
         space();
         if (Weapon[VehPrototypes[id].weapon_id].mode >= 7
@@ -2054,12 +2054,12 @@ void Datalink::draw_unit() {
             says(table_text(Weapon[VehPrototypes[id].weapon_id].name));
             says("}");
         } else {
-            say_label(0x204 / 4);
+            say_label(129);
             say_colon();
             space();
             says("{");
             if (get_proto_offense_rating(id) < 0) {
-                say_label(0x310 / 4);
+                say_label(196);
             } else {
                 say_num(Weapon[VehPrototypes[id].weapon_id].offense_rating);
             }
@@ -2068,19 +2068,19 @@ void Datalink::draw_unit() {
         description.add(StringTemp, 0, 4);
     }
     clear();
-    say_label(0x154 / 4);
+    say_label(85);
     say_colon();
     space();
     says("{");
     if (get_proto_defense_rating(id) < 0) {
-        say_label(0x310 / 4);
+        say_label(196);
     } else {
         say_num(Armor[VehPrototypes[id].armor_id].defense_rating);
     }
     says("}");
     description.add(StringTemp, 0, 4);
     clear();
-    say_label(0x1C / 4);
+    say_label(7);
     say_colon();
     space();
     says("{");
@@ -2091,7 +2091,7 @@ void Datalink::draw_unit() {
     description.add(StringTemp, 0, 4);
     if (VehPrototypes[id].carry_capacity) {
         clear();
-        say_label(0x360 / 4);
+        say_label(216);
         say_colon();
         space();
         says("{");
@@ -2102,22 +2102,22 @@ void Datalink::draw_unit() {
     if (Chassis[VehPrototypes[id].chassis_id].triad == 2
         && Chassis[VehPrototypes[id].chassis_id].range) {
         clear();
-        say_label(0x30C / 4);
+        say_label(195);
         say_colon();
         space();
         says("{");
         say_num(Chassis[VehPrototypes[id].chassis_id].range);
         space();
         if (Chassis[VehPrototypes[id].chassis_id].range == 1) {
-            say_label(0xC0 / 4);
+            say_label(48);
         } else {
-            say_label(0xC4 / 4);
+            say_label(49);
         }
         says("}");
         description.add(StringTemp, 0, 4);
     }
     clear();
-    say_label(0x160 / 4);
+    say_label(88);
     say_colon();
     space();
     says("{");
@@ -2127,7 +2127,7 @@ void Datalink::draw_unit() {
     description.add(StringTemp, 0, 4);
     const int tech = VehPrototypes[id].preq_tech;
     clear();
-    say_label(0xF24 / 4);
+    say_label(969);
     say_colon();
     space();
     says("{");
@@ -2186,7 +2186,7 @@ void Datalink::draw_chassis() {
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
     description.init(0);
     clear();
-    say_label(0x1C / 4);
+    say_label(7);
     say_colon();
     space();
     says("{");
@@ -2198,7 +2198,7 @@ void Datalink::draw_chassis() {
     description.add(StringTemp, 0, 4);
     if (Chassis[id].cargo) {
         clear();
-        say_label(0x360 / 4);
+        say_label(216);
         say_colon();
         space();
         says("{");
@@ -2206,14 +2206,14 @@ void Datalink::draw_chassis() {
         say_num(cargo);
         if (Chassis[id].triad == 1) {
             space();
-            say_label(0xF34 / 4);
+            say_label(973);
         }
         says("}");
         description.add(StringTemp, 0, 4);
     }
     if (Chassis[id].triad == 2) {
         clear();
-        say_label(0x30C / 4);
+        say_label(195);
         say_colon();
         space();
         says("{");
@@ -2221,16 +2221,16 @@ void Datalink::draw_chassis() {
             const int range = Chassis[id].range;
             say_num(range);
             space();
-            says(Chassis[id].range == 1 ? label_get(0xC0 / 4)
-                                                      : label_get(0xC4 / 4));
+            says(Chassis[id].range == 1 ? label_get(48)
+                                                      : label_get(49));
         } else {
-            say_label(0xF30 / 4);
+            say_label(972);
         }
         says("}");
         description.add(StringTemp, 0, 4);
     }
     clear();
-    say_label(0x160 / 4);
+    say_label(88);
     say_colon();
     space();
     says("{");
@@ -2239,7 +2239,7 @@ void Datalink::draw_chassis() {
     says("}");
     description.add(StringTemp, 0, 4);
     clear();
-    say_label(0xF24 / 4);
+    say_label(969);
     say_colon();
     space();
     says("{");
@@ -2355,11 +2355,11 @@ void Datalink::draw_weapon() {
     rect.left += illustration_rect_.right - illustration_rect_.left + 6;
     clear();
     if (Weapon[id].offense_rating < 0) {
-        say_label(0x310 / 4);
+        say_label(196);
     } else if (Weapon[id].mode < 3) {
         says(table_text(OffenseModes[Weapon[id].mode].name));
     } else {
-        say_label(0x200 / 4);
+        say_label(128);
     }
     parse_says(1, StringTemp, -1, -1);
     const int technology = Weapon[id].preq_tech;
@@ -2394,7 +2394,7 @@ void Datalink::draw_weapon() {
 // Inferred: as an inline it lets draw_defense's StringList teardown expand as in the image. The name is ours.
 static inline void say_defense_mode(int armor_id) {
     if (Armor[armor_id].defense_rating < 0) {
-        say_label(0x310 / 4);
+        say_label(196);
     } else {
         says(table_text(DefenseModes[Armor[armor_id].mode].name));
     }
@@ -2482,38 +2482,38 @@ void Datalink::draw_ability() {
     } else {
         switch (Ability[ability_id].cost_factor) {
         case -1:
-            say_label(0x1F0 / 4);
+            say_label(124);
             says("/");
-            say_label(0x154 / 4);
+            say_label(85);
             break;
         case -2:
-            say_label(0x1F0 / 4);
+            say_label(124);
             says("-1");
             break;
         case -3:
-            say_label(0x154 / 4);
+            say_label(85);
             says("-1");
             break;
         case -4:
-            say_label(0xB14 / 4);
+            say_label(709);
             says("-1");
             break;
         case -5:
-            strcat(StringTemp, label_get(0x1F0 / 4));
+            strcat(StringTemp, label_get(124));
             says("+");
-            strcat(StringTemp, label_get(0x154 / 4));
+            strcat(StringTemp, label_get(85));
             says("-2");
             break;
         case -6:
-            strcat(StringTemp, label_get(0x1F0 / 4));
+            strcat(StringTemp, label_get(124));
             says("+");
-            strcat(StringTemp, label_get(0xB14 / 4));
+            strcat(StringTemp, label_get(709));
             says("-2");
             break;
         case -7:
-            strcat(StringTemp, label_get(0x154 / 4));
+            strcat(StringTemp, label_get(85));
             says("+");
-            strcat(StringTemp, label_get(0xB14 / 4));
+            strcat(StringTemp, label_get(709));
             says("-2");
             break;
         }
@@ -2704,7 +2704,7 @@ void Datalink::draw_social() {
             rect.left += 20;
             // label_text, not table_text: the label read is the anonymous
             // temporary that keeps the scratch rotation of the image's arms.
-            write_l(label_text(0xFD4 / 4), &rect);
+            write_l(label_text(1013), &rect);
         } else {
             // x before y, as the Mac twin (r28 at 0xD9A08 before the line
             // advance): the image adds 20 to rect.left while it is still in
@@ -2960,7 +2960,7 @@ void Datalink::draw_terraform() {
         // Written out: label_get here takes the help-file name into eax at
         // the next popup.start (0x004317F6 loads it into ecx), one byte
         // short of the image.
-        parse_says(2, StringTable.get(Labels.strings_ptr[0x1110 / 4]), -1, -1);
+        parse_says(2, StringTable.get(Labels.strings_ptr[1092]), -1, -1);
     } else {
         parse_says(2, "", -1, -1);
     }
