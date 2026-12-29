@@ -1,9 +1,6 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <direct.h>
 #include "alpha.h"
 
 enum CombatMoveWeight {
@@ -19,7 +16,12 @@ enum CombatMoveWeight {
     ZocDefenseWeight = 2,
     BaseDefenseWeight = 8,
     ElevationBonus = 2,
-    ArtifactAttackBonus = 8
+    ArtifactAttackBonus = 8,
+    MinInterceptOdds = 8,
+    MinAirAttackOdds = 8,
+    FungusNativeBonus = 256,
+    FungusMoveBonus = 8,
+    FungusMovePenalty = 256
 };
 
 #include "win.h"
@@ -3716,13 +3718,13 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         }
                         cost /= stack_check(unit_id, STACK_COUNT, -1, -1, -1) + 1;
                         if (cost > val2) {
-                            goto next_intercept_unit;
+                            continue;
                         }
                         val2 = cost;
                         best = dist;
                         val = unit_id;
                     }
-                    goto next_intercept_unit;
+                    continue;
                 }
                 int treaty_faction;
                 close = 0;
@@ -3739,19 +3741,19 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     if (Vehs[unit_id].faction_id != treaty_faction
                         || (Vehs[unit_id].flags & 0x440) == 0x440) {
                         if (!(Vehs[unit_id].visibility & (1 << treaty_faction))) {
-                            goto next_intercept_unit;
+                            continue;
                         }
                         treaty_faction = faction_id;
                     }
                 }
                 if (has_treaty(treaty_faction, Vehs[unit_id].faction_id, 7)) {
-                    goto next_intercept_unit;
+                    continue;
                 }
                 if (get_triad(unit_id) != TRIAD_AIR) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         && (Vehs[veh_id].state & 0x200)
                         && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
-                        goto next_intercept_unit;
+                        continue;
                     }
                     odds = battle_fight(veh_id, 0, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0, 0);
                     odds = compute_odds(odds, faction_id, veh_id, unit_id, -2);
@@ -3764,7 +3766,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                                 odds /= 2;
                             }
                         } else {
-                            goto next_intercept_unit;
+                            continue;
                         }
                     }
                     odds = odds * 2 / 3;
@@ -3777,14 +3779,14 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         odds /= 2;
                     }
                     // Reject low odds through the same latch as the other candidates.
-                    if (odds < 8) {
-                        goto next_intercept_unit;
+                    if (odds < MinInterceptOdds) {
+                        continue;
                     }
                 } else {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY
                         || base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0
                         || (bit_at(Vehs[unit_id].x, Vehs[unit_id].y) & BIT_AIRBASE)) {
-                        goto next_intercept_unit;
+                        continue;
                     }
                 }
                 if (PlayersData[faction_id].enemy_air_threat
@@ -3792,7 +3794,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     && whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
                     int near_id = base_find(Vehs[unit_id].x, Vehs[unit_id].y);
                     if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
-                        goto next_intercept_unit;
+                        continue;
                     }
                 }
                 if ((Vehs[veh_id].state & 0x200)
@@ -3803,7 +3805,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                             goto next_intercept_unit;
                         }
                     } else if (whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
-                        goto next_intercept_unit;
+                        continue;
                     }
                 }
                 // The distance is held as the cost (image 0x569A91 ecx, scaled in
@@ -3974,7 +3976,7 @@ base_attack:
                         odds /= 2;
                     }
                 }
-                if (odds < 8) {
+                if (odds < MinAirAttackOdds) {
                     continue;
                 }
             }
@@ -6855,12 +6857,12 @@ escape_zoc:
                                             if (Vehs[veh_id].proto_id < 0x40
                                                 && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                     || Vehs[veh_id].proto_id == 0xF)) {
-                                                search.score += 256;
+                                                search.score += FungusNativeBonus;
                                             } else {
-                                                search.score += 8;
+                                                search.score += FungusMoveBonus;
                                             }
                                         } else if (!has_tech(Rules.tech_ease_fungus_movement, faction_id)) {
-                                            search.score -= 256;
+                                            search.score -= FungusMovePenalty;
                                         }
                                     }
                                     other_id = veh_at(tx, ty);
