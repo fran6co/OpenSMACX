@@ -5074,8 +5074,7 @@ void __cdecl net_control_turn() {
                         }
                     }
                 }
-                if (y >= 0 && y < MapLatitudeBounds &&
-                    x >= 0 && x < MapLongitudeBounds) {
+                if (on_map(x, y)) {
                     ConsoleGlobal.set_view(0);
                     ConsoleGlobal.set_center(x, y, 1);
                     ConsoleGlobal.set_cursor(x, y);
@@ -5092,42 +5091,37 @@ void __cdecl net_control_turn() {
         ControlTurnPhase = 0;
 
         do {
-            if (ExitTurnLoop == 0) {
-                if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0 &&
-                    GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-                    ConsoleGlobal.set_view(0);
-                    net_not_my_turn();
-                } else {
-                    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) == 0 &&
-                        (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) {
-                        goto turn_skipped;
+            if (ExitTurnLoop == 0 && (GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0 &&
+                GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
+                ConsoleGlobal.set_view(0);
+                net_not_my_turn();
+            } else if (ExitTurnLoop != 0 ||
+                       ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) == 0 &&
+                        (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0)) {
+                GameDataStateStorage.fields_.game_state_ |= 2u;
+            } else {
+                if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
+                    NetDaemonWaitTicks = GameDataStateStorage.fields_.turn_control_duration_milliseconds_;
+                    GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
+                    NetLocalTurnDone = 0;
+                    NetDaemonNet.factions_waiting_mask() &= ~(1u << ConsoleGlobal.faction_id_);
+                }
+                ConsoleGlobal.human_turn();
+                if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
+                    NetLocalTurnDone = 1;
+                    while (ExitTurnLoop == 0 && NetDaemonNet.locks_.any_locks() != 0) {
+                        NetDaemonNet.net_tasks();
                     }
-                    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-                        NetDaemonWaitTicks = GameDataStateStorage.fields_.turn_control_duration_milliseconds_;
+                    message_data(0x8301, 0, 0, 0, 0, 0);
+                    while (ExitTurnLoop == 0 &&
+                           GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_ &&
+                           NextTurnReady == 0) {
+                        NetDaemonNet.net_tasks();
+                    }
+                    if (NextTurnReady == 0) {
                         GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
-                        NetLocalTurnDone = 0;
-                        NetDaemonNet.factions_waiting_mask() &= ~(1u << ConsoleGlobal.faction_id_);
-                    }
-                    ConsoleGlobal.human_turn();
-                    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-                        NetLocalTurnDone = 1;
-                        while (ExitTurnLoop == 0 && NetDaemonNet.locks_.any_locks() != 0) {
-                            NetDaemonNet.net_tasks();
-                        }
-                        message_data(0x8301, 0, 0, 0, 0, 0);
-                        while (ExitTurnLoop == 0 &&
-                               GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_ &&
-                               NextTurnReady == 0) {
-                            NetDaemonNet.net_tasks();
-                        }
-                        if (NextTurnReady == 0) {
-                            GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
-                        }
                     }
                 }
-            } else {
-                turn_skipped:
-                                GameDataStateStorage.fields_.game_state_ |= 2u;
             }
             if (ExitTurnLoop != 0) break;
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) == 0) {
