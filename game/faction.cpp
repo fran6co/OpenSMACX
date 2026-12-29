@@ -41,7 +41,7 @@
 #include "reportif.h"
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
 #include "faction.h"
-#include "console.h"  // ConsoleGlobal, which net_energy refreshes
+#include "diplowin.h"
 #include "tutorial_script.h"
 #include "socialwin.h"
 #include "random.h"
@@ -49,7 +49,7 @@
 #include "strings.h"
 #include "xpops.h"
 #include "diplopop.h"
-#include "diplowin.h"
+#include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "infowin.h"
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "text.h"
@@ -910,22 +910,8 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
         DiploFriction < 15) {
         DiploFriction = 15;
         mood = 5;
-    } else if (DiploFriction <= 0) {
-        mood = 0;
-    } else if (DiploFriction <= 2) {
-        mood = 1;
-    } else if (DiploFriction <= 4) {
-        mood = 2;
-    } else if (DiploFriction <= 8) {
-        mood = 3;
-    } else if (DiploFriction <= 12) {
-        mood = 4;
-    } else if (DiploFriction <= 15) {
-        mood = 5;
-    } else if (DiploFriction <= 17) {
-        mood = 6;
     } else {
-        mood = (DiploFriction > 19 ? 1 : 0) + 7;
+        mood = get_mood(DiploFriction);
     }
 
     char caption[256];
