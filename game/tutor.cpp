@@ -632,8 +632,6 @@ void TutWin::tour1() {
  * bit carried back over the shift.
  */
 
-// WORKAROUND(noinline): tour1/tour5/tour7 (this band) call these four
-// centring helpers out of line at every site; /Ob2 expands them here.
 /*
 Purpose: Centre the rectangle on both axes and convert the result to screen
          coordinates through the iface window.
