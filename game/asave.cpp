@@ -125,8 +125,7 @@ void AlphaSave::init() {
     frame.right = frame.left + (frame.right - frame.left + 3) / 2 - 3;
     layout.button2_bounds_ = frame;
     int width = frame.right - frame.left + 3;
-    frame.left += width;
-    frame.right += width;
+    offset_rect(&frame, width, 0);
     frame.right = layout.edit_box_bounds_.right - 2;
     layout.button1_bounds_ = frame;
     if (!visible) {

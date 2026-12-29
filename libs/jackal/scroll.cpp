@@ -426,10 +426,7 @@ void Scroll::close() {
     repeat_rate_ = ScrollCloseStaticDefaults.field_A34;
     paging_ = ScrollCloseStaticDefaults.paging;
     page_direction_ = 0;
-    thumb_rect_.left = 0;
-    thumb_rect_.top = 0;
-    thumb_rect_.right = 0;
-    thumb_rect_.bottom = 0;
+    make_rect(&thumb_rect_, 0, 0, 0, 0);
     field_A48_ = ScrollCloseStaticDefaults.field_A48;
     color_ = ScrollCloseStaticDefaults.color;
     track_color_ = ScrollCloseStaticDefaults.field_A64;
@@ -1182,7 +1179,7 @@ void Scroll::on_mouse_move(int x, int y) {
     ListBoxGlobalDDC = 0;
     const int saved_position = position_;
     if (page_direction_ == 0) {
-        const int extent = thumb_rect_.right - thumb_rect_.left;
+        const int extent = rect_width(&thumb_rect_);
         int denominator = -(extent * 3);
         if (border_color_ != -1) {
             denominator -= 2;

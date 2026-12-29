@@ -1890,8 +1890,8 @@ int __cdecl boom(int x, int y, int flags) {
         if (sprite_explosion || (flags & 0x60)) {
             if ((!(flags & 2) || (flags & 0x20)) && !(flags & 0x40)) {
                 original_view_snapshots[slot].init(
-                    rects[slot].right - rects[slot].left,
-                    rects[slot].bottom - rects[slot].top, 0, NULL);
+                    rect_width(&rects[slot]),
+                    rect_height(&rects[slot]), 0, NULL);
                 MapWinTable[slot]->copy(&original_view_snapshots[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
                     original_view_snapshots[slot].pixel_width(),
@@ -1899,8 +1899,8 @@ int __cdecl boom(int x, int y, int flags) {
             } else {
                 if (!(flags & 0x40)) {
                     original_view_snapshots[slot].init(
-                        rects[slot].right - rects[slot].left,
-                        rects[slot].bottom - rects[slot].top, 0, NULL);
+                        rect_width(&rects[slot]),
+                        rect_height(&rects[slot]), 0, NULL);
                     MapWinTable[slot]->copy(&original_view_snapshots[slot],
                         pixel_x[slot], pixel_y[slot], 0, 0,
                         original_view_snapshots[slot].pixel_width(),
@@ -1910,8 +1910,8 @@ int __cdecl boom(int x, int y, int flags) {
                     VehDrawSuppressedVehicle = -1;
                 }
                 redrawn_screen_copies[slot].init(
-                    rects[slot].right - rects[slot].left,
-                    rects[slot].bottom - rects[slot].top, 0, NULL);
+                    rect_width(&rects[slot]),
+                    rect_height(&rects[slot]), 0, NULL);
                 MapWinTable[slot]->copy(&redrawn_screen_copies[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
                     redrawn_screen_copies[slot].pixel_width(),

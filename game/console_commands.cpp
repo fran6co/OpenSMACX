@@ -3874,34 +3874,31 @@ void DipEdit::init(int faction_index) {
     rect.right = (rect.right - rect.left + 2) / 4 + rect.left - 2;
 
     flat_button5_.init(label_text(876), 3, rect.left, rect.top,
-                       rect.right - rect.left, rect.bottom - rect.top, this, 0);
+                       rect_width(&rect), rect_height(&rect), this, 0);
     flat_button5_.redraw();
     flat_button5_.show(0);
     {
         const int step = rect.right - rect.left + 2;
-        rect.left += step;
-        rect.right += step;
+        offset_rect(&rect, step, 0);
     }
     flat_button4_.init(label_text(222), 2, rect.left, rect.top,
-                       rect.right - rect.left, rect.bottom - rect.top, this, 0);
+                       rect_width(&rect), rect_height(&rect), this, 0);
     flat_button4_.redraw();
     flat_button4_.show(0);
     {
         const int step = rect.right - rect.left + 2;
-        rect.left += step;
-        rect.right += step;
+        offset_rect(&rect, step, 0);
     }
     flat_button3_.init(label_text(867), 1, rect.left, rect.top,
-                       rect.right - rect.left, rect.bottom - rect.top, this, 0);
+                       rect_width(&rect), rect_height(&rect), this, 0);
     flat_button3_.redraw();
     flat_button3_.show(0);
     {
         const int step = rect.right - rect.left + 2;
-        rect.left += step;
-        rect.right += step;
+        offset_rect(&rect, step, 0);
     }
     flat_button1_.init(label_text(101), -1, rect.left, rect.top,
-                       rect.right - rect.left, rect.bottom - rect.top, this, 0);
+                       rect_width(&rect), rect_height(&rect), this, 0);
     flat_button1_.redraw();
     flat_button1_.show(0);
 

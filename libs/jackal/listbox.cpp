@@ -940,8 +940,7 @@ void ListBox::draw_item(int index) {
         }
         const int offset = (item_height_
                             + cell_spacing_) * occupied;
-        row.top += offset;
-        row.bottom += offset;
+        offset_rect(&row, 0, offset);
         const int span = this->item_list_.next_lines();
         row.bottom = (item_height_ + cell_spacing_) * span
             - cell_spacing_ + row.top;
@@ -1052,7 +1051,7 @@ void ListBox::draw_item(int index) {
         CurrentListBoxDraw = this;
         draw_callback_(this, item_id,
                        first_visible_ + ListBoxDrawOffset,
-                       row.left, row.top, row.bottom - row.top);
+                       row.left, row.top, rect_height(&row));
     }
 
     if (write_callback_ != 0) {

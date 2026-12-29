@@ -327,8 +327,8 @@ void Datalink::exec(unsigned int topic, int index) {
         area.left += FactionsImagesTable[1].datalink.width() + 5;
         const int x = area.left;
         const int y = area.top;
-        const int width = area.right - area.left;
-        const int height = area.bottom - area.top;
+        const int width = rect_width(&area);
+        const int height = rect_height(&area);
 
         stringBox_.init(x, y, width, height, this,
                         0, -1);
@@ -451,8 +451,7 @@ void Datalink::init() {
     int i;
     for (i = 7; i >= 0; --i) {
         topic_button_bounds_[i] = rect;
-        rect.top -= 0x18;
-        rect.bottom -= 0x18;
+        offset_rect(&rect, 0, -0x18);
     }
     rect = MainInterfaceGlobal.right_frame_rect_;
     rect.left += 4;
@@ -462,8 +461,7 @@ void Datalink::init() {
     ++rect.bottom;
     for (i = 8; i < 17; ++i) {
         topic_button_bounds_[i] = rect;
-        rect.top -= 0x18;
-        rect.bottom -= 0x18;
+        offset_rect(&rect, 0, -0x18);
     }
 
     // [F] 0x004296A3..0x004296E1: bottom is derived from the stored top
@@ -778,7 +776,7 @@ void Datalink::decode_link(char *text, int *category, int *entry) {
 int Datalink::on_dialog_back_draw(GraphicWin *win) {
     RECT rect = win->clip_rect();
     win->tile(BoxKinds[0].mask_, win->outer_rect().left, win->outer_rect().top,
-              0, 0, rect.right - rect.left, rect.bottom - rect.top);
+              0, 0, rect_width(&rect), rect_height(&rect));
     return 1;
 }
 
@@ -2151,7 +2149,7 @@ void Datalink::draw_unit() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&description, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("UNITDESC");
     say_num(id);
@@ -2266,7 +2264,7 @@ void Datalink::draw_chassis() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&description, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("CHASSISDESC");
     say_num(id);
@@ -2310,7 +2308,7 @@ void Datalink::draw_reactor() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&description, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("REACTORDESC");
     detail_box_.clear();
@@ -2447,7 +2445,7 @@ void Datalink::draw_defense() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&help, text.left, text.top, text.right - text.left, 0);
+    write_strings(&help, text.left, text.top, rect_width(&text), 0);
     clear();
     says("ARMORDESC");
     if (armor_id >= 9) {
@@ -2531,7 +2529,7 @@ void Datalink::draw_ability() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&help, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&help, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("ABILDESC");
     itoa(ability_id, number, 10);
@@ -2626,7 +2624,7 @@ void Datalink::draw_project() {
     popup.start(DatalinkHelpFile, "HELPPROJ", -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     dl_body_colors(this, 0x96);
-    write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
     // 0x0042FD3C and 0x0042FE16 number both topics by the project slot
     // (id - 70), not by the facility id.
     clear();
@@ -2639,7 +2637,7 @@ void Datalink::draw_project() {
     rect.left += 3;
     rect.top += 3;
     rect.right -= 3;
-    write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("PROJECT");
     say_num(project);
@@ -2688,7 +2686,7 @@ void Datalink::draw_social() {
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     dl_body_colors(this, 0x96);
-    write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
     rect = lower_description_rect_;
     rect.left += 3;
     rect.top += 3;
@@ -2768,7 +2766,7 @@ void Datalink::draw_effect() {
     // [ebp-0x3270] is Popup+0x2180, BasePop's unit_ids_ text list that
     // BasePop::start fills; no separate local list is constructed here.
     write_strings(&popup.unit_ids_, rect.left, rect.top,
-                  rect.right - rect.left, 0);
+                  rect_width(&rect), 0);
 }
 
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
@@ -2833,7 +2831,7 @@ void Datalink::draw_faction() {
     set_font(&body_font_, 0, 0, 0);
     set_wrap_width(20);
     dl_body_colors(this, 0xFE);
-    int width = rect.right - rect.left;
+    int width = rect_width(&rect);
     rect.top = write_strings(&popup.unit_ids_, rect.left, rect.top, width, 0);
     rect.top += font_line_advance(body_font_);
     if (screen_width_ == 800) {
@@ -2977,7 +2975,7 @@ void Datalink::draw_terraform() {
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
     set_text_color_hyper(0x96, -1, 1, 1);
-    write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59734 0x00431180
     says("HELPTERRA");
@@ -2997,7 +2995,7 @@ void Datalink::draw_terraform() {
     if (action < 16 || action > 18) {
         rect.left += 103;
     }
-    write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
+    write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
 }
 
 /*

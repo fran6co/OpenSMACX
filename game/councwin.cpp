@@ -776,8 +776,7 @@ void CouncWin::draw_leader(int factionID) {
         is_alive(factionID) &&
         PlayersData[factionID].major_atrocities == 0) {
         clear();
-        badgeRect.top -= 0x14;
-        badgeRect.bottom -= 0x14;
+        offset_rect(&badgeRect, 0, -0x14);
         say_num(leader_tech_[factionID]);
         // space()'s " " is the shared COMDAT literal apopup.cpp keeps
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).
@@ -822,10 +821,9 @@ redraw:
     clear();
     says(table_text(Proposal[proposal_id_].name));
     CharUpperA(StringTemp);
-    const int height = MainInterfaceGlobal.wrap_height(StringTemp, inner.right - inner.left);
+    const int height = MainInterfaceGlobal.wrap_height(StringTemp, rect_width(&inner));
     MainInterfaceGlobal.wrap_cent(StringTemp, &inner);
-    inner.top += height;
-    inner.bottom += height;
+    offset_rect(&inner, 0, height);
 
     if (proposal_id_ != 0) {
         clear();
@@ -944,10 +942,7 @@ void CouncWin::on_redraw() {
     expand_rect(&rect, -4, -4);
     MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[3]);
 
-    rect.left = 0x17;
-    rect.top = 0;
-    rect.right = pixel_width() - 0x37;
-    rect.bottom = 1 - dib_.bmiHeader.biHeight;
+    set_rect(&rect, 0x17, 0, pixel_width() - 0x37, 1 - dib_.bmiHeader.biHeight);
     box_sprite(&rect, &BoxKinds[9]);
     // The image insets only left, top and right here; bottom is untouched.
     rect.left += 4;
@@ -1532,12 +1527,10 @@ void CouncWin::init(int proposal, int faction_id) {
         rect.right = (rect.right - rect.left + 3) / 3 + rect.left - 3;
         *first = rect;
         int step = rect.right - rect.left + 3;
-        rect.left += step;
-        rect.right += step;
+        offset_rect(&rect, step, 0);
         leader_rects_[17] = rect;
         step = rect.right - rect.left + 3;
-        rect.left += step;
-        rect.right += step;
+        offset_rect(&rect, step, 0);
         leader_rects_[18] = rect;
 
         // The image tests `wide` before the face loads with no branch after

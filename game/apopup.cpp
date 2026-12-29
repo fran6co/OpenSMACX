@@ -1194,10 +1194,7 @@ int Popup::on_draw_background() {
 
   int x = margin_left_ + picture_inset_x_ + picture_width_ + padding_;
   int y = margin_top_ + padding_;
-  anchor.left = x;
-  anchor.top = y;
-  anchor.right = outer.right - 10;
-  anchor.bottom = y + text_height_;
+  set_rect(&anchor, x, y, outer.right - 10, y + text_height_);
   if (type == 6 || type == 2) {
     anchor.right -= 9;
   }

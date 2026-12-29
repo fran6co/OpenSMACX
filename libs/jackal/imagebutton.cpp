@@ -208,9 +208,9 @@ void ImageButton::on_redraw() {
             ++bevel_count;
         }
         if (sprite_ != 0) {
-            if (rectangle.right - rectangle.left < sprite_->source_width()) {
+            if (rect_width(&rectangle) < sprite_->source_width()) {
                 sprite_->draw(this, sprite_->transparent_index(), x, y,
-                              rectangle.right - rectangle.left,
+                              rect_width(&rectangle),
                               sprite_->source_width());
             } else {
                 sprite_->draw(this, sprite_->transparent_index(), x, y, 1, 1);

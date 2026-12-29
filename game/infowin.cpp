@@ -563,8 +563,7 @@ void InfoWin::setup_text() {
                     MainInterfaceGlobal.set_text_color(ChatItemIdTable[i],
                                                        ChatShadowColors[i], 1, 1);
                     MainInterfaceGlobal.write_cent_l(text, &rect);
-                    rect.left += width;
-                    rect.right += width;
+                    offset_rect(&rect, width, 0);
                 }
             }
             MainInterfaceGlobal.restore_clip();
@@ -797,7 +796,7 @@ void InfoWin::draw_text(int pane) {
                 if (remaining > length) {
                     if (ranked) {
                         MainInterfaceGlobal.write_right(text, 2, row_y_[column][row],
-                                                        area.right - area.left - 4);
+                                                        rect_width(&area) - 4);
                     } else {
                         MainInterfaceGlobal.write_l(text, row_x_[column][row],
                                                     row_y_[column][row]);
@@ -815,7 +814,7 @@ void InfoWin::draw_text(int pane) {
                         strcpy(prefix, text);
                         prefix[remaining - 1] = 0;
                         if (ranked) {
-                            x = area.right - area.left -
+                            x = rect_width(&area) -
                                 MainInterfaceGlobal.text_width(text) - 2;
                             x = MainInterfaceGlobal.write_l(prefix, x, row_y_[column][row]);
                         } else {
@@ -1234,11 +1233,10 @@ void InfoWin::init() {
     pane.right -= 0x20;
     expand_rect(&pane, -7, -7);
     if (Win::screen_width_ != 800) {
-        pane.right = (pane.right - pane.left - 3) / 2 + pane.left;
+        pane.right = (rect_width(&pane) - 3) / 2 + pane.left;
         pane_rects_[0] = pane;
         const int stride = pane.right - pane.left + 3;
-        pane.left += stride;
-        pane.right += stride;
+        offset_rect(&pane, stride, 0);
     } else {
         pane_rects_[0] = pane;
     }

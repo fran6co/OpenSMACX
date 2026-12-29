@@ -351,7 +351,7 @@ void BaseWin::draw_psych() {
 
     const int faction = BaseCurrent->faction_id_current;
     RECT panel = rect1_;
-    const int panel_width = panel.right - panel.left;
+    const int panel_width = rect_width(&panel);
     const int row_pitch = CitizenSmallPointerSprites[0].height() + 1;
     MapWinCaptionScale = 30;
     MapWinCaptionDivisor = 38;
@@ -433,8 +433,8 @@ void BaseWin::draw_support() {
     mapWin_.center_x_ = BaseCurrent->x;
     mapWin_.center_y_ = BaseCurrent->y;
     mapWin_.redraw();
-    int x = (area.right - area.left) / 2 - width / 2 + area.left;
-    int y = (area.bottom - area.top) / 2 - height / 2 + area.top;
+    int x = rect_width(&area) / 2 - width / 2 + area.left;
+    int y = rect_height(&area) / 2 - height / 2 + area.top;
     mapWin_.copy(this, 0, 0, x, y, width, height);
     soft_update(&rect1_);
     set_clip(&saved);
@@ -1265,11 +1265,11 @@ void BaseWin::draw_supported(int update_mode) {
     for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; ++i)
         if (Vehs[i].faction_id == BaseCurrent->faction_id_current
             && Vehs[i].home_base_id == BaseIDCurrentSelected) ++count;
-    const int columns = range((content.right - content.left - 12) / vehicle_width, 1, 3);
+    const int columns = range((rect_width(&content) - 12) / vehicle_width, 1, 3);
     const int rows = range((columns + count - 1) / columns, 1, 3);
     int horizontal_offset;
     if (count > columns * rows) {
-        horizontal_offset = (content.right - content.left - min(count, columns) * vehicle_width - 12) / 2;
+        horizontal_offset = (rect_width(&content) - min(count, columns) * vehicle_width - 12) / 2;
         RECT scroll_rect = content;
         scroll_rect.left = content.right - 12;
         scroll_small();
@@ -1278,7 +1278,7 @@ void BaseWin::draw_supported(int update_mode) {
         scroll2_.set_paging((columns - 1) * rows); scroll2_.show(0); scroll_normal();
         supported_scrolling_ = 1;
     } else {
-        horizontal_offset = (content.right - content.left - min(count, columns) * vehicle_width) / 2;
+        horizontal_offset = (rect_width(&content) - min(count, columns) * vehicle_width) / 2;
         scroll2_.close(); supported_scrolling_ = 0;
     }
     // A named vertical_offset, as horizontal_offset: y's add then takes ecx (0x40CCAB).
@@ -1449,7 +1449,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     title.init(DefaultFontFace, 12, 1);
     const int center_x = (area.left + area.right) / 2;
     const int center_y = area.top + 40;
-    const int scale = (area.right - area.left) * 3 / 4;
+    const int scale = rect_width(&area) * 3 / 4;
     MapWinCaptionScale = scale;
     MapWinCaptionDivisor = 100;
     const int model = scale * 75 / 100;
@@ -1484,7 +1484,7 @@ void BaseWin::draw_flash(int redraw_mode) {
         }
     }
     paren_off();
-    y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, area.right - area.left);
+    y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, rect_width(&area));
     if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
         || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 11
             && morale_veh(vehicle_id, 1, 0) > 1)) {
@@ -1492,9 +1492,9 @@ void BaseWin::draw_flash(int redraw_mode) {
         say_morale(vehicle_id, 0);
         if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
-            y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, area.right - area.left);
+            y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, rect_width(&area));
         } else {
-            y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
+            y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
         }
     }
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
@@ -1510,13 +1510,13 @@ void BaseWin::draw_flash(int redraw_mode) {
         } else {
             says(Bases[home].name_string);
         }
-        y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
+        y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
             if (veh_moves(vehicle_id) == 0) {
                 clear();
                 say_label(0x9E4 / 4);
                 MainInterfaceGlobal.set_text_color(0xF9, -1, 1, 1);
-                y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
+                y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
             } else {
                 clear();
                 say_label(0x1C / 4);
@@ -1531,7 +1531,7 @@ void BaseWin::draw_flash(int redraw_mode) {
                     says("/");
                     say_num(Rules.move_rate_roads);
                 }
-                y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
+                y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
             }
         }
         // Chassis range (+0x4A), not missile, at all five reads
@@ -1603,7 +1603,7 @@ void BaseWin::draw_flash(int redraw_mode) {
         || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
         clear();
         say_orders(vehicle_id);
-        y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
+        y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
         if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 24) {
             const int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
             clear();
@@ -1702,7 +1702,7 @@ void BaseWin::draw_production(int update_mode) {
     int factor;
     int item_cost;
     if (vehicle_id >= 0) {
-        const int render_width = ((content.right - content.left) * 3) / 4;
+        const int render_width = (rect_width(&content) * 3) / 4;
         const int render_height = (render_width * 75) / 100;
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
@@ -1750,10 +1750,7 @@ void BaseWin::draw_production(int update_mode) {
             content.top = MainInterfaceGlobal.wrap_cent(StringTemp,
                 center_x, text_y, 0);
         }
-        content.left += 2;
-        content.right -= 2;
-        content.top += 2;
-        content.bottom -= 2;
+        expand_rect(&content, -2, -2);
         content.bottom -= 2 * font_line_advance(unit_font);
         current_minerals = BaseCurrent->minerals_accumulated;
         factor = cost_factor(BaseCurrent->faction_id_current, 1, -1);
@@ -1776,10 +1773,7 @@ void BaseWin::draw_production(int update_mode) {
                                            TextColourTable[117], 1, 1);
         content.top = MainInterfaceGlobal.wrap_cent(&detail_font, StringTemp,
                                                     &content);
-        content.left += 2;
-        content.right -= 2;
-        content.top += 2;
-        content.bottom -= 2;
+        expand_rect(&content, -2, -2);
         content.bottom -= 2 * font_line_advance(unit_font);
         current_minerals = BaseCurrent->minerals_accumulated;
         factor = cost_factor(BaseCurrent->faction_id_current, 1, -1);
@@ -1807,9 +1801,9 @@ void BaseWin::draw_production(int update_mode) {
         // subexpressions (image ebx / esi) are not register candidates, so
         // current_minerals (ebx over the min/max arms) is decided first and
         // max_cell_index keeps ecx (w2m r126; BACKEND 106.15).
-        if (2 * factor < content.right - content.left) {
+        if (2 * factor < rect_width(&content)) {
             columns = factor;
-            while ((max_cell_index / columns) * 2 > content.bottom - content.top) {
+            while ((max_cell_index / columns) * 2 > rect_height(&content)) {
                 columns += columns;
             }
         } else {
@@ -1819,14 +1813,14 @@ void BaseWin::draw_production(int update_mode) {
         }
         int rows = max_cell_index / columns;
         if (rows * columns < max_cell_index) ++rows;
-        const int cell_width = (content.right - content.left) / columns;
-        const int cell_height = (content.bottom - content.top) / rows;
+        const int cell_width = rect_width(&content) / columns;
+        const int cell_height = rect_height(&content) / rows;
         // A named product: held in ecx across the height division (0x40EBE0),
         // which leaves cell_width ebx and spills cell_height as the image does.
         const int grid_width = cell_width * columns;
-        const int start_y = (content.bottom - content.top - cell_height * rows) / 2
+        const int start_y = (rect_height(&content) - cell_height * rows) / 2
             + content.top;
-        const int start_x = (content.right - content.left - grid_width) / 2
+        const int start_x = (rect_width(&content) - grid_width) / 2
             + content.left;
         RECT cell;
         // Horizontal edges first, bottom before top: the inner loop's head
@@ -1855,7 +1849,7 @@ void BaseWin::draw_production(int update_mode) {
                     } else {
                         MainInterfaceGlobal.tile(&sprites2_[1], cell.left,
                             cell.top, cell.left, cell.top,
-                            cell.right - cell.left, cell.bottom - cell.top);
+                            rect_width(&cell), rect_height(&cell));
                     }
                 } else if (cell_height < 8) {
                     MainInterfaceGlobal.fill(&cell,
@@ -1863,11 +1857,11 @@ void BaseWin::draw_production(int update_mode) {
                 } else if (current_minerals < text_y) {
                     MainInterfaceGlobal.tile(&sprites2_[0], cell.left,
                         cell.top, cell.left, cell.top,
-                        cell.right - cell.left, cell.bottom - cell.top);
+                        rect_width(&cell), rect_height(&cell));
                 } else {
                     MainInterfaceGlobal.tile(&sprite5_, cell.left,
                         cell.top, cell.left, cell.top,
-                        cell.right - cell.left, cell.bottom - cell.top);
+                        rect_width(&cell), rect_height(&cell));
                 }
                 if (current_minerals < text_y) {
                     if (mineral_surplus < 0) {
@@ -1882,12 +1876,10 @@ void BaseWin::draw_production(int update_mode) {
                         }
                     }
                 }
-                cell.left += cell_width;
-                cell.right += cell_width;
+                offset_rect(&cell, cell_width, 0);
                 if (++cell_index > max_cell_index) break;
             }
-            row_cell.top += cell_height;
-            row_cell.bottom += cell_height;
+            offset_rect(&row_cell, 0, cell_height);
             cell = row_cell;
             if (cell_index > max_cell_index) break;
         }
@@ -2009,7 +2001,7 @@ draw_map:
         // a slot (106 rows); `half_tile * 4` folds to `lea eax,[ecx*4]` (2).
         int tile_w, span;
         span = (tile_w = half_tile * 2) * 2;
-        const int origin_x = (rect_width(rect)) / 2
+        const int origin_x = rect_width(rect) / 2
             - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
@@ -2295,8 +2287,8 @@ void BaseWin::draw_garrison(int update_mode) {
 
     RECT frame_rect = garrison_rect_;
     MainInterfaceGlobal.tile(BoxKinds[9].mask_, frame_rect.left, frame_rect.top,
-                 frame_rect.left, frame_rect.top, frame_rect.right - frame_rect.left,
-                 frame_rect.bottom - frame_rect.top);
+                 frame_rect.left, frame_rect.top, rect_width(&frame_rect),
+                 rect_height(&frame_rect));
     MainInterfaceGlobal.box_sprite(&frame_rect, &BoxKinds[3]);
 
     expand_rect(&frame_rect, -3, -3);
@@ -2320,7 +2312,7 @@ void BaseWin::draw_garrison(int update_mode) {
         }
         // Original 0x410571 divides without guarding zero/negative pitch.
         // An absent stack skips this division entirely (0x41051C).
-        capacity = (frame_rect.right - frame_rect.left) / (spacing + 5);
+        capacity = rect_width(&frame_rect) / (spacing + 5);
         MainInterfaceGlobal.flat_button_[8].hide();
         if (stack_count <= capacity) {
             MainInterfaceGlobal.flat_button_[9].hide();
@@ -2328,7 +2320,7 @@ void BaseWin::draw_garrison(int update_mode) {
         } else {
             frame_rect.left = MainInterfaceGlobal.adjacent_panel_left_rect_.right + 1;
             frame_rect.right = MainInterfaceGlobal.adjacent_panel_right_rect_.left - 1;
-            spacing = (frame_rect.right - frame_rect.left) / capacity - 5;
+            spacing = rect_width(&frame_rect) / capacity - 5;
             MainInterfaceGlobal.flat_button_[9].show(0);
             MainInterfaceGlobal.flat_button_[10].show(0);
         }
@@ -2344,7 +2336,7 @@ void BaseWin::draw_garrison(int update_mode) {
         int column = 0;
         for (vehicle = veh_top(initial_vehicle); vehicle >= 0 && column < capacity;) {
             MainInterfaceGlobal.set_clip(column_left, top, spacing,
-                             frame_rect.bottom - frame_rect.top);
+                             rect_height(&frame_rect));
             veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, -7, 72, 0);
             veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, 0, 0x1800, 0);
 
@@ -2365,13 +2357,10 @@ void BaseWin::draw_garrison(int update_mode) {
             int text_spacing = by_zoom(100, -7);
             MainInterfaceGlobal.write_cent_text(StringTemp, column_left,
                                  frame_rect.bottom - line_height + 6, text_spacing);
-            const int cell_height = frame_rect.bottom - frame_rect.top;
-            frame_rect.left = column_left;
-            frame_rect.top = top;
-            frame_rect.right = column_left + spacing + 5;
-            frame_rect.bottom = top + cell_height;
+            const int cell_height = rect_height(&frame_rect);
+            make_rect(&frame_rect, column_left, top, spacing + 5, cell_height);
             spot1_.add(vehicle, 6, frame_rect.left, frame_rect.top,
-                       frame_rect.right - frame_rect.left, frame_rect.bottom - frame_rect.top);
+                       rect_width(&frame_rect), rect_height(&frame_rect));
             column_left += spacing + 5;
             if (vehicle >= 0) vehicle = Vehs[vehicle].next_veh_id_stack;
             ++column;
@@ -2441,7 +2430,7 @@ void BaseWin::draw_commerce(int update_mode) {
     int x = report.left;
     int y = report.top;
     int wrote_row = 0;
-    int row_pitch = (report.bottom - report.top) / 6;
+    int row_pitch = rect_height(&report) / 6;
     if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
         set_font(&font1_, NULL, NULL, NULL);
         int score = 0;
@@ -2587,10 +2576,10 @@ void BaseWin::draw_nutrients(int update_mode) {
                                   BaseIDCurrentSelected);
     int total = (BaseCurrent->population_size + 1) * growth_cost;
     int surplus = BaseCurrent->surplus[RSC_NUTRIENTS];
-    int width = rect.right - rect.left;
+    int width = rect_width(&rect);
     int columns;
-    if (growth_cost * 2 < rect.right - rect.left) {
-        for (columns = growth_cost; total / columns * 2 > rect.bottom - rect.top;
+    if (growth_cost * 2 < rect_width(&rect)) {
+        for (columns = growth_cost; total / columns * 2 > rect_height(&rect);
              columns *= 2) {
         }
     } else {
@@ -2599,7 +2588,7 @@ void BaseWin::draw_nutrients(int update_mode) {
         columns += 2;
     }
     // The Mac twin (0x7852C, 0x7858C) and the image (0x4114E8, 0x41153A) both
-    // compute rect.bottom - rect.top in the column-search arm and again for the
+    // compute rect_height(&rect) in the column-search arm and again for the
     // cell_height division; the top inset reuses the second (see `height` below).
     int rows = total / columns;
     // WORKAROUND(decl): copying the span in both arms keeps the width
@@ -2613,8 +2602,8 @@ void BaseWin::draw_nutrients(int update_mode) {
         grid_width = width;
     }
     cell_width = grid_width / columns;
-    int height = rect.bottom - rect.top;
-    int cell_height = (rect.bottom - rect.top) / rows;
+    int height = rect_height(&rect);
+    int cell_height = rect_height(&rect) / rows;
     int occupied_width = cell_width * columns;
     int occupied_height = cell_height * rows;
     int top = (height - occupied_height) / 2 + rect.top;
@@ -2639,14 +2628,14 @@ void BaseWin::draw_nutrients(int update_mode) {
                     fill(&cell, 0x95);
                 } else {
                     Buffer::tile(&sprites3_[1], cell.left, cell.top, cell.left, cell.top,
-                                 cell.right - cell.left, cell.bottom - cell.top);
+                                 rect_width(&cell), rect_height(&cell));
                 }
             } else {
                 if (cell_height < 8) {
                     fill(&cell, 0x98);
                 } else {
                     tile(&sprites3_[0], cell.left, cell.top, cell.left, cell.top,
-                                 cell.right - cell.left, cell.bottom - cell.top);
+                                 rect_width(&cell), rect_height(&cell));
                 }
             }
             if (surplus < 0) {
@@ -2659,14 +2648,12 @@ void BaseWin::draw_nutrients(int update_mode) {
                     box(&cell, 0x95, 0x95);
                 }
             }
-            cell.left += cell_width;
-            cell.right += cell_width;
+            offset_rect(&cell, cell_width, 0);
             index++;
             // Bug-for-bug: draws total + 1 cells before stopping.
             if (index > total) break;
         }
-        row_rect.top += cell_height;
-        row_rect.bottom += cell_height;
+        offset_rect(&row_rect, 0, cell_height);
         cell = row_rect;
         if (index > total) break;
     }
@@ -2707,7 +2694,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     }
     Buffer::write_cent_text(StringTemp, content.left,
                             content.bottom - font_line_advance(font) - 2,
-                            rect.right - rect.left);
+                            rect_width(&rect));
     if (update_mode) update(&nutrient_outer_rect_, 0);
     else soft_update(&nutrient_outer_rect_);
     set_clip(&saved_clip);
@@ -2744,10 +2731,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     rect.right -= 55;
     box_sprite(&rect, &BoxKinds[9]);
     box_sprite(content, &BoxKinds[3]);
-    rect.left = 346;
-    rect.top = 284;
-    rect.right = 696;
-    rect.bottom = 346;
+    make_rect(&rect, 346, 284, 350, 62);
     if (wide) {
         int shift = rect_height(content) + 3;
         rect.top = shift + 284;
@@ -2758,10 +2742,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     // EBP-2C is the row/label rectangle; base_row keeps the row origin and
     // steps 21 pixels per allocation row.
     RECT row;
-    row.left = 169;
-    row.top = 263;
-    row.right = 696;
-    row.bottom = 283;
+    make_rect(&row, 169, 263, 527, 20);
     if (wide) {
         int shift = rect_height(content) + 3;
         row.top = shift + 263;
@@ -3131,7 +3112,7 @@ void BaseWin::draw_expenses(int update_mode) {
     if (nutrient > 0) {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, rect_height(&tile));
+                         rect_width(&tile), rect_height(&tile));
             offset_rect(&tile, (int)unit, 0);
             count++;
         }
@@ -3549,20 +3530,17 @@ void BaseWin::draw_pop(int update_mode) {
     expand_rect(&panel, -3, -3);
     MainInterfaceGlobal.set_clip(&panel);
 
-    int height = panel.bottom - panel.top;
+    int height = rect_height(&panel);
     int population = BaseCurrent->population_size;
     int spacing;
     if (population <= 1) {
         spacing = height;
     } else {
-        spacing = range((panel.right - panel.left - height) / (population - 1), 1, height);
+        spacing = range((rect_width(&panel) - height) / (population - 1), 1, height);
     }
 
     RECT cell;
-    cell.left = panel.left;
-    cell.top = panel.top;
-    cell.right = cell.left + height;
-    cell.bottom = cell.top + height;
+    make_rect(&cell, panel.left, panel.top, height, height);
     int i;
     int mood;
     int specialist;
@@ -3576,20 +3554,19 @@ void BaseWin::draw_pop(int update_mode) {
                 if (i >= BaseCurrent->population_size - BaseCurrent->super_drone_total
                         - BaseCurrent->specialist_total) mood = 3;
                 Buffer *const dest = &MainInterfaceGlobal;
-                const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
+                const int y = cell.top + (rect_height(&cell) - 48) / 2;
                 AlienCitizenLargePointerPictures[mood].draw(dest, cell.left, y, 1, 1);
-                spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                spot1_.add(-1, 1, cell.left, cell.top, rect_width(&cell), rect_height(&cell));
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
                 const int type = get_specialist(specialist);
                 specialist_counts[type]++;
                 Buffer *const dest = &MainInterfaceGlobal;
-                const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
+                const int y = cell.top + (rect_height(&cell) - 48) / 2;
                 MapAlienSpecialistBigCursorPictures[type].draw(dest, cell.left, y, 1, 1);
-                spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                spot1_.add(specialist, 1, cell.left, cell.top, rect_width(&cell), rect_height(&cell));
             }
-            cell.left += spacing;
-            cell.right += spacing;
+            offset_rect(&cell, spacing, 0);
         }
     } else {
         for (i = 0; i < BaseCurrent->population_size; i++) {
@@ -3603,18 +3580,18 @@ void BaseWin::draw_pop(int update_mode) {
                 // The image computes y before Random::get and spills it across
                 // the call: a named local, not an argument expression.
                 Buffer *const dest = &MainInterfaceGlobal;
-                const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
+                const int y = cell.top + (rect_height(&cell) - 48) / 2;
                 CitizenLargeCursorSprites[random.get(0, 2) * 4 + mood].draw(dest, cell.left, y, 1, 1);
-                spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                spot1_.add(-1, 1, cell.left, cell.top, rect_width(&cell), rect_height(&cell));
                 cell.left += spacing;
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
                 const int type = get_specialist(specialist);
                 specialist_counts[type]++;
                 Buffer *const dest = &MainInterfaceGlobal;
-                const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
+                const int y = cell.top + (rect_height(&cell) - 48) / 2;
                 SpecialistLargeCursorAnimatedSprites[type].draw(dest, cell.left, y, 1, 1);
-                spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                spot1_.add(specialist, 1, cell.left, cell.top, rect_width(&cell), rect_height(&cell));
                 cell.left += spacing;
             }
             cell.right += spacing;
@@ -3666,10 +3643,7 @@ void BaseWin::draw_queue(int update_mode) {
         // One RECT local serves the title and then the content panel (EBP-1C).
         RECT content = queue_title_rect_;
         MainInterfaceGlobal.box_sprite(&content, &BoxKinds[6]);
-        content.left += 3;
-        content.right -= 3;
-        content.top += 3;
-        content.bottom -= 3;
+        expand_rect(&content, -3, -3);
         MainInterfaceGlobal.set_font(&font1_, NULL, NULL, NULL);
         MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
         clear();
@@ -3683,15 +3657,9 @@ void BaseWin::draw_queue(int update_mode) {
         // The sides always move in by 5; only the vertical margin depends on
         // the 800-pixel layout (0x4152E8..0x41530B).
         if (screen_width_ == 0x320) {
-            content.left += 5;
-            content.right -= 5;
-            content.top += 5;
-            content.bottom -= 5;
+            expand_rect(&content, -5, -5);
         } else {
-            content.left += 5;
-            content.right -= 5;
-            content.top += 2;
-            content.bottom -= 2;
+            expand_rect(&content, -5, -2);
         }
 
         const int row_left = content.left;
@@ -3700,17 +3668,17 @@ void BaseWin::draw_queue(int update_mode) {
         int row_top = content.top;
         for (int queue_index = 1; queue_index < 9; ++queue_index) {
             MainInterfaceGlobal.set_font(&row_font, NULL, NULL, NULL);
-            make_rect(&row, row_left, row_top, content.right - content.left,
+            make_rect(&row, row_left, row_top, rect_width(&content),
                                      font_line_advance(row_font));
             spot1_.add(queue_index + 2, 8, row.left, row.top,
-                       row.right - row.left, row.bottom - row.top);
+                       rect_width(&row), rect_height(&row));
 
             if (selected_queue_slot_ == queue_index) {
                 MainInterfaceGlobal.tile(BoxKinds[29].mask_, row.left, row.top, row.left, row.top,
-                             row.right - row.left, row.bottom - row.top);
+                             rect_width(&row), rect_height(&row));
             } else if (queue_highlight_ == queue_index) {
                 MainInterfaceGlobal.tile(BoxKinds[27].mask_, row.left, row.top, row.left, row.top,
-                             row.right - row.left, row.bottom - row.top);
+                             rect_width(&row), rect_height(&row));
             }
 
             clear();
@@ -3745,7 +3713,7 @@ void BaseWin::draw_queue(int update_mode) {
             }
             says(display_name);
 
-            const int text_width = text_rect.right - text_rect.left;
+            const int text_width = rect_width(&text_rect);
             if (row_font.width(StringTemp) <= text_width) {
                 MainInterfaceGlobal.set_clip(&text_rect);
                 MainInterfaceGlobal.write_l(StringTemp, &text_rect);
@@ -3753,7 +3721,7 @@ void BaseWin::draw_queue(int update_mode) {
             } else {
                 MainInterfaceGlobal.set_font(&compact_font, NULL, NULL, NULL);
                 int truncated;
-                const int compact_width = text_rect.right - text_rect.left;
+                const int compact_width = rect_width(&text_rect);
                 if (compact_font.width(StringTemp) > compact_width) {
                     truncated = 1;
                     text_rect.right -= compact_font.width("+");
@@ -3784,15 +3752,9 @@ void BaseWin::draw_misc(int update_mode) {
     RECT panel = rect5_;
     set_clip(&panel);
     box_sprite(&panel, &BoxKinds[3]);
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
     box_sprite(&panel, &BoxKinds[0]);
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
 
     Font *font = find_font(12, 0);
     set_font(font, NULL, NULL, NULL);
@@ -3874,10 +3836,7 @@ void BaseWin::draw_info(int update_mode) {
     panel.top += 3;
     panel.bottom -= 3;
     MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[0]);
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
 
     clear();
     says(BaseCurrent->name_string);
@@ -3892,7 +3851,7 @@ void BaseWin::draw_info(int update_mode) {
 
     int font_size = 32;
     while (font_size > 0) {
-        const int avail = panel.right - panel.left;
+        const int avail = rect_width(&panel);
         if (find_font(font_size, 1)->width(StringTemp) <= avail) break;
         font_size -= 2;
     }
@@ -4084,10 +4043,7 @@ void BaseWin::bubble_me_elmo2(char *text, int x, int y) {
 void __stdcall bubble_me_elmo2(char *text, int x, int y) {
     MainInterfaceGlobal.client_to_screen(&x, &y);
     RECT rect;
-    rect.left = x;
-    rect.top = y;
-    rect.right = x;
-    rect.bottom = y;
+    set_rect(&rect, x, y, x, y);
     MainInterfaceGlobal.set_bubble_text(text, &rect);
 }
 
@@ -5229,18 +5185,9 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
             client_to_screen(&xCoord, &yCoord);
             MainInterfaceGlobal.screen_to_client(&xCoord, &yCoord);
 
-            // THE IMAGE REUSES THE FRAME SLOTS: the clip rectangle lands in
-            // the same [ebp-0x10..ebp-4] the Buffer::rect2_ copy used, so a
-            // second named local costs a frame slot the image does not pay -
-            // a shadowed inner `RECT rect = {...}` measured WORSE (88 of 97
-            // against 91), because VC6 gives the aggregate its own slot
-            // instead of reusing the outer one.
             // Original 0x007AEC94 is MainInterfaceGlobal + 0x474:
             // its inherited Buffer::rect2_, not separate clip storage.
-            rect.left = MainInterfaceGlobal.clip_rect().left;
-            rect.top = MainInterfaceGlobal.clip_rect().top;
-            rect.right = MainInterfaceGlobal.clip_rect().right;
-            rect.bottom = MainInterfaceGlobal.clip_rect().bottom;
+            rect = MainInterfaceGlobal.clip_rect();
 
             if (!in_box(xCoord, yCoord, &rect)) {
                 set_cursor(0x7f00);
@@ -6238,15 +6185,7 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
         if (in_box(xCoord, yCoord, &local_rect) == 0) {
             MainInterfaceGlobal.client_to_screen(&xCoord, &yCoord);
             TutWinBaseWindow.screen_to_client(&xCoord, &yCoord);
-
-            // Retain four assignments to the existing local. Original
-            // 0x0041DD88..A8 loads left/top/right before storing left, then
-            // loads bottom and stores top/right/bottom. Historical spelling
-            // trials above are not a proof of the current compiler schedule.
-            local_rect.left = TutWinBaseWindow.clip_rect().left;
-            local_rect.top = TutWinBaseWindow.clip_rect().top;
-            local_rect.right = TutWinBaseWindow.clip_rect().right;
-            local_rect.bottom = TutWinBaseWindow.clip_rect().bottom;
+            local_rect = TutWinBaseWindow.clip_rect();
 
             if (in_box(xCoord, yCoord, &local_rect) == 0) {
                 set_cursor(0x7f00);

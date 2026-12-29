@@ -440,8 +440,8 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 
     rect = *text_rect;
     expand_rect(&rect, -3, -3);
-    stringBox2_.init(rect.left, rect.top, rect.right - rect.left,
-                     rect.bottom - rect.top, this, 0, -1);
+    stringBox2_.init(rect.left, rect.top, rect_width(&rect),
+                     rect_height(&rect), this, 0, -1);
     stringBox2_.set_font(find_font(0xc, 0), find_font(0xc, 1),
                                  find_font(0xc, 2), 0);
     stringBox2_.set_text_color(0x98, -1, 1, 1);

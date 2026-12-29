@@ -359,10 +359,7 @@ void PickWin::on_redraw() {
   expand_rect(&header_panel_rect_, 3, 3);
 
   RECT group;
-  group.left = list_area_rect_.left;
-  group.top = list_area_rect_.top;
-  group.right = list_area_rect_.right + 0x12;
-  group.bottom = list_area_rect_.bottom;
+  set_rect(&group, list_area_rect_.left, list_area_rect_.top, list_area_rect_.right + 0x12, list_area_rect_.bottom);
   expand_rect(&group, 3, 3);
   box_sprite(&group, &BoxKinds[3]);
 

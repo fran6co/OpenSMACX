@@ -416,22 +416,22 @@ void TutWin::tour6() {
     int x;
     int y;
     // DRONETOUR1/5 pass the unconverted client left edge + 5 as x.
-    x = TutWinBaseWindow.population_rect_.left + (TutWinBaseWindow.population_rect_.right - TutWinBaseWindow.population_rect_.left) / 2;
-    y = TutWinBaseWindow.population_rect_.top + (TutWinBaseWindow.population_rect_.bottom - TutWinBaseWindow.population_rect_.top) / 2;
+    x = TutWinBaseWindow.population_rect_.left + rect_width(&TutWinBaseWindow.population_rect_) / 2;
+    y = TutWinBaseWindow.population_rect_.top + rect_height(&TutWinBaseWindow.population_rect_) / 2;
     MainInterfaceGlobal.client_to_screen(&x, &y);
     if (!tut_win(MapWinTable[0], "DRONETOUR1", TutWinBaseWindow.population_rect_.left + 5, y, 0, 2, -1, -1)) return;
     if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.garrison_rect_, "DRONETOUR2")) return;
     if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.rect12_, "DRONETOUR3")) return;
     if (!tut_callout(*this, MainInterfaceGlobal, TutWinBaseWindow.flash_rect_a_, "DRONETOUR4")) return;
-    x = TutWinBaseWindow.population_rect_.left + (TutWinBaseWindow.population_rect_.right - TutWinBaseWindow.population_rect_.left) / 2;
-    y = TutWinBaseWindow.population_rect_.top + (TutWinBaseWindow.population_rect_.bottom - TutWinBaseWindow.population_rect_.top) / 2;
+    x = TutWinBaseWindow.population_rect_.left + rect_width(&TutWinBaseWindow.population_rect_) / 2;
+    y = TutWinBaseWindow.population_rect_.top + rect_height(&TutWinBaseWindow.population_rect_) / 2;
     MainInterfaceGlobal.client_to_screen(&x, &y);
     if (!tut_win(MapWinTable[0], "DRONETOUR5", TutWinBaseWindow.population_rect_.left + 5, y, 0, 2, -1, -1)) return;
 
     TutWinBaseWindow.draw_energy_alloc(2);
     if (!TutWinBaseWindow.flatButtons_[17].is_visible()) {
-        x = TutWinBaseWindow.expenses_help_rects_[5].left + (TutWinBaseWindow.expenses_help_rects_[5].right - TutWinBaseWindow.expenses_help_rects_[5].left) / 2;
-        y = TutWinBaseWindow.expenses_help_rects_[5].top + (TutWinBaseWindow.expenses_help_rects_[5].bottom - TutWinBaseWindow.expenses_help_rects_[5].top) / 2;
+        x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
+        y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
         TutWinBaseWindow.client_to_screen(&x, &y);
         if (!tut_win(MapWinTable[0], "DRONETOUR6", x, y, 0, 2, -1, -1)) return;
     } else {
@@ -729,9 +729,9 @@ void TutWin::tour1() {
     }
 
     x = TutWinBaseWindow.population_rect_.left +
-        (TutWinBaseWindow.population_rect_.right - TutWinBaseWindow.population_rect_.left) / 2;
+        rect_width(&TutWinBaseWindow.population_rect_) / 2;
     y = TutWinBaseWindow.population_rect_.top +
-        (TutWinBaseWindow.population_rect_.bottom - TutWinBaseWindow.population_rect_.top) / 2;
+        rect_height(&TutWinBaseWindow.population_rect_) / 2;
     MainInterfaceGlobal.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1POP", x, y, 0, 2, -1, -1) == 0) return;
     if (tut_win(MapWinTable[0], "TOUR1POP2", x, y, 0, 2, -1, -1) == 0) return;
@@ -804,25 +804,25 @@ void TutWin::tour1() {
         if (tut_win(MapWinTable[0], "TOUR1AREA", x, y, 0, 2, -1, -1) == 0) return;
     }
     TutWinBaseWindow.draw_expenses(2);
-    x = TutWinBaseWindow.expenses_help_rects_[1].left + (TutWinBaseWindow.expenses_help_rects_[1].right - TutWinBaseWindow.expenses_help_rects_[1].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[1].top + (TutWinBaseWindow.expenses_help_rects_[1].bottom - TutWinBaseWindow.expenses_help_rects_[1].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[1].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[1]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[1].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[1]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     parse_num(0, Rules.nutrient_req_citizen);
     if (tut_win(MapWinTable[0], "TOUR1NUT", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[2].left + (TutWinBaseWindow.expenses_help_rects_[2].right - TutWinBaseWindow.expenses_help_rects_[2].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[2].top + (TutWinBaseWindow.expenses_help_rects_[2].bottom - TutWinBaseWindow.expenses_help_rects_[2].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[2].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[2]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[2].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[2]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1MIN", x, y, 0, 2, -1, -1) == 0) return;
 
-    x = TutWinBaseWindow.expenses_help_rects_[0].left + (TutWinBaseWindow.expenses_help_rects_[0].right - TutWinBaseWindow.expenses_help_rects_[0].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[0].top + (TutWinBaseWindow.expenses_help_rects_[0].bottom - TutWinBaseWindow.expenses_help_rects_[0].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[0].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[0]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[0].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[0]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1ENERGY", x, y, 0, 2, -1, -1) == 0) return;
     TutWinBaseWindow.draw_energy_alloc(2);
 
     if (!TutWinBaseWindow.flatButtons_[17].is_visible()) {
-        x = TutWinBaseWindow.expenses_help_rects_[5].left + (TutWinBaseWindow.expenses_help_rects_[5].right - TutWinBaseWindow.expenses_help_rects_[5].left) / 2;
-        y = TutWinBaseWindow.expenses_help_rects_[5].top + (TutWinBaseWindow.expenses_help_rects_[5].bottom - TutWinBaseWindow.expenses_help_rects_[5].top) / 2;
+        x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
+        y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
         TutWinBaseWindow.client_to_screen(&x, &y);
         if (tut_win(MapWinTable[0], "TOUR1ALLOC", x, y, 0, 2, -1, -1) == 0) return;
     } else {
@@ -833,16 +833,16 @@ void TutWin::tour1() {
             if (tut_win(MapWinTable[0], "TOUR1ALLOC2", x, y, 0, 2, -1, -1) == 0) return;
         }
     }
-    x = TutWinBaseWindow.expenses_help_rects_[5].left + (TutWinBaseWindow.expenses_help_rects_[5].right - TutWinBaseWindow.expenses_help_rects_[5].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[5].top + (TutWinBaseWindow.expenses_help_rects_[5].bottom - TutWinBaseWindow.expenses_help_rects_[5].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[5].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[5].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[5]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1ECON", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[3].left + (TutWinBaseWindow.expenses_help_rects_[3].right - TutWinBaseWindow.expenses_help_rects_[3].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[3].top + (TutWinBaseWindow.expenses_help_rects_[3].bottom - TutWinBaseWindow.expenses_help_rects_[3].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[3].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[3]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[3].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[3]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1PSYCH", x, y, 0, 2, -1, -1) == 0) return;
-    x = TutWinBaseWindow.expenses_help_rects_[4].left + (TutWinBaseWindow.expenses_help_rects_[4].right - TutWinBaseWindow.expenses_help_rects_[4].left) / 2;
-    y = TutWinBaseWindow.expenses_help_rects_[4].top + (TutWinBaseWindow.expenses_help_rects_[4].bottom - TutWinBaseWindow.expenses_help_rects_[4].top) / 2;
+    x = TutWinBaseWindow.expenses_help_rects_[4].left + rect_width(&TutWinBaseWindow.expenses_help_rects_[4]) / 2;
+    y = TutWinBaseWindow.expenses_help_rects_[4].top + rect_height(&TutWinBaseWindow.expenses_help_rects_[4]) / 2;
     TutWinBaseWindow.client_to_screen(&x, &y);
     if (tut_win(MapWinTable[0], "TOUR1LABS", x, y, 0, 2, -1, -1) == 0) return;
     TutWinBaseWindow.draw_expenses(1);

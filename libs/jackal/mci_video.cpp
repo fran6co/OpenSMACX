@@ -208,8 +208,8 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     previous_window_proc_ = reinterpret_cast<WNDPROC>(SetWindowLongA(
         window_handle_, GWL_WNDPROC,
         reinterpret_cast<LONG>(&MciVideoWindowProc)));
-    const int width = (rect.right - rect.left) * 2;
-    const int height = (rect.bottom - rect.top) * 2;
+    const int width = rect_width(&rect) * 2;
+    const int height = rect_height(&rect) * 2;
     blit_width_ = width;
     blit_height_ = height;
     MoveWindow(window_handle_, x, y, width, height, FALSE);

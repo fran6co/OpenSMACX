@@ -596,7 +596,7 @@ void CheckBox::draw_item(int position, int state, int) {
 
     if (focus_color_ != -1 &&
         state != 0 && is_dialog_focus() != 0) {
-        make_rect(&area, 0, 0, area.right - area.left, item_height);
+        make_rect(&area, 0, 0, rect_width(&area), item_height);
         offset_rect(&area, glyph_width_, y);
         dotted_box(&area, focus_color_);
     }

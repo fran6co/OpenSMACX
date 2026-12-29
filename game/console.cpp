@@ -1200,8 +1200,7 @@ void Console::on_nc_left_down(int x_coord, int y_coord) {
         return;
     }
 
-    box.left += 0x15;
-    box.right += 0x15;
+    offset_rect(&box, 0x15, 0);
     if (in_box(x_coord, y_coord, &box)) {
         maximize();
         return;

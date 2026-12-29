@@ -318,8 +318,7 @@ void Gamma::on_redraw() {
     }
 
     const int delta = label_area.top - label_area.bottom - 3;
-    label_area.top += delta;
-    label_area.bottom += delta;
+    offset_rect(&label_area, 0, delta);
     fill(&label_area, 0xF8);
     set_font(&font_, 0, 0, 0);
     set_text_color(0, -1, 1, 1);

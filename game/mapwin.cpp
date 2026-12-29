@@ -1100,10 +1100,7 @@ void MapWin::calculate_dimensions() {
     if (this == &ConsoleGlobal) {
         const int y = center_y_;
         const int x = center_x_;
-        MapWinPrimaryCorner.left = x;
-        MapWinPrimaryCorner.top = y;
-        MapWinPrimaryCorner.right = x;
-        MapWinPrimaryCorner.bottom = y;
+        set_rect(&MapWinPrimaryCorner, x, y, x, y);
         const int rows = rows_above_;
         const int columns = odd_row_columns_;
         expand_rect(&MapWinPrimaryCorner, columns, rows);
@@ -3922,8 +3919,8 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
     const RECT *bounds = &rect2_;
     if (IntersectRect(clip, &rect, bounds)) {
         if (radius == 0) {
-            const int grow_y = (rect.bottom - rect.top) / 4;
-            const int grow_x = (rect.right - rect.left) / 4;
+            const int grow_y = rect_height(&rect) / 4;
+            const int grow_x = rect_width(&rect) / 4;
             expand_rect(&rect, grow_x, grow_y);
         }
         IntersectRect(clip, &rect, &rect2_);
@@ -4496,10 +4493,7 @@ void MapWin::draw_map(int draw_type) {
         rect = clip_rect();
 
         if (old_x == view_origin_x_) {
-            horizontal_damage_.left = 0;
-            horizontal_damage_.top = 0;
-            horizontal_damage_.right = 0;
-            horizontal_damage_.bottom = 0;
+            make_rect(&horizontal_damage_, 0, 0, 0, 0);
         } else {
             if (old_x < view_origin_x_) {
                 if (view_origin_x_ - old_x
@@ -4540,10 +4534,7 @@ void MapWin::draw_map(int draw_type) {
         }
 
         if (old_y == view_origin_y_) {
-            vertical_damage_.left = 0;
-            vertical_damage_.top = 0;
-            vertical_damage_.right = 0;
-            vertical_damage_.bottom = 0;
+            make_rect(&vertical_damage_, 0, 0, 0, 0);
         } else {
             // Both directions use the top coordinate to compute the bottom
             // edge, which stays in EDX through both wraps (0x46A77D..0x46A7AC).

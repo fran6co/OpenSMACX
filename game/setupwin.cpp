@@ -378,8 +378,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     for (int spot_row = 0; spot_row < row_count_; ++spot_row) {
         spot_.add(spot_row, 0, title_rect.left, title_rect.top,
-                  title_rect.right - title_rect.left,
-                  title_rect.bottom - title_rect.top);
+                  rect_width(&title_rect),
+                  rect_height(&title_rect));
         offset_rect(&title_rect, 0, buffer2_.pixel_height());
     }
 

@@ -1109,7 +1109,7 @@ void Menu::on_redraw() {
                 set_text_color(MenuDefaultColor2, -1, 1, 1);
             }
             fill(spot_.get_rect_at(open_index_).left - margin, 0, width,
-                 rect.bottom - rect.top, MenuDefaultSelectionColor);
+                 rect_height(&rect), MenuDefaultSelectionColor);
         } else {
             if (entries_[i].flags & 2) {
                 set_text_color(MenuDefaultColor3, -1, 1, 1);
@@ -1121,7 +1121,7 @@ void Menu::on_redraw() {
             write_right_l(text, &rect);
             rect.right -= width;
             if (mnemonic) {
-                int height = rect.bottom - rect.top;
+                int height = rect_height(&rect);
                 int color = foreground_color();
                 inset = MenuDefaultFont->internal_leading();
                 int letter_width = text_width(mnemonic, 1);
@@ -1133,7 +1133,7 @@ void Menu::on_redraw() {
             write_l(entries_[i].text, &rect);
             if (entries_[i].mnemonic) {
                 int color = foreground_color();
-                int height = rect.bottom - rect.top;
+                int height = rect_height(&rect);
                 int leading = MenuDefaultFont->internal_leading();
                 int letter_width = text_width(mnemonic, 1);
                 int y = rect.bottom - (height + leading - text_height()) / 2;

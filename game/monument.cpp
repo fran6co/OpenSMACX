@@ -240,10 +240,7 @@ int MonuWin::init() {
   clear();
   say_label(0xA64 / 4);
   if (monitor_mode_) {
-    scratch_rect_.left = 0x338;
-    scratch_rect_.top = 0x2EB;
-    scratch_rect_.right = 0x400;
-    scratch_rect_.bottom = 0x300;
+    set_rect(&scratch_rect_, 0x338, 0x2EB, 0x400, 0x300);
   } else {
     set_rect(&scratch_rect_, 0x258, 0x243, 0x320, 0x258);
   }
@@ -256,10 +253,7 @@ int MonuWin::init() {
   clear();
   say_label(0xB60 / 4);
   if (monitor_mode_) {
-    scratch_rect_.left = 0x338;
-    scratch_rect_.top = 0x2EB;
-    scratch_rect_.right = 0x400;
-    scratch_rect_.bottom = 0x300;
+    set_rect(&scratch_rect_, 0x338, 0x2EB, 0x400, 0x300);
   } else {
     set_rect(&scratch_rect_, 0x258, 0x243, 0x320, 0x258);
   }

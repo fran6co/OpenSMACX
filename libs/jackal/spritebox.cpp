@@ -357,16 +357,14 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     for (int column = 0; column < column_count_; ++column) {
         for (int row = 0; row < row_count_; ++row) {
             spots_.add(list_.next_id(), 0, &rect);
-            rect.top += item_height_;
-            rect.bottom += item_height_;
+            offset_rect(&rect, 0, item_height_);
             if (list_.current_position_ == list_.num() - 1) break;
         }
         if (list_.current_position_ == list_.num() - 1) break;
         rect.top = abs(item_height_ - sprite_height_) >> 1;
         rect.bottom = sprite_height_;
         const int gap = cell_spacing_ + item_width_;
-        rect.left += gap;
-        rect.right += gap;
+        offset_rect(&rect, gap, 0);
     }
 
     // Plain member calls: the image re-derives the GraphicWin Buffer receiver

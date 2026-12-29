@@ -1035,7 +1035,7 @@ void DiploWin::draw_offers() {
         panel.left += 3;
         panel.top += 3;
         panel.right -= 3;
-        int width = panel.right - panel.left;
+        int width = rect_width(&panel);
         set_text_color(ChatItemIdTable[side ? faction_id_with_ : faction_id_],
                        ChatShadowColors[side ? faction_id_with_ : faction_id_], 1, 1);
         clear();
@@ -1574,7 +1574,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   rc = frame_rect_;
   rc.bottom -= 0x1A;
   rc.top = rc.bottom - 0x14;
-  expand_rect(&rc, (rc.right - rc.left) / -7, 0);
+  expand_rect(&rc, rect_width(&rc) / -7, 0);
   rc.right = rc.left + (rc.right - rc.left + 2) / 3 - 2;
   button_rects_[2] = rc;
   offset_rect(&rc, rc.right - rc.left + 2, 0);
@@ -1590,7 +1590,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   row.right -= 7;
   row.bottom = rc.top - 10;
   row.top = row.bottom - 0x14;
-  row.right = row.left + (row.right - row.left - 4) / 4 - 2;
+  row.right = row.left + (rect_width(&row) - 4) / 4 - 2;
 
   rc = row;
   button_rects_[7] = rc;
@@ -1719,8 +1719,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
           label_get(0x371 + button_index), button_index,
           button_rects_[button_index].left,
           button_rects_[button_index].top,
-          button_rects_[button_index].right - button_rects_[button_index].left,
-          button_rects_[button_index].bottom - button_rects_[button_index].top,
+          rect_width(&button_rects_[button_index]),
+          rect_height(&button_rects_[button_index]),
           this, 0);
       flatButtons_[button_index].set_font_redraw(find_font(0x0E, 1));
       flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);

@@ -334,20 +334,14 @@ static inline int write_l_text(MainInterface &canvas, char *text, int x, int y) 
 void DiploPop::draw_portrait() {
     RECT text = portrait_text_rect_;
     MainInterfaceGlobal.box_sprite(&text, &BoxKinds[0]);
-    text.left += 1;
-    text.right -= 1;
-    text.top += 1;
-    text.bottom -= 1;
+    expand_rect(&text, -1, -1);
     text.top += datalink_sprite_->height();
     MainInterfaceGlobal.hline(text.left, text.right, text.top,
         MainInterfaceGlobal.get_pixel(text.left - 1, text.top));
 
     MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0xA0, -1, 1, 1);
-    text.left += 4;
-    text.right -= 4;
-    text.top += 4;
-    text.bottom -= 4;
+    expand_rect(&text, -4, -4);
 
     clear();
     says(Players[counterpart_faction_].name_leader);
@@ -410,7 +404,7 @@ void DiploPop::draw_info() {
     // Mac witness (2000): one RECT serves the half-width computation and,
     // reloaded from `box`, each panel.
     RECT r = rect1_;
-    r.right = ((r.right - r.left) + 3) / 2 - 3 + r.left;
+    r.right = (rect_width(&r) + 3) / 2 - 3 + r.left;
     RECT box = r;
     set_wrap_width(15);
 
@@ -505,9 +499,8 @@ void DiploPop::draw_info() {
         CharUpperA(StringTemp);
         MainInterfaceGlobal.write_l(StringTemp, x, y);
 
-        const int step = (box.right - box.left) + 3;
-        box.left += step;
-        box.right += step;
+        const int step = rect_width(&box) + 3;
+        offset_rect(&box, step, 0);
     } while (++panel < 2);
 }
 

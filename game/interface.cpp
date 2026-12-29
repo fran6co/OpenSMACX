@@ -1044,17 +1044,17 @@ void MainInterface::restore_back(int reset_clip) {
     RECT r;
     r = rect4_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
     r = MainInterfaceTileFlag ? lower_animation_bounds_ : lower_frame_rect_;
     expand_rect(&r, -1, -1);
     r.left -= 1;
-    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
     r = MainInterfaceTileFlag ? rect1_ : info_panel_frame_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
     r = right_frame_rect_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
 }
 
 // ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
@@ -1841,10 +1841,7 @@ void MainInterface::on_iface_right_down(int mouse_x, int mouse_y) {
     if (result != -1 && spotType == 5) {
         client_to_screen(&mouse_x, &mouse_y);
         RECT rect;
-        rect.left = mouse_x;
-        rect.top = mouse_y;
-        rect.right = mouse_x;
-        rect.bottom = mouse_y;
+        set_rect(&rect, mouse_x, mouse_y, mouse_x, mouse_y);
         set_bubble_text(StringTable.get(Labels.strings_ptr[0x313]), &rect);
     }
 }
@@ -2171,14 +2168,14 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         window->update_window_to_buffer(&frame_buffer);
 
         int animation_y = area.bottom;
-        int frame_count = (area.bottom - area.top) / frame_divisor;
+        int frame_count = rect_height(&area) / frame_divisor;
         if (area.bottom - frame_count * frame_divisor > area.top) {
             ++frame_count;
         }
 
         Win::frame_image_.set_clip(&area);
         RECT animation_strip;
-        make_rect(&animation_strip, area.left, 0, area.right - area.left, 0x39);
+        make_rect(&animation_strip, area.left, 0, rect_width(&area), 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
 
         int frame_x[4];
@@ -2302,7 +2299,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         window->update_back_to_window(&screen_restore);
 
         RECT animation_strip;
-        make_rect(&animation_strip, area.left, 0, area.right - area.left, 0x39);
+        make_rect(&animation_strip, area.left, 0, rect_width(&area), 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
         int frame_y = area.top;
         const int frame_count = (area.bottom - frame_y) / frame_divisor;
@@ -2404,10 +2401,10 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     // Native 0x45E00A narrows the working area itself to the scroll strip.
     area.left = area.right - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
     RECT vertical_strip;
-    make_rect(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
+    make_rect(&vertical_strip, area.left, 0, rect_width(&area), 0x39);
     MainInterfaceGlobal.client_to_screen(&vertical_strip);
 
-    screen_save.init(area.right - area.left, area.bottom - area.top, 0, 0);
+    screen_save.init(rect_width(&area), rect_height(&area), 0, 0);
     RECT screen_save_area = area;
     ConsoleGlobal.screen_to_client(&screen_save_area);
     // `Buffer::copy` reads from its receiver and writes to its first argument.
@@ -2448,7 +2445,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         window->restore_clip();
     }
 
-    scroll_frame.init(area.right - area.left, area.bottom - area.top, 0, 0);
+    scroll_frame.init(rect_width(&area), rect_height(&area), 0, 0);
     scroll_frame.fill(9);
 
     // Native 0x45E244 reads scroll_frame's own (negative) DIB height field.
@@ -2529,17 +2526,17 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
 
     area.left = area.right - MainInterfaceGlobal.slide_frame_sprite(3).width() - 0x20;
     RECT vertical_strip;
-    make_rect(&vertical_strip, area.left, 0, area.right - area.left, 0x39);
+    make_rect(&vertical_strip, area.left, 0, rect_width(&area), 0x39);
     MainInterfaceGlobal.client_to_screen(&vertical_strip);
 
-    screen_restore.init(area.right - area.left, area.bottom - area.top, 0, 0);
+    screen_restore.init(rect_width(&area), rect_height(&area), 0, 0);
     RECT console_area = area;
     ConsoleGlobal.screen_to_client(&console_area);
     ConsoleGlobal.copy(
         &screen_restore, console_area.left, console_area.top, 0, 0,
         screen_restore.pixel_width(), screen_restore.pixel_height());
 
-    window_frame.init(area.right - area.left, area.bottom - area.top, 0, 0);
+    window_frame.init(rect_width(&area), rect_height(&area), 0, 0);
     // Native 0x45E78E adjusts to the Buffer base without a null test.
     window->copy(&window_frame, area.left - original_area.left,
                          area.top - original_area.top, 0, 0,

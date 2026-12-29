@@ -223,10 +223,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         } else {
             base_draw_shrink_rect(&rect, -2, -2);
         }
-        const int quarter = (rect.bottom - rect.top) / 4;
-        rect.top += quarter;
-        rect.bottom += quarter;
-        const int half = (rect.right - rect.left - rect.bottom + rect.top) / 2;
+        const int quarter = rect_height(&rect) / 4;
+        offset_rect(&rect, 0, quarter);
+        const int half = (rect_width(&rect) - rect.bottom + rect.top) / 2;
         rect.left += half;
         rect.right -= half;
         const int frame_color = strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0;
@@ -365,7 +364,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         // 0x559C40..0x559DA9); the foreground reuses the rectangle the black
         // fill received.
         if (veh_health(veh_id)) {
-            rect.bottom = (rect.bottom - rect.top)
+            rect.bottom = rect_height(&rect)
                 * veh_health(veh_id)
                 / proto_power(veh_id) + rect.top;
             int health_color = 249;

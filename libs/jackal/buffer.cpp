@@ -559,10 +559,7 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     // name lets VC6 address two of them off `esi` instead, which is one byte
     // shorter and moves every jump after it.
     RECT *const extent = &rect2_;
-    extent->left = 0;
-    extent->top = 0;
-    extent->right = width;
-    extent->bottom = height;
+    make_rect(extent, 0, 0, width, height);
     set_clip(extent);
 
     dib_.bmiHeader.biWidth = width;
@@ -1894,13 +1891,10 @@ int Buffer::map_colors(RECT *area, unsigned char *table) {
     }
     // The rectangle is inclusive: its far edges come in one pixel short.
     RECT clipped;
-    clipped.left = area->left;
-    clipped.top = area->top;
-    clipped.right = area->right - 1;
-    clipped.bottom = area->bottom - 1;
+    set_rect(&clipped, area->left, area->top, area->right - 1, area->bottom - 1);
     if (IntersectRect(&clipped, &clipped, &rect1_)) {
-        const int width = clipped.right - clipped.left;
-        const int rows = clipped.bottom - clipped.top;
+        const int width = rect_width(&clipped);
+        const int rows = rect_height(&clipped);
         const int row_gap = stride_ - width;
         const int y = clipped.top;
         const int x = clipped.left;
@@ -3213,10 +3207,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
         // image keeps the measured width, not a second end-of-run local.
         int run_width = fonts_[font_slot]->width(cursor, segment_length);
         RECT &bounds = special_texts_[special].bounds[second_bounds];
-        bounds.left = x;
-        bounds.top = y;
-        bounds.right = run_width + x;
-        bounds.bottom = bounds_height + y;
+        set_rect(&bounds, x, y, run_width + x, bounds_height + y);
         cursor += segment_length + 1;
         x += run_width;
         remaining -= segment_length + 1;
@@ -4259,10 +4250,7 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
 
 int Buffer::write_cent_l(char *text, int left_x, int top_y, int box_width, int box_height, int max_length) {
     RECT r;
-    r.left = left_x;
-    r.top = top_y;
-    r.right = left_x + box_width;
-    r.bottom = top_y + box_height;
+    make_rect(&r, left_x, top_y, box_width, box_height);
     return write_cent_l(text, &r, max_length);
 }
 
@@ -6285,8 +6273,8 @@ int Buffer::fill(RECT *area, int color) {
     if (destination == 0) {
         return 0;
     }
-    int rows = clipped.bottom - clipped.top;
-    const int width = clipped.right - clipped.left;
+    int rows = rect_height(&clipped);
+    const int width = rect_width(&clipped);
     BufferFillPitchGap = stride_ - width;
     // Hand-written assembly: 16-bit pushf/popf around cld, rep stosd/stosb rows, EBP as the row counter.
     __asm {

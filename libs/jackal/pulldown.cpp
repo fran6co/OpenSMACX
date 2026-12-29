@@ -1007,7 +1007,7 @@ void PullDown::on_redraw() {
   // The row rectangle follows the Mac build's sequence: a zero-based
   // width x line-height rectangle, the horizontal inset, then the offset
   // down by the border.
-  int width = rect.right - rect.left;
+  int width = rect_width(&rect);
   int line_height = text_line_height();
   rect.left = 0;
   rect.top = 0;
@@ -1081,7 +1081,7 @@ void PullDown::on_redraw() {
         if (mnemonic != 0) {
           int color = foreground_color();
           int leading = PullDownDefaultFont->internal_leading();
-          int height = rect.bottom - rect.top;
+          int height = rect_height(&rect);
           int letter_width = text_width(mnemonic, 1);
           int y = rect.bottom - (height - text_line_height()) / 2 - leading;
           int x = text_width(text, mnemonic - text) + rect.left;
@@ -1095,8 +1095,7 @@ void PullDown::on_redraw() {
         rect.left -= CheckBoxDefault2->width();
       }
       int advance = text_line_height();
-      rect.top += advance;
-      rect.bottom += advance;
+      offset_rect(&rect, 0, advance);
     }
   }
 }
@@ -1269,8 +1268,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
 
     row = base;   // the Mac copies the whole template (left/top, right/bottom)
     const int row_offset = text_line_height() * visible_before;
-    row.top += row_offset;
-    row.bottom += row_offset;
+    offset_rect(&row, 0, row_offset);
 
     flags = items_[old_selected].flags;
     text = items_[old_selected].text;
@@ -1332,7 +1330,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           write_l(label, &row, strlen(label));
         }
         if (mnemonic != 0) {
-          const int underline_height = row.bottom - row.top;
+          const int underline_height = rect_height(&row);
           const int underline_color = foreground_color();
           const int leading = PullDownDefaultFont->internal_leading();
           const int letter_width = text_width(mnemonic, 1);
@@ -1362,8 +1360,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
 
     row = base;   // the Mac copies the whole template (left/top, right/bottom)
     const int row_offset = text_line_height() * visible_before;
-    row.top += row_offset;
-    row.bottom += row_offset;
+    offset_rect(&row, 0, row_offset);
 
     flags = items_[new_selected].flags;
     text = items_[new_selected].text;
@@ -1426,7 +1423,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
         }
         if (mnemonic != 0) {
           const int underline_color = foreground_color();
-          const int underline_height = row.bottom - row.top;
+          const int underline_height = rect_height(&row);
           const int leading = PullDownDefaultFont->internal_leading();
           const int letter_width = text_width(mnemonic, 1);
           // The new-row path measures with text_height (0x005FA613), the

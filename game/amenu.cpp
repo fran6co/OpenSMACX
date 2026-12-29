@@ -142,14 +142,12 @@ void AlphaMenu::compute() {
   for (int i = 0; i < count_; ++i) {
     if ((entries_[i].flags & 1) == 0) continue;
     if (entries_[i].flags & 4) {
-      spot_.add(i, 0, 0, bottom_rect.top, width, bottom_rect.bottom - bottom_rect.top);
+      spot_.add(i, 0, 0, bottom_rect.top, width, rect_height(&bottom_rect));
       int dy = -row_height;
-      bottom_rect.top += dy;
-      bottom_rect.bottom += dy;
+      offset_rect(&bottom_rect, 0, dy);
     } else {
-      spot_.add(i, 0, 0, top_rect.top, width, top_rect.bottom - top_rect.top);
-      top_rect.top += row_height;
-      top_rect.bottom += row_height;
+      spot_.add(i, 0, 0, top_rect.top, width, rect_height(&top_rect));
+      offset_rect(&top_rect, 0, row_height);
     }
   }
 }
@@ -302,7 +300,7 @@ void AlphaMenu::show() {
   client_to_screen(&screen_rect);
   const int frame_x = animation_frame_x();
   int y = screen_rect.bottom - sprite1_.height();
-  const int step = (screen_rect.bottom - screen_rect.top) / 5;
+  const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);
 
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
@@ -355,7 +353,7 @@ void AlphaMenu::hide() {
 
   const int frame_x = animation_frame_x();
   int y = screen_rect.top;
-  const int step = (screen_rect.bottom - screen_rect.top) / 5;
+  const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);
   const int target_y = screen_rect.bottom - sprite1_.height();
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {

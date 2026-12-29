@@ -812,15 +812,12 @@ void GraphicWin::update(GraphicWin *) {
     // latter compiles a real `call memcpy` here (unlike redraw()'s own read
     // of the same field, which VC6 happens to inline), where the image loads
     // each of the four dwords directly.
-    int height = rect2_.bottom - rect2_.top;
-    int width = rect2_.right - rect2_.left;
+    int height = rect_height(&rect2_);
+    int width = rect_width(&rect2_);
 
     if (this->is_visible()) {
         RECT rect;
-        rect.left = 0;
-        rect.top = 0;
-        rect.right = width;
-        rect.bottom = height;
+        make_rect(&rect, 0, 0, width, height);
         this->update_window(&rect);
         this->client_to_screen(&rect);
         flip(&rect);
@@ -937,10 +934,7 @@ void GraphicWin::redraw() {
     int x_offset = 0;
     int y_offset = 0;
     this->client_to_screen(&x_offset, &y_offset);
-    area.left += x_offset;
-    area.right += x_offset;
-    area.top += y_offset;
-    area.bottom += y_offset;
+    offset_rect(&area, x_offset, y_offset);
     // The window handle is read again here rather than reused from the guard
     // above, matching the original's second load at 0x005D5B43. THE REAL
     // API, not a lazily-resolved pointer: the image just calls
@@ -1124,10 +1118,7 @@ void GraphicWin::on_paint(RECT *area) {
                 }
             }
         } else {
-            rectangle.left = origin_x;
-            rectangle.top = origin_y;
-            rectangle.right = origin_x + (outer_rect_.right - outer_rect_.left);
-            rectangle.bottom = origin_y + (outer_rect_.bottom - outer_rect_.top);
+            make_rect(&rectangle, origin_x, origin_y, rect_width(&outer_rect_), rect_height(&outer_rect_));
             DirectDrawBackBuffer->Blt(&rectangle, surface_, 0, DDBLT_WAIT, 0);
         }
     } else {
@@ -1166,12 +1157,12 @@ void GraphicWin::on_paint(RECT *area) {
             if (back_buffer_ != 0) {
                 copy(back_buffer_, 0, 0,
                              origin_x - view_origin_x_, origin_y - view_origin_y_,
-                             outer_rect_.right - outer_rect_.left,
-                             outer_rect_.bottom - outer_rect_.top);
+                             rect_width(&outer_rect_),
+                             rect_height(&outer_rect_));
             } else {
                 copy(&Win::frame_image_, 0, 0, origin_x, origin_y,
-                             outer_rect_.right - outer_rect_.left,
-                             outer_rect_.bottom - outer_rect_.top);
+                             rect_width(&outer_rect_),
+                             rect_height(&outer_rect_));
             }
         }
     }
@@ -1213,7 +1204,7 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
         }
         set_rects();
         on_nc_paint(NULL, -1);
-        resize_event(rect2_.right - rect2_.left, rect2_.bottom - rect2_.top);
+        resize_event(rect_width(&rect2_), rect_height(&rect2_));
         if (is_visible()) {
             redraw();
         }

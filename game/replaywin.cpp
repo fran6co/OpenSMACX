@@ -374,9 +374,9 @@ void ReplayWin::init() {
     GraphicWin::init(&rect, 0, 0x1000000, 0, 0, 0);
     center();
 
-    const int zoom_x = (((rect.right - rect.left) * 2) /
+    const int zoom_x = ((rect_width(&rect) * 2) /
                         MapLongitudeBounds << 4) / 100 - 0x10;
-    const int zoom_y = (((rect.bottom - rect.top) * 2) /
+    const int zoom_y = ((rect_height(&rect) * 2) /
                         MapLatitudeBounds << 4) / 50 - 0x10;
     const int zoom = min(zoom_x, zoom_y);
 
@@ -401,8 +401,8 @@ void ReplayWin::init() {
     // Named written-out label (MATCHING_GUIDE 4.0x): the image loads the
     // label into edx before ecx = &StringTable (2 -> 0 rows).
     flat_button_.init(label_text(0xDB), -1, rect.left, rect.top,
-                                  rect.right - rect.left,
-                                  rect.bottom - rect.top, this, 0);
+                                  rect_width(&rect),
+                                  rect_height(&rect), this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);
     flat_button_.set_border_styles(&BoxKinds[27],
                                     &BoxKinds[29],

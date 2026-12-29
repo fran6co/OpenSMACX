@@ -486,15 +486,9 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
     // then reserves another three pixels on every side for active content.
     RECT area = MainInterfaceGlobal.status_left_rect();
     MainInterfaceGlobal.box_sprite(&area, &BoxKinds[21]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     MainInterfaceGlobal.box_sprite(&area, &BoxKinds[18]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     const int content_x = area.left;
     const int content_y = area.top;
     int line_y;
@@ -521,7 +515,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         MainInterfaceGlobal.set_text_color(TextColourTable[12], TextColourTable[13], 1, 1);
         line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
-                                   area.right - area.left);
+                                   rect_width(&area));
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Vehs[vehicle_id].faction_id != 0 &&
             Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
@@ -534,7 +528,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
+                                       rect_width(&area));
         }
 
         clear();
@@ -552,7 +546,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         paren_off();
         line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                   area.right - area.left);
+                                   rect_width(&area));
         if ((Vehs[vehicle_id].faction_id != 0
              && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
             || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
@@ -562,10 +556,10 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
                 && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
+                                           rect_width(&area));
             } else {
                 line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                      area.right - area.left);
+                                      rect_width(&area));
             }
         }
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
@@ -578,14 +572,14 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 says(Bases[base_id].name_string);
             }
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                  area.right - area.left);
+                                  rect_width(&area));
             if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
                 if (!veh_moves(vehicle_id)) {
                     clear();
                     say_label(0x9e4 / 4);
                     MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                     line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                          area.right - area.left);
+                                          rect_width(&area));
                 } else {
                     clear();
                     say_label(0x1c / 4);
@@ -600,7 +594,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                         say_num(Rules.move_rate_roads);
                     }
                     line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                          area.right - area.left);
+                                          rect_width(&area));
                 }
             }
             if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
@@ -686,7 +680,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             clear();
             say_orders(vehicle_id);
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                  area.right - area.left);
+                                  rect_width(&area));
             if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 0x18) {
                 int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
                 clear();
@@ -701,7 +695,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         if (add_spot) {
             spot_.add(vehicle_id, 10, area.left, area.top,
-                      area.right - area.left, area.bottom - area.top);
+                      rect_width(&area), rect_height(&area));
         }
         base_id = -1;
         if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
@@ -748,7 +742,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             paren_off();
         }
         line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
-                                   area.right - area.left);
+                                   rect_width(&area));
         if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
             clear();
             if (Language == 0) {
@@ -759,7 +753,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
+                                       rect_width(&area));
             if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
                 clear();
             } else {
@@ -771,7 +765,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 : Bases[base_id].population_size <= Rules.pop_limit_sans_hab_complex
                     ? label_get(0x2f4 / 4) : label_get(0x570 / 4));
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
+                                       rect_width(&area));
             clear();
             if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
                 says(table_text(Facility[FAC_TACHYON_FIELD].name));
@@ -780,14 +774,14 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             if (strlen(StringTemp)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
+                                           rect_width(&area));
             }
             if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
                 clear();
                 say_label(0xb04 / 4);
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
+                                           rect_width(&area));
             }
             if (Bases[base_id].nerve_staple_turns_left) {
                 clear();
@@ -796,7 +790,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 say_num(Bases[base_id].nerve_staple_turns_left);
                 MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
+                                           rect_width(&area));
             }
         }
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
@@ -827,12 +821,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             if (strlen(StringTemp)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
+                                           rect_width(&area));
             }
         }
         if (add_spot) {
             spot_.add(base_id, 1, area.left, area.top,
-                      area.right - area.left, area.bottom - area.top);
+                      rect_width(&area), rect_height(&area));
         }
     }
     if (!add_spot) {
@@ -1023,7 +1017,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         say_label(0x300 / 4);
         MainInterfaceGlobal.write_cent_l(StringTemp, &area);
     } else {
-        MapWinCaptionScale = area.right - area.left - 4;
+        MapWinCaptionScale = rect_width(&area) - 4;
         MapWinCaptionDivisor = 100;
         MapWin::gen_terrain_poly(&MainInterfaceGlobal, 0, 0,
                          (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
@@ -1032,7 +1026,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         MapWinCaptionScale = -1;
         MapWinCaptionDivisor = -1;
         int text_x = area.left;
-        line_y = (area.right - area.left) / 2 + area.top + 3;
+        line_y = rect_width(&area) / 2 + area.top + 3;
         if (alt_display_) {
             line_y -= 4;
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
@@ -1387,7 +1381,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
          stacked = veh_down(stacked)) {
         count++;
     }
-    col = (area.right - area.left) / (item_width + 5);
+    col = rect_width(&area) / (item_width + 5);
     if (count <= col) {
         MainInterfaceGlobal.flat_button(8).hide();
         MainInterfaceGlobal.flat_button(9).hide();
@@ -1395,7 +1389,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
     } else {
         area.left = MainInterfaceGlobal.stack_button_rect().right + 1;
         area.right = MainInterfaceGlobal.adjacent_panel_right_rect().left - 1;
-        item_width = (area.right - area.left) / col - 5;
+        item_width = rect_width(&area) / col - 5;
         MainInterfaceGlobal.flat_button(8).show(0);
         MainInterfaceGlobal.flat_button(10).show(0);
     }
@@ -1430,8 +1424,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         // before the two area adds).
         item_x = max_width + 5;
         const int step = item_width + 5;
-        area.left += step;
-        area.right += step;
+        offset_rect(&area, step, 0);
     }
     if (!MainInterfaceStatusRedrawFlag && veh >= 0) {
         stack_sort_2(veh);
@@ -1484,8 +1477,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         spot_rect.right += 5;
         spot_.add(v, 0, &spot_rect);
         item_x += item_width + 5;
-        area.left += item_width + 5;
-        area.right += item_width + 5;
+        offset_rect(&area, item_width + 5, 0);
     }
     find_font(0x14, 0);
     MainInterfaceGlobal.soft_update(

@@ -1743,8 +1743,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
             + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
-        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterOutputRowCount = rect_height(&rc_clip);
+        SpriteRasterDestinationWidth = rect_width(&rc_clip);
         SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
         SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
         SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
@@ -1873,8 +1873,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
         if (scale_numerator_ < scale_denominator_) {
-            if (original.right - original.left < minimum_scaled_width_
-                || original.bottom - original.top < minimum_scaled_height_) {
+            if (rect_width(&original) < minimum_scaled_width_
+                || rect_height(&original) < minimum_scaled_height_) {
                 destination->free_data(1);
                 return 0;
             }

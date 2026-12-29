@@ -852,14 +852,11 @@ int SelectPartWin::draw_part(int part_index, int is_selected) {
         int top = (part_index - first_part_) / parts_per_row_ * 94 + 4;
         int x = (part_index - first_part_) % parts_per_row_ * 108 + 4;
         RECT rect;
-        rect.left = x + 23;
-        rect.top = top;
-        rect.right = x + 128;
-        rect.bottom = top + 91;
+        set_rect(&rect, x + 23, top, x + 128, top + 91);
         if (part_index >= part_count_) {
             tile(&TutWinBaseWindow.sprite6_, rect.left, rect.top,
-                         rect.left, rect.top, rect.right - rect.left,
-                         rect.bottom - rect.top);
+                         rect.left, rect.top, rect_width(&rect),
+                         rect_height(&rect));
             return 1;
         }
         set_clip(&rect);
@@ -1318,8 +1315,7 @@ void DesignWin::draw_info() {
 
     int shift = panel.bottom - panel.top
         - MainInterfaceGlobal.wrap_height(StringTemp, text.right - text.left);
-    text.top += shift;
-    text.bottom += shift;
+    offset_rect(&text, 0, shift);
     MainInterfaceGlobal.wrap_cent(StringTemp, &text);
     MainInterfaceGlobal.soft_update(&info_panel_rect_);
     MainInterfaceGlobal.restore_clip();
@@ -1362,22 +1358,19 @@ void DesignWin::draw_chassis(int redraw) {
     clear();
     says(table_text(Chassis[protoChassisType_].offsv_1_name));
     CharUpperA(StringTemp);
-    width = area.right - area.left;
+    width = rect_width(&area);
     if (font1_.width(StringTemp) > width) {
         int advance = -font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
         wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
     } else {
         write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
-    area.top += advance;
-    area.bottom += advance;
+    offset_rect(&area, 0, advance);
     set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     clear();
     says(table_text(Triad[Chassis[protoChassisType_].triad]));
@@ -1446,22 +1439,19 @@ void DesignWin::draw_weapon(int redraw) {
     clear();
     says(table_text(Weapon[protoWeaponType_].name));
     CharUpperA(StringTemp);
-    width = area.right - area.left;
+    width = rect_width(&area);
     if (font1_.width(StringTemp) > width) {
         int advance = -font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
         wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
     } else {
         write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
-    area.top += advance;
-    area.bottom += advance;
+    offset_rect(&area, 0, advance);
     set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     int mode = Weapon[protoWeaponType_].mode;
     clear();
@@ -1530,22 +1520,19 @@ void DesignWin::draw_armor(int redraw) {
     says(table_text(protoArmorType_
         ? Armor[protoArmorType_].name : Labels.strings_ptr[0x64 / 4]));
     CharUpperA(StringTemp);
-    width = area.right - area.left;
+    width = rect_width(&area);
     if (font1_.width(StringTemp) > width) {
         int advance = -font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
         wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
-        area.top += advance;
-        area.bottom += advance;
+        offset_rect(&area, 0, advance);
     } else {
         write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
-    area.top += advance;
-    area.bottom += advance;
+    offset_rect(&area, 0, advance);
     set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     if (Armor[protoArmorType_].mode < 3) {
         ::clear();
@@ -1653,7 +1640,7 @@ void DesignWin::draw_special_1(int redraw) {
     space();
     says("}");
     says(table_text(Ability[protoAbilityIDs_[0]].description));
-    area.top = area.bottom - wrap_height(StringTemp, area.right - area.left);
+    area.top = area.bottom - wrap_height(StringTemp, rect_width(&area));
     wrap_cent(StringTemp, &area);
 }
 
@@ -1697,7 +1684,7 @@ void DesignWin::draw_special_2(int redraw) {
     space();
     says("}");
     says(table_text(Ability[protoAbilityIDs_[1]].description));
-    area.top = area.bottom - wrap_height(StringTemp, area.right - area.left);
+    area.top = area.bottom - wrap_height(StringTemp, rect_width(&area));
     wrap_cent(StringTemp, &area);
 }
 
@@ -1792,8 +1779,7 @@ void DesignWin::draw_vehicle(int redraw) {
     dest = src;
     dest.top = dest.bottom - font_line_advance(font3_);
     n = font_line_advance(font3_) * -3;                   // lea [4*x]; sub; neg
-    dest.top += n;
-    dest.bottom += n;
+    offset_rect(&dest, 0, n);
 
     clear();
     say_stats_3(PreviewPrototype);
@@ -1833,8 +1819,7 @@ void DesignWin::draw_vehicle(int redraw) {
         && Rules.combat_pct_infantry_vs_base != 0            // [0x949804]
         && (protoAbilityFlags_ & 0x8000) == 0) {
         n = font_line_advance(font3_) * 3 / 2;
-        dest.top += n;
-        dest.bottom += n;
+        offset_rect(&dest, 0, n);
         set_font(&font2_, 0, 0, 0);
         clear();
         says("+");                          // 0x68356c
@@ -1850,8 +1835,7 @@ void DesignWin::draw_vehicle(int redraw) {
         && Rules.combat_pct_mobile_open_ground != 0          // [0x9497f4]
         && (protoAbilityFlags_ & 0x8000) != 0) {
         n = font_line_advance(font3_) * 3 / 2;
-        dest.top += n;
-        dest.bottom += n;
+        offset_rect(&dest, 0, n);
         set_font(&font2_, 0, 0, 0);
         clear();
         says("+");                          // 0x683574
@@ -1965,8 +1949,7 @@ void DesignWin::draw_vehicle(int redraw) {
         }
         // ---- see "src advance" note below
         adv = font_line_advance(font2_);
-        src.top += adv;
-        src.bottom += adv;
+        offset_rect(&src, 0, adv);
     } else {
         set_text_color(TextColourTable[148], TextColourTable[149], 1, 1);
         set_text_color2(TextColourTable[146], TextColourTable[147], 1, 1);
@@ -1993,16 +1976,14 @@ void DesignWin::draw_vehicle(int redraw) {
             CharUpperA(StringTemp);
             write_cent_l(&font2_, StringTemp, &dest);         // guarded (0x437194..0x4371bd)
             adv = font_line_advance(font2_);                  // 0x4371c2 (the kept copy)
-            src.top += adv;
-            src.bottom += adv;
+            offset_rect(&src, 0, adv);
         } else if (protoID_ >= 0x40) {      // 0x4371d6: cmp; jl 0x43723a
             clear();
             say_label(0x3a4 / 4);
             CharUpperA(StringTemp);
             write_cent_l(&font2_, StringTemp, &dest);         // guarded; jumps into 0x43719d
             adv = font_line_advance(font2_);
-            src.top += adv;
-            src.bottom += adv;
+            offset_rect(&src, 0, adv);
         }
     }
     // "src advance" note: the image has ONE copy of
@@ -2757,10 +2738,7 @@ void DesignWin::on_button_clicked(int button_id) {
 void DesignWin::bubble_me_elmo2(char *text, int mouse_x, int mouse_y) {
     client_to_screen(&mouse_x, &mouse_y);
     RECT anchor;
-    anchor.left = mouse_x;
-    anchor.top = mouse_y;
-    anchor.right = mouse_x;
-    anchor.bottom = mouse_y;
+    set_rect(&anchor, mouse_x, mouse_y, mouse_x, mouse_y);
     set_bubble_text(text, &anchor);
 }
 
@@ -4498,7 +4476,7 @@ void DesignWin::draw_stack() {
     MainInterfaceGlobal.restore_clip();
     MainInterfaceGlobal.tile(BoxKinds[9].mask_, rc.left, rc.top,
                                      rc.left, rc.top,
-                                     rc.right - rc.left, rc.bottom - rc.top);
+                                     rect_width(&rc), rect_height(&rc));
     MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[3]);
 
     // The strip spans from the stack frame's right edge to the left edge of
@@ -4520,7 +4498,7 @@ void DesignWin::draw_stack() {
     // The image takes the height first, (bottom - top) + y_base, as the
     // shared origin/dimensions operation does; a written-out field update
     // reassociates to bottom + (y_base - top).
-    make_rect(&rc, x_base, y_base, spacer, rc.bottom - rc.top);
+    make_rect(&rc, x_base, y_base, spacer, rect_height(&rc));
 
     // Re-rank through the source-owned map helper and its shared sort state.
     proto_sort_2(factionID_);
@@ -4559,8 +4537,8 @@ void DesignWin::draw_stack() {
             selector = proto_id == hover_spot_;
         }
         MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[selector]);
-        spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
-                   rc.bottom - rc.top);
+        spot1_.add(proto_id, 0, rc.left, rc.top, rect_width(&rc),
+                   rect_height(&rc));
         expand_rect(&rc, -inset, -inset);
         MainInterfaceGlobal.set_clip(&rc);
 
@@ -4578,8 +4556,7 @@ void DesignWin::draw_stack() {
             const int step = spacer + 2;
             x_base += step;
             expand_rect(&rc, inset, inset);
-            rc.left += step;
-            rc.right += step;
+            offset_rect(&rc, step, 0);
             MainInterfaceGlobal.restore_clip();
         } else {
             const int unit_id = veh_fake(proto_id, factionID_);
@@ -4616,7 +4593,7 @@ void DesignWin::draw_stack() {
             while (StringTemp[0] != '\0') {
                 // Measured before the width call and held in edi across it
                 // (0x0043DB0C..0x0043DB11).
-                const int available = label.right - label.left;
+                const int available = rect_width(&label);
                 if (font.width(StringTemp) <= available) {
                     break;
                 }
@@ -4650,14 +4627,13 @@ void DesignWin::draw_stack() {
                 paren_off();
             }
             MainInterfaceGlobal.write_cent_l(StringTemp, &label);
-            spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
-                       rc.bottom - rc.top);
+            spot1_.add(proto_id, 0, rc.left, rc.top, rect_width(&rc),
+                       rect_height(&rc));
 
             const int step = spacer + 2;
             x_base += step;
             expand_rect(&rc, inset, inset);
-            rc.left += step;
-            rc.right += step;
+            offset_rect(&rc, step, 0);
         }
     }
 
@@ -4724,8 +4700,7 @@ void DesignWin::draw_flash() {
                      y - 0x25, 0, 0x48, 0);
 
             const int step = box.right - box.left + 3;
-            box.left += step;
-            box.right += step;
+            offset_rect(&box, step, 0);
             rc = box;
             clear();
             rc.top += 3;
@@ -4774,7 +4749,7 @@ void DesignWin::draw_flash() {
             }
             paren_off();
             y = MainInterfaceGlobal.wrap_cent(
-                StringTemp, line_left, y, rc.right - rc.left) + 3;
+                StringTemp, line_left, y, rect_width(&rc)) + 3;
 
             if (shown != 0x3F) {
                 clear();
@@ -4782,21 +4757,21 @@ void DesignWin::draw_flash() {
                 space();
                 says(label_get(0xE80 / 4));
                 y = MainInterfaceGlobal.wrap_cent(
-                    StringTemp, line_left, y, rc.right - rc.left);
+                    StringTemp, line_left, y, rect_width(&rc));
 
                 clear();
                 say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
                 says(label_get(0xE84 / 4));
                 y = MainInterfaceGlobal.wrap_cent(
-                    StringTemp, line_left, y, rc.right - rc.left);
+                    StringTemp, line_left, y, rect_width(&rc));
 
                 if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
                     clear();
                     says(label_get(0xE40 / 4));
                     CharUpperA(StringTemp);
                     MainInterfaceGlobal.wrap_cent(
-                        StringTemp, line_left, y, rc.right - rc.left);
+                        StringTemp, line_left, y, rect_width(&rc));
                 }
             }
         }

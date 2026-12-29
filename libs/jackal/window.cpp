@@ -2132,7 +2132,7 @@ void Win::show(int visible) {
         update_zorder();
 
         if ((visible & 2) == 0) {
-            resize_event(outer_rect_.right - outer_rect_.left, outer_rect_.bottom - outer_rect_.top);
+            resize_event(rect_width(&outer_rect_), rect_height(&outer_rect_));
         }
         if ((visible & 1) == 0) {
             this->on_redraw();
@@ -2759,7 +2759,7 @@ void Win::resize_event(int width, int height) {
     callback_window_ = this;
     if ((iFlags_ & 0x40) == 0) {
         if (scroll_vert_ != 0) {
-            scroll_vert_->move(outer_rect_.right - outer_rect_.left, 0);
+            scroll_vert_->move(rect_width(&outer_rect_), 0);
             if (scroll_horz_ != 0) {
                 scroll_vert_->resize(scroll_vert_->pixel_width(),
                                  scroll_horz_->dib_.bmiHeader.biHeight -
@@ -2767,17 +2767,17 @@ void Win::resize_event(int width, int height) {
                                  0);
             } else {
                 scroll_vert_->resize(scroll_vert_->pixel_width(),
-                                 outer_rect_.bottom - outer_rect_.top, 0);
+                                 rect_height(&outer_rect_), 0);
             }
         }
         if (scroll_horz_ != 0) {
-            scroll_horz_->move(0, outer_rect_.bottom - outer_rect_.top);
+            scroll_horz_->move(0, rect_height(&outer_rect_));
             if (scroll_vert_ != 0) {
                 scroll_horz_->resize((outer_rect_.right - scroll_vert_->pixel_width()) -
                                    outer_rect_.left,
                                    scroll_horz_->pixel_height(), 0);
             } else {
-                scroll_horz_->resize(outer_rect_.right - outer_rect_.left,
+                scroll_horz_->resize(rect_width(&outer_rect_),
                                    scroll_horz_->pixel_height(), 0);
             }
         }
@@ -3788,7 +3788,7 @@ void __cdecl Win::flip(RECT *area) {
                 }
                 frame_image_.write_cent_text(
                     line, bubble_rect_.left, y,
-                    bubble_rect_.right - bubble_rect_.left);
+                    rect_width(&bubble_rect_));
                 y += (bubble_font_->height_offset_ >= 0
                           ? bubble_font_->pixel_height() + bubble_font_->height_offset_
                           : bubble_font_->line_height());
@@ -8001,7 +8001,7 @@ void Win::update_back_to_window(Buffer * buffer) {
         rect = outer_rect();
     }
 
-    buffer->init(rect.right - rect.left, rect.bottom - rect.top, 0, 0);
+    buffer->init(rect_width(&rect), rect_height(&rect), 0, 0);
 
     int dy = view_origin_y_ - rect.top;
     int dx = view_origin_x_ - rect.left;
@@ -8121,10 +8121,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
     } else if (x + max_width > screen_width_) {
         x = screen_width_ - max_width;
     }
-    bubble_rect_.left = x;
-    bubble_rect_.top = y;
-    bubble_rect_.right = x + max_width;
-    bubble_rect_.bottom = y + line_height;
+    make_rect(&bubble_rect_, x, y, max_width, line_height);
     bubble_active_ = text;
     flip(&Win::bubble_rect_);
 }

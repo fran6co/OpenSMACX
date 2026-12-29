@@ -1680,7 +1680,7 @@ void ReportWin::draw_labs() {
             // 0x49907C
             spot_.kill_type(0);
             spot_.add(0x29A, 0, frame.left, frame.top,
-                      frame.right - frame.left, frame.bottom - frame.top);
+                      rect_width(&frame), rect_height(&frame));
         } else {
             // 0x498DB3..0x498DF7
             header.left = frame.left + 3;
@@ -1702,7 +1702,7 @@ void ReportWin::draw_labs() {
             // 0x4990C2..0x499122
             says("]");
             write_cent_text(StringTemp, x, y,
-                                    header.right - header.left);
+                                    rect_width(&header));
             // Genuine original: only the hidden branch moves the bar's left
             // edge (to the frame inset); x and y keep their header values.
             bar.left = frame.left + 3;
@@ -1802,7 +1802,7 @@ void ReportWin::draw_labs() {
     y = report_line_height_ + frame.bottom + 0xF;
     rect1_.bottom = energy_panel_rect_.bottom - y - 0x1E;
     x = frame.left;
-    rect1_.right = frame.right - frame.left;
+    rect1_.right = rect_width(&frame);
     if (!datalink) {
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;
         // Image stores center, lower, upper (0x499574..0x499589); the
@@ -2843,7 +2843,7 @@ void ReportWin::draw_energy() {
 
     rect1_.left = account_body.left + 6;
     rect1_.top = account_body.top + 6;
-    rect1_.right = account_body.right - account_body.left - 12;
+    rect1_.right = rect_width(&account_body) - 12;
 
     // Reserves.
     clear();
@@ -3048,7 +3048,7 @@ void ReportWin::draw_energy() {
 
     rect1_.left = list_body.left + 6;
     rect1_.top = list_body.top + 6;
-    rect1_.right = list_body.right - list_body.left - 12;
+    rect1_.right = rect_width(&list_body) - 12;
     expand_rect(&list_body, -3, -3);
     ListBox *list = &listBox_;
     list->close();
@@ -3311,7 +3311,7 @@ void ReportWin::draw_ops() {
     box_sprite(&title, &BoxKinds[1]);
     box_sprite(&lower, &BoxKinds[0]);
     const int pitch = lab_height_ + 2;                           // [ebp-0x1c]
-    const int rows = (lower.bottom - lower.top - 6) / pitch;     // [ebp-0x4c]
+    const int rows = (rect_height(&lower) - 6) / pitch;     // [ebp-0x4c]
     flatButton4_.show(0);
     flatButton5_.show(0);
     flatButton6_.show(0);
@@ -3401,15 +3401,13 @@ void ReportWin::draw_ops() {
             continue;
         }
         if (ordinal > scroll_pos_) {
-            text.top += pitch;
-            text.bottom += pitch;
-            icon.top += pitch;
-            icon.bottom += pitch;
+            offset_rect(&text, 0, pitch);
+            offset_rect(&icon, 0, pitch);
         }
         // Mac witness (+0x634): width = rect_width(&text) + (rect_width(&icon) + 3);
         // VC6 emits every grouping of this sum identically.
         make_rect(&report_work_rect_, icon.left, text.top,
-            rect_width(&text) + (rect_width(&icon) + 3), text.bottom - text.top);
+            rect_width(&text) + (rect_width(&icon) + 3), rect_height(&text));
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
         if (selected_bases_[ReportIfGlobal.sort_entries_[list_index].base_id / 32] & (1 << (ReportIfGlobal.sort_entries_[list_index].base_id % 32))) {
@@ -3500,11 +3498,11 @@ void ReportWin::draw_ops() {
                     FacilityTerGraphics[facility].draw_mono(this,
                         rect1_.left + 8, rect1_.top + 4,
                         mandate_color(TutWinBaseWindow.prodPicker_.edbc_fac(facility)),
-                        text.bottom - text.top - 2, FacilityTerGraphics[0].height());
+                        rect_height(&text) - 2, FacilityTerGraphics[0].height());
                 } else {
                     SecretProjMapShapes[facility - 70].draw_mono(this,
                         rect1_.left + 8, rect1_.top + 4, mandate_color(1),
-                        text.bottom - text.top - 2, SecretProjMapShapes[0].height());
+                        rect_height(&text) - 2, SecretProjMapShapes[0].height());
                 }
             }
             clear();
@@ -3567,7 +3565,7 @@ void ReportWin::draw_ops() {
             // 0x0049E3AF: `movsx edx, byte; cmp edx, 1 .. lea edi, [edx - 1]` - the population is an int local.
             const int population = BaseCurrent->population_size;
             const int spacing = population <= 1 ? 34    // edi
-                : range((text.right - text.left - 226) / (population - 1), 1, 34);
+                : range((rect_width(&text) - 226) / (population - 1), 1, 34);
             rect1_.left = text.right + spacing - 32;
             rect1_.top = text.bottom - pitch / 2 - 18;
             if (is_alien_faction(faction)) {
@@ -3635,7 +3633,7 @@ void ReportWin::draw_ops() {
             const int slots = stack_check(vehicle, 1, -1, -1, -1);
             // UNSURE: `<= 1` from cmp ecx,1 / jg (the 40 arm falls through).
             const int spacing = slots <= 1 ? 40                          // [ebp-0x10]
-                : range((text.right - text.left - 232) / (slots - 1), 1, 40);
+                : range((rect_width(&text) - 232) / (slots - 1), 1, 40);
             rect1_.left = text.right + spacing - 45;
             rect1_.top = text.top;
             // The Mac tests the stack's vehicle before the veh_top expansion
@@ -3660,10 +3658,8 @@ void ReportWin::draw_ops() {
 void ReportWin::draw_projects() {
     const int viewer = ReportIfGlobal.report_faction_id_;
     RECT title;
-    title.left = energy_panel_rect_.left + 3;
-    title.top = energy_panel_rect_.top + 3;
-    title.right = energy_panel_rect_.right - 3;
-    title.bottom = energy_panel_rect_.top + report_line_height_ + 9;
+    set_rect(&title, energy_panel_rect_.left + 3, energy_panel_rect_.top + 3,
+        energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9);
     lab_height_ = 54;
     const int rows = (energy_panel_rect_.bottom - title.bottom - 5) / 54;
     lab_width_ = (rect_width(&energy_panel_rect_) - 6) / 2 - 1;
@@ -3937,8 +3933,7 @@ void ReportWin::draw_sat() {
                                 ? Facility[41].name : Facility[65 + satellite_index_].name));
                         wrap_cent(StringTemp, work);
                     }
-                    work->left += cell_width;
-                    work->right += cell_width;
+                    offset_rect(work, cell_width, 0);
                 }
                 rect1_.top += row_height;
             }
@@ -4355,8 +4350,7 @@ void ReportWin::draw_security() {
         if (last_row < scroll_pos_
             || last_row >= rows + scroll_pos_) continue;
         if (last_row - scroll_pos_ != 0) {
-            row.top += 43;
-            row.bottom += 43;
+            offset_rect(&row, 0, 43);
         }
         if (selected_prototypes_[i / 32] & (1 << (i % 32))) {
             box_sprite(&row, &BoxKinds[2]);
@@ -4364,7 +4358,7 @@ void ReportWin::draw_security() {
         } else {
             box_sprite(&row, &BoxKinds[1]);
         }
-        spot_.add(id, 0, row.left, row.top, row.right - row.left, row.bottom - row.top);
+        spot_.add(id, 0, row.left, row.top, rect_width(&row), rect_height(&row));
         rect1_.top = row.top;
         const int text_y = row.top - report_line_height_ / 2 + 21;
         const int vehicle_y = row.top + 2;
@@ -4440,8 +4434,8 @@ void ReportWin::draw_score() {
     // Mac witness order (+0x1c4); bottom repeats the width expression.
     rect1_.left = body.left + 4;
     rect1_.top = body.top + 4;
-    rect1_.right = body.right - body.left - 8;
-    rect1_.bottom = body.right - body.left - 8;
+    rect1_.right = rect_width(&body) - 8;
+    rect1_.bottom = rect_width(&body) - 8;
     int item;
     for (item = 0; item < 9; ++item) {
         text_get();
@@ -4677,7 +4671,7 @@ void ReportWin::draw_intel() {
     ++title.bottom;
     rect1_.left = body.left + 4;
     rect1_.top = body.top + 4;
-    rect1_.right = body.right - body.left - 8;
+    rect1_.right = rect_width(&body) - 8;
     rect1_.bottom = rect1_.right;
     const int subject = ReportIfGlobal.report_selection_;
     const int informed = (GameDataStateStorage.fields_.game_state_ & 0x80) || spying(subject) ||

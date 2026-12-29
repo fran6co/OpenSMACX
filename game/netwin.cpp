@@ -1174,7 +1174,6 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_num_players() {
     PopMenu pop_menu;
     pop_menu.init();
-    char number[0x28];
     int first = NetDaemonNet.player_count_;
     if (first <= 2) {
         first = 2;
@@ -1562,10 +1561,7 @@ void NetWin::draw_custom_rules() {
     int top = setup_rects_[48].top;
     set_font(find_font(0xC, 1), 0, 0, 0);
     RECT rect;
-    rect.left = left;
-    rect.top = top;
-    rect.right = rect_width(&setup_rects_[48]) + left - 6;
-    rect.bottom = top + 0x12;
+    set_rect(&rect, left, top, rect_width(&setup_rects_[48]) + left - 6, top + 0x12);
 
     // The standing free-technology checkbox, spot id 100, and its label
     // (native 47FB32..47FB98).
@@ -1589,8 +1585,7 @@ void NetWin::draw_custom_rules() {
     says(text, ".");
     write_l(text, &rect);
     rect.left -= 0x19;
-    rect.top += 0x14;
-    rect.bottom += 0x14;
+    offset_rect(&rect, 0, 0x14);
 
     if (X_text_open(ScriptPopupFile, "RULES") != 0) {
         return;
@@ -1687,8 +1682,7 @@ void NetWin::draw_custom_rules() {
             // The second column: back to the top, 0x18A to the right.
             offset_rect(&rect, 0x18A, -0xA0);
         } else {
-            rect.top += 0x14;
-            rect.bottom += 0x14;
+            offset_rect(&rect, 0, 0x14);
         }
         line = text_get();
     }
@@ -2171,7 +2165,7 @@ void NetWin::draw_session_info() {
         break;
     }
     bottom = wrap(StringTemp, col, row,
-                          setup_rects_[1].right - setup_rects_[1].left - 0x1E);
+                          rect_width(&setup_rects_[1]) - 0x1E);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         MultiplayerComboArrowShapes[0].draw(
             this, BufferWriteWrapEndpoint + 3, bottom - text_line_height());
@@ -2949,16 +2943,13 @@ int NetWin::exec() {
     // Mac build (2000-05-03): box is r shifted 0x12 right; each row stores
     // r, then box, each stepped 0x16 down after its store.
     RECT box = r;
-    box.left += 0x12;
-    box.right += 0x12;
+    offset_rect(&box, 0x12, 0);
     RECT *rows = &setup_rects_[27];
     for (i = 0; i < 7; ++i) {
         rows[i + 9] = r;
-        r.top += 0x16;
-        r.bottom += 0x16;
+        offset_rect(&r, 0, 0x16);
         rows[i] = box;
-        box.top += 0x16;
-        box.bottom += 0x16;
+        offset_rect(&box, 0, 0x16);
     }
     netwin_set_column(&setup_rects_[6], 0x161, 0x3A, 0x213, 0x4E);
     netwin_set_column(&setup_rects_[13], 0x215, 0x3A, 0x2A1, 0x4E);

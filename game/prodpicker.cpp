@@ -646,7 +646,7 @@ void ProdPicker::on_scrolled(int, int position) {
         moved = list;
         offset_rect(&moved, 0, row_height_);
         copy(this, list.left, list.top, moved.left, moved.top,
-             moved.right - moved.left, moved.bottom - moved.top);
+             rect_width(&moved), rect_height(&moved));
 
         for (int item = first_visible_; item < first_visible_ + column_count_;
              ++item) {
@@ -663,7 +663,7 @@ void ProdPicker::on_scrolled(int, int position) {
         moved = list;
         offset_rect(&moved, 0, row_height_);
         copy(this, moved.left, moved.top, list.left, list.top,
-             list.right - list.left, list.bottom - list.top);
+             rect_width(&list), rect_height(&list));
 
         const int first = (visible_rows_ - 1) * column_count_
             + first_visible_;

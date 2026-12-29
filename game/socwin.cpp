@@ -426,15 +426,13 @@ void SocialWin::draw_social(int category) {
         if (society_avail(category, row, factionID_) == 0) {
             title = modelRects_[category * 4 + row];
             box_sprite(&title, &BoxKinds[6]);
-            title.top += 0x16;
-            title.bottom += 0x16;
+            offset_rect(&title, 0, 0x16);
             box_sprite(&title, &BoxKinds[6]);
             continue;
         }
 
         rect = modelRects_[category * 4 + row];
-        rect.top += 0x16;
-        rect.bottom += 0x16;
+        offset_rect(&rect, 0, 0x16);
         box_sprite(&rect, &BoxKinds[6]);
 
         int icon_count = 0;
@@ -661,7 +659,7 @@ void SocialWin::draw_info() {
     if (screen_width_ == 800) {
         y += font_line_advance(font5_);
     } else {
-        x += (rect.right - rect.left) / 2;
+        x += rect_width(&rect) / 2;
         y -= font_line_advance(font5_);
     }
 
@@ -810,7 +808,7 @@ void SocialWin::draw_overview() {
         }
         last_description_length = strlen(descriptions[effect]);
         content_height += MainInterfaceGlobal.wrap_height(
-            descriptions[effect], panel.right - panel.left);
+            descriptions[effect], rect_width(&panel));
     }
     text_close();
 
@@ -892,17 +890,17 @@ void SocialWin::draw_economy_alloc() {
     panel.top = panel.bottom - energyAllocLock_[0].height();
     panel.left += energyAllocLock_[0].width();
     title = panel;
-    panel.left += (panel.right - panel.left) * remaining / 10;
+    panel.left += rect_width(&panel) * remaining / 10;
     if (panel.left < panel.right) {
         title.right = panel.left + (remaining != 0);
         MainInterfaceGlobal.tile(&energyAllocSlider_[0], panel.left, panel.top,
-                     panel.left, panel.top, panel.right - panel.left,
-                     panel.bottom - panel.top);
+                     panel.left, panel.top, rect_width(&panel),
+                     rect_height(&panel));
     }
     if (title.left < title.right) {
         MainInterfaceGlobal.tile(&energyAllocSlider_[1], title.left, title.top,
-                     title.left, title.top, title.right - title.left,
-                     title.bottom - title.top);
+                     title.left, title.top, rect_width(&title),
+                     rect_height(&title));
     }
 
     MainInterfaceGlobal.soft_update(&tooltipEconomy_);
@@ -943,17 +941,17 @@ void SocialWin::draw_labs_alloc() {
     panel.top = panel.bottom - energyAllocLock_[0].height();
     panel.left += energyAllocLock_[0].width();
     title = panel;
-    panel.left += (panel.right - panel.left) * allocation / 10;
+    panel.left += rect_width(&panel) * allocation / 10;
     if (panel.left < panel.right) {
         title.right = panel.left + (allocation != 0);
         MainInterfaceGlobal.tile(&energyAllocSlider_[2], panel.left, panel.top,
-                     panel.left, panel.top, panel.right - panel.left,
-                     panel.bottom - panel.top);
+                     panel.left, panel.top, rect_width(&panel),
+                     rect_height(&panel));
     }
     if (title.left < title.right) {
         MainInterfaceGlobal.tile(&energyAllocSlider_[3], title.left, title.top,
-                     title.left, title.top, title.right - title.left,
-                     title.bottom - title.top);
+                     title.left, title.top, rect_width(&title),
+                     rect_height(&title));
     }
 
     MainInterfaceGlobal.soft_update(&tooltipLabs_);
@@ -1000,17 +998,17 @@ void SocialWin::draw_psych_alloc() {
     local_rect.top = local_rect.bottom - energyAllocLock_[0].height();
     local_rect.left += energyAllocLock_[0].width();
     box_rect = local_rect;
-    local_rect.left += (local_rect.right - local_rect.left) * allocation / 10;
+    local_rect.left += rect_width(&local_rect) * allocation / 10;
     if (local_rect.left < local_rect.right) {
         box_rect.right = local_rect.left + (allocation != 0);
         MainInterfaceGlobal.tile(&energyAllocSlider_[4], local_rect.left, local_rect.top,
-                     local_rect.left, local_rect.top, local_rect.right - local_rect.left,
-                     local_rect.bottom - local_rect.top);
+                     local_rect.left, local_rect.top, rect_width(&local_rect),
+                     rect_height(&local_rect));
     }
     if (box_rect.left < box_rect.right) {
         MainInterfaceGlobal.tile(&energyAllocSlider_[5], box_rect.left, box_rect.top,
-                     box_rect.left, box_rect.top, box_rect.right - box_rect.left,
-                     box_rect.bottom - box_rect.top);
+                     box_rect.left, box_rect.top, rect_width(&box_rect),
+                     rect_height(&box_rect));
     }
 
     MainInterfaceGlobal.soft_update(&tooltipPsych_);
@@ -1218,8 +1216,7 @@ void SocialWin::draw_mouseover() {
                 says(SocialEffects[effect].set2);
                 MainInterfaceGlobal.write_l(StringTemp, &rect);
                 rect.left = rect.left - 0x10 - effectIcons_[0].width();
-                rect.top += line_height;
-                rect.bottom += line_height;
+                offset_rect(&rect, 0, line_height);
             }
         }
     }
@@ -2300,10 +2297,7 @@ void SocialWin::init(int faction_id) {
             &ConsoleGlobal);
     }
     fill(9);
-    rect.left = 0x17;
-    rect.top = 0;
-    rect.right = 0x30a;
-    rect.bottom = 0x162;
+    set_rect(&rect, 0x17, 0, 0x30a, 0x162);
     // 0x4B32F1: lea ecx,[esi+0x444] with no null test = a member call.
     box_sprite(&rect, &BoxKinds[9]);
     {

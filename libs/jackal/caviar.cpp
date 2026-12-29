@@ -801,8 +801,8 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.top_ = area.top;
     (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.right_ = area.right;
     (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.bottom_ = area.bottom;
-    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.width_ = area.right - area.left;
-    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.height_ = area.bottom - area.top;
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.width_ = rect_width(&area);
+    (CaviarSceneBuffers::caviar_current_setup_).created_->draw_.height_ = rect_height(&area);
 
     if (flags & 4) {
         saved = scene_context_.state_.scene_rotation_;
