@@ -1277,9 +1277,8 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 // (`and ecx, ~0x3f; cmp 0x80; jge`, `and edx, ~0x1f; cmp 0x40; jge`).
                 if (is_artillery && terrain_def <= 2 && base_id_def < 0
                     && (map_loc(x_def, y_def)->val3 & ~0x3F) < TERRAIN_BIT_ROCKY
-                    && !(bit_at(x_def, y_def) & BIT_FOREST)
-                    && (!(bit_at(x_def, y_def) & BIT_FUNGUS)
-                        || (map_loc(x_def, y_def)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
+                    && !(bit_at(x_def, y_def) & BIT_FOREST) && (!(bit_at(x_def, y_def) & BIT_FUNGUS)
+                    || (map_loc(x_def, y_def)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
                     terrain_def = 3;
                     display_def = Labels.strings_ptr[525]; // "Open Ground"
                 }
@@ -1526,11 +1525,10 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
             && !is_missile(veh_id_def) && !is_missile(veh_id_atk)) {
             def_modifier += 0x80000;
         } else if (veh_id_atk >= 0 && get_triad(veh_id_atk) == TRIAD_AIR
-            && has_abil(Vehs[veh_id_atk].proto_id, ABL_AIR_SUPERIORITY)
-            && get_triad(veh_id_def) == TRIAD_AIR && base_id_def < 0
-            && !(bit_at(x_def, y_def) & BIT_AIRBASE)
-            && !stack_check(veh_id_def, 6, ABL_CARRIER, -1, -1)
-            && !is_missile(veh_id_def) && !is_missile(veh_id_atk)) {
+            && has_abil(Vehs[veh_id_atk].proto_id, ABL_AIR_SUPERIORITY) && get_triad(veh_id_def) == TRIAD_AIR
+            && base_id_def < 0 && !(bit_at(x_def, y_def) & BIT_AIRBASE)
+            && !stack_check(veh_id_def, 6, ABL_CARRIER, -1, -1) && !is_missile(veh_id_def)
+            && !is_missile(veh_id_atk)) {
             def_modifier += 0x80000;
         } else if (check_artillery) {
             if (can_arty(Vehs[veh_id_def].proto_id, true)) {
@@ -3175,10 +3173,9 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             return 1;
         }
         g_BattleWin.pulse_timer();   // merged with the BADIDEA arm's call (0x508358)
+    } else {
         goto resolve_nerve_gas;
     }
-    goto resolve_nerve_gas;
-
 resolve_nerve_gas:
     // 0x50835D: shared post-prompt tail
     if (nerve_gas) {

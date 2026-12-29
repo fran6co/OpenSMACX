@@ -2308,9 +2308,7 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
             id -= 32;
             if (id == 3) GameDataStateStorage.fields_.game_interlude_flags_ |= 0x10;
         } else return;
-    } else {
-        if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) return;
-    }
+    } else if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) return;
 
     set_interlude(id);
     clear();
@@ -2550,8 +2548,7 @@ void __cdecl reset_territory() {
                     if (!(tile->bit & BIT_SUPPLY_REMOVE)) {
                         continue;
                     }
-                } else if (!(flags & PFLAG_MAP_REVEALED)
-                    && !(tile->visibility & (1 << faction_id))) {
+                } else if (!(flags & PFLAG_MAP_REVEALED) && !(tile->visibility & (1 << faction_id))) {
                     continue;
                 }
                 PlayersData[faction_id].region_visible_tiles[region]++;
@@ -2601,8 +2598,7 @@ void __cdecl reset_territory() {
                 // `& ~0x3F` for the same reason as the altitude mask above: the
                 // image compares the widened dword (`and ecx, 0xFFFFFFC0 /
                 // cmp ecx, 0x80 / jge`), `& 0xC0` compares the byte (`jae`).
-                if ((tile->val3 & ~0x3F) < (ROCKINESS_ROCKY << 6)
-                    && !(tile->bit & BIT_FUNGUS)) {
+                if ((tile->val3 & ~0x3F) < (ROCKINESS_ROCKY << 6) && !(tile->bit & BIT_FUNGUS)) {
                     PlayersData[owner].region_good_tiles[region]++;
                     if (tile->bit & BIT_BASE_RADIUS) {
                         PlayersData[owner].region_good_tiles_in_radius[region]++;
@@ -2648,8 +2644,8 @@ void __cdecl reset_territory() {
                 if (!PlayersData[faction_id].region_total_bases[region]) {
                     continue;
                 }
-                if (!(tile->visibility & (1 << faction_id))
-                    && (is_human(faction_id) || GameDataStateStorage.fields_.diff_level_current_ <= 3)) {
+                if (!(tile->visibility & (1 << faction_id)) && (is_human(faction_id)
+                    || GameDataStateStorage.fields_.diff_level_current_ <= 3)) {
                     continue;
                 }
                 if (at_site(faction_id, 3, x, y)) {
@@ -4882,86 +4878,82 @@ void __cdecl net_end_of_turn() {
     NetDaemonNet.turn_done_mask_ |= 1u << local_faction;
     MultiWindow.draw(0);
 
-    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-        goto proceed_next_turn;
-    }
+    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) == 0) {
+        message_data(0x8301, 0, 0, 0, 0, 0);
+        {
+            const DWORD start_time = timeGetTime();
+            int sent_finishing = 0;
+            for (;;) {
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
+                     NetDaemonNet.factions_waiting_mask()) ==
+                        GameDataStateStorage.fields_.lock_masks_.human_mask_ &&
+                    (NetDaemonNet.primary_state_.trailing_words_[3] &
+                     GameDataStateStorage.fields_.lock_masks_.human_mask_) == 0 &&
+                    (NetDaemonNet.primary_state_.leading_words_[0] == 0 ||
+                     (NetDaemonNet.locks_.any_locks() == 0 &&
+                      NetDaemonNet.open_channel_mask_ == 0))) {
+                    break;
+                }
+                if (ExitTurnLoop != 0 || (GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
+                    break;
+                }
+                if (sent_finishing == 0 &&
+                    (timeGetTime() - start_time) > 0x3E8) {
+    // RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG69957 0x00529F30
+                    NetMsgPrimary.pop("FINISHINGTURN", 0, 0, NULL);
+                    sent_finishing = 1;
+                }
+                NetDaemonNet.net_tasks();
+            }
+            if (sent_finishing != 0) {
+                NetMsgPrimary.close();
+            }
+        }
 
-    message_data(0x8301, 0, 0, 0, 0, 0);
-    {
-        const DWORD start_time = timeGetTime();
-        int sent_finishing = 0;
-        for (;;) {
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
-                 NetDaemonNet.factions_waiting_mask()) ==
-                    GameDataStateStorage.fields_.lock_masks_.human_mask_ &&
-                (NetDaemonNet.primary_state_.trailing_words_[3] &
-                 GameDataStateStorage.fields_.lock_masks_.human_mask_) == 0 &&
-                (NetDaemonNet.primary_state_.leading_words_[0] == 0 ||
-                 (NetDaemonNet.locks_.any_locks() == 0 &&
-                  NetDaemonNet.open_channel_mask_ == 0))) {
-                break;
+        if ((GameDataStateStorage.fields_.game_state_ & 2u) != 0) {
+            if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
+    // RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG69962 0x00529F30
+                log_say("Ready to proceed",
+                        NetDaemonNet.factions_waiting_mask(),
+                        GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
+            } else {
+                goto wait_for_players;
             }
-            if (ExitTurnLoop != 0 || (GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
-                break;
-            }
-            if (sent_finishing == 0 &&
-                (timeGetTime() - start_time) > 0x3E8) {
-// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG69957 0x00529F30
-                NetMsgPrimary.pop("FINISHINGTURN", 0, 0, NULL);
-                sent_finishing = 1;
-            }
-            NetDaemonNet.net_tasks();
         }
-        if (sent_finishing != 0) {
-            NetMsgPrimary.close();
+        if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
+    wait_for_players:
+            if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
+                return;
+            }
+            if (ExitTurnLoop != 0) {
+                goto after_wait;
+            }
+            for (;;) {
+                int locked_count = 0;
+                // Native begins at 0x93E24C, which is records_[1], and visits
+                // slots 1 .. player_count_-1 with the proven 0x1C PlayerLock stride.
+                for (int slot = 1; slot < NetDaemonNet.player_count_; ++slot) {
+                    PlayerLock &player_lock = NetDaemonNet.locks_.records_[slot];
+                    if (player_lock.active() != 0 &&
+                        (player_lock.active_ & 1u) == 0) {
+                        ++locked_count;
+                    }
+                }
+                if (locked_count == 0) {
+                    break;
+                }
+                wait_task();
+                NetDaemonNet.receive();
+            }
+            message_data(0x4301, 0, 0, 0, 0, 0);
+            NetDaemonNet.receive();
         }
-    }
 
-    if ((GameDataStateStorage.fields_.game_state_ & 2u) != 0) {
-        if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG69962 0x00529F30
-            log_say("Ready to proceed",
-                    NetDaemonNet.factions_waiting_mask(),
-                    GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
-        } else {
-            goto wait_for_players;
-        }
-    }
-    if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-wait_for_players:
+    after_wait:
         if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
             return;
         }
-        if (ExitTurnLoop != 0) {
-            goto after_wait;
-        }
-        for (;;) {
-            int locked_count = 0;
-            // Native begins at 0x93E24C, which is records_[1], and visits
-            // slots 1 .. player_count_-1 with the proven 0x1C PlayerLock stride.
-            for (int slot = 1; slot < NetDaemonNet.player_count_; ++slot) {
-                PlayerLock &player_lock = NetDaemonNet.locks_.records_[slot];
-                if (player_lock.active() != 0 &&
-                    (player_lock.active_ & 1u) == 0) {
-                    ++locked_count;
-                }
-            }
-            if (locked_count == 0) {
-                break;
-            }
-            wait_task();
-            NetDaemonNet.receive();
-        }
-        message_data(0x4301, 0, 0, 0, 0, 0);
-        NetDaemonNet.receive();
     }
-
-after_wait:
-    if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
-        return;
-    }
-
-proceed_next_turn:
 // RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG69983 0x00529F30
     log_say("--- Proceeding to next turn ---", 0, 0, 0);
     NetDaemonNet.primary_state_.trailing_words_[7] = 0;

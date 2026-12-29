@@ -502,37 +502,37 @@ int Video::advance_frame() {
   log_say("Entering advance_frame",
           VideoAdvanceEntryLogContext,
           timeGetTime(), 0, 0);
-  if (child_chunk_.ckid != 0 && mmioAscend(media_file_, &child_chunk_, 0) != 0)
-    goto fail;
-  child_chunk_.ckid = 0;
-  while (1) {
-    if (mmioDescend(media_file_, &child_chunk_, &parent_chunk_, 0) != 0) goto fail;
-    if (child_chunk_.ckid == video_chunk_id_) break;
-    if (child_chunk_.ckid == audio_chunk_id_) {
-      const int now = timeGetTime();
-      log_say("advance_frame()", "Advancing audio.", now,
-              child_chunk_.cksize, 0);
-      MMIOINFO *const record = (MMIOINFO *)(
-          sound_state_.acquire_audio_buffer((int)child_chunk_.cksize));
-      if (record != 0) {
-        if (child_chunk_.cksize !=
-            mmioRead(media_file_, record->pchBuffer,
-                     child_chunk_.cksize)) goto fail;
-        record->pchEndRead = record->pchBuffer + child_chunk_.cksize;
-        sound_state_.submit_audio_buffer(record);
-      } else {
-        log_say("No mmio!!!",
-                VideoAudioBufferLogContext, 0, 0, 0);
+  if (child_chunk_.ckid == 0 || mmioAscend(media_file_, &child_chunk_, 0) == 0) {
+      child_chunk_.ckid = 0;
+      while (1) {
+        if (mmioDescend(media_file_, &child_chunk_, &parent_chunk_, 0) != 0) goto fail;
+        if (child_chunk_.ckid == video_chunk_id_) break;
+        if (child_chunk_.ckid == audio_chunk_id_) {
+          const int now = timeGetTime();
+          log_say("advance_frame()", "Advancing audio.", now,
+                  child_chunk_.cksize, 0);
+          MMIOINFO *const record = (MMIOINFO *)(
+              sound_state_.acquire_audio_buffer((int)child_chunk_.cksize));
+          if (record != 0) {
+            if (child_chunk_.cksize !=
+                mmioRead(media_file_, record->pchBuffer,
+                         child_chunk_.cksize)) goto fail;
+            record->pchEndRead = record->pchBuffer + child_chunk_.cksize;
+            sound_state_.submit_audio_buffer(record);
+          } else {
+            log_say("No mmio!!!",
+                    VideoAudioBufferLogContext, 0, 0, 0);
+          }
+        }
+        if (child_chunk_.ckid != FOURCC_LIST &&
+            mmioAscend(media_file_, &child_chunk_, 0) != 0) goto fail;
       }
-    }
-    if (child_chunk_.ckid != FOURCC_LIST &&
-        mmioAscend(media_file_, &child_chunk_, 0) != 0) goto fail;
+      ++buffered_frame_;
+      log_say("Exiting advance_frame",
+              VideoAdvanceVideoLogContext,
+              timeGetTime(), 0, 0);
+      return 0;
   }
-  ++buffered_frame_;
-  log_say("Exiting advance_frame",
-          VideoAdvanceVideoLogContext,
-          timeGetTime(), 0, 0);
-  return 0;
 fail:
   return 1;
 }
@@ -806,75 +806,74 @@ int Video::read_frame() {
 //        decode_frame(0);` which VC6 cross-jumps (ecx temporary at 0x00637FA9).
 int Video::play_frame() {
   int current_frame;
-  if ((flags_ & 0x10) != 0) goto finish;
-
-  if ((flags_ & 1) == 0) {
-    current_frame = sound_state_.current_frame();
-  } else {
-    const unsigned int elapsed = timeGetTime() - last_tick_;
-    const unsigned int scale = video_stream_header_.dwScale;
-    const unsigned int rate = video_stream_header_.dwRate;
-    current_frame = (rate * elapsed) / scale / 1000;
-  }
-  if (current_frame < target_frame_) return 0;
-  if (current_frame == target_frame_ && (flags_ & 0x1000) == 0) return 0;
-  {
-    const int now = timeGetTime();
-    log_say("play_frame()", "Entering", now, current_frame - target_frame_, 0);
-  }
-  if (current_frame > target_frame_) {
-    if (current_frame == target_frame_ + 1) {
-      if (frame_queue_.count() != 0) {
-        flags_ &= 0xFFFFEFFFU;
-        decode_frame(0);
-        goto finish;
+  if ((flags_ & 0x10) == 0) {
+      if ((flags_ & 1) == 0) {
+        current_frame = sound_state_.current_frame();
       } else {
-        read_frame();
-        flags_ &= 0xFFFFEFFFU;
-        goto finish;
+        const unsigned int elapsed = timeGetTime() - last_tick_;
+        const unsigned int scale = video_stream_header_.dwScale;
+        const unsigned int rate = video_stream_header_.dwRate;
+        current_frame = (rate * elapsed) / scale / 1000;
       }
-    } else {
-      const int nearest = next_key_frame(current_frame);
-      if (nearest == -1) {
-        while (target_frame_ < current_frame) {
-          flags_ &= 0xFFFFEFFFU;
-          if (decode_frame(0) == 0) {
-            read_frame();
+      if (current_frame < target_frame_) return 0;
+      if (current_frame == target_frame_ && (flags_ & 0x1000) == 0) return 0;
+      {
+        const int now = timeGetTime();
+        log_say("play_frame()", "Entering", now, current_frame - target_frame_, 0);
+      }
+      if (current_frame > target_frame_) {
+        if (current_frame == target_frame_ + 1) {
+          if (frame_queue_.count() != 0) {
+            flags_ &= 0xFFFFEFFFU;
             decode_frame(0);
+            goto finish;
+          } else {
+            read_frame();
+            flags_ &= 0xFFFFEFFFU;
+            goto finish;
           }
-        }
-      }
-      log_say("play_frame()", "BEHIND AUDIO", current_frame,
-              target_frame_, nearest);
-      if (current_frame - target_frame_ < nearest - current_frame) {
-        while (target_frame_ < current_frame - 1) {
-          flags_ &= 0xFFFFEFFFU;
-          if (decode_frame(1) == 0) read_frame();
-        }
-        flags_ &= 0xFFFFEFFFU;
-        if (decode_frame(0) != 0) goto finish;
-        read_frame();
-      } else {
-        if (nearest > buffered_frame_ - 1) {
-          frame_queue_.set_limit(0x28);
-          while (buffered_frame_ < nearest) advance_frame();
-          read_frame();
         } else {
-          int queued_frame = 0;
-          frame_queue_.peek(&queued_frame, 0);
-          while (queued_frame < nearest) {
-            frame_queue_.discard_head();
-            frame_queue_.peek(&queued_frame, 0);
+          const int nearest = next_key_frame(current_frame);
+          if (nearest == -1) {
+            while (target_frame_ < current_frame) {
+              flags_ &= 0xFFFFEFFFU;
+              if (decode_frame(0) == 0) {
+                read_frame();
+                decode_frame(0);
+              }
+            }
+          }
+          log_say("play_frame()", "BEHIND AUDIO", current_frame,
+                  target_frame_, nearest);
+          if (current_frame - target_frame_ < nearest - current_frame) {
+            while (target_frame_ < current_frame - 1) {
+              flags_ &= 0xFFFFEFFFU;
+              if (decode_frame(1) == 0) read_frame();
+            }
+            flags_ &= 0xFFFFEFFFU;
+            if (decode_frame(0) != 0) goto finish;
+            read_frame();
+          } else {
+            if (nearest > buffered_frame_ - 1) {
+              frame_queue_.set_limit(0x28);
+              while (buffered_frame_ < nearest) advance_frame();
+              read_frame();
+            } else {
+              int queued_frame = 0;
+              frame_queue_.peek(&queued_frame, 0);
+              while (queued_frame < nearest) {
+                frame_queue_.discard_head();
+                frame_queue_.peek(&queued_frame, 0);
+              }
+            }
+            flags_ &= 0xFFFFEFFFU;
+            decode_frame(0);
+            goto finish;
           }
         }
-        flags_ &= 0xFFFFEFFFU;
         decode_frame(0);
-        goto finish;
       }
-    }
-    decode_frame(0);
   }
-
 finish:
   if ((decode_output_flags_ & 1) == 0) {
     const int doubled = flags_ & 4;

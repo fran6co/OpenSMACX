@@ -330,9 +330,7 @@ int AlphaNet::do_join_or_create() {
     if (selected < 0) return 1;
     if (selected == 1) {
         if (do_join() == 0) return 1;
-    } else {
-        if (do_create() == 0) return 1;
-    }
+    } else if (do_create() == 0) return 1;
     return 0;
 }
 
@@ -384,14 +382,16 @@ again:
     selected = popup.exec();
     // Original 4E3006 branches negative cancellation directly to 4E311C;
     // cancellation must not alter the cursor before removal hooks.
-    if (selected < 0) goto cancel;
-    if (popup.input_poll_state() == 1) goto again;
-    ledger_.seek_pos(selected);
-    if (selected >= 0) {
-        selected = NetDaemonNet.join_session(ledger_.current_entry(), ParseStrBuffer[0].str, 0);
-    } else {
-cancel:
+    if (selected < 0) {
         selected = 0;
+    } else {
+        if (popup.input_poll_state() == 1) goto again;
+        ledger_.seek_pos(selected);
+        if (selected >= 0) {
+            selected = NetDaemonNet.join_session(ledger_.current_entry(), ParseStrBuffer[0].str, 0);
+        } else {
+            selected = 0;
+        }
     }
     ledger_.close();
     return selected;

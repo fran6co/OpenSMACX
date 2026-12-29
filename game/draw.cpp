@@ -320,139 +320,132 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         Sprite::set_global_scale(zoom + 16, 16);
     }
 
-    if (((flags & 0x40) || (flags & 0x400)) && !no_sprite) {
-        goto tail;
-    }
-    if (faction != ConsoleGlobal.faction_id_
+    if (!(((flags & 0x40) || (flags & 0x400)) && !no_sprite) && !(faction != ConsoleGlobal.faction_id_
         && VehPrototypes[Vehs[veh_id].proto_id].plan == 11
         // WORKAROUND(type): the image tests the byte (`test byte [..],0x80`, 0x5599D7) but its IL has
         // no +0x80 constant here. A `& 0x80` joins the const-128 web of L415's test, which then hoists a
         // load into the L330 block (join hoist, BACKEND 101.10), and ConsoleGlobal.faction_id_ outranks
         // faction there (6 vs 5): global and faction swap registers. With -128, 4 vs 5 (sk r62, prioscreen).
         // The original spelling of this test is unknown.
-        && !((signed char)GameDataStateStorage.fields_.game_state_ & -128)) {
-        goto tail;
-    }
-
-    {
-        // One shared `exhausted = 1` (0x559A44) reached from both arms.
-        int exhausted = 0;
-        if (IsMultiplayerNet) {
-            if (!veh_moves(veh_id)) {
+        && !((signed char)GameDataStateStorage.fields_.game_state_ & -128))) {
+        {
+            // One shared `exhausted = 1` (0x559A44) reached from both arms.
+            int exhausted = 0;
+            if (IsMultiplayerNet) {
+                if (!veh_moves(veh_id)) {
+                    exhausted = 1;
+                }
+            } else if (faction == ConsoleGlobal.faction_id_ && !veh_moves(veh_id)) {
                 exhausted = 1;
             }
-        } else if (faction == ConsoleGlobal.faction_id_ && !veh_moves(veh_id)) {
-            exhausted = 1;
-        }
 
-        if ((flags & 2) && stack_check(veh_id, 1, -1, -1, -1) > 1) {
-            if (Chassis[category].sprite_flag_x_off[variation] > 50) {
-                x -= by_zoom(6, zoom);
-            }
-            Sprite *stack_flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
-            stack_flag->draw_mono(buffer, stack_flag->cTransparentIndex_, x, y, InfoFactionShadowColors[faction]);
-            x += by_zoom(6, zoom);
-        }
-        Sprite *flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
-        flag->draw(buffer, flag->cTransparentIndex_, x, y);
-
-        make_rect(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
-                                 by_zoom(2, zoom), by_zoom(21, zoom));
-        buffer->fill(&rect, 0);
-
-        // Health is re-expanded at every use (five proto_power copies,
-        // 0x559C40..0x559DA9); the foreground reuses the rectangle the black
-        // fill received.
-        if (veh_health(veh_id)) {
-            rect.bottom = rect_height(&rect)
-                * veh_health(veh_id)
-                / proto_power(veh_id) + rect.top;
-            int health_color = 249;
-            if (Vehs[veh_id].dmg_incurred < proto_power(veh_id) * 2 / 3) {
-                health_color = 251;
-            }
-            if (Vehs[veh_id].dmg_incurred < proto_power(veh_id) / 3 || !Vehs[veh_id].dmg_incurred) {
-                health_color = 250;
-            }
-            buffer->fill(&rect, health_color);
-        }
-
-        VehDrawFont = VehicleDrawFontQueue.get_zoom(zoom, 1, 4, 1);
-        buffer->set_font(VehDrawFont, 0, 0, 0);
-        buffer->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0, -1, 1, 1);
-
-        const int order = range(Vehs[veh_id].order, 0, 29);
-        make_rect(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
-                                 by_zoom(11, zoom), by_zoom(14, zoom));
-
-        // Original 559F40 copies the complete label before the later byte
-        // clears. Preserve its unchecked four-byte scratch, not a safe prefix
-        // copy; malformed-label effects on adjacent native storage are unproved.
-        strcpy(label, StringTable.get(Order[order].letter));
-        if (Vehs[veh_id].state & 0x4000) {
-            strcpy(label, "/");
-        }
-        if ((Vehs[veh_id].state & 0x1000200) == 0x1000200) {
-            strcpy(label, "P");
-        }
-        if (Vehs[veh_id].state & 0x200) {
-            if (Vehs[veh_id].order_auto_type == 11) {
-                strcpy(label, "*");
-            }
-            if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 10) {
-                strcpy(label, "B");
-            }
-        }
-
-        // 559FEC/559FF0 terminate the one-character label. 55A082
-        // duplicates brackets into byte1 ("[[" / "]]"), not a dead local.
-        label[2] = 0;
-        label[1] = 0;
-        if (faction != ConsoleGlobal.faction_id_
-            || !is_human(faction)) {
-            if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
-                && (GameDataStateStorage.fields_.lock_masks_.human_mask_
-                    & (1 << ConsoleGlobal.faction_id_))) {
-                label[0] = '-';
-            } else {
-                if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                    && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
-                    label[0] = Vehs[veh_id].move_to_ai_type;
+            if ((flags & 2) && stack_check(veh_id, 1, -1, -1, -1) > 1) {
+                if (Chassis[category].sprite_flag_x_off[variation] > 50) {
+                    x -= by_zoom(6, zoom);
                 }
-                if (label[0] != '-' && (Vehs[veh_id].state & 0x40000)) {
-                    if (Vehs[veh_id].state & 0x20000) {
-                        buffer->set_text_color(0xF8, -1, 1, 1);
-                    } else {
-                        buffer->set_text_color(0xFB, -1, 1, 1);
+                Sprite *stack_flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
+                stack_flag->draw_mono(buffer, stack_flag->cTransparentIndex_, x, y, InfoFactionShadowColors[faction]);
+                x += by_zoom(6, zoom);
+            }
+            Sprite *flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
+            flag->draw(buffer, flag->cTransparentIndex_, x, y);
+
+            make_rect(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
+                                     by_zoom(2, zoom), by_zoom(21, zoom));
+            buffer->fill(&rect, 0);
+
+            // Health is re-expanded at every use (five proto_power copies,
+            // 0x559C40..0x559DA9); the foreground reuses the rectangle the black
+            // fill received.
+            if (veh_health(veh_id)) {
+                rect.bottom = rect_height(&rect)
+                    * veh_health(veh_id)
+                    / proto_power(veh_id) + rect.top;
+                int health_color = 249;
+                if (Vehs[veh_id].dmg_incurred < proto_power(veh_id) * 2 / 3) {
+                    health_color = 251;
+                }
+                if (Vehs[veh_id].dmg_incurred < proto_power(veh_id) / 3 || !Vehs[veh_id].dmg_incurred) {
+                    health_color = 250;
+                }
+                buffer->fill(&rect, health_color);
+            }
+
+            VehDrawFont = VehicleDrawFontQueue.get_zoom(zoom, 1, 4, 1);
+            buffer->set_font(VehDrawFont, 0, 0, 0);
+            buffer->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0, -1, 1, 1);
+
+            const int order = range(Vehs[veh_id].order, 0, 29);
+            make_rect(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
+                                     by_zoom(11, zoom), by_zoom(14, zoom));
+
+            // Original 559F40 copies the complete label before the later byte
+            // clears. Preserve its unchecked four-byte scratch, not a safe prefix
+            // copy; malformed-label effects on adjacent native storage are unproved.
+            strcpy(label, StringTable.get(Order[order].letter));
+            if (Vehs[veh_id].state & 0x4000) {
+                strcpy(label, "/");
+            }
+            if ((Vehs[veh_id].state & 0x1000200) == 0x1000200) {
+                strcpy(label, "P");
+            }
+            if (Vehs[veh_id].state & 0x200) {
+                if (Vehs[veh_id].order_auto_type == 11) {
+                    strcpy(label, "*");
+                }
+                if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 10) {
+                    strcpy(label, "B");
+                }
+            }
+
+            // 559FEC/559FF0 terminate the one-character label. 55A082
+            // duplicates brackets into byte1 ("[[" / "]]"), not a dead local.
+            label[2] = 0;
+            label[1] = 0;
+            if (faction != ConsoleGlobal.faction_id_
+                || !is_human(faction)) {
+                if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
+                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_
+                        & (1 << ConsoleGlobal.faction_id_))) {
+                    label[0] = '-';
+                } else {
+                    if ((GameDataStateStorage.fields_.game_state_ & 0x40)
+                        && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                        label[0] = Vehs[veh_id].move_to_ai_type;
+                    }
+                    if (label[0] != '-' && (Vehs[veh_id].state & 0x40000)) {
+                        if (Vehs[veh_id].state & 0x20000) {
+                            buffer->set_text_color(0xF8, -1, 1, 1);
+                        } else {
+                            buffer->set_text_color(0xFB, -1, 1, 1);
+                        }
                     }
                 }
             }
-        }
-        if (label[0] == '[' || label[0] == ']') {
-            label[1] = label[0];
-        }
+            if (label[0] == '[' || label[0] == ']') {
+                label[1] = label[0];
+            }
 
-        if (faction == ConsoleGlobal.faction_id_) {
-            if (Vehs[veh_id].state & 0x200) {
-                buffer->set_text_color(InfoFactionShadowColors[faction], -1, 1, 1);
-                if (label[0] == '-') {
-                    label[0] = 'a';
+            if (faction == ConsoleGlobal.faction_id_) {
+                if (Vehs[veh_id].state & 0x200) {
+                    buffer->set_text_color(InfoFactionShadowColors[faction], -1, 1, 1);
+                    if (label[0] == '-') {
+                        label[0] = 'a';
+                    }
+                    if ((GameDataStateStorage.fields_.game_state_ & 0x40)
+                        && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                        label[0] = Vehs[veh_id].move_to_ai_type;
+                    }
                 }
-                if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                    && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
-                    label[0] = Vehs[veh_id].move_to_ai_type;
+                if (faction == ConsoleGlobal.faction_id_ && (Vehs[veh_id].state & 0x8000000)) {
+                    buffer->set_text_color(ConsoleGlobal.faction_id_ == 3 ? 250 : 255, -1, 1, 1);
                 }
             }
-            if (faction == ConsoleGlobal.faction_id_ && (Vehs[veh_id].state & 0x8000000)) {
-                buffer->set_text_color(ConsoleGlobal.faction_id_ == 3 ? 250 : 255, -1, 1, 1);
-            }
+            // Header inline Buffer::write_cent_l(LPSTR, RECT *): its null test
+            // survives at 0x55A0FE.
+            buffer->write_cent_l(label, &rect);
         }
-        // Header inline Buffer::write_cent_l(LPSTR, RECT *): its null test
-        // survives at 0x55A0FE.
-        buffer->write_cent_l(label, &rect);
     }
-
-tail:
     Sprite::set_global_scale(1, 1);
     if (!no_sprite) {
         return category < 9;

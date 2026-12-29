@@ -2608,106 +2608,106 @@ difficulty_menu:
 
 rules_menu:
     human_mask = 0;
-    if (mode == 2) goto select_faction;
-    setup.Win::hide();
-    setup.Win::show(0);
-    popup.start("USERULES", 0x40);
-    popup.set_value(DefaultPrefs.ini.customize);
-    {
-        int choice = setup.do_menu(&popup, 1, 0);
-        if (choice < 0) {
-            if (!(GameDataStateStorage.fields_.game_rules_ & 0x01000000)) goto difficulty_menu;
-            return 1;
-        }
-        DefaultPrefs.ini.customize = choice;
+    if (mode != 2) {
+        setup.Win::hide();
+        setup.Win::show(0);
+        popup.start("USERULES", 0x40);
+        popup.set_value(DefaultPrefs.ini.customize);
+        {
+            int choice = setup.do_menu(&popup, 1, 0);
+            if (choice < 0) {
+                if (!(GameDataStateStorage.fields_.game_rules_ & 0x01000000)) goto difficulty_menu;
+                return 1;
+            }
+            DefaultPrefs.ini.customize = choice;
 
-        if (choice == 0) {
-            GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
+            if (choice == 0) {
+                GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
+                GameDataStateStorage.fields_.game_rules_ |= default_rules();
+                goto select_faction;
+            }
+            if (choice == 1) {
+                GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
+                GameDataStateStorage.fields_.game_rules_ =
+                    GameDataStateStorage.fields_.diff_level_current_
+                        ? GameDataStateStorage.fields_.game_rules_ | (DefaultPrefs.ini.rules & 0xFFFF)
+                        : GameDataStateStorage.fields_.game_rules_ | ((DefaultPrefs.ini.rules & 0xFDFF) | 0x200);
+                GameDataStateStorage.fields_.game_state_ =
+                    (GameDataStateStorage.fields_.game_state_ & 0xFE7FFFFF) | DefaultPrefs.ini.semaphore;
+                goto select_faction;
+            }
+        }
+        human_mask = 0;
+
+    custom_rules:
+        setup.Win::hide();
+        setup.Win::show(0);
+        // Mac: the mask and each arm's `|=` are separate statements; VC6 keeps
+        // the masked rules in ecx and ORs each arm into it (0x0058A236).
+        GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
+        if (GameDataStateStorage.fields_.diff_level_current_) {
+            GameDataStateStorage.fields_.game_rules_ |= DefaultPrefs.ini.rules & 0xFFFF;
+        } else {
+            GameDataStateStorage.fields_.game_rules_ |= (DefaultPrefs.ini.rules & 0xFDFF) | 0x200;
+        }
+        GameDataStateStorage.fields_.game_state_ =
+            (GameDataStateStorage.fields_.game_state_ & 0xFE7FFFFF) | DefaultPrefs.ini.semaphore;
+        if (IsMultiplayerNet) GameDataStateStorage.fields_.game_rules_ |= 0x200;
+        {
+            // Rules checklist seed (0x0058A29C-0x0058A393): one checkbox bit per
+            // rule, as the Mac editor_rules writes it; VC6 keeps the state in a
+            // register and publishes it once before the RULES popup.
+            PopupWriteCheckState = 0;
+            popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x800);
+            popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x2);
+            popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_rules_ & 0x8);
+            popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x4);
+            popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x1000);
+            popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_rules_ & 0x1);
+            popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_rules_ & 0x10);
+            popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_rules_ & 0x20);
+            popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_rules_ & 0x4000);
+            popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_rules_ & 0x200);
+            popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_rules_ & 0x40);
+            popup_set_write_check_bit(11, !(GameDataStateStorage.fields_.game_rules_ & 0x100));
+            popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_rules_ & 0x2000);
+            popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_rules_ & 0x8000);
+            popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_rules_ & 0x80);
+            popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & 0x400);
+            popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000);
+            popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000);
+        }
+        if (x_pop_short("RULES", 0x41, 0) < 0) goto rules_menu;
+        GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
+        GameDataStateStorage.fields_.game_state_ &= 0xFE7FFFFF;
+        if (ConsoleGroupAction) {
             GameDataStateStorage.fields_.game_rules_ |= default_rules();
-            goto select_faction;
+            DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
+            DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
+            goto custom_rules;
         }
-        if (choice == 1) {
-            GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
-            GameDataStateStorage.fields_.game_rules_ =
-                GameDataStateStorage.fields_.diff_level_current_
-                    ? GameDataStateStorage.fields_.game_rules_ | (DefaultPrefs.ini.rules & 0xFFFF)
-                    : GameDataStateStorage.fields_.game_rules_ | ((DefaultPrefs.ini.rules & 0xFDFF) | 0x200);
-            GameDataStateStorage.fields_.game_state_ =
-                (GameDataStateStorage.fields_.game_state_ & 0xFE7FFFFF) | DefaultPrefs.ini.semaphore;
-            goto select_faction;
-        }
-    }
-    human_mask = 0;
-
-custom_rules:
-    setup.Win::hide();
-    setup.Win::show(0);
-    // Mac: the mask and each arm's `|=` are separate statements; VC6 keeps
-    // the masked rules in ecx and ORs each arm into it (0x0058A236).
-    GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
-    if (GameDataStateStorage.fields_.diff_level_current_) {
-        GameDataStateStorage.fields_.game_rules_ |= DefaultPrefs.ini.rules & 0xFFFF;
-    } else {
-        GameDataStateStorage.fields_.game_rules_ |= (DefaultPrefs.ini.rules & 0xFDFF) | 0x200;
-    }
-    GameDataStateStorage.fields_.game_state_ =
-        (GameDataStateStorage.fields_.game_state_ & 0xFE7FFFFF) | DefaultPrefs.ini.semaphore;
-    if (IsMultiplayerNet) GameDataStateStorage.fields_.game_rules_ |= 0x200;
-    {
-        // Rules checklist seed (0x0058A29C-0x0058A393): one checkbox bit per
-        // rule, as the Mac editor_rules writes it; VC6 keeps the state in a
-        // register and publishes it once before the RULES popup.
-        PopupWriteCheckState = 0;
-        popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x800);
-        popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x2);
-        popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_rules_ & 0x8);
-        popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x4);
-        popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x1000);
-        popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_rules_ & 0x1);
-        popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_rules_ & 0x10);
-        popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_rules_ & 0x20);
-        popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_rules_ & 0x4000);
-        popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_rules_ & 0x200);
-        popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_rules_ & 0x40);
-        popup_set_write_check_bit(11, !(GameDataStateStorage.fields_.game_rules_ & 0x100));
-        popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_rules_ & 0x2000);
-        popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_rules_ & 0x8000);
-        popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_rules_ & 0x80);
-        popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & 0x400);
-        popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000);
-        popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000);
-    }
-    if (x_pop_short("RULES", 0x41, 0) < 0) goto rules_menu;
-    GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
-    GameDataStateStorage.fields_.game_state_ &= 0xFE7FFFFF;
-    if (ConsoleGroupAction) {
-        GameDataStateStorage.fields_.game_rules_ |= default_rules();
+        if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800;
+        if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x2;
+        if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x8;
+        if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x4;
+        if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x1000;
+        if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x1;
+        if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x10;
+        if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x20;
+        if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x4000;
+        if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= 0x200;
+        if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= 0x40;
+        if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x100;
+        if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x2000;
+        if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= 0x8000;
+        if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= 0x80;
+        if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= 0x400;
+        if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= 0x00800000;
+        if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= 0x01000000;
         DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
         DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
-        goto custom_rules;
+        ConfigFactionDetailMode = 0;
     }
-    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800;
-    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x2;
-    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x8;
-    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x4;
-    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x1000;
-    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x1;
-    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x10;
-    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x20;
-    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x4000;
-    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= 0x200;
-    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= 0x40;
-    if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x100;
-    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x2000;
-    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= 0x8000;
-    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= 0x80;
-    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= 0x400;
-    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= 0x00800000;
-    if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= 0x01000000;
-    DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
-    DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
-    ConfigFactionDetailMode = 0;
-
 select_faction:
     if ((GameDataStateStorage.fields_.game_rules_ & 0x00100000) && !IsMultiplayerPBEM) {
         selected = ConsoleGlobal.faction_id_;
@@ -2898,80 +2898,79 @@ edit_names:
                 selected = picked;
                 ConfigFactionPreview.close();
                 PickWinGlobal.GraphicWin::close();
-                goto random_name;
-            }
-            if (PickWinGlobal.random_pick_ == 0x107) {
-                ConfigFactionDetailMode = !ConfigFactionDetailMode;
-                goto select_faction;
-            }
-            if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000) {
-                clear();
-                says("voices\\");
-                says(Players[picked].filename);
-                says(".mp3");
-                g_WAVE_GENERAL.unload();
-                g_WAVE_GENERAL.load(StringTemp);
-                g_WAVE_GENERAL.play();
-            }
-            if (PickWinGlobal.random_pick_) {
-                if (!strcmp(Players[picked].filename, "JENN282")) goto select_faction;
-                if (PickWinGlobal.random_pick_) {
-edit_names_expansion:
-                    current_player = &Players[picked];
-                    for (;;) {
-                        copy_leader_gender(gender_text, current_player->is_leader_female);
-                        popup.start("CUSTOMNAMES", 0x44);
-                        {
-                            popup.dialogs().EditGroup::edit(label_text(174), Players[picked].name_leader, 0x17);
-                        }
-                        {
-                            popup.dialogs().EditGroup::edit(label_text(175), Players[picked].formal_name_faction, 0x27);
-                        }
-                        {
-                            faction_noun = Players[picked].noun_faction;
-                            popup.dialogs().EditGroup::edit(label_text(176), faction_noun, 0x17);
-                        }
-                        {
-                            faction_adjective = get_adjective(picked);
-                            popup.dialogs().EditGroup::edit(label_text(177), faction_adjective, 0x17);
-                        }
-                        {
-                            leader_title = Players[picked].title_leader;
-                            popup.dialogs().EditGroup::edit(label_text(483), leader_title, 0x17);
-                        }
-                        {
-                            leader_adjective = get_adjective_leader(picked);
-                            popup.dialogs().EditGroup::edit(label_text(484), leader_adjective, 0x17);
-                        }
-                        {
-                            popup.dialogs().EditGroup::edit(label_text(485), gender_text, 0x17);
-                        }
-                        response = popup.exec();
-                        if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
-                            g_WAVE_GENERAL.Sound::fade(0x7D0);
-                        if (response < 0) {
-                            popup.close();
-                            goto select_faction;
-                        }
-                        if (!popup.input_poll_state()) break;
-                        if (picked) {
-                            read_faction(current_player, 0);
-                            load_faction_art(picked);
-                        }
-                    }
-                    ConfigFactionPreview.close();
-                    PickWinGlobal.GraphicWin::close();
-                    strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
-                    strcpy(Players[picked].formal_name_faction, ParseStrBuffer[1].str);
-                    strcpy(faction_noun, ParseStrBuffer[2].str);
-                    strcpy(faction_adjective, ParseStrBuffer[3].str);
-                    strcpy(leader_title, ParseStrBuffer[4].str);
-                    strcpy(leader_adjective, ParseStrBuffer[5].str);
-                    current_player->is_leader_female = !strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+            } else {
+                if (PickWinGlobal.random_pick_ == 0x107) {
+                    ConfigFactionDetailMode = !ConfigFactionDetailMode;
                     goto select_faction;
                 }
+                if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000) {
+                    clear();
+                    says("voices\\");
+                    says(Players[picked].filename);
+                    says(".mp3");
+                    g_WAVE_GENERAL.unload();
+                    g_WAVE_GENERAL.load(StringTemp);
+                    g_WAVE_GENERAL.play();
+                }
+                if (PickWinGlobal.random_pick_) {
+                    if (!strcmp(Players[picked].filename, "JENN282")) goto select_faction;
+                    if (PickWinGlobal.random_pick_) {
+    edit_names_expansion:
+                        current_player = &Players[picked];
+                        for (;;) {
+                            copy_leader_gender(gender_text, current_player->is_leader_female);
+                            popup.start("CUSTOMNAMES", 0x44);
+                            {
+                                popup.dialogs().EditGroup::edit(label_text(174), Players[picked].name_leader, 0x17);
+                            }
+                            {
+                                popup.dialogs().EditGroup::edit(label_text(175), Players[picked].formal_name_faction, 0x27);
+                            }
+                            {
+                                faction_noun = Players[picked].noun_faction;
+                                popup.dialogs().EditGroup::edit(label_text(176), faction_noun, 0x17);
+                            }
+                            {
+                                faction_adjective = get_adjective(picked);
+                                popup.dialogs().EditGroup::edit(label_text(177), faction_adjective, 0x17);
+                            }
+                            {
+                                leader_title = Players[picked].title_leader;
+                                popup.dialogs().EditGroup::edit(label_text(483), leader_title, 0x17);
+                            }
+                            {
+                                leader_adjective = get_adjective_leader(picked);
+                                popup.dialogs().EditGroup::edit(label_text(484), leader_adjective, 0x17);
+                            }
+                            {
+                                popup.dialogs().EditGroup::edit(label_text(485), gender_text, 0x17);
+                            }
+                            response = popup.exec();
+                            if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
+                                g_WAVE_GENERAL.Sound::fade(0x7D0);
+                            if (response < 0) {
+                                popup.close();
+                                goto select_faction;
+                            }
+                            if (!popup.input_poll_state()) break;
+                            if (picked) {
+                                read_faction(current_player, 0);
+                                load_faction_art(picked);
+                            }
+                        }
+                        ConfigFactionPreview.close();
+                        PickWinGlobal.GraphicWin::close();
+                        strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
+                        strcpy(Players[picked].formal_name_faction, ParseStrBuffer[1].str);
+                        strcpy(faction_noun, ParseStrBuffer[2].str);
+                        strcpy(faction_adjective, ParseStrBuffer[3].str);
+                        strcpy(leader_title, ParseStrBuffer[4].str);
+                        strcpy(leader_adjective, ParseStrBuffer[5].str);
+                        current_player->is_leader_female = !strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+                        goto select_faction;
+                    }
+                }
             }
-random_name:
             while (strcmp(Players[picked].filename, "JENN282")) {
                 clear();
                 says("NAME");
@@ -3137,36 +3136,36 @@ parse_factions:
             GameDataStateStorage.fields_.game_rules_ =
                 (GameDataStateStorage.fields_.game_rules_ & ~0x200) | 0x140;
         }
-        if (mode & 1) goto pbem_commit;
-        do_all_draws();
+        if (!(mode & 1)) {
+            do_all_draws();
 
-pbem_selection:
-        if (IsMultiplayerPBEM) {
-            int bit = 1 << selected;    // edi
-            human_mask |= bit;
-            popup.start("HOTSEATADD0", 0x40);
-            {
-                for (int i = 1; i < 8; ++i) {
-                    if (human_mask & (1 << i)) {
-                        if (X_text_open(ScriptPopupFile, "MULTISTRING")) break;
-                        text_get();
-                        parse_says(0, get_title(i), -1, -1);
-                        parse_says(1, get_name(i), -1, -1);
-                        parse_says(2, get_noun(i), -1, -1);
-                        clear();
-                        parse_string(TextBufferGetPtr, StringTemp);
-                        popup.string(StringTemp);
+    pbem_selection:
+            if (IsMultiplayerPBEM) {
+                int bit = 1 << selected;    // edi
+                human_mask |= bit;
+                popup.start("HOTSEATADD0", 0x40);
+                {
+                    for (int i = 1; i < 8; ++i) {
+                        if (human_mask & (1 << i)) {
+                            if (X_text_open(ScriptPopupFile, "MULTISTRING")) break;
+                            text_get();
+                            parse_says(0, get_title(i), -1, -1);
+                            parse_says(1, get_name(i), -1, -1);
+                            parse_says(2, get_noun(i), -1, -1);
+                            clear();
+                            parse_string(TextBufferGetPtr, StringTemp);
+                            popup.string(StringTemp);
+                        }
                     }
                 }
-            }
-            popup.start("HOTSEATADD1", 0x80);
-            int added = popup.exec();
-            if (added) {
-                if (added < 0) human_mask &= ~bit;
-                goto select_faction;
+                popup.start("HOTSEATADD1", 0x80);
+                int added = popup.exec();
+                if (added) {
+                    if (added < 0) human_mask &= ~bit;
+                    goto select_faction;
+                }
             }
         }
-pbem_commit:
         if (IsMultiplayerPBEM) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
                 human_mask;
@@ -3623,11 +3622,9 @@ int __cdecl multiplayer_init(int startup_mode) {
         NetDaemonNet.voice_hotkey_48_ = 0xDC;
         NetDaemonNet.voice_hotkey_4c_ = 0x100DC;
         NetDaemonNet.voice_flags_D8_ = initial_voice_flags | 1;
-    } else {
-        if (NetDaemonNet.init(0) != 0) {
-            result = 1;
-            goto do_cleanup;
-        }
+    } else if (NetDaemonNet.init(0) != 0) {
+        result = 1;
+        goto do_cleanup;
     }
 
     if (IsMultiplayerPBEM != 0) {

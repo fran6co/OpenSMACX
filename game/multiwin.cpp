@@ -554,20 +554,14 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       goto done;
     }
     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -3, 0, 0);
-    goto done;
-  }
-
-  if (ConsoleControlTurnActive != 0) {
+  } else if (ConsoleControlTurnActive != 0) {
     clear();
     say_label(260);
     CharUpperA(StringTemp);
     space();
     say_num(NetUpkeepPhase);
     write_cent_l(StringTemp, bounds);
-    goto done;
-  }
-
-  if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
+  } else if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
       (GameDataStateStorage.fields_.net_turn_faction_ !=
            ConsoleGlobal.faction_id_ || NetLocalTurnDone != 0)) {
     if (!is_human(GameDataStateStorage.fields_.net_turn_faction_)) {
@@ -579,40 +573,37 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     says(NetDaemonNet.get_player_name(player_id));
     set_text_color(0xe4, -1, 1, 1);
     write_cent_l(StringTemp, bounds);
-    goto done;
-  }
-
-  if (draw_type != 0 &&
-      NetDaemonNet.primary_state_.trailing_words_[0] != 0 &&
-      NetDaemonNet.primary_state_.trailing_words_[3] == 0 &&
-      GameDataStateStorage.fields_.time_controls_selection_ != 0) {
-    if (countdown_ms == 0 &&
-        (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0 &&
-        total_seconds != MultiWindowLastSeconds) {
-      GameDataStateStorage.fields_.game_state_ |= 0x800;
-      if (is_waiting != 0) wave_it(0x21);
-    }
-    if (minutes == 0 && total_seconds != 0 && total_seconds <= 0x0F &&
-        total_seconds != MultiWindowLastSeconds && ConsoleControlTurnActive == 0 &&
-        (GameDataStateStorage.fields_.game_state_ & 0x800) == 0 &&
-        (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0) {
-      if (total_seconds == 0x0f) {
-        NetMsgPrimary.pop("TIMEWARNING", -5000, 0, 0);
-      }
-      SoundFX.play(0x23);
-    }
-  }
-
-  clear();
-  say_label(259);
-  say_colon();
-  if (NetDaemonNet.primary_state_.trailing_words_[3] != 0) {
-    clear();
-    say_label(610);
-    say_colon();
-    say_label(273);
   } else {
-    if (ConsoleControlTurnActive != 0) {
+      if (draw_type != 0 &&
+          NetDaemonNet.primary_state_.trailing_words_[0] != 0 &&
+          NetDaemonNet.primary_state_.trailing_words_[3] == 0 &&
+          GameDataStateStorage.fields_.time_controls_selection_ != 0) {
+        if (countdown_ms == 0 &&
+            (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0 &&
+            total_seconds != MultiWindowLastSeconds) {
+          GameDataStateStorage.fields_.game_state_ |= 0x800;
+          if (is_waiting != 0) wave_it(0x21);
+        }
+        if (minutes == 0 && total_seconds != 0 && total_seconds <= 0x0F &&
+            total_seconds != MultiWindowLastSeconds && ConsoleControlTurnActive == 0 &&
+            (GameDataStateStorage.fields_.game_state_ & 0x800) == 0 &&
+            (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0) {
+          if (total_seconds == 0x0f) {
+            NetMsgPrimary.pop("TIMEWARNING", -5000, 0, 0);
+          }
+          SoundFX.play(0x23);
+        }
+      }
+
+      clear();
+      say_label(259);
+      say_colon();
+      if (NetDaemonNet.primary_state_.trailing_words_[3] != 0) {
+        clear();
+        say_label(610);
+        say_colon();
+        say_label(273);
+      } else if (ConsoleControlTurnActive != 0) {
       clear();
       say_label(610);
       say_colon();
@@ -626,14 +617,14 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       if (total_seconds <= 9) says("0");
       say_num(total_seconds);
     }
-  }
 
-  if (is_blinking == 0 || (MultiWindowFrameCount & 1u) == 0) {
-    set_text_color(0xe4, -1, 1, 1);
-  } else {
-    set_text_color(0, -1, 1, 1);
+      if (is_blinking == 0 || (MultiWindowFrameCount & 1u) == 0) {
+        set_text_color(0xe4, -1, 1, 1);
+      } else {
+        set_text_color(0, -1, 1, 1);
+      }
+      write_cent_l(StringTemp, bounds);
   }
-  write_cent_l(StringTemp, bounds);
 done:
   MultiWindowLastSeconds = total_seconds;
 }

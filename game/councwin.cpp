@@ -442,111 +442,109 @@ void CouncWin::on_left_click(int x, int y) {
         return;
     }
     const int clicked_faction = spot_faction;
-    if (clicked_faction == ConsoleGlobal.faction_id_ || resolution_result_ != 0) {
-        goto draw;
-    }
-    {
-    const int clicked_bit = 1 << clicked_faction;
-    if (is_human(clicked_faction)) {
-        goto draw;
-    }
-    if (!is_alive(clicked_faction)) {
-        // The Mac jumps to the sentinel test with the vote still unset; VC6
-        // gives vote the dead y home slot, so native 0x4253CA reads y there.
-        goto check_selection;
-    }
-    if (has_treaty(clicked_faction, ConsoleGlobal.faction_id_, 0x30) != 0) {
-        parse_says(0, get_title(clicked_faction), -1, -1);
-        parse_says(1, get_name(clicked_faction), -1, -1);
-        X_pop("BUYNOTALK", pop_wait);
-        return;
-    }
-    if (PlayersData[clicked_faction].council_bought_vote[proposal_id_] != 0 &&
-        PlayersData[clicked_faction].council_vote_buyer[proposal_id_] == ConsoleGlobal.faction_id_) {
-        return;
-    }
-    // Native 0x42523E tests the proposal (field_A1C_), not the clicked
-    // faction: only the governor election (proposal 0) offers candidates.
-    if (proposal_id_ != 0) {
-        vote = -1 - X_pop("WHICHVOTE", pop_wait);
-        if (vote == 0) {
-            vote = 0x270f;
+    if (clicked_faction != ConsoleGlobal.faction_id_ && resolution_result_ == 0) {
+        {
+        const int clicked_bit = 1 << clicked_faction;
+        if (is_human(clicked_faction)) {
+            goto draw;
         }
-    } else {
-        popup.start(PopupStartCaption, "COUNCILVOTEGOV", -1, NULL,
-                    0x200000, NULL);
-        for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            if (is_alive(faction) &&
-                eligible(faction)) {
-                clear();
-                says(get_title(faction));
-                space();
-                says(get_name(faction));
-                popup.item(StringTemp, faction);
-                // Native 0x425324 preselects the local faction's own entry.
-                if (faction == ConsoleGlobal.faction_id_) {
-                    popup.set_value(faction);
+        if (!is_alive(clicked_faction)) {
+            // The Mac jumps to the sentinel test with the vote still unset; VC6
+            // gives vote the dead y home slot, so native 0x4253CA reads y there.
+            goto check_selection;
+        }
+        if (has_treaty(clicked_faction, ConsoleGlobal.faction_id_, 0x30) != 0) {
+            parse_says(0, get_title(clicked_faction), -1, -1);
+            parse_says(1, get_name(clicked_faction), -1, -1);
+            X_pop("BUYNOTALK", pop_wait);
+            return;
+        }
+        if (PlayersData[clicked_faction].council_bought_vote[proposal_id_] != 0 &&
+            PlayersData[clicked_faction].council_vote_buyer[proposal_id_] == ConsoleGlobal.faction_id_) {
+            return;
+        }
+        // Native 0x42523E tests the proposal (field_A1C_), not the clicked
+        // faction: only the governor election (proposal 0) offers candidates.
+        if (proposal_id_ != 0) {
+            vote = -1 - X_pop("WHICHVOTE", pop_wait);
+            if (vote == 0) {
+                vote = 0x270f;
+            }
+        } else {
+            popup.start(PopupStartCaption, "COUNCILVOTEGOV", -1, NULL,
+                        0x200000, NULL);
+            for (int faction = 1; faction < MaxPlayerNum; ++faction) {
+                if (is_alive(faction) &&
+                    eligible(faction)) {
+                    clear();
+                    says(get_title(faction));
+                    space();
+                    says(get_name(faction));
+                    popup.item(StringTemp, faction);
+                    // Native 0x425324 preselects the local faction's own entry.
+                    if (faction == ConsoleGlobal.faction_id_) {
+                        popup.set_value(faction);
+                    }
                 }
             }
+            vote = popup.exec(pop_wait);
+            if (vote < 0) {
+                vote = 0x270f;
+            }
         }
-        vote = popup.exec(pop_wait);
-        if (vote < 0) {
-            vote = 0x270f;
-        }
-    }
 
-check_selection:
-    // Native 0x425362 applies this sentinel to all three y paths.
-    if (vote == 0x270f) {
-        goto draw;
-    }
-    if (IsMultiplayerNet) {
-        click_settled_ = 0;
-        if (!council_humans_present(arrived_mask_)) {
-            NetMsgPrimary.pop("VOTING", 0x1388, 1, NULL);
-            click_settled_ = 1;
+    check_selection:
+        // Native 0x425362 applies this sentinel to all three y paths.
+        if (vote == 0x270f) {
             goto draw;
         }
-        if ((clicked_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
-            call_player(ConsoleGlobal.faction_id_, clicked_faction);
-            NetMsgPrimary.pop("DIPLOCOMM", 0x1388, 0, NULL);
+        if (IsMultiplayerNet) {
+            click_settled_ = 0;
+            if (!council_humans_present(arrived_mask_)) {
+                NetMsgPrimary.pop("VOTING", 0x1388, 1, NULL);
+                click_settled_ = 1;
+                goto draw;
+            }
+            if ((clicked_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
+                call_player(ConsoleGlobal.faction_id_, clicked_faction);
+                NetMsgPrimary.pop("DIPLOCOMM", 0x1388, 0, NULL);
+                click_settled_ = 1;
+                goto draw;
+            }
+            if (!is_alive(clicked_faction)) {
+                parse_says(0, get_title(clicked_faction), -1, -1);
+                parse_says(1, get_name(clicked_faction), -1, -1);
+                parse_says(2, get_noun(clicked_faction), -1, -1);
+                NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
+                click_settled_ = 1;
+                return;
+            }
+            if (NetDaemonNet.open_channel(ConsoleGlobal.faction_id_, clicked_faction)) {
+                parse_says(0, get_title(clicked_faction), -1, -1);
+                parse_says(1, get_name(clicked_faction), -1, -1);
+                NetMsgPrimary.pop("NOCHANNEL", 0x1388, 0, NULL);
+                click_settled_ = 1;
+                return;
+            }
+            buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
+                             proposal_id_, vote);
+            diplomacy_ends(ConsoleGlobal.faction_id_, clicked_faction);
+            redraw();
             click_settled_ = 1;
-            goto draw;
+        } else {
+            if (!is_alive(clicked_faction)) {
+                parse_says(0, get_title(clicked_faction), -1, -1);
+                parse_says(1, get_name(clicked_faction), -1, -1);
+                parse_says(2, get_noun(clicked_faction), -1, -1);
+                NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
+                return;
+            }
+            buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
+                             proposal_id_, vote);
+            redraw();
         }
-        if (!is_alive(clicked_faction)) {
-            parse_says(0, get_title(clicked_faction), -1, -1);
-            parse_says(1, get_name(clicked_faction), -1, -1);
-            parse_says(2, get_noun(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
-            click_settled_ = 1;
-            return;
         }
-        if (NetDaemonNet.open_channel(ConsoleGlobal.faction_id_, clicked_faction)) {
-            parse_says(0, get_title(clicked_faction), -1, -1);
-            parse_says(1, get_name(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("NOCHANNEL", 0x1388, 0, NULL);
-            click_settled_ = 1;
-            return;
-        }
-        buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
-                         proposal_id_, vote);
-        diplomacy_ends(ConsoleGlobal.faction_id_, clicked_faction);
-        redraw();
-        click_settled_ = 1;
-    } else {
-        if (!is_alive(clicked_faction)) {
-            parse_says(0, get_title(clicked_faction), -1, -1);
-            parse_says(1, get_name(clicked_faction), -1, -1);
-            parse_says(2, get_noun(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
-            return;
-        }
-        buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
-                         proposal_id_, vote);
-        redraw();
     }
-    }
-
 draw:
     draw_leader(clicked_faction);
 }

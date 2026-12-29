@@ -736,10 +736,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= garrison_needed) {
                     continue;
                 }
-            } else {
-                if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= garrison_needed) {
-                    continue;
-                }
+            } else if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= garrison_needed) {
+                continue;
             }
             surplus_count++;
         }
@@ -1015,1487 +1013,1486 @@ scan_base_radius:
     unit_weight = 999999;
     for (item_id = 0; item_id < 512; item_id++) {
     // Unit loop body (item_id = prototype id); the increment/test is at 0x4fd8f6 (chunk 3).
-    if (!veh_avail(item_id, own_faction, BaseIDCurrentSelected)) goto next_unit_candidate;
-    unit_triad = Chassis[VehPrototypes[item_id].chassis_id].triad;
-    unit_plan = VehPrototypes[item_id].plan;
-    if (!unit_triad && has_abil(item_id, 0x8000)) {
-        unit_plan = 16;
-    }
-    skip_governor_check = 0;
-    second_slot = VehPrototypes[item_id].plan < 8;
-    w = (VehPrototypes[item_id].cost + 2) << 8;
-    // Triad switch. Case source order is land, sea, air, as in the Mac twin (its
-    // command-center bitmask 0x1F9430 precedes the sea arm's is_coast 0x1F95CC).
-    // VC6 lays air first (the dispatch fall-through), sea follows it and falls into
-    // the join at 0x4fa54b, land is deferred past the plan dispatch (0x4fa5a9); the
-    // case order does not change the code.
-    switch (unit_triad) {
-    case 0:
-        if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2) {
-            int lim = 99;
-            if (VehPrototypes[item_id].plan <= 1) {
-                // Mac 0x1F931C-0x1F9368: lim = 1, else lim = 2, each an `||` test. VC6
-                // threads the known region_plan == 2 into a second lim = 2 store (0x4FA603).
-                if (PlayersData[own_faction].target_assault_units
-                    || (region_plan == 2 && (PlayersData[own_faction].region_flags[own_region] & 0x400))) {
-                    lim = 1;
-                } else if (region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x600)) {
-                    lim = 2;
+    if (veh_avail(item_id, own_faction, BaseIDCurrentSelected)) {
+        unit_triad = Chassis[VehPrototypes[item_id].chassis_id].triad;
+        unit_plan = VehPrototypes[item_id].plan;
+        if (!unit_triad && has_abil(item_id, 0x8000)) {
+            unit_plan = 16;
+        }
+        skip_governor_check = 0;
+        second_slot = VehPrototypes[item_id].plan < 8;
+        w = (VehPrototypes[item_id].cost + 2) << 8;
+        // Triad switch. Case source order is land, sea, air, as in the Mac twin (its
+        // command-center bitmask 0x1F9430 precedes the sea arm's is_coast 0x1F95CC).
+        // VC6 lays air first (the dispatch fall-through), sea follows it and falls into
+        // the join at 0x4fa54b, land is deferred past the plan dispatch (0x4fa5a9); the
+        // case order does not change the code.
+        switch (unit_triad) {
+        case 0:
+            if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2) {
+                int lim = 99;
+                if (VehPrototypes[item_id].plan <= 1) {
+                    // Mac 0x1F931C-0x1F9368: lim = 1, else lim = 2, each an `||` test. VC6
+                    // threads the known region_plan == 2 into a second lim = 2 store (0x4FA603).
+                    if (PlayersData[own_faction].target_assault_units
+                        || (region_plan == 2 && (PlayersData[own_faction].region_flags[own_region] & 0x400))) {
+                        lim = 1;
+                    } else if (region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x600)) {
+                        lim = 2;
+                    }
+                }
+                score = (region_queued_by_proto[item_id]
+                        + range(region_units_by_proto[item_id] + queued_by_plan[unit_plan * 3] + region_units_by_plan[unit_plan * 3], 0, lim)
+                        // Mac 0x1F93B8-0x1F93F4: the extra term is a conditional inside
+                        // the sum; a separate `extra` if/else lets VC6 thread lim's
+                        // region_plan == 2 path into its else arm, which the image does not.
+                        + ((region_plan != 2 && !(PlayersData[own_faction].region_flags[own_region] & 0x400))
+                               ? region_queued_by_plan[unit_plan * 3] : 0)
+                        + 1) / 2;
+                if (has_fac(FAC_COMMAND_CENTER, BaseIDCurrentSelected, 0)) {
+                    w = (command_center_count + 2) * w / (command_center_count + 3);
+                }
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && (PlayersData[own_faction].flags & 0x4000000)) {
+                    w /= 2;  // cross-jumped into the air arm's is_ocean_base tail (0x4fa2fe)
+                }
+            } else if (unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x2000000)
+                       && GameDataStateStorage.fields_.diff_level_current_ >= 3) {
+                score = 0;
+            } else {
+                score = region_units_by_plan[unit_plan * 3];
+                if (!(unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x1000000)
+                      && GameDataStateStorage.fields_.diff_level_current_ >= 3)) {
+                    score += region_queued_by_plan[unit_plan * 3];
+                    score += region_queued_by_proto[item_id];
+                    if (unit_plan == 8) {
+                        score += queued_by_plan[24];
+                    }
                 }
             }
-            score = (region_queued_by_proto[item_id]
-                    + range(region_units_by_proto[item_id] + queued_by_plan[unit_plan * 3] + region_units_by_plan[unit_plan * 3], 0, lim)
-                    // Mac 0x1F93B8-0x1F93F4: the extra term is a conditional inside
-                    // the sum; a separate `extra` if/else lets VC6 thread lim's
-                    // region_plan == 2 path into its else arm, which the image does not.
-                    + ((region_plan != 2 && !(PlayersData[own_faction].region_flags[own_region] & 0x400))
-                           ? region_queued_by_plan[unit_plan * 3] : 0)
-                    + 1) / 2;
-            if (has_fac(FAC_COMMAND_CENTER, BaseIDCurrentSelected, 0)) {
-                w = (command_center_count + 2) * w / (command_center_count + 3);
+            break;
+        case 1: {
+            if (region_plan != 7 && !is_ocean_base
+                && PlayersData[own_faction].region_total_combat_vehs[own_region]
+                       < PlayersData[own_faction].region_total_bases[own_region] * 2 + 2) {
+                goto next_unit_candidate;
+            }
+            if (!is_port(BaseIDCurrentSelected, 0)) {
+                goto next_unit_candidate;
+            }
+            int coast = base_coast(BaseIDCurrentSelected);
+            if (bad_reg(coast)) goto next_unit_candidate;
+            if (sea_coasts(coast) < 2 && !is_ocean_base
+                && (unit_plan == 7 || Continents[coast].tile_count < 48)) {
+                goto next_unit_candidate;
+            }
+            score = units_by_plan[unit_triad + unit_plan * 3] + queued_by_plan[unit_triad + unit_plan * 3] * 2;
+            if (region_plan != 7 && !is_ocean_base) {
+                if (region_plan == 2) score++;
+                if (PlayersData[own_faction].region_flags[own_region] & 0x400) score++;
+                score += region_queued_by_triad[1];
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && (PlayersData[own_faction].flags & 0x4000000)) {
-                w /= 2;  // cross-jumped into the air arm's is_ocean_base tail (0x4fa2fe)
-            }
-        } else if (unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x2000000)
-                   && GameDataStateStorage.fields_.diff_level_current_ >= 3) {
-            score = 0;
-        } else {
-            score = region_units_by_plan[unit_plan * 3];
-            if (!(unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x1000000)
-                  && GameDataStateStorage.fields_.diff_level_current_ >= 3)) {
-                score += region_queued_by_plan[unit_plan * 3];
-                score += region_queued_by_proto[item_id];
-                if (unit_plan == 8) {
-                    score += queued_by_plan[24];
-                }
-            }
-        }
-        break;
-    case 1: {
-        if (region_plan != 7 && !is_ocean_base
-            && PlayersData[own_faction].region_total_combat_vehs[own_region]
-                   < PlayersData[own_faction].region_total_bases[own_region] * 2 + 2) {
-            goto next_unit_candidate;
-        }
-        if (!is_port(BaseIDCurrentSelected, 0)) {
-            goto next_unit_candidate;
-        }
-        int coast = base_coast(BaseIDCurrentSelected);
-        if (bad_reg(coast)) goto next_unit_candidate;
-        if (sea_coasts(coast) < 2 && !is_ocean_base
-            && (unit_plan == 7 || Continents[coast].tile_count < 48)) {
-            goto next_unit_candidate;
-        }
-        score = units_by_plan[unit_triad + unit_plan * 3] + queued_by_plan[unit_triad + unit_plan * 3] * 2;
-        if (region_plan != 7 && !is_ocean_base) {
-            if (region_plan == 2) score++;
-            if (PlayersData[own_faction].region_flags[own_region] & 0x400) score++;
-            score += region_queued_by_triad[1];
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && (PlayersData[own_faction].flags & 0x8000000)) {
-            w /= 2;
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && (Players[own_faction].rule_flags & 0x100)) {
-            w /= 2;
-            settled_region_count++;  // BUG(original): persists for the following units
-        }
-        value = range(8 - settled_region_count, 4, 8);
-        w = value * w / 8;
-        int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
-        // Mac 0x1F9748: the scaled weight is its own value (r22), and so are the bounds.
-        int lo = w;
-        w = range(veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1) * lo
-                         / (minerals * 15),
-                     lo, lo * 10);
-        break;
-    }
-    case 2: {
-        if (region_plan != 7 && !is_ocean_base
-            && PlayersData[own_faction].region_total_combat_vehs[own_region]
-                   < PlayersData[own_faction].region_total_bases[own_region] * 2 + 2) {
-            goto next_unit_candidate;
-        }
-        // The triad is the case value: VC6 propagates it after the row CSE, so
-        // the image scales unit_plan*3 in each operand ([ebp+eax*4-0x3BC],
-        // 0x4FA13E); a literal 2 would share a byte offset (shl eax,2).
-        air_unit_count = queued_by_plan[unit_triad + unit_plan * 3];
-        air_strength = units_by_plan[unit_triad + unit_plan * 3];
-        int air_weight = (air_unit_count + air_strength != 0) + 1;
-        if (region_plan != 7 && unit_plan != 5 && !is_ocean_base) {
-            if (PlayersData[own_faction].x_target >= 0) air_weight++;
-            if (region_plan == 2) air_weight++;
-            if (PlayersData[own_faction].region_flags[own_region] & 0x400) air_weight++;
-            air_weight += region_queued_by_triad[2];
-        }
-        w = air_weight * w;
-        if (has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)) {
-            w = (aerospace_count + 2) * w / (aerospace_count + 3);
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && (PlayersData[own_faction].flags & 0x10000000)) {
-            w /= 2;
-        }
-        // Mac 0x1F9978: the store, then a reload for `score += air_strength`.
-        int air_bonus = range(air_weight - 2, 0, 99);
-        score = ((unit_plan != 4) + 1) * air_unit_count + air_bonus;
-        score += air_strength;
-        int s = range(8 - settled_region_count, 4, 8) * w / 8;
-        w = range(veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1) * s
-                           / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
-                       s, s * 10);
-        if (is_ocean_base) {
-            w /= 2;  // tail shared with the triad 0 test at 0x4fa2fe
-        }
-        break;
-    }
-    }
-    score++;
-    // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
-    // its end is 0x4fc68f (chunk 2).
-    // Reads the plan field, as the Mac does (lbz 0x2a(r13) at 0x1f9a54, kept in r0 for the
-    // convoy loop at 0x1fbd94); the image byte at [ebp-0x50] is VC6's CSE temp for that load, so the
-    // switch copies dl (0x4FA55B `mov eax, edx`) and the loop compares dl (0x4FC609).
-    switch (VehPrototypes[item_id].plan) {
-    case 0:  // offense
-        w *= (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 32 : 64;
-        if (defender_count && !designated_defenders
-            && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
-            w /= 2;
-        }
-        if (pact_attack_target_flags & 2) {
-            w /= 2;
-        } else if (pact_attack_target_flags & 1) {
-            w = w * 3 / 4;
-        }
-        if (is_ocean_base && !unit_triad) {
-            w *= 2;
-        }
-        if (focus_power && (unit_triad == 2 || !is_ocean_base)) {
-            w /= 2;
-            if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
+                && (PlayersData[own_faction].flags & 0x8000000)) {
                 w /= 2;
             }
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && (Players[own_faction].rule_flags & 0x100)) {
+                w /= 2;
+                settled_region_count++;  // BUG(original): persists for the following units
+            }
+            value = range(8 - settled_region_count, 4, 8);
+            w = value * w / 8;
+            int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
+            // Mac 0x1F9748: the scaled weight is its own value (r22), and so are the bounds.
+            int lo = w;
+            w = range(veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1) * lo
+                             / (minerals * 15),
+                         lo, lo * 10);
+            break;
         }
-        if (unit_triad == 2 && region_plan != 2) {
-            if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat)
-                > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
+        case 2: {
+            if (region_plan != 7 && !is_ocean_base
+                && PlayersData[own_faction].region_total_combat_vehs[own_region]
+                       < PlayersData[own_faction].region_total_bases[own_region] * 2 + 2) {
+                goto next_unit_candidate;
+            }
+            // The triad is the case value: VC6 propagates it after the row CSE, so
+            // the image scales unit_plan*3 in each operand ([ebp+eax*4-0x3BC],
+            // 0x4FA13E); a literal 2 would share a byte offset (shl eax,2).
+            air_unit_count = queued_by_plan[unit_triad + unit_plan * 3];
+            air_strength = units_by_plan[unit_triad + unit_plan * 3];
+            int air_weight = (air_unit_count + air_strength != 0) + 1;
+            if (region_plan != 7 && unit_plan != 5 && !is_ocean_base) {
+                if (PlayersData[own_faction].x_target >= 0) air_weight++;
+                if (region_plan == 2) air_weight++;
+                if (PlayersData[own_faction].region_flags[own_region] & 0x400) air_weight++;
+                air_weight += region_queued_by_triad[2];
+            }
+            w = air_weight * w;
+            if (has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)) {
+                w = (aerospace_count + 2) * w / (aerospace_count + 3);
+            }
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && (PlayersData[own_faction].flags & 0x10000000)) {
                 w /= 2;
             }
-            if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat) * 2
-                > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
-                w /= 2;
-            }
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && Chassis[VehPrototypes[item_id].chassis_id].missile
-            && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10)) {
-            w /= 3;
-        }
-        break;
-    case 1:  // combat
-        i = (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 24 : 32;
-        w *= i;
-        if (defender_count && !designated_defenders
-            && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
-            w /= 2;
-        }
-        if (is_ocean_base && !unit_triad) {
-            w *= 2;
-        }
-        if (focus_power && !is_ocean_base) {
-            w /= 2;
-            if (GameDataStateStorage.fields_.turn_current_num_ > 50) {
-                w /= 2;
-            }
-        }
-        break;
-    case 2:  // defense
-        w *= 16;
-        if (surplus_count && !defense_need && has_fac_built(FAC_COMMAND_CENTER)) {
-            w /= 2;
-        }
-        if (defender_count > 1 && !designated_defenders
-            && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
-            w *= 2;
-        }
-        if (has_abil(item_id, 0x40000) && !stack_check(veh_id, 6, 0x40000, -1, -1)
-            && PlayersData[own_faction].planet_ecology >= 4) {
-            w = w * 2 / 3;
-            social_morale = PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE];
-            if (social_morale <= 0) {
-                w = w * 2 / 3;
-            }
-        }
-        if (has_abil(item_id, 0x100)) {
-            if (BaseCurrent->state & 0x100000) {
-                w /= 2;
-            } else {
-                if (stack_check(veh_at(BaseCurrent->x, BaseCurrent->y), 6, 0x100, -1, -1)) {
-                    w *= 3;
-                }
-                if (bases_with_state_100000) {
-                    w /= 2;
-                } else if (!PlayersData[own_faction].enemy_air_attackers && !PlayersData[own_faction].enemy_missiles) {
-                    w *= 4;
-                }
-            }
-        }
-        if (focus_power || focus_tech || focus_growth) {
-            if (GameDataStateStorage.fields_.turn_current_num_ > 25) {
-                w *= 2;
-            }
-            if (GameDataStateStorage.fields_.turn_current_num_ > 75) {
-                w *= 2;
-            }
-        }
-        break;
-    case 3: {  // reconnaissance
-        const int has_trance = has_abil(item_id, ABL_TRANCE);
-        if (!defense_need && (supported_trance_units || !has_trance)) {
-            if ((!focus_growth && !region_plan && (region_units_by_proto[item_id] || region_queued_by_proto[item_id])) || region_plan == 2) {
-                skip_governor_check = 1;
-            }
-            if (region_units_by_proto[item_id] + region_queued_by_proto[item_id] * 2
-                    > (region_plan == 7 ? 1 : (Continents[own_region].tile_count + 199) / 200)
-                && region_plan != 8) {
-                skip_governor_check = 1;
-            }
-            if (region_units_by_proto[item_id] > PlayersData[own_faction].current_num_bases
-                    - range(GameDataStateStorage.fields_.turn_current_num_ / 50, 0,
-                                 PlayersData[own_faction].current_num_bases - 1)) {
-                skip_governor_check = 1;
-            }
-        }
-        if ((region_plan == 8 || !units_outside_bases) && units_outside_bases < colony_site_count + focus_growth * 2
-            && (focus_growth || (!focus_power && !focus_wealth && !focus_tech))
-            && units_outside_bases < (PlayersData[own_faction].current_num_bases + 1) / ((focus_growth == 0) + 1)) {
-            w *= 16;
-        } else if (has_trance && !supported_trance_units) {
-            w *= 32;
-            if (BaseCurrent->eco_damage && region_plan != 2) {
-                w /= 2;
-            }
-            if (region_plan > 2) {
-                w /= 2;
-            }
-        } else {
-            value = (!defense_need && !focus_growth && PlayersData[own_faction].best_armor_value >= 2) ? 0x80 : 0x20;
-            w = value * w;
-        }
-        if (focus_power && PlayersData[own_faction].best_armor_value < 2 && !is_ocean_base) {
-            w /= 2;
-        }
-        break;
-    }
-    case 6: {  // naval superiority (laid between reconnaissance and air superiority, 0x4fad54)
-        if (!naval_base(BaseIDCurrentSelected)) goto next_unit_candidate;
-        w = (war_stance != 1 ? 128 : 256) * w * 56 / MapAreaSqRoot;
-        if (region_plan == 7) {
-            w = w * 2 / 3;
-        }
-        if (has_fac_built(FAC_NAVAL_YARD)) {
-            w = (naval_yard_count + 2) * w / (naval_yard_count + 3);
-        }
-        if (VehPrototypes[item_id].category == 21) {
+            // Mac 0x1F9978: the store, then a reload for `score += air_strength`.
+            int air_bonus = range(air_weight - 2, 0, 99);
+            score = ((unit_plan != 4) + 1) * air_unit_count + air_bonus;
+            score += air_strength;
+            int s = range(8 - settled_region_count, 4, 8) * w / 8;
+            w = range(veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1) * s
+                               / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
+                           s, s * 10);
             if (is_ocean_base) {
+                w /= 2;  // tail shared with the triad 0 test at 0x4fa2fe
+            }
+            break;
+        }
+        }
+        score++;
+        // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
+        // its end is 0x4fc68f (chunk 2).
+        // Reads the plan field, as the Mac does (lbz 0x2a(r13) at 0x1f9a54, kept in r0 for the
+        // convoy loop at 0x1fbd94); the image byte at [ebp-0x50] is VC6's CSE temp for that load, so the
+        // switch copies dl (0x4FA55B `mov eax, edx`) and the loop compares dl (0x4FC609).
+        switch (VehPrototypes[item_id].plan) {
+        case 0:  // offense
+            w *= (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 32 : 64;
+            if (defender_count && !designated_defenders
+                && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
                 w /= 2;
             }
-            if (units_by_plan[unit_plan * 3 + 1] + queued_by_plan[unit_plan * 3 + 1] >= units_by_plan[22]) {
+            if (pact_attack_target_flags & 2) {
+                w /= 2;
+            } else if (pact_attack_target_flags & 1) {
+                w = w * 3 / 4;
+            }
+            if (is_ocean_base && !unit_triad) {
                 w *= 2;
             }
-            if (units_by_plan[22] > (queued_by_plan[unit_plan * 3 + 1] + units_by_plan[unit_plan * 3 + 1]) * 3 / 2) {
+            if (focus_power && (unit_triad == 2 || !is_ocean_base)) {
+                w /= 2;
+                if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
+                    w /= 2;
+                }
+            }
+            if (unit_triad == 2 && region_plan != 2) {
+                if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat)
+                    > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
+                    w /= 2;
+                }
+                if (max(PlayersData[own_faction].enemy_air_attackers, PlayersData[own_faction].enemy_air_threat) * 2
+                    > queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
+                    w /= 2;
+                }
+            }
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && Chassis[VehPrototypes[item_id].chassis_id].missile
+                && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10)) {
+                w /= 3;
+            }
+            break;
+        case 1:  // combat
+            i = (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 24 : 32;
+            w *= i;
+            if (defender_count && !designated_defenders
+                && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
+                w /= 2;
+            }
+            if (is_ocean_base && !unit_triad) {
+                w *= 2;
+            }
+            if (focus_power && !is_ocean_base) {
+                w /= 2;
+                if (GameDataStateStorage.fields_.turn_current_num_ > 50) {
+                    w /= 2;
+                }
+            }
+            break;
+        case 2:  // defense
+            w *= 16;
+            if (surplus_count && !defense_need && has_fac_built(FAC_COMMAND_CENTER)) {
+                w /= 2;
+            }
+            if (defender_count > 1 && !designated_defenders
+                && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
+                w *= 2;
+            }
+            if (has_abil(item_id, 0x40000) && !stack_check(veh_id, 6, 0x40000, -1, -1)
+                && PlayersData[own_faction].planet_ecology >= 4) {
+                w = w * 2 / 3;
+                social_morale = PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE];
+                if (social_morale <= 0) {
+                    w = w * 2 / 3;
+                }
+            }
+            if (has_abil(item_id, 0x100)) {
+                if (BaseCurrent->state & 0x100000) {
+                    w /= 2;
+                } else {
+                    if (stack_check(veh_at(BaseCurrent->x, BaseCurrent->y), 6, 0x100, -1, -1)) {
+                        w *= 3;
+                    }
+                    if (bases_with_state_100000) {
+                        w /= 2;
+                    } else if (!PlayersData[own_faction].enemy_air_attackers && !PlayersData[own_faction].enemy_missiles) {
+                        w *= 4;
+                    }
+                }
+            }
+            if (focus_power || focus_tech || focus_growth) {
+                if (GameDataStateStorage.fields_.turn_current_num_ > 25) {
+                    w *= 2;
+                }
+                if (GameDataStateStorage.fields_.turn_current_num_ > 75) {
+                    w *= 2;
+                }
+            }
+            break;
+        case 3: {  // reconnaissance
+            const int has_trance = has_abil(item_id, ABL_TRANCE);
+            if (!defense_need && (supported_trance_units || !has_trance)) {
+                if ((!focus_growth && !region_plan && (region_units_by_proto[item_id] || region_queued_by_proto[item_id])) || region_plan == 2) {
+                    skip_governor_check = 1;
+                }
+                if (region_units_by_proto[item_id] + region_queued_by_proto[item_id] * 2
+                        > (region_plan == 7 ? 1 : (Continents[own_region].tile_count + 199) / 200)
+                    && region_plan != 8) {
+                    skip_governor_check = 1;
+                }
+                if (region_units_by_proto[item_id] > PlayersData[own_faction].current_num_bases
+                        - range(GameDataStateStorage.fields_.turn_current_num_ / 50, 0,
+                                     PlayersData[own_faction].current_num_bases - 1)) {
+                    skip_governor_check = 1;
+                }
+            }
+            if ((region_plan == 8 || !units_outside_bases) && units_outside_bases < colony_site_count + focus_growth * 2
+                && (focus_growth || (!focus_power && !focus_wealth && !focus_tech))
+                && units_outside_bases < (PlayersData[own_faction].current_num_bases + 1) / ((focus_growth == 0) + 1)) {
+                w *= 16;
+            } else if (has_trance && !supported_trance_units) {
+                w *= 32;
+                if (BaseCurrent->eco_damage && region_plan != 2) {
+                    w /= 2;
+                }
+                if (region_plan > 2) {
+                    w /= 2;
+                }
+            } else {
+                value = (!defense_need && !focus_growth && PlayersData[own_faction].best_armor_value >= 2) ? 0x80 : 0x20;
+                w = value * w;
+            }
+            if (focus_power && PlayersData[own_faction].best_armor_value < 2 && !is_ocean_base) {
                 w /= 2;
             }
             break;
         }
-        if (at_goal(own_faction, 6, BaseCurrent->x, BaseCurrent->y)) {
-            w /= 2;
-        }
-        w = (range((units_by_plan[unit_triad + 18] - (PlayersData[own_faction].enemy_transports_packed & 0x7ff)) * 2 + 8
-                            - PlayersData[own_faction].enemy_naval_reactor_total / 2, 0, 8) + 8) * w / 16;
-        if (units_by_plan[19] + queued_by_plan[19] * 2 < naval_units_wanted) {
-            w /= 2;
+        case 6: {  // naval superiority (laid between reconnaissance and air superiority, 0x4fad54)
+            if (!naval_base(BaseIDCurrentSelected)) goto next_unit_candidate;
+            w = (war_stance != 1 ? 128 : 256) * w * 56 / MapAreaSqRoot;
             if (region_plan == 7) {
+                w = w * 2 / 3;
+            }
+            if (has_fac_built(FAC_NAVAL_YARD)) {
+                w = (naval_yard_count + 2) * w / (naval_yard_count + 3);
+            }
+            if (VehPrototypes[item_id].category == 21) {
+                if (is_ocean_base) {
+                    w /= 2;
+                }
+                if (units_by_plan[unit_plan * 3 + 1] + queued_by_plan[unit_plan * 3 + 1] >= units_by_plan[22]) {
+                    w *= 2;
+                }
+                if (units_by_plan[22] > (queued_by_plan[unit_plan * 3 + 1] + units_by_plan[unit_plan * 3 + 1]) * 3 / 2) {
+                    w /= 2;
+                }
+                break;
+            }
+            if (at_goal(own_faction, 6, BaseCurrent->x, BaseCurrent->y)) {
                 w /= 2;
             }
-        }
-        if (queued_by_plan[19] + units_by_plan[19] < queued_by_plan[22] + units_by_plan[22]) {
-            w /= 2;
-            if (region_plan == 7) {
+            w = (range((units_by_plan[unit_triad + 18] - (PlayersData[own_faction].enemy_transports_packed & 0x7ff)) * 2 + 8
+                                - PlayersData[own_faction].enemy_naval_reactor_total / 2, 0, 8) + 8) * w / 16;
+            if (units_by_plan[19] + queued_by_plan[19] * 2 < naval_units_wanted) {
+                w /= 2;
+                if (region_plan == 7) {
+                    w /= 2;
+                }
+            }
+            if (queued_by_plan[19] + units_by_plan[19] < queued_by_plan[22] + units_by_plan[22]) {
+                w /= 2;
+                if (region_plan == 7) {
+                    w /= 2;
+                }
+            }
+            if (focus_growth) {
+                w = w * 3 / 4;
+            }
+            if (PlayersData[own_faction].flags & 0x80000) {
                 w /= 2;
             }
+            if (Players[own_faction].rule_flags & 0x100) {
+                w /= 2;
+            }
+            if (is_ocean_base) {
+                w /= 2;
+            }
+            if (focus_power && is_ocean_base) {
+                w /= 2;
+            }
+            break;
         }
-        if (focus_growth) {
-            w = w * 3 / 4;
-        }
-        if (PlayersData[own_faction].flags & 0x80000) {
-            w /= 2;
-        }
-        if (Players[own_faction].rule_flags & 0x100) {
-            w /= 2;
-        }
-        if (is_ocean_base) {
-            w /= 2;
-        }
-        if (focus_power && is_ocean_base) {
-            w /= 2;
-        }
-        break;
-    }
-    case 4:  // air superiority
-        w *= 64;
-        if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] * 2 >= PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
+        case 4:  // air superiority
+            w *= 64;
+            if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] * 2 >= PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
+                air_unit_count = queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3];
+                if (air_unit_count > PlayersData[own_faction].enemy_air_attackers * 4 / 3) {
+                    w *= 2;
+                }
+            } else if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 2) {
+                w /= 2;
+                if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 4) {
+                    w /= 2;
+                }
+            }
+            // The air count again in air_unit_count: the image adds units_by_plan into queued_by_plan's register and keeps
+            // units_by_plan for the two tests (0x4FB01E-0x4FB032; r105 nm).
             air_unit_count = queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3];
-            if (air_unit_count > PlayersData[own_faction].enemy_air_attackers * 4 / 3) {
-                w *= 2;
-            }
-        } else if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 2) {
-            w /= 2;
-            if (PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 4) {
-                w /= 2;
-            }
-        }
-        // The air count again in air_unit_count: the image adds units_by_plan into queued_by_plan's register and keeps
-        // units_by_plan for the two tests (0x4FB01E-0x4FB032; r105 nm).
-        air_unit_count = queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3];
-        if (PlayersData[own_faction].enemy_air_attackers > air_unit_count) {
-            if (!units_by_plan[unit_triad + unit_plan * 3]) {
-                w /= 2;
-            }
-            w /= 2;
-            if (region_plan != 2) {
+            if (PlayersData[own_faction].enemy_air_attackers > air_unit_count) {
                 if (!units_by_plan[unit_triad + unit_plan * 3]) {
                     w /= 2;
                 }
-                if (PlayersData[own_faction].enemy_air_attackers >= air_unit_count * 2) {
-                    w /= 2;
-                }
                 w /= 2;
-            }
-        }
-        if (!(BaseCurrent->state & 0x100000) && bases_with_state_100000) {
-            w /= 2;
-        }
-        break;
-    case 5:  // planet buster
-        w *= 64;
-        if (focus_power) {
-            w /= 2;
-            if (focus_wealth) {
-                w /= 2;
-            }
-        }
-        if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
-        if (!queued_by_plan[unit_triad + unit_plan * 3] && units_by_plan[unit_triad + unit_plan * 3] < 2) {
-            w /= 2;
-        }
-        best_rival_defense_pods = 4;  // highest orbital defense of the others
-        buster_halved = 0;  // a target faction halved the weight already
-        for (rival_id = 1; rival_id < 8; rival_id++) {
-            if (rival_id != own_faction
-                && (!has_treaty(own_faction, rival_id, 1)
-                    || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << rival_id)))) {
-                if (best_rival_defense_pods <= PlayersData[rival_id].satellites_[3]) {
-                    best_rival_defense_pods = PlayersData[rival_id].satellites_[3];
-                }
-                if (!buster_halved && (has_treaty(own_faction, rival_id, 0x30) || PlayersData[rival_id].major_atrocities)
-                    && PlayersData[own_faction].planet_busters < PlayersData[rival_id].satellites_[3] + 1) {
-                    buster_halved = 1;
+                if (region_plan != 2) {
+                    if (!units_by_plan[unit_triad + unit_plan * 3]) {
+                        w /= 2;
+                    }
+                    if (PlayersData[own_faction].enemy_air_attackers >= air_unit_count * 2) {
+                        w /= 2;
+                    }
                     w /= 2;
                 }
             }
-        }
-        if (PlayersData[own_faction].planet_busters > best_rival_defense_pods) goto next_unit_candidate;
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+            if (!(BaseCurrent->state & 0x100000) && bases_with_state_100000) {
+                w /= 2;
+            }
+            break;
+        case 5:  // planet buster
+            w *= 64;
+            if (focus_power) {
+                w /= 2;
+                if (focus_wealth) {
+                    w /= 2;
+                }
+            }
+            if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
+            if (!queued_by_plan[unit_triad + unit_plan * 3] && units_by_plan[unit_triad + unit_plan * 3] < 2) {
+                w /= 2;
+            }
+            best_rival_defense_pods = 4;  // highest orbital defense of the others
+            buster_halved = 0;  // a target faction halved the weight already
+            for (rival_id = 1; rival_id < 8; rival_id++) {
+                if (rival_id != own_faction
+                    && (!has_treaty(own_faction, rival_id, 1)
+                        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << rival_id)))) {
+                    if (best_rival_defense_pods <= PlayersData[rival_id].satellites_[3]) {
+                        best_rival_defense_pods = PlayersData[rival_id].satellites_[3];
+                    }
+                    if (!buster_halved && (has_treaty(own_faction, rival_id, 0x30) || PlayersData[rival_id].major_atrocities)
+                        && PlayersData[own_faction].planet_busters < PlayersData[rival_id].satellites_[3] + 1) {
+                        buster_halved = 1;
+                        w /= 2;
+                    }
+                }
+            }
+            if (PlayersData[own_faction].planet_busters > best_rival_defense_pods) goto next_unit_candidate;
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+                if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
+                    w /= 2;
+                }
+                if (PlayersData[own_faction].flags & 0x1000000) {
+                    w /= 2;
+                }
+            }
+            break;
+        case 13:  // tectonic payload
+            w *= 64;
+            if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
+            if (tech_priority && !power_priority) {
+                w /= 2;
+            }
             if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
                 w /= 2;
             }
-            if (PlayersData[own_faction].flags & 0x1000000) {
+            break;
+        case 14:  // fungal payload
+            w *= 64;
+            if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
                 w /= 2;
             }
-        }
-        break;
-    case 13:  // tectonic payload
-        w *= 64;
-        if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
-        if (tech_priority && !power_priority) {
-            w /= 2;
-        }
-        if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
-            w /= 2;
-        }
-        break;
-    case 14:  // fungal payload
-        w *= 64;
-        if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
-            w /= 2;
-        }
-        if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
-        if (growth_priority && !power_priority) {
-            w /= 2;
-        }
-        if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
-            w /= 2;
-        }
-        break;
-    case 7: {  // transport
-        if (unit_triad == 1 && !transport_base(BaseIDCurrentSelected)) goto next_unit_candidate;
-        w = (region_plan == 7 ? 16 : (region_plan != 8 ? 128 : 64)) * w;
-        if (focus_growth || (focus_power && region_plan == 7)) {
-            w /= 2;
-            if (!queued_by_plan[unit_triad + 21] && !PlayersData[own_faction].proto_id_active[item_id] && unit_plan == 7) {
-                w /= 4;
-            }
-        }
-        if (is_ocean_base && defense_need < 3) {
-            w /= 4;
-            if (!units_by_plan[unit_triad + 21]) {
-                w /= 4;
-            }
-        }
-        if (has_abil(item_id, 0x80000)) {
-            w = w * 3 / 4;
-        }
-        int lim = PlayersData[own_faction].current_num_bases / 2;
-        if (lim < 2) {
-            lim = 2;
-        }
-        if (units_by_plan[unit_triad + 21] >= lim) {
-            w *= 2;
-        }
-        if (unit_plan == 7) {
-            if (queued_by_plan[unit_triad + 18] + units_by_plan[unit_triad + 18] + units_by_plan[unit_triad + 21] + queued_by_plan[unit_triad + 21] < 2
-                && GameDataStateStorage.fields_.turn_current_num_ < 100) {
-                w /= 2;
-            }
-            if (!units_by_plan[unit_triad + 21] && !queued_by_plan[unit_triad + 21]
-                && (units_by_plan[unit_triad + 24] || queued_by_plan[unit_triad + 24]) && region_plan > 2) {
-                w /= 2;
-            }
-        }
-        if (BaseCurrent->assembly_turns) {
-            w *= 2;
-        }
-        if (region_plan == 7) {
-            if (defense_need >= 2 || unit_plan != 7) break;
-            int regions = 0;
-            const PlayerData &player = PlayersData[own_faction];
-            for (int j = 1; j < 128; j++) {
-                if (player.region_total_bases[j]) {
-                    regions++;
-                }
-            }
-            int want = (player.region_total_bases[own_region] + 3) / 4;
-            if (regions > want) {
-                want = regions;
-            }
-            if (units_by_plan[unit_triad + unit_plan * 3] - (PlayersData[own_faction].proto_id_active[13] != 0) >= want) break;
-            if (queued_by_plan[unit_triad + unit_plan * 3]) break;
-            w /= 4;
-        } else {
-            if (war_stance == 1) {
-                w *= 2;
-            }
+            if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
-            if (region_units_by_proto[item_id] > 1 || region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x400)) {
-                skip_governor_check = 1;
-            }
-        }
-        break;
-    }
-    default:
-        break;  // also plan 12 and plans > 14 (position in the switch is immaterial)
-    case 8:  // colony
-        // The whole block below is skipped (to 0x4fb650) for a governed human base
-        // whose governor only has the 0x20000 permission among 0xDFBE00.
-        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && (BaseCurrent->governor & 0xdfbe00) == 0x20000) {
-            goto score_colony_pod;
-        }
-        if (!((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-              && (BaseCurrent->governor & 0x80000000))) {
-            if (((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) || defense_need >= 3)
-                && BaseCurrent->population_size < 2) {
-                goto next_unit_candidate;
-            }
-            if (region_units_by_plan[unit_triad + 24] + region_queued_by_plan[unit_triad + 24] > 1 && region_plan != 8) goto next_unit_candidate;
-        }
-        if (BaseCurrent->surplus[RSC_NUTRIENTS] < 1 && (units_by_plan[unit_triad + 24] || region_queued_by_plan[unit_triad + 24])) {
-            goto next_unit_candidate;
-        }
-        if (unit_triad) {
-            // sea colony pods: the skip is the fall-through `jmp` at 0x4fb61d, the
-            // keep path jumps over the land block to 0x4fb650.
-            if (is_ocean_base
-                || (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                    && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))
-                || (!PlayersData[own_faction].proto_id_active[item_id] && !queued_by_proto[item_id])) {
-                goto score_colony_pod;
-            }
-            goto next_unit_candidate;
-        }
-        goto check_ocean_base;  // land colony pods: laid next, at 0x4fb622 (chunk 2)
-    // (chunk 2 continues at 0x4fb622)
-    // ---- chunk 2: 0x4FB622-0x4FCE6A ----
-    // (inside the plan switch of the unit loop: tail of case PLAN_COLONIZATION)
-check_ocean_base:
-        // land colony pod
-        if (is_ocean_base && (ocean_base_count < PlayersData[own_faction].current_num_bases || ocean_base_count < 3)) {
-            goto next_unit_candidate;
-        }
-        if (region_plan == 2) {
-            goto next_unit_candidate;
-        }
-score_colony_pod:
-        // The image keeps `state & 0x1000000` and the dword human test (chunk 1's esi)
-        // in registers across this block: common subexpressions, not variables.
-        if (BaseCurrent->state & 0x1000000) {
-            // Mac 0x1FAC44-0x1FAC8C computes the expression twice: written out, not a variable.
-            score += (PlayersData[own_faction].current_num_bases
-                - GameDataStateStorage.fields_.turn_current_num_
-                    / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 40 : 20)
-                - power_priority - growth_priority - 1 < 0) ? 0 : PlayersData[own_faction].current_num_bases
-                - GameDataStateStorage.fields_.turn_current_num_
-                    / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 40 : 20)
-                - power_priority - growth_priority - 1;
-        }
-        w *= 5;
-        if (BaseCurrent->population_size < 2
-            && (BaseCurrent->surplus[RSC_NUTRIENTS] < BaseCurrent->surplus[RSC_MINERALS]
-                || BaseCurrent->surplus[RSC_NUTRIENTS] < 1)) {
-            w *= 2;
-        } else if (region_plan > 2 && !(BaseCurrent->state & 0x1000000)) {
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) || region_plan != 7
-                || PlayersData[own_faction].current_num_bases < GameDataStateStorage.fields_.base_current_count_ / 5
-                || PlayersData[own_faction].current_num_bases < 10) {
-                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                    && (BaseCurrent->governor & 0x80000000)) {
-                    if (focus_growth) {
-                        w /= range(GameDataStateStorage.fields_.diff_level_current_ + 1, 2, 99);
-                    } else if (focus_wealth || focus_power) {
-                        w /= 2;
-                    }
-                } else {
-                    w /= GameDataStateStorage.fields_.diff_level_current_ + 1;
-                }
-            }
-        }
-        if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 1) {
-            w /= 2;
-        }
-        if (PlayersData[own_faction].region_flags[own_region] & 0x400) {
-            w *= 2;
-            skip_governor_check = 1;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x20000000) {
-            w /= 2;
-            if (region_plan == 8) {
+            if (growth_priority && !power_priority) {
                 w /= 2;
             }
-        }
-        if (!unit_triad) {
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && GameDataStateStorage.fields_.turn_current_num_ > 100) {
-                goto next_unit_candidate;
-            }
-            // region_units_by_plan/region_queued_by_plan [9] = land reconnaissance, [27] = land terraforming
-            if (region_plan == 8
-                && (region_units_by_plan[9] || region_queued_by_plan[9] || !PlayersData[own_faction].region_territory_pods[own_region])
-                && (region_units_by_plan[27] || region_queued_by_plan[27] || !has_tech(VehPrototypes[1].preq_tech, own_faction))
-                && !(PlayersData[own_faction].region_flags[own_region] & 0x20)) {
+            if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
                 w /= 2;
             }
-            if (!units_by_plan[unit_plan * 3] && !queued_by_plan[unit_plan * 3] && BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
-                && region_plan != 2
-                && (!(PlayersData[own_faction].region_flags[own_region] & 0x401) || region_plan == 7)) {
+            break;
+        case 7: {  // transport
+            if (unit_triad == 1 && !transport_base(BaseIDCurrentSelected)) goto next_unit_candidate;
+            w = (region_plan == 7 ? 16 : (region_plan != 8 ? 128 : 64)) * w;
+            if (focus_growth || (focus_power && region_plan == 7)) {
                 w /= 2;
-            }
-            if (defense_need < 3 && !region_units_by_plan[unit_plan * 3] && !region_queued_by_plan[unit_plan * 3]) {
-                if (region_plan != 8) {
-                    if (region_plan != 7) {
-                        goto check_region_bases;
-                    }
-                    if ((BaseCurrent->state & 0x1000000) || MapOceanCoverage >= 1) {
-                        goto score_top_producer;
-                    }
-                }
-                w /= 2;
-                if (PlayersData[own_faction].current_num_bases == 1) {
+                if (!queued_by_plan[unit_triad + 21] && !PlayersData[own_faction].proto_id_active[item_id] && unit_plan == 7) {
                     w /= 4;
                 }
             }
-        } else {
-            if (is_ocean_base) {
-                w /= 2;
-                if (PlayersData[own_faction].current_num_bases < 4) {
-                    w /= 2;
-                }
-                if (PlayersData[own_faction].current_num_bases < 8) {
-                    w /= 2;
-                }
-                if (Players[own_faction].rule_flags & 0x100) {
-                    w /= 2;
+            if (is_ocean_base && defense_need < 3) {
+                w /= 4;
+                if (!units_by_plan[unit_triad + 21]) {
+                    w /= 4;
                 }
             }
-            if (MapOceanCoverage > 1) {
-                w /= 2;
-                if (defense_need < 3 && !region_queued_by_plan[unit_triad + unit_plan * 3] && !region_units_by_plan[unit_triad + unit_plan * 3]
-                    && !(BaseCurrent->state & 0x1000000)) {
-                    w /= 2;
-                }
+            if (has_abil(item_id, 0x80000)) {
+                w = w * 3 / 4;
             }
-            if (BaseCurrent->surplus[RSC_NUTRIENTS] >= Rules.nutrient_req_citizen && (region_plan == 7 || is_ocean_base)) {
-                w /= 2;
+            int lim = PlayersData[own_faction].current_num_bases / 2;
+            if (lim < 2) {
+                lim = 2;
             }
-            if (!is_ocean_base && region_plan != 7
-                && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                    || !(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))) {
+            if (units_by_plan[unit_triad + 21] >= lim) {
                 w *= 2;
             }
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4)) {
-                w /= 2;
+            if (unit_plan == 7) {
+                if (queued_by_plan[unit_triad + 18] + units_by_plan[unit_triad + 18] + units_by_plan[unit_triad + 21] + queued_by_plan[unit_triad + 21] < 2
+                    && GameDataStateStorage.fields_.turn_current_num_ < 100) {
+                    w /= 2;
+                }
+                if (!units_by_plan[unit_triad + 21] && !queued_by_plan[unit_triad + 21]
+                    && (units_by_plan[unit_triad + 24] || queued_by_plan[unit_triad + 24]) && region_plan > 2) {
+                    w /= 2;
+                }
             }
-        }
-check_region_bases:
-        if (region_plan != 8 || PlayersData[own_faction].region_total_bases[own_region] > 1) {
-score_top_producer:
-            if (PlayersData[own_faction].current_num_bases >= 3 && mineral_output_key == PlayersData[own_faction].best_mineral_output) {
+            if (BaseCurrent->assembly_turns) {
                 w *= 2;
             }
-            if (PlayersData[own_faction].current_num_bases >= 4 && BaseCurrent->population_size > largest_other_population) {
-                w *= 2;
-            }
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && PlayersData[own_faction].current_num_bases
-                    >= (PlayersData[own_faction].diff_level + 1) * GameDataStateStorage.fields_.turn_current_num_ / 40) {
-                w *= 3;
-            }
-        }
-        if (!strcmp(Players[own_faction].filename, "BELIEVE")
-            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && !(PlayersData[own_faction].region_flags[own_region] & 1)) {
-            w /= 2;
-        }
-        if (focus_growth) {
-            w /= 2;
-        }
-        break;
-
-    case PLAN_TERRAFORMING:
-        w *= war_stance ? 6 : 4;
-        if (focus_wealth) {
-            w /= 2;
-        } else if (focus_power) {
-            w *= 2;
-        }
-        if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 2) {
-            w /= 2;
-        }
-        if (unit_triad == 1) {
-            // sea formers; units_by_plan/region_units_by_plan [28] = sea terraforming
-            if ((region_queued_by_proto[item_id] || units_by_plan[28] > ocean_base_count / 2) && !is_ocean_base) {
-                goto next_unit_candidate;
-            }
-            if (BaseCurrent->state & 0x80000) {
-                goto next_unit_candidate;
-            }
-            if (!is_ocean_base && (region_plan <= 2 || (region_plan != 7 && units_by_plan[28]))) {
-                goto next_unit_candidate;
-            }
-            if (transport_plan_at_war && !is_ocean_base && units_by_plan[28]) {
-                goto next_unit_candidate;
-            }
-            if (!defense_need) {
-                if (is_ocean_base && region_units_by_proto[item_id] < ocean_base_count) {
-                    w /= 2;
+            if (region_plan == 7) {
+                if (defense_need >= 2 || unit_plan != 7) break;
+                int regions = 0;
+                const PlayerData &player = PlayersData[own_faction];
+                for (int j = 1; j < 128; j++) {
+                    if (player.region_total_bases[j]) {
+                        regions++;
+                    }
                 }
-                if (region_units_by_proto[item_id] < ocean_base_count / 2) {
-                    w /= 2;
+                int want = (player.region_total_bases[own_region] + 3) / 4;
+                if (regions > want) {
+                    want = regions;
                 }
-                if (!units_by_plan[28] && !transport_plan_at_war) {
-                    w /= 2;
+                if (units_by_plan[unit_triad + unit_plan * 3] - (PlayersData[own_faction].proto_id_active[13] != 0) >= want) break;
+                if (queued_by_plan[unit_triad + unit_plan * 3]) break;
+                w /= 4;
+            } else {
+                if (war_stance == 1) {
+                    w *= 2;
                 }
-            }
-            if (region_units_by_plan[28] >= ocean_base_count) {
-                goto next_unit_candidate;
-            }
-            if (is_ocean_base) {
-                w /= 2;
+                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
+                if (region_units_by_proto[item_id] > 1 || region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x400)) {
+                    skip_governor_check = 1;
+                }
             }
             break;
         }
-        if (is_ocean_base) {
-            goto next_unit_candidate;
-        }
-        formers_in_region = region_units_by_plan[unit_triad + 27];  // formers of this triad in the region
-        if (!formers_in_region && !region_queued_by_proto[item_id] && GameDataStateStorage.fields_.turn_current_num_ < 25
-            && !focus_power && !focus_growth) {
-            defense_need = 0;  // BUG(original): the need persists for the following units
-        } else if (defense_need >= 3) {
-            goto check_region_plan;
-        }
-        // The image's `defense_need = 0` path jumps to this test (0x4FBCE3 -> 0x4FBCEB) instead of past it: the
-        // test reads the array, not formers_in_region, so jump threading cannot prove it.
-        if (!region_units_by_plan[unit_triad + 27] && !region_queued_by_proto[item_id]) {
+        default:
+            break;  // also plan 12 and plans > 14 (position in the switch is immaterial)
+        case 8:  // colony
+            // The whole block below is skipped (to 0x4fb650) for a governed human base
+            // whose governor only has the 0x20000 permission among 0xDFBE00.
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && (region_plan == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
-                w /= 16;
+                || (BaseCurrent->governor & 0xdfbe00) != 0x20000) {
+                if (!((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                      && (BaseCurrent->governor & 0x80000000))) {
+                    if (((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) || defense_need >= 3)
+                        && BaseCurrent->population_size < 2) {
+                        goto next_unit_candidate;
+                    }
+                    if (region_units_by_plan[unit_triad + 24] + region_queued_by_plan[unit_triad + 24] > 1 && region_plan != 8) goto next_unit_candidate;
+                }
+                if (BaseCurrent->surplus[RSC_NUTRIENTS] < 1 && (units_by_plan[unit_triad + 24] || region_queued_by_plan[unit_triad + 24])) {
+                    goto next_unit_candidate;
+                }
+                if (unit_triad) {
+                    // sea colony pods: the skip is the fall-through `jmp` at 0x4fb61d, the
+                    // keep path jumps over the land block to 0x4fb650.
+                    if (is_ocean_base
+                        || (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                            && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))
+                        || (!PlayersData[own_faction].proto_id_active[item_id] && !queued_by_proto[item_id])) {
+                        goto score_colony_pod;
+                    }
+                    goto next_unit_candidate;
+                }  // land colony pods: laid next, at 0x4fb622 (chunk 2)
+            // (chunk 2 continues at 0x4fb622)
+            // ---- chunk 2: 0x4FB622-0x4FCE6A ----
+            // (inside the plan switch of the unit loop: tail of case PLAN_COLONIZATION)
+        check_ocean_base:
+                // land colony pod
+                if (is_ocean_base && (ocean_base_count < PlayersData[own_faction].current_num_bases || ocean_base_count < 3)) {
+                    goto next_unit_candidate;
+                }
+                if (region_plan == 2) {
+                    goto next_unit_candidate;
+                }
             }
-            if (region_plan == 7) {
+    score_colony_pod:
+            // The image keeps `state & 0x1000000` and the dword human test (chunk 1's esi)
+            // in registers across this block: common subexpressions, not variables.
+            if (BaseCurrent->state & 0x1000000) {
+                // Mac 0x1FAC44-0x1FAC8C computes the expression twice: written out, not a variable.
+                score += (PlayersData[own_faction].current_num_bases
+                    - GameDataStateStorage.fields_.turn_current_num_
+                        / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 40 : 20)
+                    - power_priority - growth_priority - 1 < 0) ? 0 : PlayersData[own_faction].current_num_bases
+                    - GameDataStateStorage.fields_.turn_current_num_
+                        / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 40 : 20)
+                    - power_priority - growth_priority - 1;
+            }
+            w *= 5;
+            if (BaseCurrent->population_size < 2
+                && (BaseCurrent->surplus[RSC_NUTRIENTS] < BaseCurrent->surplus[RSC_MINERALS]
+                    || BaseCurrent->surplus[RSC_NUTRIENTS] < 1)) {
+                w *= 2;
+            } else if (region_plan > 2 && !(BaseCurrent->state & 0x1000000)) {
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) || region_plan != 7
+                    || PlayersData[own_faction].current_num_bases < GameDataStateStorage.fields_.base_current_count_ / 5
+                    || PlayersData[own_faction].current_num_bases < 10) {
+                    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                        && (BaseCurrent->governor & 0x80000000)) {
+                        if (focus_growth) {
+                            w /= range(GameDataStateStorage.fields_.diff_level_current_ + 1, 2, 99);
+                        } else if (focus_wealth || focus_power) {
+                            w /= 2;
+                        }
+                    } else {
+                        w /= GameDataStateStorage.fields_.diff_level_current_ + 1;
+                    }
+                }
+            }
+            if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 1) {
                 w /= 2;
-                goto apply_region_flags;
             }
-        }
-check_region_plan:
-        if (region_plan == 2) {
-            goto next_unit_candidate;
-        }
-apply_region_flags:
-        rflags = PlayersData[own_faction].region_flags[own_region];
-        if (rflags & 0x400) {
-            w <<= 2;
-        }
-        if (!defense_need && !focus_power) {
-            base_state = BaseCurrent->state;
-            if (!(base_state & 0x20)
-                && region_units_by_plan[unit_triad + unit_plan * 3] < PlayersData[own_faction].region_total_bases[own_region]) {
-                if (region_plan != 2 && (wealth_priority || tech_priority || (!foreign_presence_nearby && region_plan > 2))) {
+            if (PlayersData[own_faction].region_flags[own_region] & 0x400) {
+                w *= 2;
+                skip_governor_check = 1;
+            }
+            if (GameDataStateStorage.fields_.game_rules_ & 0x20000000) {
+                w /= 2;
+                if (region_plan == 8) {
                     w /= 2;
                 }
-                if (region_plan == 7 || (base_state & 0x2000000)) {
-                    if (!wealth_priority && !tech_priority && foreign_presence_nearby) {
-                        w /= 2;
-                    } else {
+            }
+            if (!unit_triad) {
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && GameDataStateStorage.fields_.turn_current_num_ > 100) {
+                    goto next_unit_candidate;
+                }
+                // region_units_by_plan/region_queued_by_plan [9] = land reconnaissance, [27] = land terraforming
+                if (region_plan == 8
+                    && (region_units_by_plan[9] || region_queued_by_plan[9] || !PlayersData[own_faction].region_territory_pods[own_region])
+                    && (region_units_by_plan[27] || region_queued_by_plan[27] || !has_tech(VehPrototypes[1].preq_tech, own_faction))
+                    && !(PlayersData[own_faction].region_flags[own_region] & 0x20)) {
+                    w /= 2;
+                }
+                if (!units_by_plan[unit_plan * 3] && !queued_by_plan[unit_plan * 3] && BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
+                    && region_plan != 2
+                    && (!(PlayersData[own_faction].region_flags[own_region] & 0x401) || region_plan == 7)) {
+                    w /= 2;
+                }
+                if (defense_need < 3 && !region_units_by_plan[unit_plan * 3] && !region_queued_by_plan[unit_plan * 3]) {
+                    if (region_plan != 8) {
+                        if (region_plan != 7) {
+                            goto check_region_bases;
+                        }
+                        if ((BaseCurrent->state & 0x1000000) || MapOceanCoverage >= 1) {
+                            goto score_top_producer;
+                        }
+                    }
+                    w /= 2;
+                    if (PlayersData[own_faction].current_num_bases == 1) {
                         w /= 4;
                     }
                 }
-            }
-            if (region_plan > 2) {
-                if (region_units_by_plan[unit_triad + unit_plan * 3] <= PlayersData[own_faction].region_total_bases[own_region]) {
+            } else {
+                if (is_ocean_base) {
                     w /= 2;
-                }
-                if (region_units_by_plan[unit_triad + unit_plan * 3] <= (PlayersData[own_faction].region_total_bases[own_region] + 1) / 2
-                    && (!(rflags & 0x20) || !foreign_presence_nearby)
-                    && (wealth_priority || tech_priority || !foreign_presence_nearby)) {
-                    w /= 2;
-                }
-            }
-        }
-        if (BaseCurrent->state & 0x20) {
-            w *= 3;
-        }
-        if (formers_in_region >= PlayersData[own_faction].region_total_bases[own_region]) {
-            goto next_unit_candidate;
-        }
-        if (formers_in_region >= PlayersData[own_faction].region_total_bases[own_region] * 2 / 3 && (!region_plan || region_plan == 2)) {
-            w = w * 3 / 2;
-        }
-        if (!MapCloudCover) {
-            w /= 2;
-        }
-        break;
-
-    case PLAN_INFO_WARFARE: {
-        int candidate;
-        if (region_units_by_plan[unit_triad + unit_plan * 3] >= PlayersData[own_faction].region_total_bases[own_region]) {
-            goto next_unit_candidate;
-        }
-        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3] > 1) {
-            goto next_unit_candidate;
-        }
-        stand_down_threshold = 0;
-        if (defense_need < 2 && GameDataStateStorage.fields_.diff_level_current_ > 2 && specialist_need < 2) {
-            if (!strcmp(Players[own_faction].filename, "PEACE")) {
-                stand_down_threshold = 1;
-            }
-            if (at_climax(own_faction)) {
-                stand_down_threshold++;
-            }
-        }
-        if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8) {
-            stand_down_threshold += 2;
-        }
-        if (region_queued_by_plan[unit_triad + unit_plan * 3] > stand_down_threshold) {
-            goto next_unit_candidate;
-        }
-        candidate = -1;
-        // The stolen-data sum shares tile_or_best_armor's slot in the image (slot membership).
-        stolen_data_total = 0;
-        mind_control_total = 0;
-        int rival_count = 0;
-        for (i = 1; i < 8; i++) {
-            if (i == own_faction) {
-                continue;
-            }
-            mind_control_total += PlayersData[own_faction].diplo_mind_control[i];
-            stolen_data_total += PlayersData[own_faction].stolen_data_count[i];
-            if (!PlayersData[i].region_total_bases[own_region]) {
-                continue;
-            }
-            if (has_project(SP_HUNTER_SEEKER_ALGO, i)) {
-                continue;
-            }
-            if (!has_treaty(own_faction, i, 8)) {
-                continue;
-            }
-            rival_count++;
-            if (has_treaty(own_faction, i, 7)) {
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
-                    continue;
-                }
-                if (!stand_down_threshold) {
-                    if (has_treaty(own_faction, i, 0x1000000)) {
-                        if (PlayersData[i].ranking < PlayersData[own_faction].ranking) {
-                            continue;
-                        }
-                        if ((PlayersData[i].tech_ranking - PlayersData[own_faction].tech_ranking) / 2
-                            < ((PlayersData[i].ranking != 7) ? 3 : 6)) {
-                            continue;
-                        }
-                    } else if (PlayersData[i].ranking < PlayersData[own_faction].ranking
-                               && PlayersData[i].tech_ranking < PlayersData[own_faction].tech_ranking) {
-                        continue;
+                    if (PlayersData[own_faction].current_num_bases < 4) {
+                        w /= 2;
+                    }
+                    if (PlayersData[own_faction].current_num_bases < 8) {
+                        w /= 2;
+                    }
+                    if (Players[own_faction].rule_flags & 0x100) {
+                        w /= 2;
                     }
                 }
-            }
-            candidate = i;
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !IsMultiplayerNet) {
-                break;
-            }
-        }
-        if (candidate < 0) {
-            if (((region_plan == 7 && GameDataStateStorage.fields_.diff_level_current_ > 1) || focus_tech)
-                && !region_units_by_plan[unit_triad + unit_plan * 3]) {
-                candidate = GameDataStateStorage.fields_.faction_rankings_[7];
-            }
-            if (candidate < 0) {
-                goto next_unit_candidate;
-            }
-        }
-        if (candidate == own_faction) {
-            goto next_unit_candidate;
-        }
-        int target = candidate;
-        // Its own local (Mac stack home 0x2514; air_strength and triad_speed live in registers there): numbered here, it sorts
-        // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
-        const PlayerData *actor = &PlayersData[own_faction];
-        int energy_ratio;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-            energy_ratio = 0;
-        } else {
-            energy_ratio = actor->energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
-        }
-        int military_ratio;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-            military_ratio = 0;
-        } else {
-            military_ratio = PlayersData[target].mil_strength_1
-                / range(actor->mil_strength_1, actor->current_num_bases + 1, 999999);
-        }
-        // The target's difficulty is target_difficulty (image [ebp-0xbc], 5 at 0x4FC290). The Centauri Preserve
-        // count (0x4F8484/0x4F918A) shares that home but is its own variable, preserve_count: as
-        // one target_difficulty the summed count walks it into the wrong home (slotpack need 21 -> 18 moves).
-        if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
-            target_difficulty = 5;
-        } else {
-            target_difficulty = PlayersData[target].diff_level;
-        }
-        w = range(actor->tech_ranking
-                      / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 4 : 2)
-                      - PlayersData[target].tech_ranking
-                      / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 4 : 2)
-                      + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - target_difficulty - military_ratio - energy_ratio - stand_down_threshold
-                      + region_units_by_plan[unit_triad + unit_plan * 3] + bit_count(has_treaty(own_faction, target, 7)) + 13,
-                  1, 16)
-            * w * 3 / (tech_priority - power_priority + 3);
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
-            if (has_tech(Chassis[5].preq_tech, target) && !has_tech(Chassis[5].preq_tech, own_faction)) {
-                w /= 2;
-            }
-            if (has_tech(Chassis[8].preq_tech, target) && !has_tech(Chassis[8].preq_tech, own_faction)) {
-                w /= 2;
-            }
-            if (has_tech(Weapon[16].preq_tech, target) && !has_tech(Weapon[16].preq_tech, own_faction)) {
-                w /= 2;
-            }
-            if (has_tech(Facility[102].preq_tech, target) && !has_tech(Facility[102].preq_tech, own_faction)) {
-                w /= 2;
-            }
-            for (int reactor = 1; reactor <= 3; reactor++) {
-                if (has_tech(Reactor[reactor].preq_tech, target) && !has_tech(Reactor[reactor].preq_tech, own_faction)) {
+                if (MapOceanCoverage > 1) {
+                    w /= 2;
+                    if (defense_need < 3 && !region_queued_by_plan[unit_triad + unit_plan * 3] && !region_units_by_plan[unit_triad + unit_plan * 3]
+                        && !(BaseCurrent->state & 0x1000000)) {
+                        w /= 2;
+                    }
+                }
+                if (BaseCurrent->surplus[RSC_NUTRIENTS] >= Rules.nutrient_req_citizen && (region_plan == 7 || is_ocean_base)) {
+                    w /= 2;
+                }
+                if (!is_ocean_base && region_plan != 7
+                    && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                        || !(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4))) {
+                    w *= 2;
+                }
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 4)) {
                     w /= 2;
                 }
             }
-            if (PlayersData[target].best_weapon_value > PlayersData[own_faction].best_weapon_value
-                || PlayersData[target].best_armor_value > PlayersData[own_faction].best_armor_value) {
-                w /= 2;
-            }
-        }
-        if (region_plan != 7 && (PlayersData[own_faction].region_flags[own_region] & 0x20) && rival_count) {
-            if (focus_tech && !units_by_plan[unit_triad + unit_plan * 3] && !queued_by_plan[unit_triad + unit_plan * 3]) {
-                w /= 2;
-            }
-        } else {
-            if (!has_tech(Chassis[3].preq_tech, own_faction)) {
-                goto next_unit_candidate;
-            }
-            if (region_units_by_plan[unit_triad + unit_plan * 3] && stolen_data_total + mind_control_total < 3) {
-                goto next_unit_candidate;
-            }
-            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-                w *= 2;
-            }
-            if (queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
-                w *= 2;
-            }
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8)) {
-            w /= 4;
-        }
-        if (war_stance == 1 && aggression > 0) {
-            score *= 2;
-        }
-        break;
-    }
-
-    case PLAN_SUPPLY_CONVOY: {
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-            goto next_unit_candidate;
-        }
-        if (region_plan <= 2) {
-            goto next_unit_candidate;
-        }
-        int convoy_weight = w;
-        quiet_or_convoys = 3;  // Remaining convoy allowance, in the weight slot at 0x4FC5EB.
-        for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
-            if (Vehs[i].faction_id == own_faction
-                && VehPrototypes[Vehs[i].proto_id].plan == VehPrototypes[item_id].plan) {
-                if (Vehs[i].home_base_id == BaseIDCurrentSelected) {
-                    convoy_weight *= 2;
+    check_region_bases:
+            if (region_plan != 8 || PlayersData[own_faction].region_total_bases[own_region] > 1) {
+    score_top_producer:
+                if (PlayersData[own_faction].current_num_bases >= 3 && mineral_output_key == PlayersData[own_faction].best_mineral_output) {
+                    w *= 2;
                 }
-                if (Vehs[i].order != ORDER_CONVOY) {
+                if (PlayersData[own_faction].current_num_bases >= 4 && BaseCurrent->population_size > largest_other_population) {
+                    w *= 2;
+                }
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && PlayersData[own_faction].current_num_bases
+                        >= (PlayersData[own_faction].diff_level + 1) * GameDataStateStorage.fields_.turn_current_num_ / 40) {
+                    w *= 3;
+                }
+            }
+            if (!strcmp(Players[own_faction].filename, "BELIEVE")
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && !(PlayersData[own_faction].region_flags[own_region] & 1)) {
+                w /= 2;
+            }
+            if (focus_growth) {
+                w /= 2;
+            }
+            break;
+
+        case PLAN_TERRAFORMING:
+            w *= war_stance ? 6 : 4;
+            if (focus_wealth) {
+                w /= 2;
+            } else if (focus_power) {
+                w *= 2;
+            }
+            if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 2) {
+                w /= 2;
+            }
+            if (unit_triad == 1) {
+                // sea formers; units_by_plan/region_units_by_plan [28] = sea terraforming
+                if ((region_queued_by_proto[item_id] || units_by_plan[28] > ocean_base_count / 2) && !is_ocean_base) {
                     goto next_unit_candidate;
                 }
-                if (quiet_or_convoys) {
-                    quiet_or_convoys--;
+                if (BaseCurrent->state & 0x80000) {
+                    goto next_unit_candidate;
                 }
-                convoy_weight = convoy_weight * 3 / 2;
-            }
-        }
-        if (!quiet_or_convoys) {
-            goto next_unit_candidate;
-        }
-        if (!allow_specialist_scan && region_plan == 7 && PlayersData[own_faction].ai_tech) {
-            convoy_weight /= 2;
-        }
-        w = convoy_weight * 768 / BaseCurrent->population_size;
-        break;
-    }
-    }
-    // Prototypes: compare with the faction's best active designs.
-    if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
-        // One chained assignment: best_weapon is numbered before improves_on_existing, so it is the destination of
-        // the add at 0x4FC881; the stores still run improves_on_existing first.
-        best_weapon = tile_or_best_armor = proto_abilities = best_speed_by_triad[0] = best_speed_by_triad[1] = best_speed_by_triad[2] = improves_on_existing = 0;
-        for (int prototype_scan = 0; prototype_scan < 128; prototype_scan++) {
-            int id = (prototype_scan < 64) ? prototype_scan : own_faction * 64 + prototype_scan - 64;
-            if (id == item_id) {
-                continue;
-            }
-            if (!(VehPrototypes[id].flags & 1)) {
-                continue;
-            }
-            if (id >= 64 && !(VehPrototypes[id].flags & 4)) {
-                continue;
-            }
-            if (best_weapon <= weap_val(id, own_faction)) {
-                best_weapon = weap_val(id, own_faction);
-            }
-            // BUG(original): arm_val takes an armor id but is passed the prototype id.
-            if (tile_or_best_armor <= arm_val(id, own_faction)) {
-                tile_or_best_armor = arm_val(id, own_faction);
-            }
-            proto_abilities |= VehPrototypes[id].ability_flags;
-            int triad_speed = best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad];
-            best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad]
-                = max(triad_speed, speed_proto(id));
-        }
-        int wv = weap_val(item_id, own_faction);
-        int av = arm_val(item_id, own_faction);  // BUG(original): prototype id as armor id
-        int sp = speed_proto(item_id);
-        if (unit_plan == 2) {
-            if (Armor[VehPrototypes[item_id].armor_id].defense_rating != 1 && av > tile_or_best_armor
-                && (av > tile_or_best_armor + 1 || region_plan == 7)) {
-                w = w * 2 / 3;
-                improves_on_existing = 1;
-            }
-        } else if (unit_plan <= 1 && wv > best_weapon + ((region_plan == 7 && enemy_sees_our_base) ? 0 : 1)) {
-                improves_on_existing = 1;
-            }
-        if (sp > best_speed_by_triad[Chassis[VehPrototypes[item_id].chassis_id].triad]) {
-            improves_on_existing = 1;
-        }
-        if (!has_skunkworks) {
-            if (unit_plan != 5 || PlayersData[own_faction].planet_busters) {
-                if (!improves_on_existing) {
-                    score += range((region_plan > 2) - (focus_power || focus_tech) + growth_priority, 0, 2);
+                if (!is_ocean_base && (region_plan <= 2 || (region_plan != 7 && units_by_plan[28]))) {
+                    goto next_unit_candidate;
                 }
-                if (region_plan == 8 || (region_plan == 7 && !(BaseCurrent->state & 0x1000000))) {
-                    if (unit_plan != 8) {
-                        if (!focus_power) {
-                            score++;
-                            if (!enemy_sees_our_base && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
-                                w *= 2;
-                            }
+                if (transport_plan_at_war && !is_ocean_base && units_by_plan[28]) {
+                    goto next_unit_candidate;
+                }
+                if (!defense_need) {
+                    if (is_ocean_base && region_units_by_proto[item_id] < ocean_base_count) {
+                        w /= 2;
+                    }
+                    if (region_units_by_proto[item_id] < ocean_base_count / 2) {
+                        w /= 2;
+                    }
+                    if (!units_by_plan[28] && !transport_plan_at_war) {
+                        w /= 2;
+                    }
+                }
+                if (region_units_by_plan[28] >= ocean_base_count) {
+                    goto next_unit_candidate;
+                }
+                if (is_ocean_base) {
+                    w /= 2;
+                }
+                break;
+            }
+            if (is_ocean_base) {
+                goto next_unit_candidate;
+            }
+            formers_in_region = region_units_by_plan[unit_triad + 27];  // formers of this triad in the region
+            if (!formers_in_region && !region_queued_by_proto[item_id] && GameDataStateStorage.fields_.turn_current_num_ < 25
+                && !focus_power && !focus_growth) {
+                defense_need = 0;  // BUG(original): the need persists for the following units
+            } else if (defense_need >= 3) {
+                goto check_region_plan;
+            }
+            // The image's `defense_need = 0` path jumps to this test (0x4FBCE3 -> 0x4FBCEB) instead of past it: the
+            // test reads the array, not formers_in_region, so jump threading cannot prove it.
+            if (!region_units_by_plan[unit_triad + 27] && !region_queued_by_proto[item_id]) {
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && (region_plan == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
+                    w /= 16;
+                }
+                if (region_plan == 7) {
+                    w /= 2;
+                    goto apply_region_flags;
+                }
+            }
+    check_region_plan:
+            if (region_plan == 2) {
+                goto next_unit_candidate;
+            }
+    apply_region_flags:
+            rflags = PlayersData[own_faction].region_flags[own_region];
+            if (rflags & 0x400) {
+                w <<= 2;
+            }
+            if (!defense_need && !focus_power) {
+                base_state = BaseCurrent->state;
+                if (!(base_state & 0x20)
+                    && region_units_by_plan[unit_triad + unit_plan * 3] < PlayersData[own_faction].region_total_bases[own_region]) {
+                    if (region_plan != 2 && (wealth_priority || tech_priority || (!foreign_presence_nearby && region_plan > 2))) {
+                        w /= 2;
+                    }
+                    if (region_plan == 7 || (base_state & 0x2000000)) {
+                        if (!wealth_priority && !tech_priority && foreign_presence_nearby) {
+                            w /= 2;
+                        } else {
+                            w /= 4;
                         }
-                        if (!improves_on_existing) {
-                            if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
-                                w *= 2;
-                            }
-                            if (GameDataStateStorage.fields_.turn_current_num_ < 100
-                                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
-                                w *= 2;
-                            }
-                        }
-                        if (!(BaseCurrent->state & 0x1000000)) {
-                            w *= 2;
-                        }
-                    } else {
+                    }
+                }
+                if (region_plan > 2) {
+                    if (region_units_by_plan[unit_triad + unit_plan * 3] <= PlayersData[own_faction].region_total_bases[own_region]) {
+                        w /= 2;
+                    }
+                    if (region_units_by_plan[unit_triad + unit_plan * 3] <= (PlayersData[own_faction].region_total_bases[own_region] + 1) / 2
+                        && (!(rflags & 0x20) || !foreign_presence_nearby)
+                        && (wealth_priority || tech_priority || !foreign_presence_nearby)) {
                         w /= 2;
                     }
                 }
             }
-            if (defense_need >= 3) {
-                w <<= 3;
+            if (BaseCurrent->state & 0x20) {
+                w *= 3;
             }
+            if (formers_in_region >= PlayersData[own_faction].region_total_bases[own_region]) {
+                goto next_unit_candidate;
+            }
+            if (formers_in_region >= PlayersData[own_faction].region_total_bases[own_region] * 2 / 3 && (!region_plan || region_plan == 2)) {
+                w = w * 3 / 2;
+            }
+            if (!MapCloudCover) {
+                w /= 2;
+            }
+            break;
+
+        case PLAN_INFO_WARFARE: {
+            int candidate;
+            if (region_units_by_plan[unit_triad + unit_plan * 3] >= PlayersData[own_faction].region_total_bases[own_region]) {
+                goto next_unit_candidate;
+            }
+            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3] > 1) {
+                goto next_unit_candidate;
+            }
+            stand_down_threshold = 0;
+            if (defense_need < 2 && GameDataStateStorage.fields_.diff_level_current_ > 2 && specialist_need < 2) {
+                if (!strcmp(Players[own_faction].filename, "PEACE")) {
+                    stand_down_threshold = 1;
+                }
+                if (at_climax(own_faction)) {
+                    stand_down_threshold++;
+                }
+            }
+            if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8) {
+                stand_down_threshold += 2;
+            }
+            if (region_queued_by_plan[unit_triad + unit_plan * 3] > stand_down_threshold) {
+                goto next_unit_candidate;
+            }
+            candidate = -1;
+            // The stolen-data sum shares tile_or_best_armor's slot in the image (slot membership).
+            stolen_data_total = 0;
+            mind_control_total = 0;
+            int rival_count = 0;
+            for (i = 1; i < 8; i++) {
+                if (i == own_faction) {
+                    continue;
+                }
+                mind_control_total += PlayersData[own_faction].diplo_mind_control[i];
+                stolen_data_total += PlayersData[own_faction].stolen_data_count[i];
+                if (!PlayersData[i].region_total_bases[own_region]) {
+                    continue;
+                }
+                if (has_project(SP_HUNTER_SEEKER_ALGO, i)) {
+                    continue;
+                }
+                if (!has_treaty(own_faction, i, 8)) {
+                    continue;
+                }
+                rival_count++;
+                if (has_treaty(own_faction, i, 7)) {
+                    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+                        continue;
+                    }
+                    if (!stand_down_threshold) {
+                        if (has_treaty(own_faction, i, 0x1000000)) {
+                            if (PlayersData[i].ranking < PlayersData[own_faction].ranking) {
+                                continue;
+                            }
+                            if ((PlayersData[i].tech_ranking - PlayersData[own_faction].tech_ranking) / 2
+                                < ((PlayersData[i].ranking != 7) ? 3 : 6)) {
+                                continue;
+                            }
+                        } else if (PlayersData[i].ranking < PlayersData[own_faction].ranking
+                                   && PlayersData[i].tech_ranking < PlayersData[own_faction].tech_ranking) {
+                            continue;
+                        }
+                    }
+                }
+                candidate = i;
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !IsMultiplayerNet) {
+                    break;
+                }
+            }
+            if (candidate < 0) {
+                if (((region_plan == 7 && GameDataStateStorage.fields_.diff_level_current_ > 1) || focus_tech)
+                    && !region_units_by_plan[unit_triad + unit_plan * 3]) {
+                    candidate = GameDataStateStorage.fields_.faction_rankings_[7];
+                }
+                if (candidate < 0) {
+                    goto next_unit_candidate;
+                }
+            }
+            if (candidate == own_faction) {
+                goto next_unit_candidate;
+            }
+            int target = candidate;
+            // Its own local (Mac stack home 0x2514; air_strength and triad_speed live in registers there): numbered here, it sorts
+            // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
+            const PlayerData *actor = &PlayersData[own_faction];
+            int energy_ratio;
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                energy_ratio = 0;
+            } else {
+                energy_ratio = actor->energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
+            }
+            int military_ratio;
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                military_ratio = 0;
+            } else {
+                military_ratio = PlayersData[target].mil_strength_1
+                    / range(actor->mil_strength_1, actor->current_num_bases + 1, 999999);
+            }
+            // The target's difficulty is target_difficulty (image [ebp-0xbc], 5 at 0x4FC290). The Centauri Preserve
+            // count (0x4F8484/0x4F918A) shares that home but is its own variable, preserve_count: as
+            // one target_difficulty the summed count walks it into the wrong home (slotpack need 21 -> 18 moves).
+            if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
+                target_difficulty = 5;
+            } else {
+                target_difficulty = PlayersData[target].diff_level;
+            }
+            w = range(actor->tech_ranking
+                          / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 4 : 2)
+                          - PlayersData[target].tech_ranking
+                          / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) ? 4 : 2)
+                          + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
+                          - target_difficulty - military_ratio - energy_ratio - stand_down_threshold
+                          + region_units_by_plan[unit_triad + unit_plan * 3] + bit_count(has_treaty(own_faction, target, 7)) + 13,
+                      1, 16)
+                * w * 3 / (tech_priority - power_priority + 3);
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+                if (has_tech(Chassis[5].preq_tech, target) && !has_tech(Chassis[5].preq_tech, own_faction)) {
+                    w /= 2;
+                }
+                if (has_tech(Chassis[8].preq_tech, target) && !has_tech(Chassis[8].preq_tech, own_faction)) {
+                    w /= 2;
+                }
+                if (has_tech(Weapon[16].preq_tech, target) && !has_tech(Weapon[16].preq_tech, own_faction)) {
+                    w /= 2;
+                }
+                if (has_tech(Facility[102].preq_tech, target) && !has_tech(Facility[102].preq_tech, own_faction)) {
+                    w /= 2;
+                }
+                for (int reactor = 1; reactor <= 3; reactor++) {
+                    if (has_tech(Reactor[reactor].preq_tech, target) && !has_tech(Reactor[reactor].preq_tech, own_faction)) {
+                        w /= 2;
+                    }
+                }
+                if (PlayersData[target].best_weapon_value > PlayersData[own_faction].best_weapon_value
+                    || PlayersData[target].best_armor_value > PlayersData[own_faction].best_armor_value) {
+                    w /= 2;
+                }
+            }
+            if (region_plan != 7 && (PlayersData[own_faction].region_flags[own_region] & 0x20) && rival_count) {
+                if (focus_tech && !units_by_plan[unit_triad + unit_plan * 3] && !queued_by_plan[unit_triad + unit_plan * 3]) {
+                    w /= 2;
+                }
+            } else {
+                if (!has_tech(Chassis[3].preq_tech, own_faction)) {
+                    goto next_unit_candidate;
+                }
+                if (region_units_by_plan[unit_triad + unit_plan * 3] && stolen_data_total + mind_control_total < 3) {
+                    goto next_unit_candidate;
+                }
+                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                    w *= 2;
+                }
+                if (queued_by_plan[unit_triad + unit_plan * 3] + units_by_plan[unit_triad + unit_plan * 3]) {
+                    w *= 2;
+                }
+            }
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8)) {
+                w /= 4;
+            }
+            if (war_stance == 1 && aggression > 0) {
+                score *= 2;
+            }
+            break;
         }
-        if (!queued_by_proto[item_id]) {
-            int lim = PlayersData[own_faction].best_mineral_output * 3 / 4;
-            if (PlayersData[own_faction].best_mineral_output - 1 < lim) {
-                lim = PlayersData[own_faction].best_mineral_output - 1;
+
+        case PLAN_SUPPLY_CONVOY: {
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                goto next_unit_candidate;
             }
-            if (mineral_output_key >= lim && BaseCurrent->queue_production_id[0] > -70 && !has_skunkworks) {
-                if (skunkworks_count < 2) {
-                    w /= 2;
-                }
-                if (VehPrototypes[item_id].plan == PlayersData[own_faction].region_base_plan[own_region]) {
-                    w /= 2;
-                }
-                if (VehPrototypes[item_id].plan == 1 && PlayersData[own_faction].region_base_plan[own_region] <= 2) {
-                    w /= 2;
-                }
-                if (improves_on_existing && PlayersData[own_faction].region_base_plan[own_region] == 7 && enemy_sees_our_base) {
-                    w /= 2;
-                }
-                if (VehPrototypes[item_id].plan == 1 && (tech_priority || wealth_priority)) {
-                    w /= 2;
-                }
-                if (VehPrototypes[item_id].plan == 0 && (power_priority || growth_priority)) {
-                    w /= 2;
+            if (region_plan <= 2) {
+                goto next_unit_candidate;
+            }
+            int convoy_weight = w;
+            quiet_or_convoys = 3;  // Remaining convoy allowance, in the weight slot at 0x4FC5EB.
+            for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
+                if (Vehs[i].faction_id == own_faction
+                    && VehPrototypes[Vehs[i].proto_id].plan == VehPrototypes[item_id].plan) {
+                    if (Vehs[i].home_base_id == BaseIDCurrentSelected) {
+                        convoy_weight *= 2;
+                    }
+                    if (Vehs[i].order != ORDER_CONVOY) {
+                        goto next_unit_candidate;
+                    }
+                    if (quiet_or_convoys) {
+                        quiet_or_convoys--;
+                    }
+                    convoy_weight = convoy_weight * 3 / 2;
                 }
             }
-            if (has_skunkworks) {
-                w = w * 2 / 3;
-            } else if (skunkworks_count) {
-                w = (skunkworks_count + 5) * w / 5;
+            if (!quiet_or_convoys) {
+                goto next_unit_candidate;
             }
-            if (has_skunkworks || skunkworks_count < PlayersData[own_faction].current_num_bases / 4) {
-                switch (PlayersData[own_faction].region_base_plan[own_region]) {
-                case 0:
-                case 2:
+            if (!allow_specialist_scan && region_plan == 7 && PlayersData[own_faction].ai_tech) {
+                convoy_weight /= 2;
+            }
+            w = convoy_weight * 768 / BaseCurrent->population_size;
+            break;
+        }
+        }
+        // Prototypes: compare with the faction's best active designs.
+        if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
+            // One chained assignment: best_weapon is numbered before improves_on_existing, so it is the destination of
+            // the add at 0x4FC881; the stores still run improves_on_existing first.
+            best_weapon = tile_or_best_armor = proto_abilities = best_speed_by_triad[0] = best_speed_by_triad[1] = best_speed_by_triad[2] = improves_on_existing = 0;
+            for (int prototype_scan = 0; prototype_scan < 128; prototype_scan++) {
+                int id = (prototype_scan < 64) ? prototype_scan : own_faction * 64 + prototype_scan - 64;
+                if (id == item_id) {
+                    continue;
+                }
+                if (!(VehPrototypes[id].flags & 1)) {
+                    continue;
+                }
+                if (id >= 64 && !(VehPrototypes[id].flags & 4)) {
+                    continue;
+                }
+                if (best_weapon <= weap_val(id, own_faction)) {
+                    best_weapon = weap_val(id, own_faction);
+                }
+                // BUG(original): arm_val takes an armor id but is passed the prototype id.
+                if (tile_or_best_armor <= arm_val(id, own_faction)) {
+                    tile_or_best_armor = arm_val(id, own_faction);
+                }
+                proto_abilities |= VehPrototypes[id].ability_flags;
+                int triad_speed = best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad];
+                best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad]
+                    = max(triad_speed, speed_proto(id));
+            }
+            int wv = weap_val(item_id, own_faction);
+            int av = arm_val(item_id, own_faction);  // BUG(original): prototype id as armor id
+            int sp = speed_proto(item_id);
+            if (unit_plan == 2) {
+                if (Armor[VehPrototypes[item_id].armor_id].defense_rating != 1 && av > tile_or_best_armor
+                    && (av > tile_or_best_armor + 1 || region_plan == 7)) {
+                    w = w * 2 / 3;
+                    improves_on_existing = 1;
+                }
+            } else if (unit_plan <= 1 && wv > best_weapon + ((region_plan == 7 && enemy_sees_our_base) ? 0 : 1)) {
+                    improves_on_existing = 1;
+                }
+            if (sp > best_speed_by_triad[Chassis[VehPrototypes[item_id].chassis_id].triad]) {
+                improves_on_existing = 1;
+            }
+            if (!has_skunkworks) {
+                if (unit_plan != 5 || PlayersData[own_faction].planet_busters) {
+                    if (!improves_on_existing) {
+                        score += range((region_plan > 2) - (focus_power || focus_tech) + growth_priority, 0, 2);
+                    }
+                    if (region_plan == 8 || (region_plan == 7 && !(BaseCurrent->state & 0x1000000))) {
+                        if (unit_plan != 8) {
+                            if (!focus_power) {
+                                score++;
+                                if (!enemy_sees_our_base && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+                                    w *= 2;
+                                }
+                            }
+                            if (!improves_on_existing) {
+                                if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
+                                    w *= 2;
+                                }
+                                if (GameDataStateStorage.fields_.turn_current_num_ < 100
+                                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)) {
+                                    w *= 2;
+                                }
+                            }
+                            if (!(BaseCurrent->state & 0x1000000)) {
+                                w *= 2;
+                            }
+                        } else {
+                            w /= 2;
+                        }
+                    }
+                }
+                if (defense_need >= 3) {
+                    w <<= 3;
+                }
+            }
+            if (!queued_by_proto[item_id]) {
+                int lim = PlayersData[own_faction].best_mineral_output * 3 / 4;
+                if (PlayersData[own_faction].best_mineral_output - 1 < lim) {
+                    lim = PlayersData[own_faction].best_mineral_output - 1;
+                }
+                if (mineral_output_key >= lim && BaseCurrent->queue_production_id[0] > -70 && !has_skunkworks) {
+                    if (skunkworks_count < 2) {
+                        w /= 2;
+                    }
                     if (VehPrototypes[item_id].plan == PlayersData[own_faction].region_base_plan[own_region]) {
                         w /= 2;
                     }
-                    if (VehPrototypes[item_id].plan != 1) {
-                        break;
-                    }
-                    // fall through
-                case 8:
-                    w = w * 3 / 4;
-                    break;
-                case 7:
-                    if (VehPrototypes[item_id].plan == 7) {
+                    if (VehPrototypes[item_id].plan == 1 && PlayersData[own_faction].region_base_plan[own_region] <= 2) {
                         w /= 2;
                     }
-                    if (VehPrototypes[item_id].plan == 6) {
-                        w = w * 3 / 4;
+                    if (improves_on_existing && PlayersData[own_faction].region_base_plan[own_region] == 7 && enemy_sees_our_base) {
+                        w /= 2;
                     }
-                    break;
+                    if (VehPrototypes[item_id].plan == 1 && (tech_priority || wealth_priority)) {
+                        w /= 2;
+                    }
+                    if (VehPrototypes[item_id].plan == 0 && (power_priority || growth_priority)) {
+                        w /= 2;
+                    }
+                }
+                if (has_skunkworks) {
+                    w = w * 2 / 3;
+                } else if (skunkworks_count) {
+                    w = (skunkworks_count + 5) * w / 5;
+                }
+                if (has_skunkworks || skunkworks_count < PlayersData[own_faction].current_num_bases / 4) {
+                    switch (PlayersData[own_faction].region_base_plan[own_region]) {
+                    case 0:
+                    case 2:
+                        if (VehPrototypes[item_id].plan == PlayersData[own_faction].region_base_plan[own_region]) {
+                            w /= 2;
+                        }
+                        if (VehPrototypes[item_id].plan != 1) {
+                            break;
+                        }
+                        // fall through
+                    case 8:
+                        w = w * 3 / 4;
+                        break;
+                    case 7:
+                        if (VehPrototypes[item_id].plan == 7) {
+                            w /= 2;
+                        }
+                        if (VehPrototypes[item_id].plan == 6) {
+                            w = w * 3 / 4;
+                        }
+                        break;
+                    }
+                }
+            } else if (!has_skunkworks) {
+                goto next_unit_candidate;
+            }
+            if (Weapon[VehPrototypes[item_id].weapon_id].mode > 2 && !has_skunkworks) {
+                w *= 2;
+            }
+            if (mineral_output_key >= PlayersData[own_faction].best_mineral_output * 2 / 3 && region_plan != 8) {
+                w = w * 2 / 3;
+            }
+            if (mineral_output_key < PlayersData[own_faction].best_mineral_output / 2) {
+                if (!has_skunkworks && !(improves_on_existing && unit_plan == 2)) {
+                    w *= 2;
+                }
+            } else {
+                if (!unproven_protos_queued && region_plan != 8) {
+                    w = w * 3 / 4;
+                }
+                if (focus_tech && !has_skunkworks) {
+                    w /= 2;
                 }
             }
-        } else if (!has_skunkworks) {
-            goto next_unit_candidate;
         }
-        if (Weapon[VehPrototypes[item_id].weapon_id].mode > 2 && !has_skunkworks) {
-            w *= 2;
-        }
-        if (mineral_output_key >= PlayersData[own_faction].best_mineral_output * 2 / 3 && region_plan != 8) {
-            w = w * 2 / 3;
-        }
-        if (mineral_output_key < PlayersData[own_faction].best_mineral_output / 2) {
-            if (!has_skunkworks && !(improves_on_existing && unit_plan == 2)) {
-                w *= 2;
-            }
-        } else {
-            if (!unproven_protos_queued && region_plan != 8) {
-                w = w * 3 / 4;
-            }
-            if (focus_tech && !has_skunkworks) {
-                w /= 2;
-            }
-        }
-    }
 
-    // Defense needs (prio capped by the need), or the cost of supporting one more unit.
-    // if (defense_need) { ... } else { L_4fce99 (chunk 3) } ; join at unit_scored (chunk 3)
-    if (defense_need) {
-    // Mac witness: one test chain; plan 0 needs the ability and the base flag,
-    // plan 1 the guard condition, then the plan-3 armor test is a separate if.
-    if (unit_plan != 2 && unit_plan != 3
-        && (unit_plan != 0 || (has_abil(item_id, 0x8000) && (BaseCurrent->state & 0x200000)))
-        && (unit_plan != 1 || defense_need == 3
-            || (designated_defenders + defense_limit >= garrison_needed
-                && PlayersData[own_faction].region_total_offensive_vehs[own_region] >= guard_check(own_faction, own_region)))
-        && (unit_plan != 1 || ((!region_plan || region_plan == 7) && designated_defenders + defense_limit >= garrison_needed))) {
-        if (defense_need == 3
-            && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                || (BaseCurrent->governor & 0x1000))) {
-            skip_governor_check = 1;
-        }
-        goto unit_scored;
-    }
-    if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
-        w *= 2;
-    }
-    if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > 1) {
-        w *= 2;
-    }
-    if (has_abil(item_id, 0x40000) && stack_check(veh_id, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
-        w /= 2;
-    }
-    if (has_abil(item_id, 0x200) && stack_check(veh_id, 6, 0x200, -1, -1) < defense_limit / 2 - 1) {
-        w /= 2;
-    }
-    if (defense_need == 3) {
-        mineral_cost = VehPrototypes[item_id].cost;
-        w *= (mineral_cost + 1) / 2;
-        if ((unit_plan == 2 || PlayersData[own_faction].best_armor_value == 1)
-            && (item_id < 64 || (VehPrototypes[item_id].flags & 4))) {
-            score = 0;
-            goto apply_region_combat_flags;
-        }
-    }
-    // falls into the rank cap at L_4fce6a/L_4fce6d (chunk 3)
-    // ---- chunk 3: 0x4FCE6A-0x4FE99D ----
-    // Unit loop, tail of the plan weighting (need == 3 handled by chunk 2): cap the rank.
-    // Mac 0x1FC7D8-0x1FC7F8: an unconditional store of the smaller value (score reloaded on
-    // the `<` arm) inside the specialist_need test.
-    if (specialist_need < 2) {
-        score = (score < 1 << (3 - defense_need)) ? score : 1 << (3 - defense_need);
-    }
-    goto apply_region_combat_flags;
-    } else {
-    // Else-branch of chunk 2's `if (defense_need)` (0x4fcc7b): no defense need.
-    if (VehPrototypes[item_id].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
-        && (VehPrototypes[item_id].plan != 7 || region_plan != 7)) {
-        // SUPPORT is read in each test (one CSE load, 0x4FCECC..0x4FCED5 builds
-        // it in eax from [ebp-4]); a `support` local takes edx for the base (ap r90).
-        int cons = BaseCurrent->consumption[RSC_MINERALS];
-        int free_units, extra;
-        if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] >= 3) {
-            free_units = BaseCurrent->population_size;
-            extra = 1;
-        } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -4) {
-            free_units = 0;
-            extra = 2;
-        } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -3) {
-            free_units = 0;
-            extra = 1;
-        } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] == -2) {
-            free_units = 1;
-            extra = 1;
-        } else {
-            free_units = PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] + 2;
-            extra = 1;
-        }
-        if (BaseCurrentForcesSupported >= free_units) {
-            cons += extra;
-        }
-        int t = (wealth_priority - (war_stance || transport_plan_at_war) - power_priority + 3) * cons;
-        w = (t * t / 9 + BaseCurrent->intake_2[RSC_MINERALS]) * w
-               / BaseCurrent->intake_2[RSC_MINERALS];
-    }
-    }
-unit_scored:
-apply_region_combat_flags:
-    if (PlayersData[own_faction].region_flags[own_region] & 0x4200) {
-        if (VehPrototypes[item_id].plan == 0 || VehPrototypes[item_id].plan == 1
-            || VehPrototypes[item_id].plan == 4 || VehPrototypes[item_id].plan == 11
-            || VehPrototypes[item_id].plan == 5) {
-            w /= 2;
-            if (region_plan == 2 && (PlayersData[own_faction].region_flags[own_region] & 0x4000)) {
-                w /= 2;
+        // Defense needs (prio capped by the need), or the cost of supporting one more unit.
+        // if (defense_need) { ... } else { L_4fce99 (chunk 3) } ; join at unit_scored (chunk 3)
+        if (defense_need) {
+        // Mac witness: one test chain; plan 0 needs the ability and the base flag,
+        // plan 1 the guard condition, then the plan-3 armor test is a separate if.
+        if (unit_plan != 2 && unit_plan != 3
+            && (unit_plan != 0 || (has_abil(item_id, 0x8000) && (BaseCurrent->state & 0x200000)))
+            && (unit_plan != 1 || defense_need == 3
+                || (designated_defenders + defense_limit >= garrison_needed
+                    && PlayersData[own_faction].region_total_offensive_vehs[own_region] >= guard_check(own_faction, own_region)))
+            && (unit_plan != 1 || ((!region_plan || region_plan == 7) && designated_defenders + defense_limit >= garrison_needed))) {
+            if (defense_need == 3
+                && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    || (BaseCurrent->governor & 0x1000))) {
+                skip_governor_check = 1;
             }
+            goto unit_scored;
         }
-    }
-    if (target_proximity && (!region_plan || overseas_enemy > 0)) {
-        if (unit_triad) {
-            if (target_proximity > 1) {
-                w *= 2;
-            }
-        } else if (VehPrototypes[item_id].plan < 2) {
-            w = (4 - target_proximity) * w / 4;
-        }
-    }
-    if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2
-        && has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
-        w = (bioenhancement_count + 2) * w / (bioenhancement_count + 3);
-    }
-    if (PlayersData[own_faction].enemy_air_attackers && PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS]
-        && PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
-        if (has_abil(item_id, 0x120)) {
-            w /= 2;
-        } else if (has_abil(item_id, 0x8000)) {
-            w *= 2;
-        } else if (!unit_triad && !unit_plan) {
-            w = w * 2 / 3;
-        }
-    }
-    if (has_abil(item_id, 0x8000)) {
-        if (!(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x40)
-            && !at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
-            && !(BaseCurrent->state & 0x200000)) {
-            // Mac 0x1FCB30: two updates, region_queued_by_plan first.
-            score += region_queued_by_plan[unit_triad + unit_plan * 3];
-            score += region_units_by_plan[unit_triad + unit_plan * 3];
-        }
-        if (!stack_check(veh_id, 15, -1, -1, -1)) {
-            if (at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
-                || (BaseCurrent->state & 0x200000)) {
-                w /= 3;
-            } else if (BaseCurrent->event & 0x100) {
-                w = w * 2 / 3;
-            }
-            if (region_plan <= 2) {
-                w = w * 2 / 3;
-            }
-        }
-        if ((regional_enemy >= 0 || overseas_enemy >= 0) && (!stack_check(veh_id, 15, -1, -1, -1) || !defense_need)) {
-            w = w * 2 / 3;  // tail shared with the else branch (0x4fd242)
-        }
-    } else if (overseas_enemy >= 0 && !defense_need) {
-        if (!unit_plan) {
-            w /= 2;
-        } else if (unit_plan == 1) {
-            w = w * 2 / 3;
-        }
-    } else if (regional_enemy >= 0 && !defense_need) {
-        if (!unit_plan) {
-            w = w * 2 / 3;
-        } else if (unit_plan == 1) {
-            w = w * 4 / 5;
-        }
-    }
-    if (has_abil(item_id, 8) && (is_ocean_base || region_plan == 7)) {
-        w = w * 2 / 3;
-    }
-    if (has_abil(item_id, 0x10)) {
-        if (region_plan != 7 && region_plan) {
-            w = w * 2 / 3;
-        } else {
-            w /= 2;
-            if (!PlayersData[own_faction].proto_id_active[item_id] && !PlayersData[own_faction].proto_id_queue[item_id]) {
-                w /= 2;
-            }
-        }
-    }
-    if (Weapon[VehPrototypes[item_id].weapon_id].offense_rating) {
-        int worm = worm_mod(BaseIDCurrentSelected, own_faction);
-        int morale = morale_mod(BaseIDCurrentSelected, own_faction,
-                                Chassis[VehPrototypes[item_id].chassis_id].triad)
-                     + PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE];
-        if (unit_plan == 2 && has_fac_built(FAC_CHILDREN_CRECHE)) {
-            morale = max(morale, morale - PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE] + 1);
-        }
-        if (Weapon[VehPrototypes[item_id].weapon_id].offense_rating < 0 && item_id < 64) {
-            score += 2 - range(worm_mod(BaseIDCurrentSelected, own_faction), 0, 2);
-            if (morale > worm) {
-                score += morale - worm;
-            }
-            w = w * 8 / range(worm - morale + 6, 1, 16);
-            if (Players[own_faction].rule_psi) {
-                w = w * 100 / range(Players[own_faction].rule_psi + 100, 50, 200);
-            }
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && morale >= 0 && worm < 3) {
-                score++;
-                w *= 2;
-            }
-        } else {
-            if (unit_triad != 2 && worm > morale + 1) {
-                score++;
-            }
-            w = w * 8 / range(worm - morale + 8, 1, 16);
-        }
-    }
-    {
-        int armor = arm_strat(VehPrototypes[item_id].armor_id, own_faction);
-        // Own variable, not a scan web: the image adds the weapon strategy (esi) before
-        // armor (edi) at 0x4FD520-0x4FD525; with scan, VC6 orders armor first.
-        int weap;
-        if (planet_buster2(item_id)) {
-            weap = 50;
-        } else {
-            weap = weap_strat(VehPrototypes[item_id].weapon_id, own_faction);
-        }
-        if (defense_need && (unit_plan == 2 || unit_plan == 3 || (unit_plan == 1 && (region_plan == 2 || region_plan == 8)))) {
-            armor *= 2;
-        }
-        // BUG(original): veh_id may be -1 (no defenders), Vehs[-1] is read then.
-        w = w
-               / (range(bit_count(VehPrototypes[item_id].ability_flags) + weap + armor, 1, 999)
-                  * (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed
-                         / Rules.move_rate_roads
-                     + 1));
-    }
-    if (transport_plan_at_war && region_plan == 7 && VehPrototypes[item_id].plan <= 1 && !defense_need) {
-        switch (aggression) {
-        case 1:
-            w /= 2;
-            break;
-        case 0:
-            w = w * 2 / 3;
-            break;
-        }
-        if (!region_queued_by_plan[unit_triad + unit_plan * 3]) {
-            w /= 2;
-        }
-    }
-    if (faction_veh_count >= 0x100) {
-        w *= 2;
-    }
-    if (focus_power && Weapon[VehPrototypes[item_id].weapon_id].offense_rating && unit_plan != 2) {
-        w /= 2;
-    }
-    if (focus_tech) {
-        w *= 2;
-    }
-    if (focus_wealth && VehPrototypes[item_id].plan != 9) {
-        w *= (unit_plan != 2) ? 8 : 2;
-    }
-    if (focus_growth) {
-        if (VehPrototypes[item_id].plan <= 1) {
+        if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
             w *= 2;
         }
-        if (VehPrototypes[item_id].plan >= 3) {
-            w /= 2;
-        }
-    }
-    {
-        int lost = base_lose_minerals(BaseIDCurrentSelected, item_id);
-        if (lost > 0
-            && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                || (!out_score && (BaseCurrent->governor & 0x80000000)))
-            && region_plan != 2) {
-            mineral_cost = veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1);
-            w = (lost + mineral_cost) * w / mineral_cost;
-        }
-    }
-    if (base_alert_or_tile == 1 && region_plan != 7) {
-        base_alert_or_tile = 0;  // BUG(original): persists for the following units
-    } else if (base_alert_or_tile) {
-        if (region_plan > 2 && (VehPrototypes[item_id].plan != 2 || defense_need)
-            && (VehPrototypes[item_id].plan <= 3 || VehPrototypes[item_id].plan == 8
-                || VehPrototypes[item_id].plan == 11)) {
-            w /= base_alert_or_tile + 1;
-        } else if (VehPrototypes[item_id].plan == 7 && base_alert_or_tile == 2) {
+        if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > 1) {
             w *= 2;
         }
-    }
-    score *= w;
-    if (!skip_governor_check) {
-        int s = score;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-            // Governor permission the unit's plan needs (jump table 0x500018).
-            // The Mac build has separate 0x800000 cases at 0x1FD3C0 and 0x1FD3DC.
-            int mask = 0;
-            switch (VehPrototypes[item_id].plan) {
-            case 0:
-                mask = 0x200;
-                break;
-            case 1:
-                mask = (BaseCurrent->governor & 0x200) ? 0x200 : 0x1000;
-                break;
-            case 2:
-                mask = 0x1000;
-                break;
-            case 3:
-                mask = ((BaseCurrent->governor & 0x1000) && !VehPrototypes[item_id].chassis_id)
-                    ? 0x1000 : 0x400000;
-                break;
-            case 4:
-                mask = 0x2000;
-                break;
-            case 5:
-                mask = 0x800;
-                break;
-            case 6:
-                mask = 0x400;
-                break;
-            case 7:
-                mask = 0x800000;
-                break;
-            case 8:
-                mask = 0x20000;
-                break;
-            case 9:
-                mask = 0x8000;
-                break;
-            case 10:
-                mask = 0x800000;
-                break;
-            case 11:
-                mask = 0x100000;
-                break;
-            }
-            if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
-                mask |= 0x80000;
-            }
-            if ((BaseCurrent->governor & mask) != mask) goto next_unit_candidate;
+        if (has_abil(item_id, 0x40000) && stack_check(veh_id, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
+            w /= 2;
         }
-        // Mac 0x1FD420-0x1FD448: the copy s (r22) is passed and incremented.
-        if (out_score && base_claimed(item_id, s, focus_growth, focus_tech, focus_wealth, focus_power)) {
-            s += 100000;
+        if (has_abil(item_id, 0x200) && stack_check(veh_id, 6, 0x200, -1, -1) < defense_limit / 2 - 1) {
+            w /= 2;
         }
-        if (s <= best_score[0]) {
-            if (s >= best_score[0] && ((best_item[0] < 0 && defense_need < 3) || w >= unit_weight)) {
-                score = 999999;
+        if (defense_need == 3) {
+            mineral_cost = VehPrototypes[item_id].cost;
+            w *= (mineral_cost + 1) / 2;
+            if ((unit_plan == 2 || PlayersData[own_faction].best_armor_value == 1)
+                && (item_id < 64 || (VehPrototypes[item_id].flags & 4))) {
+                score = 0;
+                goto apply_region_combat_flags;
+            }
+        }
+        // falls into the rank cap at L_4fce6a/L_4fce6d (chunk 3)
+        // ---- chunk 3: 0x4FCE6A-0x4FE99D ----
+        // Unit loop, tail of the plan weighting (need == 3 handled by chunk 2): cap the rank.
+        // Mac 0x1FC7D8-0x1FC7F8: an unconditional store of the smaller value (score reloaded on
+        // the `<` arm) inside the specialist_need test.
+        if (specialist_need < 2) {
+            score = (score < 1 << (3 - defense_need)) ? score : 1 << (3 - defense_need);
+        }
+        goto apply_region_combat_flags;
+        } else {
+        // Else-branch of chunk 2's `if (defense_need)` (0x4fcc7b): no defense need.
+        if (VehPrototypes[item_id].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
+            && (VehPrototypes[item_id].plan != 7 || region_plan != 7)) {
+            // SUPPORT is read in each test (one CSE load, 0x4FCECC..0x4FCED5 builds
+            // it in eax from [ebp-4]); a `support` local takes edx for the base (ap r90).
+            int cons = BaseCurrent->consumption[RSC_MINERALS];
+            int free_units, extra;
+            if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] >= 3) {
+                free_units = BaseCurrent->population_size;
+                extra = 1;
+            } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -4) {
+                free_units = 0;
+                extra = 2;
+            } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -3) {
+                free_units = 0;
+                extra = 1;
+            } else if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] == -2) {
+                free_units = 1;
+                extra = 1;
             } else {
-                unit_weight = w;
-                best_score[0] = s;
-                best_item[0] = item_id;
+                free_units = PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::SUPPORT] + 2;
+                extra = 1;
+            }
+            if (BaseCurrentForcesSupported >= free_units) {
+                cons += extra;
+            }
+            int t = (wealth_priority - (war_stance || transport_plan_at_war) - power_priority + 3) * cons;
+            w = (t * t / 9 + BaseCurrent->intake_2[RSC_MINERALS]) * w
+                   / BaseCurrent->intake_2[RSC_MINERALS];
+        }
+        }
+    unit_scored:
+    apply_region_combat_flags:
+        if (PlayersData[own_faction].region_flags[own_region] & 0x4200) {
+            if (VehPrototypes[item_id].plan == 0 || VehPrototypes[item_id].plan == 1
+                || VehPrototypes[item_id].plan == 4 || VehPrototypes[item_id].plan == 11
+                || VehPrototypes[item_id].plan == 5) {
+                w /= 2;
+                if (region_plan == 2 && (PlayersData[own_faction].region_flags[own_region] & 0x4000)) {
+                    w /= 2;
+                }
             }
         }
-    } else {
-        second_slot = 0;
-        if ((best_item[1] < 90000 && unit_plan != 9 && unit_plan != 8) || !VehPrototypes[item_id].plan
-            || unit_plan == 4 || unit_plan == 6) {
-            continue;
+        if (target_proximity && (!region_plan || overseas_enemy > 0)) {
+            if (unit_triad) {
+                if (target_proximity > 1) {
+                    w *= 2;
+                }
+            } else if (VehPrototypes[item_id].plan < 2) {
+                w = (4 - target_proximity) * w / 4;
+            }
         }
-    }
-    if (score <= best_score[second_slot ? 2 : 1]) {
-        best_score[second_slot ? 2 : 1] = score;
-        best_item[second_slot ? 2 : 1] = item_id;
+        if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2
+            && has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
+            w = (bioenhancement_count + 2) * w / (bioenhancement_count + 3);
+        }
+        if (PlayersData[own_faction].enemy_air_attackers && PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].extension_words_[PD_AIR_SUPERIORITY_UNITS]
+            && PlayersData[own_faction].enemy_air_attackers > PlayersData[own_faction].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
+            if (has_abil(item_id, 0x120)) {
+                w /= 2;
+            } else if (has_abil(item_id, 0x8000)) {
+                w *= 2;
+            } else if (!unit_triad && !unit_plan) {
+                w = w * 2 / 3;
+            }
+        }
+        if (has_abil(item_id, 0x8000)) {
+            if (!(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x40)
+                && !at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
+                && !(BaseCurrent->state & 0x200000)) {
+                // Mac 0x1FCB30: two updates, region_queued_by_plan first.
+                score += region_queued_by_plan[unit_triad + unit_plan * 3];
+                score += region_units_by_plan[unit_triad + unit_plan * 3];
+            }
+            if (!stack_check(veh_id, 15, -1, -1, -1)) {
+                if (at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
+                    || (BaseCurrent->state & 0x200000)) {
+                    w /= 3;
+                } else if (BaseCurrent->event & 0x100) {
+                    w = w * 2 / 3;
+                }
+                if (region_plan <= 2) {
+                    w = w * 2 / 3;
+                }
+            }
+            if ((regional_enemy >= 0 || overseas_enemy >= 0) && (!stack_check(veh_id, 15, -1, -1, -1) || !defense_need)) {
+                w = w * 2 / 3;  // tail shared with the else branch (0x4fd242)
+            }
+        } else if (overseas_enemy >= 0 && !defense_need) {
+            if (!unit_plan) {
+                w /= 2;
+            } else if (unit_plan == 1) {
+                w = w * 2 / 3;
+            }
+        } else if (regional_enemy >= 0 && !defense_need) {
+            if (!unit_plan) {
+                w = w * 2 / 3;
+            } else if (unit_plan == 1) {
+                w = w * 4 / 5;
+            }
+        }
+        if (has_abil(item_id, 8) && (is_ocean_base || region_plan == 7)) {
+            w = w * 2 / 3;
+        }
+        if (has_abil(item_id, 0x10)) {
+            if (region_plan != 7 && region_plan) {
+                w = w * 2 / 3;
+            } else {
+                w /= 2;
+                if (!PlayersData[own_faction].proto_id_active[item_id] && !PlayersData[own_faction].proto_id_queue[item_id]) {
+                    w /= 2;
+                }
+            }
+        }
+        if (Weapon[VehPrototypes[item_id].weapon_id].offense_rating) {
+            int worm = worm_mod(BaseIDCurrentSelected, own_faction);
+            int morale = morale_mod(BaseIDCurrentSelected, own_faction,
+                                    Chassis[VehPrototypes[item_id].chassis_id].triad)
+                         + PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE];
+            if (unit_plan == 2 && has_fac_built(FAC_CHILDREN_CRECHE)) {
+                morale = max(morale, morale - PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::MORALE] + 1);
+            }
+            if (Weapon[VehPrototypes[item_id].weapon_id].offense_rating < 0 && item_id < 64) {
+                score += 2 - range(worm_mod(BaseIDCurrentSelected, own_faction), 0, 2);
+                if (morale > worm) {
+                    score += morale - worm;
+                }
+                w = w * 8 / range(worm - morale + 6, 1, 16);
+                if (Players[own_faction].rule_psi) {
+                    w = w * 100 / range(Players[own_faction].rule_psi + 100, 50, 200);
+                }
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    && morale >= 0 && worm < 3) {
+                    score++;
+                    w *= 2;
+                }
+            } else {
+                if (unit_triad != 2 && worm > morale + 1) {
+                    score++;
+                }
+                w = w * 8 / range(worm - morale + 8, 1, 16);
+            }
+        }
+        {
+            int armor = arm_strat(VehPrototypes[item_id].armor_id, own_faction);
+            // Own variable, not a scan web: the image adds the weapon strategy (esi) before
+            // armor (edi) at 0x4FD520-0x4FD525; with scan, VC6 orders armor first.
+            int weap;
+            if (planet_buster2(item_id)) {
+                weap = 50;
+            } else {
+                weap = weap_strat(VehPrototypes[item_id].weapon_id, own_faction);
+            }
+            if (defense_need && (unit_plan == 2 || unit_plan == 3 || (unit_plan == 1 && (region_plan == 2 || region_plan == 8)))) {
+                armor *= 2;
+            }
+            // BUG(original): veh_id may be -1 (no defenders), Vehs[-1] is read then.
+            w = w
+                   / (range(bit_count(VehPrototypes[item_id].ability_flags) + weap + armor, 1, 999)
+                      * (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed
+                             / Rules.move_rate_roads
+                         + 1));
+        }
+        if (transport_plan_at_war && region_plan == 7 && VehPrototypes[item_id].plan <= 1 && !defense_need) {
+            switch (aggression) {
+            case 1:
+                w /= 2;
+                break;
+            case 0:
+                w = w * 2 / 3;
+                break;
+            }
+            if (!region_queued_by_plan[unit_triad + unit_plan * 3]) {
+                w /= 2;
+            }
+        }
+        if (faction_veh_count >= 0x100) {
+            w *= 2;
+        }
+        if (focus_power && Weapon[VehPrototypes[item_id].weapon_id].offense_rating && unit_plan != 2) {
+            w /= 2;
+        }
+        if (focus_tech) {
+            w *= 2;
+        }
+        if (focus_wealth && VehPrototypes[item_id].plan != 9) {
+            w *= (unit_plan != 2) ? 8 : 2;
+        }
+        if (focus_growth) {
+            if (VehPrototypes[item_id].plan <= 1) {
+                w *= 2;
+            }
+            if (VehPrototypes[item_id].plan >= 3) {
+                w /= 2;
+            }
+        }
+        {
+            int lost = base_lose_minerals(BaseIDCurrentSelected, item_id);
+            if (lost > 0
+                && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    || (!out_score && (BaseCurrent->governor & 0x80000000)))
+                && region_plan != 2) {
+                mineral_cost = veh_cost(item_id, BaseIDCurrentSelected, NULL) * cost_factor(own_faction, 1, -1);
+                w = (lost + mineral_cost) * w / mineral_cost;
+            }
+        }
+        if (base_alert_or_tile == 1 && region_plan != 7) {
+            base_alert_or_tile = 0;  // BUG(original): persists for the following units
+        } else if (base_alert_or_tile) {
+            if (region_plan > 2 && (VehPrototypes[item_id].plan != 2 || defense_need)
+                && (VehPrototypes[item_id].plan <= 3 || VehPrototypes[item_id].plan == 8
+                    || VehPrototypes[item_id].plan == 11)) {
+                w /= base_alert_or_tile + 1;
+            } else if (VehPrototypes[item_id].plan == 7 && base_alert_or_tile == 2) {
+                w *= 2;
+            }
+        }
+        score *= w;
+        if (!skip_governor_check) {
+            int s = score;
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                // Governor permission the unit's plan needs (jump table 0x500018).
+                // The Mac build has separate 0x800000 cases at 0x1FD3C0 and 0x1FD3DC.
+                int mask = 0;
+                switch (VehPrototypes[item_id].plan) {
+                case 0:
+                    mask = 0x200;
+                    break;
+                case 1:
+                    mask = (BaseCurrent->governor & 0x200) ? 0x200 : 0x1000;
+                    break;
+                case 2:
+                    mask = 0x1000;
+                    break;
+                case 3:
+                    mask = ((BaseCurrent->governor & 0x1000) && !VehPrototypes[item_id].chassis_id)
+                        ? 0x1000 : 0x400000;
+                    break;
+                case 4:
+                    mask = 0x2000;
+                    break;
+                case 5:
+                    mask = 0x800;
+                    break;
+                case 6:
+                    mask = 0x400;
+                    break;
+                case 7:
+                    mask = 0x800000;
+                    break;
+                case 8:
+                    mask = 0x20000;
+                    break;
+                case 9:
+                    mask = 0x8000;
+                    break;
+                case 10:
+                    mask = 0x800000;
+                    break;
+                case 11:
+                    mask = 0x100000;
+                    break;
+                }
+                if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
+                    mask |= 0x80000;
+                }
+                if ((BaseCurrent->governor & mask) != mask) goto next_unit_candidate;
+            }
+            // Mac 0x1FD420-0x1FD448: the copy s (r22) is passed and incremented.
+            if (out_score && base_claimed(item_id, s, focus_growth, focus_tech, focus_wealth, focus_power)) {
+                s += 100000;
+            }
+            if (s <= best_score[0]) {
+                if (s >= best_score[0] && ((best_item[0] < 0 && defense_need < 3) || w >= unit_weight)) {
+                    score = 999999;
+                } else {
+                    unit_weight = w;
+                    best_score[0] = s;
+                    best_item[0] = item_id;
+                }
+            }
+        } else {
+            second_slot = 0;
+            if ((best_item[1] < 90000 && unit_plan != 9 && unit_plan != 8) || !VehPrototypes[item_id].plan
+                || unit_plan == 4 || unit_plan == 6) {
+                continue;
+            }
+        }
+        if (score <= best_score[second_slot ? 2 : 1]) {
+            best_score[second_slot ? 2 : 1] = score;
+            best_item[second_slot ? 2 : 1] = item_id;
+        }
     }
 next_unit_candidate:;
     }
@@ -3233,343 +3230,357 @@ grant_flat_bonus:
     }   // end of the facility loop (for facility_id = 1; facility_id < 70; facility_id++), opened in chunk 3
 
     // Secret projects.
-    if (skip_projects) {
-        goto store_choices;
-    }
-    if ((!allow_specialist_scan
-         || (PlayersData[own_faction].region_base_plan[own_region] <= 2
-             && region_projects_queued >= (PlayersData[own_faction].region_base_plan[own_region] != 2) + 1))
-        && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            || (BaseCurrent->governor & 0xDFBE00) != 0x40000)) {
-        if (PlayersData[own_faction].region_base_plan[own_region] == 2
-            || BaseCurrent->population_size < 3
-            || defense_need >= 2
-            || (defense_need && defender_count <= 1
-                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask))
-            || mineral_output_key < BaseCurrent->population_size * 2
-            || BaseCurrent->drone_total > BaseCurrent->talent_total
-            || (BaseCurrent->state & 2)
-            || (BaseCurrent->drone_total
-                && BaseCurrent->drone_total >= BaseCurrent->talent_total
-                && BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count
-                && BaseCurrent->population_size < 8)
-            || (BaseCurrent->population_size <= (max_population + 1) / 2
-                && mineral_output_key <= (PlayersData[own_faction].best_mineral_output + 1) / 2)) {
-            goto store_choices;
-        }
-        if ((region_plan == 7 ? PlayersData[own_faction].current_num_bases
-                      : PlayersData[own_faction].region_total_bases[own_region]) - region_projects_queued * 3
-            < (region_plan == 8) - focus_tech - tech_priority + power_priority + 3) {
-            goto store_choices;
-        }
-    }
-    // base_id (dead parameter slot) is the project index here.
-    for (base_id = 0; base_id < 64; base_id++) {
-        int cap;
-        int project_facility;
-        // The image keeps the project's facility id (`lea esi, [eax + 0x46]`,
-        // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
-        // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
-        // costs 160 rows. The three cost reads use it too (`imul r, [esi + cost]` at
-        // 0x4FF94A, 0x4FF9AD, 0x4FFAB8). The negated project ids are `-fac_id`: VC6
-        // rematerializes fac_id from [ebp+8] (`add/lea +0x46; neg`, 0x4FFB09, 0x4FFDB4,
-        // 0x4FFE34) where `-(base_id + 70)` folds to `-70 - base_id` and is CSE'd into
-        // one reloaded temp; Mac 0x200138 `neg r23, r24` negates fac_id too.
-        int fac_id = base_id + FacilitySPStart;
-        if (!facility_avail(fac_id, own_faction, BaseIDCurrentSelected, 0)) {
-            continue;
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && GameDataStateStorage.fields_.diff_level_current_ < 3
-            && Facility[fac_id].preq_tech >= 0
-            && !(GameDataStateStorage.fields_.game_tech_achieved_[Facility[fac_id].preq_tech]
-                 & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-            continue;
-        }
-        item_id = 0;
-        project_in_production = project_builder_mask[base_id] & faction_mask;
-        // Projects are grouped by eight consecutive project IDs.
-        project_count = projects_owned_by_group[base_id / 8];
-        const PlayerData *owner = &PlayersData[own_faction];
-        int project_bias = region_projects_queued * 2 + 8
-               - Facility[fac_id].sp_ai_fight * aggression
-               - Facility[fac_id].sp_ai_power * power_priority
-               - Facility[fac_id].sp_ai_wealth * wealth_priority
-               - Facility[fac_id].sp_ai_tech * tech_priority
-               - Facility[fac_id].sp_ai_growth * growth_priority
-               - (owner->ranking >= 5)
-               - BaseCurrent->population_size;
-        score = projects_at_this_base / 2 + project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
-        weight = 0x100;
-        int project_penalty = focus_wealth;
-        if (focus_tech) {
-            project_penalty = 2;
-        }
-        if (base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) {
-            if (region_plan == 8) {
-                weight = 0xAA;
+    if (!skip_projects) {
+        if ((!allow_specialist_scan
+             || (PlayersData[own_faction].region_base_plan[own_region] <= 2
+                 && region_projects_queued >= (PlayersData[own_faction].region_base_plan[own_region] != 2) + 1))
+            && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                || (BaseCurrent->governor & 0xDFBE00) != 0x40000)) {
+            if (PlayersData[own_faction].region_base_plan[own_region] == 2
+                || BaseCurrent->population_size < 3
+                || defense_need >= 2
+                || (defense_need && defender_count <= 1
+                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask))
+                || mineral_output_key < BaseCurrent->population_size * 2
+                || BaseCurrent->drone_total > BaseCurrent->talent_total
+                || (BaseCurrent->state & 2)
+                || (BaseCurrent->drone_total
+                    && BaseCurrent->drone_total >= BaseCurrent->talent_total
+                    && BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count
+                    && BaseCurrent->population_size < 8)
+                || (BaseCurrent->population_size <= (max_population + 1) / 2
+                    && mineral_output_key <= (PlayersData[own_faction].best_mineral_output + 1) / 2)) {
+                goto store_choices;
+            }
+            if ((region_plan == 7 ? PlayersData[own_faction].current_num_bases
+                          : PlayersData[own_faction].region_total_bases[own_region]) - region_projects_queued * 3
+                < (region_plan == 8) - focus_tech - tech_priority + power_priority + 3) {
+                goto store_choices;
             }
         }
-        if (base_id == SP_HUMAN_GENOME_PROJ) {
-            if (Players[own_faction].rule_talent
-                || owner->soc_effect_pending.values_[SocialEffect::TALENT] > 0) {
-                weight *= 2;
-            }
-        }
-        if (base_id == SP_XENOEMPATYH_DOME || base_id == SP_PHOLUS_MUTAGEN
-            || base_id == SP_DREAM_TWISTER || base_id == SP_NEURAL_AMPLIFIER) {
-            weight = (Players[own_faction].rule_morale
-                      + owner->soc_effect_pending.values_[SocialEffect::MORALE] + 8)
-                     * weight / 8;
-        }
-        if (base_id == SP_HUMAN_GENOME_PROJ || base_id == SP_VIRTUAL_WORLD
-            || base_id == SP_LONGEVITY_VACCINE || base_id == SP_CLINICAL_IMMORTALITY
-            || base_id == SP_TELEPATHIC_MATRIX) {
-            if (Players[own_faction].rule_talent) {
-                weight = weight * 3 / 2;
-            }
-            if (Players[own_faction].rule_drone) {
-                weight /= 2;
-            }
-        }
-        if (base_id == SP_CITIZENS_DEFENSE_FORCE) {
-            item_id = war_stance;
-            for (i = 0; i < Players[own_faction].faction_bonus_count; i++) {
-                if ((Players[own_faction].faction_bonus_id[i] == 2 && Players[own_faction].faction_bonus_val1[i] == 4)
-                    || (Players[own_faction].faction_bonus_id[i] == 12 && Players[own_faction].faction_bonus_val1[i] == 4)) {
-                    break;
-                }
-            }
-            if (i < Players[own_faction].faction_bonus_count) {
+        // base_id (dead parameter slot) is the project index here.
+        for (base_id = 0; base_id < 64; base_id++) {
+            int cap;
+            int project_facility;
+            // The image keeps the project's facility id (`lea esi, [eax + 0x46]`,
+            // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
+            // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
+            // costs 160 rows. The three cost reads use it too (`imul r, [esi + cost]` at
+            // 0x4FF94A, 0x4FF9AD, 0x4FFAB8). The negated project ids are `-fac_id`: VC6
+            // rematerializes fac_id from [ebp+8] (`add/lea +0x46; neg`, 0x4FFB09, 0x4FFDB4,
+            // 0x4FFE34) where `-(base_id + 70)` folds to `-70 - base_id` and is CSE'd into
+            // one reloaded temp; Mac 0x200138 `neg r23, r24` negates fac_id too.
+            int fac_id = base_id + FacilitySPStart;
+            if (!facility_avail(fac_id, own_faction, BaseIDCurrentSelected, 0)) {
                 continue;
             }
-        }
-        if (base_id == SP_COMMAND_NEXUS || base_id == SP_CITIZENS_DEFENSE_FORCE) {
-            if (PlayersData[own_faction].region_flags[own_region] & 0x40) {
-                weight /= 2;
-            } else if (PlayersData[own_faction].region_flags[own_region] & 0x20) {
-                weight = weight * 2 / 3;
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && GameDataStateStorage.fields_.diff_level_current_ < 3
+                && Facility[fac_id].preq_tech >= 0
+                && !(GameDataStateStorage.fields_.game_tech_achieved_[Facility[fac_id].preq_tech]
+                     & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                continue;
             }
-        }
-        if ((base_id == SP_MARITIME_CONTROL_CENTER || base_id == SP_WEATHER_PARADIGM) && region_plan == 7) {
-            weight /= 2;
-        }
-        if (base_id == SP_HUNTER_SEEKER_ALGO) {
-            if (!PlayersData[own_faction].ai_power) {
-                weight /= 2;
+            item_id = 0;
+            project_in_production = project_builder_mask[base_id] & faction_mask;
+            // Projects are grouped by eight consecutive project IDs.
+            project_count = projects_owned_by_group[base_id / 8];
+            const PlayerData *owner = &PlayersData[own_faction];
+            int project_bias = region_projects_queued * 2 + 8
+                   - Facility[fac_id].sp_ai_fight * aggression
+                   - Facility[fac_id].sp_ai_power * power_priority
+                   - Facility[fac_id].sp_ai_wealth * wealth_priority
+                   - Facility[fac_id].sp_ai_tech * tech_priority
+                   - Facility[fac_id].sp_ai_growth * growth_priority
+                   - (owner->ranking >= 5)
+                   - BaseCurrent->population_size;
+            score = projects_at_this_base / 2 + project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
+            weight = 0x100;
+            int project_penalty = focus_wealth;
+            if (focus_tech) {
+                project_penalty = 2;
             }
-            if (PlayersData[own_faction].ai_tech) {
-                weight /= 2;
-            }
-            if (PlayersData[own_faction].soc_effect_base.values_[SocialEffect::PROBE] < 0) {
-                weight /= 2;
-            }
-            if (PlayersData[own_faction].soc_effect_base.values_[SocialEffect::PROBE] > 0) {
-                weight *= 2;
-            }
-        }
-        if (base_id == SP_NETHACK_TERMINUS) {
-            if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8) {
-                weight /= 2;
-            }
-        }
-        if ((base_id == SP_PLANETARY_ENERGY_GRID || base_id == SP_MANIFOLD_HARMONICS)
-            && PlayersData[own_faction].ai_wealth) {
-            weight /= 2;
-        }
-        if (base_id == SP_CLOUDBASE_ACADEMY) {
-            if (PlayersData[own_faction].region_flags[own_region] & 0x40) {
-                weight /= 2;
-            } else if (PlayersData[own_faction].region_flags[own_region] & 0x20) {
-                weight = weight * 2 / 3;
-            }
-        }
-        if (base_id == SP_PLANETARY_DATALINKS) {
-            // Includes the own faction.
-            for (i = 1; i < 8; i++) {
-                if (PlayersData[i].tech_ranking >= PlayersData[own_faction].tech_ranking) {
-                    weight = weight * 7 / 8;
+            if (base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) {
+                if (region_plan == 8) {
+                    weight = 0xAA;
                 }
             }
-        }
-        if (base_id == SP_EMPATH_GUILD) {
-            for (i = 1; i < 8; i++) {
-                if (own_faction != i) {
-                    weight = (has_treaty(own_faction, i, 8) ? 9 : 7) * weight / 8;
-                }
-            }
-            if (GameDataStateStorage.fields_.governor_faction_ == own_faction) {
-                weight /= 2;
-            }
-            if (PlayersData[own_faction].ranking == 7) {
-                weight /= 2;
-            }
-            for (i = 0; i < Players[own_faction].faction_bonus_count; i++) {
-                if (Players[own_faction].faction_bonus_id[i] == 11) {
-                    weight /= 2;
-                    break;
-                }
-            }
-        }
-        if (!allow_specialist_scan && base_id < SP_VOICE_OF_PLANET
-            && (region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x4000))) {
-            weight *= 2;
-        }
-        if (base_id == SP_VOICE_OF_PLANET && !faster_project_builders
-            && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
-            weight /= 2;
-            if (Facility[fac_id].preq_tech >= 0) {
-                // The rival counter shares [ebp-0x5c] with the earlier stack_check result
-                // in the image (0x4FF681, 0x4FF813, 0x4FF823).
-                for (rival_faction = 1; rival_faction < 8; rival_faction++) {
-                    // Image 0x4FF684 `cmp eax,[ebp-8]; je` to the increment: a separate
-                    // continue test keeps own_faction out of a register across <VOICE/VOICE.
-                    if (rival_faction == own_faction) {
-                        continue;
-                    }
-                    if (PlayersData[rival_faction].ranking > PlayersData[own_faction].ranking) {
-                        if (!has_tech(Facility[fac_id].preq_tech, rival_faction)) {
-                            weight /= 2;
-                        } else {
-                            weight *= 2;
-                        }
-                    }
-                }
-            }
-        }
-        if (!project_count && !region_projects_queued) {
-            weight /= 4;
-        }
-        if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !faster_project_builders
-            && mineral_output_key >= PlayersData[own_faction].best_mineral_output / 2) {
-            weight /= 4;
-        }
-        clear();
-        says(Players[own_faction].filename);
-        CharUpperA(StringTemp);
-        if (!strcmp(StringTemp, "CARETAKE") && base_id == SP_ASCENT_TO_TRANSCENDENCE) {
-            score = 99;
-            weight = 0x400;
-        }
-        score = range(score, 1, 99);
-        // The original reuses the aerospace count slot for the project score
-        // (0x4FFA96, 0x4FFD60) and the population maximum slot for the ID (0x4FFCC2, 0x4FFD08).
-        int project_score = score * weight * 32;
-        int project_item = -fac_id;
-        {
-            int lost = base_lose_minerals(BaseIDCurrentSelected, project_item);
-            if (lost > 0
-                && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                    || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
-                mineral_cost = cost_factor(own_faction, 1, -1) * Facility[fac_id].cost;
-                weight = (lost + mineral_cost) * weight / mineral_cost;  // no zero test here
-            }
-        }
-        weight = (PlayersData[own_faction].best_mineral_output + 8) * score * weight * 32
-                 / ((tech_priority - power_priority + 3) * (mineral_output_key + 8));
-        if (item_id != war_stance) {
-            int cost = cost_factor(own_faction, 1, -1) * Facility[fac_id].cost + 1;
-            weight += (cost - BaseCurrent->minerals_accumulated) * weight / cost;
-        }
-        bonus = project_in_production ? 2 : faster_project_builders + 1;
-        weight = weight * bonus * 1024 / (PlayersData[own_faction].energy_reserves + 1024);
-        const Base *current = BaseCurrent;
-        weight = weight * 8
-                 / (range(current->surplus[RSC_MINERALS]
-                          / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
-        if (project_penalty) {
-            weight /= project_penalty + 1;
-        }
-        if (has_fac_built(FAC_HEADQUARTERS) && !project_in_production) {
-            weight = weight * 3 / 4;
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-            && BaseCurrent->queue_production_id[0] == project_item) {
-            project_score /= 4;
-            if (BaseCurrent->minerals_accumulated
-                >= cost_factor(own_faction, 1, -1) * Facility[fac_id].cost) {
-                weight /= 2;
-                if (defense_need < 3) {
-                    defense_need = 0;
-                }
-            }
-        }
-        // Other own bases already building this project.
-        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-            if (Bases[i].faction_id_current == own_faction
-                && i != BaseIDCurrentSelected
-                && Bases[i].queue_production_id[0] == -fac_id) {
-                if (region_at(Bases[i].x, Bases[i].y) != own_region) {
-                    weight = -1;  // Mac 0x2003E0 `li r31, -1; b`; VC6 threads it past `weight < 0`
-                    break;
-                }
-                if (!project_in_production || allow_specialist_scan) {
+            if (base_id == SP_HUMAN_GENOME_PROJ) {
+                if (Players[own_faction].rule_talent
+                    || owner->soc_effect_pending.values_[SocialEffect::TALENT] > 0) {
                     weight *= 2;
                 }
             }
-        }
-        if (weight < 0) {
-            continue;
-        }
-        cap = 9999;
-        if (!has_fac_built(FAC_HAB_COMPLEX)
-            && has_tech(Facility[FAC_HAB_COMPLEX].preq_tech, own_faction)) {
-            cap = Rules.pop_limit_sans_hab_complex;
-        } else if (!has_fac_built(FAC_HABITATION_DOME)
-                   && has_tech(Facility[FAC_HABITATION_DOME].preq_tech, own_faction)) {
-            cap = Rules.pop_limit_sans_hab_dome;
-        }
-        if (BaseCurrent->population_size >= cap - Players[own_faction].rule_population && !allow_specialist_scan) {
-            continue;
-        }
-        if (allow_specialist_scan) {
-            if (PlayersData[own_faction].region_base_plan[own_region] != 2 || !defense_need) {
-                if (PlayersData[own_faction].region_base_plan[own_region] <= 2) {
-                    if (!defense_need) {
-                        weight /= 2;
+            if (base_id == SP_XENOEMPATYH_DOME || base_id == SP_PHOLUS_MUTAGEN
+                || base_id == SP_DREAM_TWISTER || base_id == SP_NEURAL_AMPLIFIER) {
+                weight = (Players[own_faction].rule_morale
+                          + owner->soc_effect_pending.values_[SocialEffect::MORALE] + 8)
+                         * weight / 8;
+            }
+            if (base_id == SP_HUMAN_GENOME_PROJ || base_id == SP_VIRTUAL_WORLD
+                || base_id == SP_LONGEVITY_VACCINE || base_id == SP_CLINICAL_IMMORTALITY
+                || base_id == SP_TELEPATHIC_MATRIX) {
+                if (Players[own_faction].rule_talent) {
+                    weight = weight * 3 / 2;
+                }
+                if (Players[own_faction].rule_drone) {
+                    weight /= 2;
+                }
+            }
+            if (base_id == SP_CITIZENS_DEFENSE_FORCE) {
+                item_id = war_stance;
+                for (i = 0; i < Players[own_faction].faction_bonus_count; i++) {
+                    if ((Players[own_faction].faction_bonus_id[i] == 2 && Players[own_faction].faction_bonus_val1[i] == 4)
+                        || (Players[own_faction].faction_bonus_id[i] == 12 && Players[own_faction].faction_bonus_val1[i] == 4)) {
+                        break;
                     }
-                } else {
-                    weight /= 3;
-                    if (defense_need < 3 && specialist_need < 2) {
+                }
+                if (i < Players[own_faction].faction_bonus_count) {
+                    continue;
+                }
+            }
+            if (base_id == SP_COMMAND_NEXUS || base_id == SP_CITIZENS_DEFENSE_FORCE) {
+                if (PlayersData[own_faction].region_flags[own_region] & 0x40) {
+                    weight /= 2;
+                } else if (PlayersData[own_faction].region_flags[own_region] & 0x20) {
+                    weight = weight * 2 / 3;
+                }
+            }
+            if ((base_id == SP_MARITIME_CONTROL_CENTER || base_id == SP_WEATHER_PARADIGM) && region_plan == 7) {
+                weight /= 2;
+            }
+            if (base_id == SP_HUNTER_SEEKER_ALGO) {
+                if (!PlayersData[own_faction].ai_power) {
+                    weight /= 2;
+                }
+                if (PlayersData[own_faction].ai_tech) {
+                    weight /= 2;
+                }
+                if (PlayersData[own_faction].soc_effect_base.values_[SocialEffect::PROBE] < 0) {
+                    weight /= 2;
+                }
+                if (PlayersData[own_faction].soc_effect_base.values_[SocialEffect::PROBE] > 0) {
+                    weight *= 2;
+                }
+            }
+            if (base_id == SP_NETHACK_TERMINUS) {
+                if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 8) {
+                    weight /= 2;
+                }
+            }
+            if ((base_id == SP_PLANETARY_ENERGY_GRID || base_id == SP_MANIFOLD_HARMONICS)
+                && PlayersData[own_faction].ai_wealth) {
+                weight /= 2;
+            }
+            if (base_id == SP_CLOUDBASE_ACADEMY) {
+                if (PlayersData[own_faction].region_flags[own_region] & 0x40) {
+                    weight /= 2;
+                } else if (PlayersData[own_faction].region_flags[own_region] & 0x20) {
+                    weight = weight * 2 / 3;
+                }
+            }
+            if (base_id == SP_PLANETARY_DATALINKS) {
+                // Includes the own faction.
+                for (i = 1; i < 8; i++) {
+                    if (PlayersData[i].tech_ranking >= PlayersData[own_faction].tech_ranking) {
+                        weight = weight * 7 / 8;
+                    }
+                }
+            }
+            if (base_id == SP_EMPATH_GUILD) {
+                for (i = 1; i < 8; i++) {
+                    if (own_faction != i) {
+                        weight = (has_treaty(own_faction, i, 8) ? 9 : 7) * weight / 8;
+                    }
+                }
+                if (GameDataStateStorage.fields_.governor_faction_ == own_faction) {
+                    weight /= 2;
+                }
+                if (PlayersData[own_faction].ranking == 7) {
+                    weight /= 2;
+                }
+                for (i = 0; i < Players[own_faction].faction_bonus_count; i++) {
+                    if (Players[own_faction].faction_bonus_id[i] == 11) {
                         weight /= 2;
-                        if (!(BaseCurrent->state & 8)
-                            && GameDataStateStorage.fields_.secret_project_.project_base[base_id] == -1
-                            && best_item[0] > -FacilitySPStart) {
-                            best_score[0] = 9999999;
-                            specialist_need = 0;
-                            defense_need = 0;
+                        break;
+                    }
+                }
+            }
+            if (!allow_specialist_scan && base_id < SP_VOICE_OF_PLANET
+                && (region_plan == 2 || (PlayersData[own_faction].region_flags[own_region] & 0x4000))) {
+                weight *= 2;
+            }
+            if (base_id == SP_VOICE_OF_PLANET && !faster_project_builders
+                && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
+                weight /= 2;
+                if (Facility[fac_id].preq_tech >= 0) {
+                    // The rival counter shares [ebp-0x5c] with the earlier stack_check result
+                    // in the image (0x4FF681, 0x4FF813, 0x4FF823).
+                    for (rival_faction = 1; rival_faction < 8; rival_faction++) {
+                        // Image 0x4FF684 `cmp eax,[ebp-8]; je` to the increment: a separate
+                        // continue test keeps own_faction out of a register across <VOICE/VOICE.
+                        if (rival_faction == own_faction) {
+                            continue;
+                        }
+                        if (PlayersData[rival_faction].ranking > PlayersData[own_faction].ranking) {
+                            if (!has_tech(Facility[fac_id].preq_tech, rival_faction)) {
+                                weight /= 2;
+                            } else {
+                                weight *= 2;
+                            }
                         }
                     }
                 }
             }
-        }
-        if (project_in_production) {
-            if (!region_projects_queued) goto next_project;
-            // WORKAROUND(volatile): 0x4FFC85 reloads BaseCurrent once for both coordinates.
-            Base *volatile &current_base = BaseCurrent;
-            Base *ocean_base = current_base;
-            if (is_ocean(ocean_base->x, ocean_base->y) || units_by_plan[30] + queued_by_plan[30] > 2) continue;
-        }
-        project_facility = fac_id;
-        if (!has_fac_built(FAC_RECREATION_COMMONS)) {
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                || (BaseCurrent->governor & 0x10000)) {
-                if (!has_tech(Facility[FAC_RECREATION_COMMONS].preq_tech, own_faction)) {
-                    continue;
-                }
-                project_facility = FAC_RECREATION_COMMONS;
+            if (!project_count && !region_projects_queued) {
+                weight /= 4;
             }
-        }
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
-            if (project_in_production) {
+            if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !faster_project_builders
+                && mineral_output_key >= PlayersData[own_faction].best_mineral_output / 2) {
+                weight /= 4;
+            }
+            clear();
+            says(Players[own_faction].filename);
+            CharUpperA(StringTemp);
+            if (!strcmp(StringTemp, "CARETAKE") && base_id == SP_ASCENT_TO_TRANSCENDENCE) {
+                score = 99;
+                weight = 0x400;
+            }
+            score = range(score, 1, 99);
+            // The original reuses the aerospace count slot for the project score
+            // (0x4FFA96, 0x4FFD60) and the population maximum slot for the ID (0x4FFCC2, 0x4FFD08).
+            int project_score = score * weight * 32;
+            int project_item = -fac_id;
+            {
+                int lost = base_lose_minerals(BaseIDCurrentSelected, project_item);
+                if (lost > 0
+                    && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                        || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
+                    mineral_cost = cost_factor(own_faction, 1, -1) * Facility[fac_id].cost;
+                    weight = (lost + mineral_cost) * weight / mineral_cost;  // no zero test here
+                }
+            }
+            weight = (PlayersData[own_faction].best_mineral_output + 8) * score * weight * 32
+                     / ((tech_priority - power_priority + 3) * (mineral_output_key + 8));
+            if (item_id != war_stance) {
+                int cost = cost_factor(own_faction, 1, -1) * Facility[fac_id].cost + 1;
+                weight += (cost - BaseCurrent->minerals_accumulated) * weight / cost;
+            }
+            bonus = project_in_production ? 2 : faster_project_builders + 1;
+            weight = weight * bonus * 1024 / (PlayersData[own_faction].energy_reserves + 1024);
+            const Base *current = BaseCurrent;
+            weight = weight * 8
+                     / (range(current->surplus[RSC_MINERALS]
+                              / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
+            if (project_penalty) {
+                weight /= project_penalty + 1;
+            }
+            if (has_fac_built(FAC_HEADQUARTERS) && !project_in_production) {
+                weight = weight * 3 / 4;
+            }
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                && BaseCurrent->queue_production_id[0] == project_item) {
+                project_score /= 4;
+                if (BaseCurrent->minerals_accumulated
+                    >= cost_factor(own_faction, 1, -1) * Facility[fac_id].cost) {
+                    weight /= 2;
+                    if (defense_need < 3) {
+                        defense_need = 0;
+                    }
+                }
+            }
+            // Other own bases already building this project.
+            for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+                if (Bases[i].faction_id_current == own_faction
+                    && i != BaseIDCurrentSelected
+                    && Bases[i].queue_production_id[0] == -fac_id) {
+                    if (region_at(Bases[i].x, Bases[i].y) != own_region) {
+                        weight = -1;  // Mac 0x2003E0 `li r31, -1; b`; VC6 threads it past `weight < 0`
+                        break;
+                    }
+                    if (!project_in_production || allow_specialist_scan) {
+                        weight *= 2;
+                    }
+                }
+            }
+            if (weight < 0) {
                 continue;
             }
-        } else if (project_in_production && !veh_avail(5, own_faction, BaseIDCurrentSelected)) {
-            project_in_production = 0;
-        }
-        if (best_item[0] <= -FacilitySPStart && !project_in_production) {
-            if (project_score < project_weight) {
-                project_weight = project_score;
+            cap = 9999;
+            if (!has_fac_built(FAC_HAB_COMPLEX)
+                && has_tech(Facility[FAC_HAB_COMPLEX].preq_tech, own_faction)) {
+                cap = Rules.pop_limit_sans_hab_complex;
+            } else if (!has_fac_built(FAC_HABITATION_DOME)
+                       && has_tech(Facility[FAC_HABITATION_DOME].preq_tech, own_faction)) {
+                cap = Rules.pop_limit_sans_hab_dome;
+            }
+            if (BaseCurrent->population_size >= cap - Players[own_faction].rule_population && !allow_specialist_scan) {
+                continue;
+            }
+            if (allow_specialist_scan) {
+                if (PlayersData[own_faction].region_base_plan[own_region] != 2 || !defense_need) {
+                    if (PlayersData[own_faction].region_base_plan[own_region] <= 2) {
+                        if (!defense_need) {
+                            weight /= 2;
+                        }
+                    } else {
+                        weight /= 3;
+                        if (defense_need < 3 && specialist_need < 2) {
+                            weight /= 2;
+                            if (!(BaseCurrent->state & 8)
+                                && GameDataStateStorage.fields_.secret_project_.project_base[base_id] == -1
+                                && best_item[0] > -FacilitySPStart) {
+                                best_score[0] = 9999999;
+                                specialist_need = 0;
+                                defense_need = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            if (project_in_production) {
+                if (!region_projects_queued) goto next_project;
+                // WORKAROUND(volatile): 0x4FFC85 reloads BaseCurrent once for both coordinates.
+                Base *volatile &current_base = BaseCurrent;
+                Base *ocean_base = current_base;
+                if (is_ocean(ocean_base->x, ocean_base->y) || units_by_plan[30] + queued_by_plan[30] > 2) continue;
+            }
+            project_facility = fac_id;
+            if (!has_fac_built(FAC_RECREATION_COMMONS)) {
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                    || (BaseCurrent->governor & 0x10000)) {
+                    if (!has_tech(Facility[FAC_RECREATION_COMMONS].preq_tech, own_faction)) {
+                        continue;
+                    }
+                    project_facility = FAC_RECREATION_COMMONS;
+                }
+            }
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) {
+                if (project_in_production) {
+                    continue;
+                }
+            } else if (project_in_production && !veh_avail(5, own_faction, BaseIDCurrentSelected)) {
+                project_in_production = 0;
+            }
+            if (best_item[0] <= -FacilitySPStart && !project_in_production) {
+                if (project_score < project_weight) {
+                    project_weight = project_score;
+                    for (j = 0; j < 2; j++) {
+                        int s = weight;
+                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
+                            || (BaseCurrent->governor & 0x40000)) {
+                            if (out_score
+                                && base_claimed(-fac_id, weight, focus_growth, focus_tech, focus_wealth, focus_power)) {
+                                s = weight + 100000;
+                            }
+                            best_item[j] = -project_facility;
+                            if (weight < best_score[j]) {
+                                best_score[j] = s;
+                            }
+                        }
+                    }
+                }
+            } else {
                 for (j = 0; j < 2; j++) {
                     int s = weight;
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
@@ -3578,31 +3589,16 @@ grant_flat_bonus:
                             && base_claimed(-fac_id, weight, focus_growth, focus_tech, focus_wealth, focus_power)) {
                             s = weight + 100000;
                         }
-                        best_item[j] = -project_facility;
-                        if (weight < best_score[j]) {
+                        if (s < best_score[j]) {
                             best_score[j] = s;
+                            best_item[j] = project_in_production ? 5 : -project_facility;
+                            project_weight = project_score;
                         }
                     }
                 }
             }
-        } else {
-            for (j = 0; j < 2; j++) {
-                int s = weight;
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                    || (BaseCurrent->governor & 0x40000)) {
-                    if (out_score
-                        && base_claimed(-fac_id, weight, focus_growth, focus_tech, focus_wealth, focus_power)) {
-                        s = weight + 100000;
-                    }
-                    if (s < best_score[j]) {
-                        best_score[j] = s;
-                        best_item[j] = project_in_production ? 5 : -project_facility;
-                        project_weight = project_score;
-                    }
-                }
-            }
+    next_project:;
         }
-next_project:;
     }
 store_choices:
     if (out_secondary) {

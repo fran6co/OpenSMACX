@@ -2021,45 +2021,39 @@ again:
         }
         X_pop(StringTemp, 0);
         do_all_draws();
-        goto done;
-    }
-    if (mode != 0) {
-        goto done;
-    }
-
-    {   // VC6 scopes a for-init variable to the enclosing block; `goto done` crosses it
-        for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            load_faction_art(faction);
+    } else if (mode == 0) {
+        {   // VC6 scopes a for-init variable to the enclosing block; `goto done` crosses it
+            for (int faction = 1; faction < MaxPlayerNum; ++faction) {
+                load_faction_art(faction);
+            }
+            load_flags();
         }
-        load_flags();
-    }
-    parse_say(0, Difficulty[GameDataStateStorage.fields_.diff_level_current_],
-              -1, -1);
-    // Image 0x005AAF35: slot 1 is the leader's title (+0x4C).
-    parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
-    parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
-    parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
-    clear();
-    say_label(0);
-    space();
-    say_year(StringTemp);
-    parse_says(4, StringTemp, -1, -1);
-    choice = X_pops("LOADGAME", 0x40,
-        FactionDiplomacyPortraits[ConsoleGlobal.faction_id_], 0);
-    do_all_draws();
+        parse_say(0, Difficulty[GameDataStateStorage.fields_.diff_level_current_],
+                  -1, -1);
+        // Image 0x005AAF35: slot 1 is the leader's title (+0x4C).
+        parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
+        parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
+        parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
+        clear();
+        say_label(0);
+        space();
+        say_year(StringTemp);
+        parse_says(4, StringTemp, -1, -1);
+        choice = X_pops("LOADGAME", 0x40,
+            FactionDiplomacyPortraits[ConsoleGlobal.faction_id_], 0);
+        do_all_draws();
     if (choice >= 0) {
-        // Image 0x005AB332..0x005AB37D: wipe_undo is expanded here with
-        // the same path literal as the standalone function (0x006913A0).
-        wipe_undo();
-        goto done;
+            // Image 0x005AB332..0x005AB37D: wipe_undo is expanded here with
+            // the same path literal as the standalone function (0x006913A0).
+            wipe_undo();
+        } else {
+            // Image 0x005AB041..0x005AB057: a declined load closes both file
+            // pickers and offers the load box again.
+            alpha_save.close();
+            alpha_save.file_win_.close();
+            goto again;
+        }
     }
-    // Image 0x005AB041..0x005AB057: a declined load closes both file
-    // pickers and offers the load box again.
-    alpha_save.close();
-    alpha_save.file_win_.close();
-    goto again;
-
-done:
     if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000u) {
         DialogStyleDefaults[17] |= 4u;
     } else {
