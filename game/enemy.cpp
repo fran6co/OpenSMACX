@@ -1,7 +1,7 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-#include "faction.h"
+#include "win.h"
 
 enum CombatMoveWeight {
     SupportWeight = 4,
@@ -15,13 +15,10 @@ enum CombatMoveWeight {
     FungusMovePenalty = 256
 };
 
-#include "win.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <malloc.h>
+#include "faction.h"
 #include "base.h"
 #include "crt_random.h"
-#include "council.h"
+#include <stddef.h>
 #include "game.h"
 #include "xpops.h"
 #include "probe.h"
@@ -34,15 +31,15 @@ enum CombatMoveWeight {
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
-#include "general.h"
+#include "video.h"
 #include "netdaemon.h"
 #include "netmsg.h"
-#include "console_commands.h"
-#include "faction_agenda.h"
-#include <stddef.h>
 #include <string.h>
+#include "faction_agenda.h"
+#include "council.h"
+#include "console_commands.h"
 #include <stdlib.h>
-#include "video.h"
+#include "general.h"
 
 static const int SupplyIntactBonus = 8;
 static const int FungusTileBonus = 8;
@@ -6414,49 +6411,44 @@ seek_colony_site:
         Vehs[veh_id].state |= 0x40000000;
     }
     // Look for a nearby supply pod.
-    if (triad == 2 || plan == 8 || plan == 9) goto reset_best_dir;
-    if (!home_dist && !(Vehs[veh_id].state & 0x40000000)
-        && (plan != 3 || Vehs[veh_id].home_base_id == home_base || zoc_owner)) {
-        int limit; // esi
-        limit = (plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0);
-        if (stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1) <= limit || zoc_owner) goto reset_best_dir;
-    }
-    if (move_choice.hostile_or_ocean) goto reset_best_dir;
-    if ((Vehs[veh_id].order || plan == 7) && plan != 3 &&
-        !(Vehs[veh_id].state & 0x40000000)) {
-        if (!triad) goto reset_best_dir;
-        if (plan == 7) {
-            if (!(Vehs[veh_id].state & 0x20000000)) goto reset_best_dir;
-        }
-    }
-    if (plan == 6 && Vehs[veh_id].order == 24) goto reset_best_dir;
-    if (GameDataStateStorage.fields_.turn_current_num_ >= 100 && !own_ground &&
-        home_dist > 6 && Vehs[veh_id].order == 24 &&
-        Vehs[veh_id].move_to_ai_type != 'X' &&
-        !(Vehs[veh_id].state & 0x40000000) && plan != 3) goto reset_best_dir;
-    m = 25;  // Exclusive radius-table limit.
-    if (plan == 3 || triad == 1) m = 49;
-    if (plan == 7 && (stack_check(veh_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1) || damage > 1)) m = 9;
-    if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
-        Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
-    for (i = 1; i < m; i++) {
-        tx = xrange(x + RadiusOffsetX[i]);
-        ty = y + RadiusOffsetY[i];
-        if (on_map(tx, ty) && goody_at(tx, ty) &&
-            (is_known(tx, ty, faction_id) ||
-             (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-              !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) &&
-            (is_ocean(tx, ty) == (triad == 1)) &&
-            region_at(tx, ty) == region) {
-            // Image places this block at 0x571537 (after the OBLIT return).
-            if (Vehs[veh_id].state & 0x40000000) {
-                PlayersData[faction_id].region_flags[region] |= 0x2000;
+    if (triad != 2 && plan != 8 && plan != 9
+        && (home_dist || (Vehs[veh_id].state & 0x40000000)
+            || (plan == 3 && Vehs[veh_id].home_base_id != home_base && !zoc_owner)
+            || (stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1)
+                    > ((plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0))
+                && !zoc_owner))
+        && !move_choice.hostile_or_ocean
+        && ((!Vehs[veh_id].order && plan != 7) || plan == 3
+            || (Vehs[veh_id].state & 0x40000000)
+            || (triad && (plan != 7 || (Vehs[veh_id].state & 0x20000000))))
+        && (plan != 6 || Vehs[veh_id].order != 24)
+        && (GameDataStateStorage.fields_.turn_current_num_ < 100 || own_ground
+            || home_dist <= 6 || Vehs[veh_id].order != 24
+            || Vehs[veh_id].move_to_ai_type == 'X'
+            || (Vehs[veh_id].state & 0x40000000) || plan == 3)) {
+        m = 25;  // Exclusive radius-table limit.
+        if (plan == 3 || triad == 1) m = 49;
+        if (plan == 7 && (stack_check(veh_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1) || damage > 1)) m = 9;
+        if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
+            Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
+        for (i = 1; i < m; i++) {
+            tx = xrange(x + RadiusOffsetX[i]);
+            ty = y + RadiusOffsetY[i];
+            if (on_map(tx, ty) && goody_at(tx, ty) &&
+                (is_known(tx, ty, faction_id) ||
+                 (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
+                  !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) &&
+                (is_ocean(tx, ty) == (triad == 1)) &&
+                region_at(tx, ty) == region) {
+                // Image places this block at 0x571537 (after the OBLIT return).
+                if (Vehs[veh_id].state & 0x40000000) {
+                    PlayersData[faction_id].region_flags[region] |= 0x2000;
+                }
+                go_to(veh_id, 'G', tx, ty);
+                goto choose_tactical_move;
             }
-            go_to(veh_id, 'G', tx, ty);
-            goto choose_tactical_move;
         }
     }
-reset_best_dir:
     move_choice.best_dir = -1;
 weigh_land_move:
 weigh_land_move_directly:
@@ -6532,19 +6524,18 @@ weigh_land_move_directly:
                 if (PlayersData[faction_id].flags & 0x10000) goto choose_tactical_move;
             }
             goto explore_radius;
-        } else {
-            if (stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, faction_id, -1)) goto stop_if_hint_only;
-            if (stack_check(veh_id, STACK_PLAN, PLAN_RECONNAISANCE, faction_id, -1)) goto stop_if_hint_only;
-            if (stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, faction_id, -1) > (plan == 1)) goto stop_if_hint_only;
+        } else if (!stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, faction_id, -1)
+                   && !stack_check(veh_id, STACK_PLAN, PLAN_RECONNAISANCE, faction_id, -1)
+                   && stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, faction_id, -1) <= (plan == 1)) {
             add_goal(faction_id, 2,
                      stack_check(veh_id, range(Bases[nearby.near_base].population_size, 1, 3), -1, -1, -1),
                      x, y, -1);
-            if (!get_proto_offense_rating(Vehs[veh_id].proto_id) &&
-                !zoc_sea(x, y, faction_id)) goto stop_if_hint_only;
-            defend = 1;
-            stay = 1;
-            if (hint_or_count) return 1;
-            goto choose_tactical_move;
+            if (get_proto_offense_rating(Vehs[veh_id].proto_id) || zoc_sea(x, y, faction_id)) {
+                defend = 1;
+                stay = 1;
+                if (hint_or_count) return 1;
+                goto choose_tactical_move;
+            }
         }
     }
 stop_if_hint_only:
