@@ -107,6 +107,7 @@ gdb -ex 'file build/OpenSMACX.sym' -ex 'target remote localhost:12345'
 | `libs/zlib/` | zlib 1.0.2 | Visual C++ 6.0 SP3 |
 | `libs/caviar/` | Caviar, the voxel renderer | Visual C++ 5.0 SP3, assembler |
 | `libs/uv/` | the movie decoder | Visual C++ 6.0, assembler |
+| `runtime/` | what other platforms need in place of Windows: [Linux](runtime/linux/README.md) | |
 | `cmake/` | the build: compilers, hash check, wrapper that runs the tools in Wine | |
 | `recovery/`, `packages/match-recovery/` | tools and evidence for improving the source | |
 | `docs/` | the source annotations, what is out of scope, and history | |
