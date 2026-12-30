@@ -552,7 +552,8 @@ own unit; it never borrows the object's target.
 
 declares that the pinned image's bytes in `[start, end)` were overwritten in the
 linked file after the build, so no source spelling can produce them. The source
-keeps the code as it was compiled; the patch is a property of the shipped image.
+has code that compiles to the same length and does nothing, so that no build has
+the removed behaviour. The patch is a property of the shipped image.
 Addresses are eight-digit `0x` image addresses. `nop` states that every byte of
 the span is `0x90`. `nop-jmp` states `0x90` bytes around one five-byte `E9 rel32`
 at `jmp-address` whose destination is `jmp-target`. Put the line in the marker
@@ -617,9 +618,9 @@ each is verified and written on its own. The report's `result` is `pass` (every
 declared patch written, exit 0), `partial` (the output holds the patches under
 `patches` and lacks those under `refused`, each listed with its reason; exit 2)
 or `fail` (nothing could be written, the output is removed; exit 1). A
-`partial` output is not the reproduced image. `--warn-only`, the CMake default,
-prints the refused list and exits 0; any refusal fails the build only with
-`-DOPENSMACX_REQUIRE_IMAGE_PATCHES=ON`. The output is renamed into place from a
+`partial` output is not the reproduced image. With `--warn-only`, which CMake
+uses, it prints the refused list and exits 0; the comparison with the original
+then fails the build. The output is renamed into place from a
 temporary file, so an IO error never leaves a half-written one.
 The source declarations are the only list of patches.
 

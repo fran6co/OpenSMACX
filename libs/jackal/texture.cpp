@@ -459,12 +459,11 @@ union TextureRasterRelocatedRowCell {
     int *initial_target;
     int value;
 };
-// RECOVERY_OBJECT: v1 0x006972C4 _TextureRasterAlternateRowBase
-static TextureRasterRelocatedRowCell TextureRasterAlternateRowBase =
-    { &TextureRasterScratch520 };
-// RECOVERY_OBJECT: v1 0x006972C8 _TextureRasterAlternateRowNext
-static TextureRasterRelocatedRowCell TextureRasterAlternateRowNext =
-    { &TextureRasterScratch524 };
+// The step to the next texel, with and without a carry from the row fraction.
+// The spans index it with the carry: -1 * 4 + the second entry.
+// RECOVERY_OBJECT: v1 0x006972C4 _TextureRasterAlternateRows
+static TextureRasterRelocatedRowCell TextureRasterAlternateRows[2] =
+    { { &TextureRasterScratch520 }, { &TextureRasterScratch524 } };
 
 // These mapped cells are pointer-sized on the original 32-bit target. Keep
 // address arithmetic in an integer domain so raster offsets do not perform
@@ -1191,10 +1190,10 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -1220,7 +1219,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                                 mov byte ptr [edi], al
                             K_keyed:
                                 add sp, dx
-                                adc esi, dword ptr [TextureRasterAlternateRowNext+ebp*4]
+                                adc esi, dword ptr [TextureRasterAlternateRows+4+ebp*4]
                                 inc edi
                                 mov al, byte ptr [ebx+esi]
                                 sub esp, 0x10000
@@ -1465,10 +1464,10 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -1494,7 +1493,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 mov byte ptr [edi], al
                             K_keyed:
                                 add sp, dx
-                                adc esi, dword ptr [TextureRasterAlternateRowNext+ebp*4]
+                                adc esi, dword ptr [TextureRasterAlternateRows+4+ebp*4]
                                 inc edi
                                 mov al, byte ptr [ebx+esi]
                                 sub esp, 0x10000
@@ -1761,10 +1760,10 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -1792,7 +1791,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                                 mov byte ptr [edi], al
                             K_b172:
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 add cx, word ptr [TextureRasterLightPackA]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
@@ -2051,10 +2050,10 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -2079,7 +2078,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                                 mov byte ptr [edi], al
                                 add cx, word ptr [TextureRasterLightPackA]
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -2836,10 +2835,10 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -2868,7 +2867,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                             K_c5b9:
                                 add cx, word ptr [TextureRasterLightPackA]
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -4754,10 +4753,10 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -4796,7 +4795,7 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                                 add edx, dword ptr [TextureRasterScratch528]
                                 sbb ebp, ebp
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -5052,10 +5051,10 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -5096,7 +5095,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 add edx, dword ptr [TextureRasterScratch528]
                                 sbb ebp, ebp
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -9140,10 +9139,10 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -9174,7 +9173,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                             K_3320:
                                 add cx, word ptr [TextureRasterLightPackA]
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -9190,7 +9189,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                                 mov byte ptr [edi], cl
                             K_3353:
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -9462,10 +9461,10 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -9491,7 +9490,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 add cx, word ptr [TextureRasterLightPackA]
                                 mov al, byte ptr [ebx + esi]
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 sub esp, 0x10000
                                 jns K_392b
@@ -9752,10 +9751,10 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -9783,7 +9782,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 mov byte ptr [edi], al
                             K_3ea7:
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -9800,7 +9799,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 mov byte ptr [edi], cl
                             K_3ed6:
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -10102,10 +10101,10 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -10148,7 +10147,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 add edx, dword ptr [TextureRasterScratch528]
                                 sbb ebp, ebp
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -10172,7 +10171,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 add edx, dword ptr [TextureRasterScratch528]
                                 sbb ebp, ebp
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
                                 sub esp, 0x10000
@@ -10526,10 +10525,10 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 mov edx, dword ptr [TextureRasterScratch4E4]
                                 sar edx, 0x10
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowNext], eax
+                                mov dword ptr [TextureRasterAlternateRows+4], eax
                                 mov edx, dword ptr [TextureRasterTextureWidth]
                                 add eax, edx
-                                mov dword ptr [TextureRasterAlternateRowBase], eax
+                                mov dword ptr [TextureRasterAlternateRows], eax
                                 xor edx, edx
                                 mov dx, word ptr [TextureRasterScratch4C8]
                                 shl edx, 0x10
@@ -10559,7 +10558,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 mov byte ptr [edi], al
                             K_4bce:
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 add cx, word ptr [TextureRasterLightPackA]
                                 inc edi
                                 mov al, byte ptr [ebx + esi]
@@ -10573,7 +10572,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 sbb ebp, ebp
                                 mov byte ptr [edi], al
                                 add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRowNext]
+                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
                                 inc edi
                                 sub esp, 0x10000
                                 jns K_4bf2

@@ -79,6 +79,14 @@ void __cdecl filefind_set_alternative(LPCSTR path) {
     }
 }
 
+// Does nothing: three reads of three bytes each in VC6.
+// WORKAROUND(inline): holds the place of a call that was overwritten in the shipped image (RECOVERY_IMAGE_PATCH below).
+static inline void skip_nine_bytes(const volatile int *readable) {
+    (void)readable[1];
+    (void)readable[2];
+    (void)readable[3];
+}
+
 /*
 Purpose: Initialize the Filefind global along with a CD check if there isn't a complete install. 
          Optimized logic since most installs will be on a HDD making the CD check less important.
@@ -217,10 +225,10 @@ int __cdecl filefind_init(LPCSTR file_check, BOOL is_complete) {
         // The popup's own input state is independent of start's return.
         // The shipped image has nine 0x90 bytes at 0x600545..0x60054D in
         // place of this call (RECOVERY_IMAGE_PATCH above): it was patched
-        // after linking so the NOCD popup is never run modally. The source
-        // is the code as compiled, `push ebx; push ebx; mov ecx, edi;
-        // call BasePop::exec`, exactly nine bytes.
-        popup->exec(0, 0);
+        // after linking so the NOCD popup is never run modally. The
+        // original source surely had `popup->exec(0, 0)`, nine bytes as
+        // `push ebx; push ebx; mov ecx, edi; call`. No build shows the popup.
+        skip_nine_bytes((const volatile int *)popup);
         switch (popup->input_poll_state()) {
         case 1:
             // if user response is to retry -> loop around again

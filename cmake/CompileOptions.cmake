@@ -1,7 +1,7 @@
 # Options shared by the game and its libraries.
 
 # opensmacx_release_options(<target> <flag>...)
-# C++ code generation flags for the configurations that match the original.
+# C++ code generation flags of the original, for every build but a Debug one.
 # Per-source options follow these, so a source can still override them.
 function(opensmacx_release_options target)
     target_compile_options(${target} PRIVATE
@@ -16,7 +16,6 @@ function(opensmacx_recovered_sources target)
     target_include_directories(${target} PRIVATE
         "${PROJECT_SOURCE_DIR}/cmake/vc6-include"
         "${PROJECT_SOURCE_DIR}/libs")
-    target_compile_definitions(${target} PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
     target_compile_options(${target} PRIVATE
         "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo;-coff>"
         "$<$<COMPILE_LANGUAGE:C,CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>")
