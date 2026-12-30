@@ -471,24 +471,15 @@ float __cdecl VOX_SetSceneTransform(
                           context->state_.scene_rotation_.values,
                           vox_render_state.scene_.view_scene_matrix_.values);
     // 0x6396C1: the nine cells, unrolled, each re-reading the scene scale.
-    vox_render_state.scene_.view_scene_matrix_.values[0][0] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][0];
-    vox_render_state.scene_.view_scene_matrix_.values[0][1] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][1];
-    vox_render_state.scene_.view_scene_matrix_.values[0][2] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][2];
-    vox_render_state.scene_.view_scene_matrix_.values[1][0] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][0];
-    vox_render_state.scene_.view_scene_matrix_.values[1][1] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][1];
-    vox_render_state.scene_.view_scene_matrix_.values[1][2] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][2];
-    vox_render_state.scene_.view_scene_matrix_.values[2][0] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][0];
-    vox_render_state.scene_.view_scene_matrix_.values[2][1] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][1];
-    vox_render_state.scene_.view_scene_matrix_.values[2][2] =
-        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][2];
+    vox_render_state.scene_.view_scene_matrix_.values[0][0] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][1] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][2] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][0] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][1] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][2] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[2][0] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[2][1] *= context->state_.scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[2][2] *= context->state_.scale_;
 
     VOX_Vect relative;
     vec3_subtract(context->state_.scene_offset_.values,
@@ -523,22 +514,14 @@ float __cdecl VOX_SetSceneTransform(
     // The first two rows and the first two offset components take the
     // projected scale (each written `cell * scale`, as the SMAC 1.5.2 Mac
     // twin multiplies); the third row is handled with the aspect below.
-    vox_render_state.scene_.view_scene_matrix_.values[0][0] =
-        vox_render_state.scene_.view_scene_matrix_.values[0][0] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.view_scene_matrix_.values[0][1] =
-        vox_render_state.scene_.view_scene_matrix_.values[0][1] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.view_scene_matrix_.values[0][2] =
-        vox_render_state.scene_.view_scene_matrix_.values[0][2] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.view_scene_matrix_.values[1][0] =
-        vox_render_state.scene_.view_scene_matrix_.values[1][0] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.view_scene_matrix_.values[1][1] =
-        vox_render_state.scene_.view_scene_matrix_.values[1][1] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.view_scene_matrix_.values[1][2] =
-        vox_render_state.scene_.view_scene_matrix_.values[1][2] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.camera_offset_.values[0] =
-        vox_render_state.scene_.camera_offset_.values[0] * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.camera_offset_.values[1] =
-        vox_render_state.scene_.camera_offset_.values[1] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][0] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][1] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][2] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][0] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][1] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][2] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.camera_offset_.values[0] *= vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.camera_offset_.values[1] *= vox_render_state.scene_.projected_scale_;
 
     const float half_width =
         (float)(record->setup_block_->colour_width_ >> 1) - -0.5f;
@@ -552,8 +535,7 @@ float __cdecl VOX_SetSceneTransform(
         context->projection_offset_y_ * context->projection_scale_ +
         context->screen_offset_y_ + half_height +
         vox_render_state.scene_.camera_offset_.values[1];
-    vox_render_state.scene_.camera_offset_.values[2] =
-        vox_render_state.scene_.camera_offset_.values[2] - camera->bounds_.lead_[1];
+    vox_render_state.scene_.camera_offset_.values[2] -= camera->bounds_.lead_[1];
 
     // 0x639972 tests the record's orientation bit. Both arms scale the third
     // row and the depth offset by the aspect, the odd arm by its negation (the
@@ -561,35 +543,25 @@ float __cdecl VOX_SetSceneTransform(
     // instead: 34 -> 23 fe rows the other way), then each arm adds its own
     // depth bound.
     if ((record->setup_id_ & 1) != 0) {
-        vox_render_state.scene_.view_scene_matrix_.values[2][0] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][0] * -vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.view_scene_matrix_.values[2][1] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][1] * -vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.view_scene_matrix_.values[2][2] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][2] * -vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.camera_offset_.values[2] =
-            vox_render_state.scene_.camera_offset_.values[2] * -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][0] *= -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][1] *= -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][2] *= -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] *= -vox_render_state.scene_.viewport_aspect_;
         vox_render_state.scene_.camera_offset_.values[2] =
             context->projection_offset_z_ + camera->bounds_.lead_[4] +
             vox_render_state.scene_.camera_offset_.values[2];
     } else {
-        vox_render_state.scene_.view_scene_matrix_.values[2][0] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][0] * vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.view_scene_matrix_.values[2][1] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][1] * vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.view_scene_matrix_.values[2][2] =
-            vox_render_state.scene_.view_scene_matrix_.values[2][2] * vox_render_state.scene_.viewport_aspect_;
-        vox_render_state.scene_.camera_offset_.values[2] =
-            vox_render_state.scene_.camera_offset_.values[2] * vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][0] *= vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][1] *= vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][2] *= vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] *= vox_render_state.scene_.viewport_aspect_;
         vox_render_state.scene_.camera_offset_.values[2] =
             context->projection_offset_z_ + camera->bounds_.lead_[3] +
             vox_render_state.scene_.camera_offset_.values[2];
     }
 
-    vox_render_state.scene_.projected_scale_ =
-        context->state_.scale_ * vox_render_state.scene_.projected_scale_;
-    vox_render_state.scene_.viewport_aspect_ =
-        context->state_.scale_ * vox_render_state.scene_.viewport_aspect_;
+    vox_render_state.scene_.projected_scale_ *= context->state_.scale_;
+    vox_render_state.scene_.viewport_aspect_ *= context->state_.scale_;
     vox_render_state.scene_.part_clip_.left_ =
         (int)floor(camera->bounds_.values_[0] * context->projection_scale_);
     vox_render_state.scene_.part_clip_.top_ =
@@ -648,23 +620,15 @@ float __cdecl VOX_SetSceneTransform(
         const float shadow_scale = context->state_.scale_ * camera->camera_.scaling *
                                    vox_render_state.scene_.perspective_factor_;
         const float scale_x = shadow_scale * context->shadow_scale_x_;
-        vox_render_state.scene_.shadow_centre_.values[0] =
-            scale_x * vox_render_state.scene_.shadow_centre_.values[0];
-        vox_render_state.scene_.shadow_matrix_.values[0][0] =
-            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][0];
-        vox_render_state.scene_.shadow_matrix_.values[0][1] =
-            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][1];
-        vox_render_state.scene_.shadow_matrix_.values[0][2] =
-            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][2];
+        vox_render_state.scene_.shadow_centre_.values[0] *= scale_x;
+        vox_render_state.scene_.shadow_matrix_.values[0][0] *= scale_x;
+        vox_render_state.scene_.shadow_matrix_.values[0][1] *= scale_x;
+        vox_render_state.scene_.shadow_matrix_.values[0][2] *= scale_x;
         const float scale_y = shadow_scale * context->shadow_scale_y_;
-        vox_render_state.scene_.shadow_centre_.values[1] =
-            scale_y * vox_render_state.scene_.shadow_centre_.values[1];
-        vox_render_state.scene_.shadow_matrix_.values[1][0] =
-            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][0];
-        vox_render_state.scene_.shadow_matrix_.values[1][1] =
-            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][1];
-        vox_render_state.scene_.shadow_matrix_.values[1][2] =
-            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][2];
+        vox_render_state.scene_.shadow_centre_.values[1] *= scale_y;
+        vox_render_state.scene_.shadow_matrix_.values[1][0] *= scale_y;
+        vox_render_state.scene_.shadow_matrix_.values[1][1] *= scale_y;
+        vox_render_state.scene_.shadow_matrix_.values[1][2] *= scale_y;
         vox_render_state.scene_.shadow_centre_.values[0] =
             context->projection_offset_x_ * context->shadow_scale_x_ +
             context->shadow_screen_offset_x_ + half_width +
@@ -827,15 +791,15 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
                                   part.values);
             // 0x63A00E re-reads the node's extent for each of the nine
             // products, unrolled.
-            part.values[0][0] = part.values[0][0] * node->scale_;
-            part.values[0][1] = part.values[0][1] * node->scale_;
-            part.values[0][2] = part.values[0][2] * node->scale_;
-            part.values[1][0] = part.values[1][0] * node->scale_;
-            part.values[1][1] = part.values[1][1] * node->scale_;
-            part.values[1][2] = part.values[1][2] * node->scale_;
-            part.values[2][0] = part.values[2][0] * node->scale_;
-            part.values[2][1] = part.values[2][1] * node->scale_;
-            part.values[2][2] = part.values[2][2] * node->scale_;
+            part.values[0][0] *= node->scale_;
+            part.values[0][1] *= node->scale_;
+            part.values[0][2] *= node->scale_;
+            part.values[1][0] *= node->scale_;
+            part.values[1][1] *= node->scale_;
+            part.values[1][2] *= node->scale_;
+            part.values[2][0] *= node->scale_;
+            part.values[2][1] *= node->scale_;
+            part.values[2][2] *= node->scale_;
 
             // The slot's second argument is this instance-table index, not the
             // animation step used above to select the instance's vectors/matrix.
@@ -885,12 +849,12 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
                                       instance.instance_matrix_[step].values,
                                       shadow_part.values);
                 // The shadow renderer scales only the first two rows.
-                shadow_part.values[0][0] = shadow_part.values[0][0] * node->scale_;
-                shadow_part.values[0][1] = shadow_part.values[0][1] * node->scale_;
-                shadow_part.values[0][2] = shadow_part.values[0][2] * node->scale_;
-                shadow_part.values[1][0] = shadow_part.values[1][0] * node->scale_;
-                shadow_part.values[1][1] = shadow_part.values[1][1] * node->scale_;
-                shadow_part.values[1][2] = shadow_part.values[1][2] * node->scale_;
+                shadow_part.values[0][0] *= node->scale_;
+                shadow_part.values[0][1] *= node->scale_;
+                shadow_part.values[0][2] *= node->scale_;
+                shadow_part.values[1][0] *= node->scale_;
+                shadow_part.values[1][1] *= node->scale_;
+                shadow_part.values[1][2] *= node->scale_;
                 VXR_RenderShadowDirect(record, node, &shadow, &shadow_part, visible);
             }
             }
@@ -941,15 +905,15 @@ void __cdecl VOX_GetSceneDirtyRect(
             VOX_MatMult(vox_render_state.scene_.view_scene_matrix_.values,
                                   instance.instance_matrix_[step].values,
                                   part.values);
-            part.values[0][0] = part.values[0][0] * shape->scale_;
-            part.values[0][1] = part.values[0][1] * shape->scale_;
-            part.values[0][2] = part.values[0][2] * shape->scale_;
-            part.values[1][0] = part.values[1][0] * shape->scale_;
-            part.values[1][1] = part.values[1][1] * shape->scale_;
-            part.values[1][2] = part.values[1][2] * shape->scale_;
-            part.values[2][0] = part.values[2][0] * shape->scale_;
-            part.values[2][1] = part.values[2][1] * shape->scale_;
-            part.values[2][2] = part.values[2][2] * shape->scale_;
+            part.values[0][0] *= shape->scale_;
+            part.values[0][1] *= shape->scale_;
+            part.values[0][2] *= shape->scale_;
+            part.values[1][0] *= shape->scale_;
+            part.values[1][1] *= shape->scale_;
+            part.values[1][2] *= shape->scale_;
+            part.values[2][0] *= shape->scale_;
+            part.values[2][1] *= shape->scale_;
+            part.values[2][2] *= shape->scale_;
 
             VXR_GetObjectDirtyRect(record, shape, &position, &part,
                               &vox_render_state.scene_.part_clip_, &box.left_);
@@ -985,12 +949,12 @@ void __cdecl VOX_GetSceneDirtyRect(
                                           instance.instance_matrix_[step].values,
                                           shadow_part.values);
                     // The shadow renderer scales only the first two rows.
-                    shadow_part.values[0][0] = shadow_part.values[0][0] * shape->scale_;
-                    shadow_part.values[0][1] = shadow_part.values[0][1] * shape->scale_;
-                    shadow_part.values[0][2] = shadow_part.values[0][2] * shape->scale_;
-                    shadow_part.values[1][0] = shadow_part.values[1][0] * shape->scale_;
-                    shadow_part.values[1][1] = shadow_part.values[1][1] * shape->scale_;
-                    shadow_part.values[1][2] = shadow_part.values[1][2] * shape->scale_;
+                    shadow_part.values[0][0] *= shape->scale_;
+                    shadow_part.values[0][1] *= shape->scale_;
+                    shadow_part.values[0][2] *= shape->scale_;
+                    shadow_part.values[1][0] *= shape->scale_;
+                    shadow_part.values[1][1] *= shape->scale_;
+                    shadow_part.values[1][2] *= shape->scale_;
 
                     VXR_GetObjectDirtyRect(record, shape, &shadow, &shadow_part,
                                       &vox_render_state.scene_.shadow_clip_, &box.left_);

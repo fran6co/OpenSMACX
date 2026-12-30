@@ -121,12 +121,9 @@ void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
 // symbol    ?VOX_MatVect@@YAXPAY02$$CBMPBMPAM@Z
 void __cdecl VOX_MatVect(const float (*matrix)[3], const float *vector,
                                   float *out) {
-    out[0] = (matrix[0][1] * vector[1] + matrix[0][2] * vector[2])
-        + vector[0] * matrix[0][0];
-    out[1] = (matrix[1][1] * vector[1] + matrix[1][2] * vector[2])
-        + matrix[1][0] * vector[0];
-    out[2] = (matrix[2][2] * vector[2] + matrix[2][1] * vector[1])
-        + matrix[2][0] * vector[0];
+    out[0] = matrix[0][0] * vector[0] + matrix[0][1] * vector[1] + matrix[0][2] * vector[2];
+    out[1] = matrix[1][0] * vector[0] + matrix[1][1] * vector[1] + matrix[1][2] * vector[2];
+    out[2] = matrix[2][0] * vector[0] + matrix[2][1] * vector[1] + matrix[2][2] * vector[2];
 }
 
 // VC5 schedules commutative x87 operands using declaration order. The
@@ -266,9 +263,9 @@ void __cdecl vox_normalise_vector(const float *source, float *out) {
 // ORIGINAL: 0x00628290 ?vox_cross_product@@YAXPBM0PAM@Z 0x00628290-0x006282D1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 void __cdecl vox_cross_product(const float *left, const float *right, float *out) {
-    out[0] = left[1] * right[2] - right[1] * left[2];
-    out[1] = right[0] * left[2] - left[0] * right[2];
-    out[2] = left[0] * right[1] - right[0] * left[1];
+    out[0] = left[1] * right[2] - left[2] * right[1];
+    out[1] = left[2] * right[0] - left[0] * right[2];
+    out[2] = left[0] * right[1] - left[1] * right[0];
 }
 
 // The base game (terran.exe 0x00641A50) transforms the X and Z axes,

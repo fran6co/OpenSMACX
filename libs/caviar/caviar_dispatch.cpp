@@ -17,27 +17,6 @@
 #include "caviar_io.h"
 #include "caviar_cpu.h"
 #include "vox_engine.h"
-// WORKAROUND(decl): vox_raster.h declares these too. Without this second set, VC5 gives vxs_get_box other code.
-void __cdecl caviar_shadow_contained(int x, int y, unsigned int count, const unsigned char *stream,
-    int flags);
-void __cdecl caviar_s1a_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
-    int flags);
-void __cdecl caviar_s1a_clipped(int x, int y, int z, const int *rect, unsigned int count,
-    const unsigned char *stream, int flags);
-void __cdecl caviar_s1o_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
-    int flags);
-void __cdecl caviar_s1o_clipped(int x, int y, int z, const int *rect, unsigned int count,
-    const unsigned char *stream, int flags);
-void __cdecl caviar_s2a_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
-    int flags);
-void __cdecl caviar_s2a_clipped(int x, int y, int z, const int *rect, unsigned int count,
-    const unsigned char *stream, int flags);
-void __cdecl caviar_s2o_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
-    int flags);
-void __cdecl caviar_s2o_clipped(int x, int y, int z, const int *rect, unsigned int count,
-    const unsigned char *stream, int flags);
-void __cdecl caviar_shadow_clipped(int x, int y, const int *rect, unsigned int count,
-    const unsigned char *stream, int flags);
 #include "vector.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
@@ -215,9 +194,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = edge_c->values[0] + walked.values[0];
-    walked.values[1] = walked.values[1] + edge_c->values[1];
-    walked.values[2] = edge_c->values[2] + walked.values[2];
+    walked.values[0] += edge_c->values[0];
+    walked.values[1] += edge_c->values[1];
+    walked.values[2] += edge_c->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
@@ -225,9 +204,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = walked.values[0] - edge_b->values[0];
-    walked.values[1] = walked.values[1] - edge_b->values[1];
-    walked.values[2] = walked.values[2] - edge_b->values[2];
+    walked.values[0] -= edge_b->values[0];
+    walked.values[1] -= edge_b->values[1];
+    walked.values[2] -= edge_b->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
@@ -235,9 +214,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = edge_d->values[0] + walked.values[0];
-    walked.values[1] = walked.values[1] + edge_d->values[1];
-    walked.values[2] = edge_d->values[2] + walked.values[2];
+    walked.values[0] += edge_d->values[0];
+    walked.values[1] += edge_d->values[1];
+    walked.values[2] += edge_d->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
@@ -245,9 +224,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = edge_b->values[0] + walked.values[0];
-    walked.values[1] = walked.values[1] + edge_b->values[1];
-    walked.values[2] = edge_b->values[2] + walked.values[2];
+    walked.values[0] += edge_b->values[0];
+    walked.values[1] += edge_b->values[1];
+    walked.values[2] += edge_b->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
@@ -255,9 +234,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = walked.values[0] - edge_c->values[0];
-    walked.values[1] = walked.values[1] - edge_c->values[1];
-    walked.values[2] = walked.values[2] - edge_c->values[2];
+    walked.values[0] -= edge_c->values[0];
+    walked.values[1] -= edge_c->values[1];
+    walked.values[2] -= edge_c->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
@@ -265,9 +244,9 @@ extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
     if (walked.values[1] > max_out->values[1]) max_out->values[1] = walked.values[1];
     if (walked.values[2] > max_out->values[2]) max_out->values[2] = walked.values[2];
 
-    walked.values[0] = walked.values[0] - edge_b->values[0];
-    walked.values[1] = walked.values[1] - edge_b->values[1];
-    walked.values[2] = walked.values[2] - edge_b->values[2];
+    walked.values[0] -= edge_b->values[0];
+    walked.values[1] -= edge_b->values[1];
+    walked.values[2] -= edge_b->values[2];
     if (walked.values[0] < min_out->values[0]) min_out->values[0] = walked.values[0];
     if (walked.values[1] < min_out->values[1]) min_out->values[1] = walked.values[1];
     if (walked.values[2] < min_out->values[2]) min_out->values[2] = walked.values[2];
