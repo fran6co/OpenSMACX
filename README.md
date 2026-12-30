@@ -58,37 +58,33 @@ nothing: the icon, which has no source, and the executable to check generated ta
 - Many installations have a modified `terranx.exe`. If an unmodified copy lies beside it under
   another name (`terranx_original.exe`, for example), CMake finds it by its hash. With only a
   modified one, the build still works and still compares the result with the original's hash.
-- Without a game folder only the [build with clang](#building-with-clang) works. Its program then has no icon.
+- Without a game folder only the [builds for today's systems](#building-for-todays-systems) work. The one for Windows then has no
+  icon.
 
 ### Options
 
 | Option | Meaning |
 |---|---|
 | `OPENSMACX_GAME_DIR` | folder of the original game |
-| `OPENSMACX_HISTORICAL_RECONSTRUCTION` | `ON` (default): rebuild the original. `OFF`: [build with clang](#building-with-clang) |
+| `OPENSMACX_HISTORICAL_RECONSTRUCTION` | `ON` (default): rebuild the original. `OFF`: [build for a system of today](#building-for-todays-systems) |
+| `OPENSMACX_PLATFORM` | with `OFF`: `linux` or `windows`; the default is the system you build on |
 | `OPENSMACX_ACCEPT_MICROSOFT_LICENSE` | allows the one-time download of the compilers |
 
 The build fails when the result differs from the original. After a change to the source the program is there all the same.
 Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in another folder.
 
-### Building with clang
+### Building for today's systems
 
-With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` the build uses clang-cl, lld and
-[UASM](https://github.com/Terraspace/UASM) in place of the original compilers, and compares nothing.
-`-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
+With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` clang builds the same source as a program for Linux or Windows, with SDL3
+in place of DirectX. It needs none of the original compilers and compares nothing. `OPENSMACX_PLATFORM` names
+the system when it is not the one you build on. `-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
 
 ```sh
-sudo apt install clang lld llvm cmake ninja-build python3-venv git make gcc
-cmake -B build-clang -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF \
-      -DOPENSMACX_GAME_DIR=/path/to/the/game
-cmake --build build-clang
+cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
+cmake --build build-linux
 ```
 
-`build-clang/OpenSMACX-clang.exe` is a 32-bit Windows program too, so Linux still needs Wine to run it. It is not
-identical to the original, and it is experimental: new games, some turns and the unit workshop work, and it exchanges saves
-with the original, but nobody has played it to the end. The first run builds UASM from source.
-
-It still uses the headers and libraries of Visual C++ 6.0. Configure the normal build once to install them.
+What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md).
 
 ## The source
 

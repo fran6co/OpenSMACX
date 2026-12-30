@@ -1,23 +1,10 @@
 # The game as a 32-bit Linux program, without Wine: README.md.
 #
-#   cmake -S runtime/linux -B build-linux -G Ninja
+#   cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
 #
 # It compiles the source of the game unchanged. In place of Windows it gets
 # ../sdl/ and the files here. The declarations are Wine's (package
 # libwine-dev); no code of Wine is used.
-cmake_minimum_required(VERSION 3.24)
-set(CMAKE_C_COMPILER clang CACHE STRING "")
-set(CMAKE_CXX_COMPILER clang++ CACHE STRING "")
-if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "")
-endif()
-set(CMAKE_C_FLAGS_INIT -m32)
-set(CMAKE_CXX_FLAGS_INIT -m32)
-set(VCPKG_TARGET_TRIPLET x86-linux-opensmacx)
-include(../sdl/SetupVcpkg.cmake)
-project(OpenSMACXLinux LANGUAGES CXX C)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 set(WINE_HEADERS /usr/include/wine/wine/windows CACHE PATH "The folder with Wine's windows.h")
 if(NOT EXISTS "${WINE_HEADERS}/windows.h")
     message(FATAL_ERROR "No windows.h in ${WINE_HEADERS}: install libwine-dev or set WINE_HEADERS.")
@@ -64,3 +51,4 @@ target_link_options(opensmacx PRIVATE -no-pie -fuse-ld=lld -Wl,-z,notext
     # File names: files.cpp
     -Wl,--wrap=fopen,--wrap=open,--wrap=remove,--wrap=rename)
 target_link_libraries(opensmacx PRIVATE platform)
+set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

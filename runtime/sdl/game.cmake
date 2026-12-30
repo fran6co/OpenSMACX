@@ -8,11 +8,7 @@
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(SDL_FOLDER "${CMAKE_CURRENT_LIST_DIR}")
-set(TABLES "${ROOT}/build/recovery/preparation/terrain-data")
-if(NOT EXISTS "${TABLES}")
-    message(FATAL_ERROR "Configure the normal build once: it generates the lookup tables in ${TABLES}.")
-endif()
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+include("${SDL_FOLDER}/SetupUasm.cmake")
 find_program(OBJCOPY NAMES llvm-objcopy REQUIRED)
 
 file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp" "${ROOT}/libs/jackal/*.cpp" "${ROOT}/libs/uv/*.cpp"
@@ -26,8 +22,9 @@ foreach(source IN LISTS assembly)
     file(GLOB includes CONFIGURE_DEPENDS "${folder}/*.inc")
     set(object "${CMAKE_CURRENT_BINARY_DIR}/asm/${name}.o")
     add_custom_command(OUTPUT "${object}"
-        COMMAND "${Python3_EXECUTABLE}" "${SDL_FOLDER}/assemble.py" ${ASSEMBLY_FORMAT} "${OBJCOPY}" "${source}"
-                "${object}" "-I${ROOT}/libs" "-I${ROOT}/libs/jackal" "-I${folder}" "-I${TABLES}"
+        COMMAND "${OPENSMACX_HOST_PYTHON}" "${SDL_FOLDER}/assemble.py" ${ASSEMBLY_FORMAT}
+                "${OPENSMACX_TOOLCHAIN}/uasm/uasm" "${OBJCOPY}" "${source}" "${object}"
+                "-I${ROOT}/libs" "-I${ROOT}/libs/jackal" "-I${folder}" "-I${OPENSMACX_TABLES_DIR}"
         DEPENDS "${source}" ${includes} "${SDL_FOLDER}/assemble.py"
         VERBATIM)
     list(APPEND assembled "${object}")
@@ -43,19 +40,25 @@ foreach(folder cmake/vc6-include game libs libs/jackal libs/uv libs/caviar libs/
     target_compile_options(game PRIVATE "-iquote${ROOT}/${folder}")
 endforeach()
 target_include_directories(game PRIVATE "${SDL_FOLDER}/include")
-target_compile_options(game PRIVATE "-iquote${TABLES}"
+target_compile_options(game PRIVATE "-iquote${OPENSMACX_TABLES_DIR}"
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstring>"
     "SHELL:-include ${SDL_FOLDER}/include/prelude.h"
     -fms-extensions -fasm-blocks -Wno-c++11-narrowing -w
     # clang then reads the source as VC6 did. The C library's headers must not
     # expect GCC's inline functions from it.
     "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++11;-fms-compatibility;-fms-compatibility-version=19.20;-U__OPTIMIZE__>"
-    # As in cmake/toolchain/clang-cl.cmake: what VC6 does without being asked.
+    # What VC6 does without being asked:
+    # - signed numbers wrap, pointers of any type may name the same object, and `this` may be null;
+    # - ten functions with a result can end without one, and their callers ignore it.
+    # The game also reads some variables that it never set, as WinMain does with DirectDraw=0. clang may do anything
+    # then, so it sets them to zero.
     -fwrapv -fno-strict-aliasing -fno-delete-null-pointer-checks -ftrivial-auto-var-init=zero
     "SHELL:-Xclang -fno-strict-return")
 target_compile_definitions(game PRIVATE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
-# For the reasons see game/CMakeLists.txt.
+# Midi::load returns a variable that it did not set. VC6 finds the filename pointer there and stops; any value but zero
+# does the same.
 set_property(SOURCE "${ROOT}/game/sound.cpp" PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
+# Sets the header of a save, which game_data leaves unset.
 set_property(SOURCE "${ROOT}/game/game.cpp" PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
 
 file(GLOB sdl CONFIGURE_DEPENDS "${SDL_FOLDER}/*.cpp")

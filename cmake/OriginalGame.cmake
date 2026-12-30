@@ -56,7 +56,7 @@ if(OPENSMACX_HISTORICAL_RECONSTRUCTION AND NOT any_image)
     message(FATAL_ERROR
         "The original cannot be rebuilt without its icon. Give the folder of the game with\n"
         "  -DOPENSMACX_GAME_DIR=/path/to/the/game\n"
-        "or build without it, with clang-cl: -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF")
+        "or build it for a system of today, which needs no files: -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF")
 endif()
 
 # The icon is the one part of the executable that has no source.

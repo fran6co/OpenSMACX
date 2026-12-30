@@ -189,60 +189,46 @@ target_link_options(OpenSMACX PRIVATE
 
 set_target_properties(OpenSMACX PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 
-if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
-    # LINK sorts identical functions with its C runtime's qsort, so the runtime of
-    # June 1998 decides which copy survives. It is used for LINK alone.
-    set(link_dir "${PROJECT_BINARY_DIR}/vc6-link-runtime")
-    foreach(tool LINKCRT/MSVCRT.DLL BIN/LINK.EXE BIN/MSPDB60.DLL BIN/CVTRES.EXE)
-        get_filename_component(name "${tool}" NAME)
-        configure_file("${VC6_ROOT}/${tool}" "${link_dir}/${name}" COPYONLY)
-        set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/${name}")
-    endforeach()
-    target_link_options(OpenSMACX PRIVATE --vc6-link-runtime)
+# LINK sorts identical functions with its C runtime's qsort, so the runtime of
+# June 1998 decides which copy survives. It is used for LINK alone.
+set(link_dir "${PROJECT_BINARY_DIR}/vc6-link-runtime")
+foreach(tool LINKCRT/MSVCRT.DLL BIN/LINK.EXE BIN/MSPDB60.DLL BIN/CVTRES.EXE)
+    get_filename_component(name "${tool}" NAME)
+    configure_file("${VC6_ROOT}/${tool}" "${link_dir}/${name}" COPYONLY)
+    set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/${name}")
+endforeach()
+target_link_options(OpenSMACX PRIVATE --vc6-link-runtime)
 
-    # The shipped program was changed after it was linked. The same steps turn
-    # OpenSMACX.exe, which stays as LINK wrote it, into OpenSMACX.patched.exe:
-    # - RECOVERY_IMAGE_PATCH lines in the source: instructions overwritten with nops.
-    # - Both headers record 1999-12-20 20:30:55 UTC.
-    # - The resources end with this piece of an ownership notice.
-    # - protect_imports.py: the import table was rewritten.
-    # A patch that does not fit is only reported here; the comparison then fails.
-    set(program "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
-    add_custom_command(TARGET OpenSMACX POST_BUILD
-        COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
-                --root "${PROJECT_SOURCE_DIR}"
-                --exe "$<TARGET_FILE:OpenSMACX>"
-                --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
-                --out "${program}"
-                --pe-timestamp 0x385e91ff
-                --resource-tail "property of their respective owners"
-                --summary --warn-only
-        COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
-                "${program}"
-                "${program}"
-        BYPRODUCTS "${program}"
-        COMMENT "Applying the declared post-link image patches"
-        VERBATIM)
+# The shipped program was changed after it was linked. The same steps turn
+# OpenSMACX.exe, which stays as LINK wrote it, into OpenSMACX.patched.exe:
+# - RECOVERY_IMAGE_PATCH lines in the source: instructions overwritten with nops.
+# - Both headers record 1999-12-20 20:30:55 UTC.
+# - The resources end with this piece of an ownership notice.
+# - protect_imports.py: the import table was rewritten.
+# A patch that does not fit is only reported here; the comparison then fails.
+set(program "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
+add_custom_command(TARGET OpenSMACX POST_BUILD
+    COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
+            --root "${PROJECT_SOURCE_DIR}"
+            --exe "$<TARGET_FILE:OpenSMACX>"
+            --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
+            --out "${program}"
+            --pe-timestamp 0x385e91ff
+            --resource-tail "property of their respective owners"
+            --summary --warn-only
+    COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
+            "${program}"
+            "${program}"
+    BYPRODUCTS "${program}"
+    COMMENT "Applying the declared post-link image patches"
+    VERBATIM)
 
-    add_custom_target(check_original ALL
-        COMMAND "${CMAKE_COMMAND}" -DFILE=${program} -DEXPECTED=${OPENSMACX_ORIGINAL_SHA256}
-                -P "${PROJECT_SOURCE_DIR}/cmake/CheckHash.cmake"
-        DEPENDS OpenSMACX
-        COMMENT "Comparing with the original"
-        VERBATIM)
-else()
-    # Not to be taken for the original.
-    set_target_properties(OpenSMACX PROPERTIES OUTPUT_NAME OpenSMACX-clang)
-    set(program "$<TARGET_FILE:OpenSMACX>")
-    # Midi::load returns a variable that it did not set. VC6 finds the filename
-    # pointer there and stops; any value but zero does the same.
-    set_property(SOURCE sound.cpp APPEND PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
-    # Sets the header of a save, which game_data leaves unset.
-    target_sources(OpenSMACX PRIVATE fwrite_workaround.cpp)
-    set_property(SOURCE game.cpp APPEND PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
-    # Keeps one copy of ~Dialogs for the units that only call it (dialogs.h).
-    set_property(SOURCE apopup.cpp APPEND PROPERTY COMPILE_OPTIONS /Ob0)
-endif()
+add_custom_target(check_original ALL
+    COMMAND "${CMAKE_COMMAND}" -DFILE=${program} -DEXPECTED=${OPENSMACX_ORIGINAL_SHA256}
+            -P "${PROJECT_SOURCE_DIR}/cmake/CheckHash.cmake"
+    DEPENDS OpenSMACX
+    COMMENT "Comparing with the original"
+    VERBATIM)
 
 # Starts the program in the game's folder, where it also keeps its settings and
 # saved games. Nothing is copied there.

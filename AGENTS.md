@@ -34,10 +34,10 @@ identical to the original game.
 - New or longer names in a shared header can move the whole link even when no code changes. See
   `recovery/MATCHING_GUIDE.md`, section 2.5.
 
-- The source also compiles with clang-cl (`cmake/toolchain/clang-cl.cmake`), but only VC6 shows what is right. Keep it
+- The source also compiles with clang (`runtime/sdl/game.cmake`), but only VC6 shows what is right. Keep it
   compiling: declare a loop variable in front of the loop when it is used later, cast `c ? "A" : "B"` to `char *` where
   a parameter needs it, declare functions before their use. An edit for clang must keep the VC6 build identical; where
-  none does, use an option for that file in the clang build (`game/CMakeLists.txt`), never an `#ifdef`.
+  none does, use an option for that file in the clang build (`runtime/sdl/game.cmake`), never an `#ifdef`.
 
 ## Commands
 
@@ -51,7 +51,7 @@ uv run recover check-claims --summary                 # no annotated function lo
 uv run recover inspect <address> --image .opensmacx/game/terranx_original.exe --callers
 uv run python recovery/tools/fe.py <unit> <address>   # one function against the original
 uv run pytest
-cmake -B build-clang -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF && cmake --build build-clang
+cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF && cmake --build build-linux
 ```
 
 Set `XDG_RUNTIME_DIR` to an existing folder; without it Wine can print an error that makes a compile fail. Do not edit
