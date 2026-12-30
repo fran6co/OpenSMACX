@@ -1,8 +1,16 @@
-// What the inline assembly of this library asks of the x87 FPU, for the C++ in this folder.
+// What the inline assembly of this library asks of the x87 FPU, for the C++ in this folder. The assembly works with 24
+// bits and rounds towards zero.
 
 typedef unsigned __int64 Bits;
 
-// dividend / divisor with 24 bits, rounded towards zero. The divisor is positive.
+// The first 24 bits of a number that is not zero.
+static double first_bits(Bits number) {
+    int dropped = 0;
+    while (number >> dropped >= 1 << 24) dropped++;
+    return (double)(__int64)(number >> dropped << dropped);
+}
+
+// dividend / divisor. The divisor is positive.
 //
 // A double has more bits, but its last one can be rounded up, and then the other 24 bits can be wrong too. So this
 // divides integers: the dividend with 63 bits by at most 31 leaves at least 32.
@@ -14,11 +22,28 @@ double fpu_divide(int dividend, int divisor) {
         rest <<= 1;
         scale /= 2;
     }
-    Bits quotient = rest / (unsigned int)divisor;
-    int dropped = 0;
-    while (quotient >> dropped >= 1 << 24) dropped++;
-    const double value = (double)(__int64)(quotient >> dropped << dropped) * scale;
+    const double value = first_bits(rest / (unsigned int)divisor) * scale;
     return dividend < 0 ? -value : value;
+}
+
+// value * factor. The value comes from fpu_divide, is positive and at most 1. The product of its 24 bits with 32 more
+// can be too long for a double, but not for an integer.
+double fpu_multiply(double value, int factor) {
+    if (factor == 0) return 0;
+    double scale = 1;
+    while (value < 1 << 23) {
+        value *= 2;
+        scale /= 2;
+    }
+    const Bits size = factor < 0 ? -(__int64)factor : factor;
+    const double product = first_bits((Bits)value * size) * scale;
+    return factor < 0 ? -product : product;
+}
+
+// FISTP with 32 bits: what does not fit becomes the smallest number.
+int fpu_store_int(double value) {
+    if (value > -2147483649.0 && value < 2147483648.0) return (int)value;
+    return (int)0x80000000;
 }
 
 // FISTP with 16 bits: what does not fit becomes the smallest number.

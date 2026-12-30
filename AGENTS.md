@@ -24,7 +24,7 @@ identical to the original game.
   instructions or shapes that VC6 never emits. A C++ function keeps its C++ around a minimal `__asm` block; a whole
   assembly routine is a `__declspec(naked)` function. Write real mnemonics, never `_emit` or copied machine code, and
   name the evidence in a short comment. Put the block in a file in `assembly/` and include it where it belongs; the
-  evidence stays in the C++ file. `libs/jackal/texture.cpp` still has its own inside.
+  evidence stays in the C++ file.
 - The `portable/` folders say in C++ what the assembly says, for every build but the VC6 one (`OPENSMACX_PORTABLE`,
   `cmake/Portable.cmake`): whole assembly files, and the blocks in `assembly/` under the same names. They follow the
   assembly block by block and keep its bugs. A change in one belongs in the other.

@@ -20,7 +20,7 @@ target_include_directories(game_options INTERFACE "${SDL_FOLDER}/include")
 target_compile_options(game_options INTERFACE "-iquote${OPENSMACX_TABLES_DIR}"
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstring>"
     "SHELL:-include ${SDL_FOLDER}/include/prelude.h"
-    -fms-extensions -fasm-blocks -Wno-c++11-narrowing -w
+    -fms-extensions -Wno-c++11-narrowing -w
     # clang then reads the source as VC6 did. The C library's headers must not
     # expect GCC's inline functions from it.
     "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++11;-fms-compatibility;-fms-compatibility-version=19.20;-U__OPTIMIZE__>"
