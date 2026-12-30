@@ -1132,80 +1132,79 @@ void TutWin::tour() {
         if (fungus_x >= 0 && !tut_map("TOURFUNGUS", fungus_x, fungus_y, -1, 0, 2, -1, -1)) {
             goto tour_cleanup;
         }
-        goto tour_menu;
-    }
 
-    if (!tut_map("TOURMAP",
-                 ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
-                 ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
-                 -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (wet_x >= 0 && dry_x >= 0) {
-        if (!tut_map("TOURRAIN", wet_x, wet_y, -1, 0, 2, -1, -1)) {
+    } else {
+        if (!tut_map("TOURMAP",
+                     ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
+                     ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
+                     -1, 0, 2, -1, -1)) {
             goto tour_cleanup;
         }
-        for (index = 2; index >= 0; index--) {
-            if (rain_kind[index] >= 0) {
-                clear();
-                says("TOURRAIN");
-                switch (index) {
-                case 0:
-                    says(wettest ? "DRY" : "DRY2");
-                    break;
-                case 1:
-                    says("MOD");
-                    break;
-                case 2:
-                    says("WET");
-                    break;
-                }
-                if (!tut_map(StringTemp, rain_x[index], rain_y[index], -1, 0, 2, -1, -1)) {
-                    goto tour_cleanup;
+        if (wet_x >= 0 && dry_x >= 0) {
+            if (!tut_map("TOURRAIN", wet_x, wet_y, -1, 0, 2, -1, -1)) {
+                goto tour_cleanup;
+            }
+            for (index = 2; index >= 0; index--) {
+                if (rain_kind[index] >= 0) {
+                    clear();
+                    says("TOURRAIN");
+                    switch (index) {
+                    case 0:
+                        says(wettest ? "DRY" : "DRY2");
+                        break;
+                    case 1:
+                        says("MOD");
+                        break;
+                    case 2:
+                        says("WET");
+                        break;
+                    }
+                    if (!tut_map(StringTemp, rain_x[index], rain_y[index], -1, 0, 2, -1, -1)) {
+                        goto tour_cleanup;
+                    }
                 }
             }
         }
-    }
-    if (alt_x >= 0 && peak_x >= 0
-        && !tut_map("TOURALT", alt_x, alt_y, -1, 0, 2, peak_x, peak_y)) {
-        goto tour_cleanup;
-    }
-    if (two_rock_x >= 0
-        && !tut_map("TOURTWOROCK", two_rock_x, two_rock_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (one_rock_x >= 0
-        && !tut_map("TOURONEROCK", one_rock_x, one_rock_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (flat_x >= 0 && !tut_map("TOURFLAT", flat_x, flat_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (site_x <= 0) {
-        site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-        site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-    }
-    if (!tut_map("TOURFOREST", site_x, site_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (!tut_map("TOURREVIEW", site_x, site_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    if (!tut_map("TOURADVANCED", site_x, site_y, -1, 0, 2, -1, -1)) {
-        goto tour_cleanup;
-    }
-    reset();
-    tour_running_ = 0;
-    tut_map("TOURFORMDONE", site_x, site_y, -1, 0, 2, -1, -1);
+        if (alt_x >= 0 && peak_x >= 0
+            && !tut_map("TOURALT", alt_x, alt_y, -1, 0, 2, peak_x, peak_y)) {
+            goto tour_cleanup;
+        }
+        if (two_rock_x >= 0
+            && !tut_map("TOURTWOROCK", two_rock_x, two_rock_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        if (one_rock_x >= 0
+            && !tut_map("TOURONEROCK", one_rock_x, one_rock_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        if (flat_x >= 0 && !tut_map("TOURFLAT", flat_x, flat_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        if (site_x <= 0) {
+            site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+            site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+        }
+        if (!tut_map("TOURFOREST", site_x, site_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        if (!tut_map("TOURREVIEW", site_x, site_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        if (!tut_map("TOURADVANCED", site_x, site_y, -1, 0, 2, -1, -1)) {
+            goto tour_cleanup;
+        }
+        reset();
+        tour_running_ = 0;
+        tut_map("TOURFORMDONE", site_x, site_y, -1, 0, 2, -1, -1);
 tour_cleanup:
-    desktop_update();
-    tour_running_ = 0;
-    reset();
-    return;
+        desktop_update();
+        tour_running_ = 0;
+        reset();
+        return;
 
-    // Written after the cleanup: the image's literals for this block follow
-    // TOURFORMDONE although the block is laid out first.
-tour_menu:
+        // Written after the cleanup: the image's literals for this block follow
+        // TOURFORMDONE although the block is laid out first.
+    }
     if (WorldClimateWindowEnabled) {
         WorldClimateWorldWin.show_all();
     }
