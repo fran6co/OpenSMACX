@@ -7,10 +7,6 @@ This proves compiler placement only; original layout expectations need evidence.
 """
 
 import struct
-from functools import lru_cache
-from typing import NamedTuple
-
-from match_recovery.pe_coff import Coff
 
 
 class Cursor:
@@ -87,60 +83,3 @@ def _fields(data: bytes) -> tuple[dict, dict, list]:
             raise ValueError(f"unsupported CodeView field leaf {leaf:#x}")
         cursor.padding()
     return members, member_types, bases
-
-
-def _unqualified_type(type_index: int, records: list) -> int | None:
-    """Follow only validated const/volatile wrappers, never pointer targets."""
-    visited = set()
-    while type_index not in visited:
-        visited.add(type_index)
-        index = type_index - 0x1000
-        if not 0 <= index < len(records) or records[index][0] != 0x1001:
-            return type_index
-        cursor = Cursor(records[index][1].data[2:])
-        try:
-            target, attributes = cursor.number("<I"), cursor.number("<H")
-            cursor.padding()
-            if attributes & ~3 or cursor.at != len(cursor.data):
-                return None
-        except ValueError:
-            return None
-        type_index = target
-    return None  # A cycle cannot establish an embedded class type.
-
-
-def _type_records(obj: Coff):
-    """Read the standalone type stream shared by class and object observers."""
-    sections = [section for section in obj.sections if section.name == ".debug$T"]
-    if len(sections) != 1 or any(section.name == ".debug$P" for section in obj.sections):
-        refusal = getattr(obj, "debug_type_twin_refusal", None)
-        raise ValueError("requires one standalone CodeView type section"
-                         + (f" (debug-typed twin refused: {refusal})" if refusal else ""))
-    return _parse_types(bytes(sections[0].data))
-
-
-class _TypeRecord(NamedTuple):
-    data: bytes
-
-
-@lru_cache(maxsize=8)
-def _parse_types(data: bytes):
-    """Reuse only immutable standalone records. Each observer owns its cursor."""
-    cursor = Cursor(data)
-    if cursor.number("<I") != 2:
-        raise ValueError("unsupported CodeView type signature")
-    records = []
-    while cursor.at < len(cursor.data):
-        size = cursor.number("<H")
-        if size < 2:
-            raise ValueError("invalid CodeView type length")
-        record = Cursor(cursor.take(size))
-        leaf = record.number("<H")
-        # Imported/precompiled types change the type-index context. A local
-        # definition beside such a record is not standalone evidence. Apply
-        # this boundary to both class and data observers, before returning an
-        # index that either could mistake for a complete type stream.
-        if leaf in (0x0013, 0x0014, 0x0016, 0x100E, 0x1501, 0x1509, 0x1515):
-            raise ValueError("requires standalone CodeView types, not PCH or type servers")
-        records.append((leaf, _TypeRecord(record.data)))
-    return tuple(records)

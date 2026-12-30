@@ -333,15 +333,3 @@ def arity(mangled: str) -> int | None:
     if arguments == ["X"]:
         return 0                       # `void` is no arguments
     return len(arguments)
-
-
-# SIGNATURE PARTS, for one question only: does a corrected emitted symbol
-# differ from the current one in nothing but return type, calling convention
-# or static storage? Still not a demangler. The argument list is compared as
-# text, which is sound only when the return types put no NAME into MSVC's
-# name back-reference table (and no callback argument into the argument
-# table): a written-out `PAVFoo@@` return shifts every later `V2@` in the
-# arguments. Those returns are reported as unsound, never compared.
-_MEMBER_ACCESS = {**{code: "private" for code in "ABCDEF"},
-                  **{code: "protected" for code in "IJKLMN"},
-                  **{code: "public" for code in "QRSTUV"}}
