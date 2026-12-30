@@ -176,7 +176,7 @@ Status: Complete
 Purpose: Release every entry in the list, notifying the owner about each
          payload before destroying the payload and its entry.
 // ORIGINAL: 0x00402970 StringStruct::remove_all 0x00402970-0x004029E3 FILE BYTE_EXACT
-// compile_context game/stringstruct.cpp
+// compile_context libs/jackal/stringstruct.cpp
 // symbol    ?remove_all@?$ClassList@VStringStruct@@@@QAEXXZ
 // body      libs/jackal/stringstruct.h
 // size      115 bytes

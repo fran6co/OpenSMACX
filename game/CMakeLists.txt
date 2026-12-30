@@ -1,7 +1,11 @@
 # Alpha Centauri itself. The order of the sources is the order LINK places them
 # in, so it is part of matching the original.
+# The files from libs/jackal are library source by the Mac build, whose link has
+# them (stringstruct.cpp excepted: its class is Jackal's) among the library's
+# objects. The Windows game compiled them itself, with its own options and in
+# these places.
 set(GAME_SOURCES
-    stringstruct.cpp
+    "${PROJECT_SOURCE_DIR}/libs/jackal/stringstruct.cpp"
     amenu.cpp
     amovie.cpp
     apopup.cpp
@@ -50,8 +54,8 @@ set(GAME_SOURCES
     vehdraw.cpp
     worldwin.cpp
     node.cpp
-    sounddevice.cpp
-    sound.cpp
+    "${PROJECT_SOURCE_DIR}/libs/jackal/sounddevice.cpp"
+    "${PROJECT_SOURCE_DIR}/libs/jackal/sound.cpp"
     terraforming_actions.cpp
     console_commands.cpp
     alphanet.cpp
@@ -104,8 +108,8 @@ set(GAME_SOURCES
     game_calendar.cpp
     map.cpp
     zoom.cpp
-    gamma.cpp
-    multidebug.cpp
+    "${PROJECT_SOURCE_DIR}/libs/jackal/gamma.cpp"
+    "${PROJECT_SOURCE_DIR}/libs/jackal/multidebug.cpp"
     # Two original objects left only their count in the Rich header, as the usual
     # precompiled header sources do; these two are inferred from it. Jackal's is
     # here because LINK takes from a library only the objects something asks for.
@@ -136,7 +140,7 @@ endforeach()
 # The image emits ??_GHeapNew behind ClassList<StringStruct>::add, which VC6 does
 # only when the headers come from a precompiled header. That it ends at
 # graphicwin.h follows from the position alone (recovery/COMPILER_EVIDENCE.md).
-set_property(SOURCE stringstruct.cpp APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
+set_property(SOURCE "${PROJECT_SOURCE_DIR}/libs/jackal/stringstruct.cpp" APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
 
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp"
     APPEND PROPERTY COMPILE_OPTIONS "/Gy")

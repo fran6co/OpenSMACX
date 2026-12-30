@@ -17,18 +17,16 @@
  */
 #pragma once
 
-// The game entities JACKAL.LIB references directly. In the image these are the
-// library's only references into game objects that are not COMDAT copies of
-// inline functions:
+// What JACKAL.LIB takes from the objects that were linked with the game. In the
+// image these are its only references outside the library that are not COMDAT
+// copies of inline functions:
 // - ExitTurnLoop (0x009B2068, the game's bss): Net's send paths set it.
-// - WinBubbleWindow (0x009B22F0, the game's MultiDebug window): Win::on_char
-//   toggles it on the "mdebug" key sequence.
+// - WinBubbleWindow (0x009B22F0, a MultiDebug window): Win::on_char toggles it
+//   on the "mdebug" key sequence.
 // - The sound module (Sound, VoiceRx/VoiceTx, VideoSoundState, Wave_Device
-//   and WaveOutput, get_sound_version). The game defines it, and
-//   JACKAL.LIB is compiled against the same sound.h / sound device.h; the
-//   image's own "sound header files used by jackal" checks say so.
-// Jackal sources that need them include this header rather than the game's
-// headers wholesale.
+//   and WaveOutput, get_sound_version). Its own "sound header files used by
+//   jackal" checks say that both sides are compiled against the same headers.
+// The last two are Jackal's source as well (see game/CMakeLists.txt).
 #include "sound.h"
 #include "wave_device.h"
 #include "multidebug.h"

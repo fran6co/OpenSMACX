@@ -123,3 +123,13 @@ class Midi : public Sound {
  protected:
   unsigned char field_54_; // Original clears exactly one byte, leaving55..57 alone.
 };
+
+// Changes load/unload only. The Mac build has it in the library, next to Midi;
+// the faction music in the game derives from it.
+// Original4C8460 stages Midi66E538 before Ambience66E664; both endat58.
+class Ambience : public Midi {
+ public:
+  Ambience();
+  int load(const char *filename);
+  int unload();
+};

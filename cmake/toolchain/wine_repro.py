@@ -27,16 +27,18 @@ VIEW_NAMES = {"libs/jackal": "src/jackal", "libs/caviar": "src/caviar", "libs/uv
 SDK_NAME = "sdkinc"
 
 
-# These headers are part of the libraries, but the order holds only when VC6
-# finds them in the folder it searches first.
+# These files are part of the libraries, but the order holds only when VC6 finds
+# them in the folder it searches first.
 VIEW_FILES = {
     "cmake/vc6-include/vc6_compat.h": "src/vc6_compat.h",
     **{f"libs/caviar/{name}.h": f"src/{name}.h" for name in (
         "caviar_projection", "caviar_projection_state", "caviar_render_types")},
+    **{f"libs/jackal/{name}.cpp": f"src/{name}.cpp" for name in (
+        "gamma", "multidebug", "sound", "sounddevice", "stringstruct")},
     **{f"libs/jackal/{name}.h": f"src/{name}.h" for name in (
-        "apopup", "caviar", "crt_random", "general", "header_io", "labels", "multidebug", "name_table",
-        "popup", "rectangle_operations", "sound", "sounddevice", "stdafx",
-        "string_table", "strings", "table_storage", "time", "vector", "voice", "wave", "wave_device")}}
+        "apopup", "caviar", "crt_random", "gamma", "general", "header_io", "labels", "midi", "multidebug",
+        "name_table", "popup", "rectangle_operations", "sound", "sounddevice", "stdafx", "string_table",
+        "strings", "table_storage", "time", "vector", "voice", "wave", "wave_device", "word_state")}}
 SEARCHED_FIRST = "cmake/vc6-include", "game"
 
 

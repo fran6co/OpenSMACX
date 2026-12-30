@@ -57,7 +57,7 @@ target_compile_options(game PRIVATE "-iquote${OPENSMACX_TABLES_DIR}"
 target_compile_definitions(game PRIVATE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
 # Midi::load returns a variable that it did not set. VC6 finds the filename pointer there and stops; any value but zero
 # does the same.
-set_property(SOURCE "${ROOT}/game/sound.cpp" PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
+set_property(SOURCE "${ROOT}/libs/jackal/sound.cpp" PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
 # Sets the header of a save, which game_data leaves unset.
 set_property(SOURCE "${ROOT}/game/game.cpp" PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
 

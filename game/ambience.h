@@ -36,14 +36,6 @@ void __cdecl ambience_veh(int vehicle_id);
  * Original allocation sizes, constructor stores and event accesses establish
  * the differing subclass tails; no copied table or opaque base storage is used.
  */
-// Original4C8460 stages Midi66E538 before Ambience66E664; both endat58.
-class Ambience : public Midi {
- public:
-  Ambience();
-  int load(const char *filename);
-  int unload();
-};
-
 // RECOVERY_GENERATED_MEMBER: v1 complete_destructor 0x004483C0 0x004483C5 ??1FactionAmbience@@UAE@XZ 0x004471F0
 // RECOVERY_GENERATED_MEMBER: v1 deleting_destructor 0x00448390 0x004483B1 ??_GFactionAmbience@@UAEPAXI@Z 0x004471F0
 class FactionAmbience : public Ambience {
