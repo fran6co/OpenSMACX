@@ -18,33 +18,14 @@
 #include "stdafx.h"
 #include "basepop.h"
 
-// Application-region pieces of JACKAL.LIB's BasePop:
-// - BasePop::add_asterisk_item (0x0059D230) lies between the game's Path and
-//   PopMenu objects, far from BasePop's library member
-//   (libs/jackal/basepop.cpp, 0x00600860..). The original was a header-inline
-//   COMDAT; it stays out of line in this application unit until the header
-//   form is restored.
-// - Its "*" marker lives in the game's .data (0x006900C4), not in Jackal's.
-
-// Pinned 0x006900C4 bytes are writable .data `2A 00`; only the observed two bytes are asserted. Old symbol/capacity/whole-use identity remain unknown pending native COFF object binding.
-// RECOVERY_OBJECT: v1 0x006900C4 ?BasePopItemMarkerText@@3PADA
-char BasePopItemMarkerText[2] = {'*', '\0'};
+// One method that lies between the game's path.cpp and popmenu.cpp, far from
+// Jackal's basepop.cpp. PopMenu::exec turns an item with the text "*" into a
+// separator, so it was probably PopMenu's. Its code would also fit at the top of
+// popmenu.cpp, but the number of objects in the Rich header asks for a file of
+// its own.
 
 /*
-Purpose: Add one fixed item to the Dialogs at 0x21d0.
-
-             push -2 / push 0x6900c4 / add ecx,0x21d0
-             call ?item@Dialogs@@QAEHPADH@Z / ret
-
-         A tail call in everything but name: the callee cleans its own two
-         arguments and this function cleans none, so its `ret` carries the
-         callee's result straight out.
-
-         -2 is the index. It is not a count or a flag, and it is negative,
-         which is the sort of thing that gets "tidied" to 2 or 0 by someone
-         reading quickly.
-
-
+Purpose: Add a separator line: an item with the text "*".
 // ORIGINAL: 0x0059D230 sub_59d230 0x0059D230-0x0059D243 BYTE_EXACT
 // symbol    ?add_asterisk_item@BasePop@@QAEHXZ
 // size      19 bytes
@@ -57,5 +38,5 @@ Return Value: whatever Dialogs::item returns
 Status: Complete
 */
 int BasePop::add_asterisk_item() {
-    return item(BasePopItemMarkerText, -2);
+    return item("*", -2);
 }
