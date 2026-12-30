@@ -28,7 +28,6 @@ enum CombatMoveWeight {
 #include "stack_query.h"
 #include "terraforming.h"
 #include "netmsg.h"
-#include "enemy.h"
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
@@ -4042,19 +4041,6 @@ base_attack:
     return -3;
 }
 
-// WORKAROUND(inline): the Mac twin calls xrange at the radius scan, but the image's
-// expansion there (0x56AE4D-0x56AE6F) stores each arm to x separately and adds into the
-// bounds register (`add ecx,eax`); the header xrange (its out-of-line body 0x48BEE0 is
-// exact) expands with one `add eax,ecx`. This flat-first early-return spelling of the same
-// wrap reproduces the image's blocks; the original's spelling at this site is unknown.
-inline int __cdecl planet_buster_xrange(int x) {
-    if (MapIsFlat & 1) return x;
-    const int longitude_bounds = MapLongitudeBounds;
-    if (x < 0) return x + longitude_bounds;
-    if (x >= longitude_bounds) return x - longitude_bounds;
-    return x;
-}
-
 // ORIGINAL: 0x0056A8A0 ?enemy_planet_buster@@YAHH@Z 0x0056A8A0-0x0056B31A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/0056a8a0.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?enemy_planet_buster@@YAHH@Z
@@ -4174,7 +4160,8 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
             }
             score = 0;
             for (int i = 0; i < blast_radius; i++) {
-                int x = planet_buster_xrange(Bases[base_id].x + RadiusOffsetX[i]);
+                int column = Bases[base_id].x + RadiusOffsetX[i];
+                int x = wrap_map_x(column);
                 y = Bases[base_id].y + RadiusOffsetY[i];
                 if (!on_map(x, y)) {
                     continue;
