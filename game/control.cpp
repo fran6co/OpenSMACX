@@ -109,15 +109,6 @@
 #include "video.h"
 #include "veh_visible.h"
 
-// WORKAROUND(decl): unidentified inline helper taking the tile coordinates
-// as parameters. The image copies x and y into fresh registers before the
-// base_who/airbase tile test (0x00525941..0x00525984); only an inline call
-// with (x, y) parameters reproduces that, the open-coded test computes the
-// tile address in place. Original name and home are unknown.
-static inline BOOL turn_air_unit_unsheltered(int x, int y) {
-    return base_who(x, y) < 0 && !(bit_at(x, y) & BIT_AIRBASE);
-}
-
 // The two reactor clamps inside apply_aircraft_attrition call range at
 // 0x525A36 and 0x525A92, while the enclosing health clamps expand in
 // turn_upkeep.
@@ -3289,15 +3280,18 @@ void __cdecl turn_upkeep() {
         // Air units with limited range burn fuel away from airbases.
         if (get_triad(vehicle_id) == TRIAD_AIR
             && Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
-            && veh_moves(vehicle_id)
-            && turn_air_unit_unsheltered(Vehs[vehicle_id].x, Vehs[vehicle_id].y)
-            && !stack_check(vehicle_id, 6, ABL_CARRIER, -1, -1)) {
-            if (Vehs[vehicle_id].terraforming_turns
-                < Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range - 1) {
-                Vehs[vehicle_id].terraforming_turns++;
-                return;
+            && veh_moves(vehicle_id)) {
+            const int x = Vehs[vehicle_id].x;
+            const int y = Vehs[vehicle_id].y;
+            if (base_who(x, y) < 0 && !(bit_at(x, y) & BIT_AIRBASE)
+                && !stack_check(vehicle_id, 6, ABL_CARRIER, -1, -1)) {
+                if (Vehs[vehicle_id].terraforming_turns
+                    < Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range - 1) {
+                    Vehs[vehicle_id].terraforming_turns++;
+                    return;
+                }
+                apply_aircraft_attrition(vehicle_id, false);
             }
-            apply_aircraft_attrition(vehicle_id, false);
         }
     }
 

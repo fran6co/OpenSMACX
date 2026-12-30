@@ -5218,20 +5218,6 @@ void __cdecl make_gift(int giver, int receiver) {
 
 }
 
-// vector_dist without x_dist's wrap; only its two abs calls survive.
-// WORKAROUND(inline): vector_dist(dx, dy) evaluates both deltas before the
-// first abs (2 rows). Measured 2026-11-20: map.h's vector_dist(int, int) with
-// its y (or both) parameters left unassigned retires this twin (the image's
-// sub/abs/sub/abs) but loses 18 (21) exact four-argument users (base_find x3,
-// give_a_base, attack_from, quick_zoc, Path::sensors, ...).
-static inline int flat_vector_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
-    int x_distance = abs(x_point_a - x_point_b);
-    int y_distance = abs(y_point_a - y_point_b);
-    int largest = max(x_distance, y_distance);
-    int smallest = min(x_distance, y_distance);
-    return largest - ((((y_distance + x_distance) >> 1) - smallest + 1) >> 1);
-}
-
 /*
 Purpose: Should faction a1 refuse to honour faction a2's withdrawal
          demand: gate on the pair's 0x800000 treaty word, then scan the
@@ -5275,8 +5261,7 @@ int __cdecl dont_withdrawal(int faction_id, int against_id) {
         }
         const int target_y = Bases[base_idx].y;
         const int target_x = Bases[base_idx].x;
-        // Unwrapped vector_dist, inlined; its result is never read.
-        flat_vector_dist(target_x, target_y, x, y);
+        cursor_dist(target_x, target_y, x, y); // the result is never read
         if (whose_territory(faction_id, x, y, 0, 0) != against_id) {
             continue;
         }
