@@ -46,7 +46,7 @@
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "pulldown.h"
 #include "reportwin.h"
-#include "messagewin.h"
+#include "technology.h"
 #include "base.h"
 #include "alpha.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
@@ -85,7 +85,7 @@
 #include "veh.h"
 #include "strings.h"
 #include "interface_fonts.h"
-#include "technology.h"
+#include "messagewin.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.

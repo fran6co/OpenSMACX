@@ -1,7 +1,6 @@
 #include "sprite.h"
 #include "heap.h"
 #include "general.h"
-#include <new>
 #include <stdlib.h>
 
 // Keep the allocator implementation separate so Sprite and Texture retain
@@ -111,7 +110,6 @@ int TexHeap::configure(int count) {
     // Actual address alignment, not an executable address or self offset.
     unsigned int cursor = ((unsigned int)base_ & ~(TexHeapAlignment - 1))
                      + TexHeapAlignment;
-    new (blocks_[0]) Heap(*this, 0);
     blocks_[0]->err_flags_ = 1;
     blocks_[0]->base_ = base_;
     blocks_[0]->current_ = base_;
@@ -131,7 +129,6 @@ int TexHeap::configure(int count) {
             capacity_ = 0;
             return 4;
         }
-        new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
         blocks_[index]->base_ = (void *)cursor;
         blocks_[index]->current_ = (void *)cursor;
@@ -145,7 +142,6 @@ int TexHeap::configure(int count) {
         release_allocations(true);
         return 4;
     }
-    new (blocks_[count]) Heap(*this, count);
     blocks_[count]->err_flags_ = 1;
     blocks_[count]->base_ = (void *)cursor;
     blocks_[count]->current_ = (void *)cursor;
@@ -174,8 +170,8 @@ Status: Promoted from src/recovered/units/00635370.cpp.
 void *TexHeap::get_tex_mem(int size) {
     if (base_ != 0) {
         for (int index = 0; index < (int)(count_ + 1u); ++index) {
-            if (((unsigned int)blocks_[index]->current_ & (TexHeapAlignment - 1)) == 0 &&
-                blocks_[index]->free_size_ >= size) {
+            if (((unsigned int)blocks_[index]->get_current() & (TexHeapAlignment - 1)) == 0 &&
+                blocks_[index]->get_free_size() >= size) {
                 return blocks_[index]->get(size);
             }
         }
@@ -203,7 +199,7 @@ only reaches here when a caller passed a heap at all.
 void *TexHeap::get_mem(int size) {
     if (base_ != 0) {
         for (int index = 0; index < (int)(count_ + 1u); ++index) {
-            if (blocks_[index]->free_size_ >= size) {
+            if (blocks_[index]->get_free_size() >= size) {
                 return blocks_[index]->get(size);
             }
         }

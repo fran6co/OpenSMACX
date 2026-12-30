@@ -41,7 +41,7 @@
 // symbol    _$E118
 #include "stdafx.h"
 #include <cstdlib>
-#include "fx.h"
+#include "spritebox.h"
 #include "game.h"
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
 #include "statuswin.h"
@@ -65,7 +65,7 @@
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
-#include "spritebox.h"
+#include "fx.h"
 #include "netmessage.h"
 #include "technology.h"  // has_tech - editor_tech and the tech orders gate on it
 #include "map.h"

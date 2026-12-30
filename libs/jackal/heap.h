@@ -16,19 +16,13 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #pragma once
-#include <cstdlib>
+#include <stdlib.h>
 
  /*
   * Heap class: Handles managing or allocating memory.
   */
 class Heap {
   friend struct TexHeap;
-  // TexHeap owns the arena. Start a descriptor's lifetime without allocating
-  // storage or clearing fields. The image reloads the table entry between
-  // field writes (0x6351F2..0x635225), so configure performs those writes.
-  // WORKAROUND(decl): the owner and slot identify the borrowed descriptor.
-  // Keeping both parameters preserves VC6 symbol numbering in dependent units.
-  explicit Heap(struct TexHeap &, int) {}
  public:
   // OUT OF LINE, and that is what `Strings` needs: its own constructor
   // opens `push esi; mov esi, ecx; call ?0Heap`, a real call to the base.
@@ -56,21 +50,14 @@ class Heap {
   // additional functions to assist with encapsulation
   size_t get_base_size() { return base_size_; } // Get base total memory size
   LPVOID get_base() { return base_; }   // Get base memory address pointer
+  LPVOID get_current() { return current_; } // Get next free memory address pointer
+  int get_free_size() { return free_size_; } // Get size of the free memory
 
  private:
   signed char err_flags_; // (+0) -> error toggle
   LPVOID base_;      // (+4) -> pointer to base memory address
-  // PUBLIC, not private: TexHeap::get_mem walks the block table and reads
-  // each block's free tail straight off the object - the `+0x10` compare in
-  // the image - and TexHeap::get_tex_mem reads `current_` the same way for
-  // its low-half alignment test. Same offsets; only the access run changes.
-  // DECLARATION ORDER IS UNCHANGED - moving a member between access sections
-  // moves its offset, and only the section headers move here.
- public:
   LPVOID current_;   // (+8) -> current memory address position
- private:
   size_t base_size_; // (+12) -> size of total memory
- public:
   int free_size_; // (+16) -> size of free available memory
 };
 

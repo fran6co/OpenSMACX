@@ -39,13 +39,13 @@
 #include "technology.h"
 #include "lock.h"
 #include "alpha.h"
-#include "mapwin.h"   // MainInterfaceGlobal, at 0x007AE820
+#include "popup.h"
 #include "maininterface.h"
 #include "socialwin.h"
 #include "tutwin.h"
 #include "console.h"
 #include "interface_fonts.h"
-#include "popup.h"
+#include "mapwin.h"   // MainInterfaceGlobal, at 0x007AE820
 #include <vfw.h>
 
 // C++ owns member/base teardown after these explicit close/reset operations.
