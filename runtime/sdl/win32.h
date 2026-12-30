@@ -1,4 +1,4 @@
-// What the parts of win32/ share.
+// What the files of this folder share, and what each platform has to give them.
 #pragma once
 
 #include <map>
@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#define NOMINMAX
 #include <windows.h>
 
 // Its own namespace: the game has classes called Font and Palette, too, and the linker would mix them up.
@@ -77,9 +76,8 @@ void put_pixel(Context *context, const RECT &area, int x, int y, DWORD value);
 Font *default_font();
 void draw_text(Context *context, int x, int y, const char *text, int length);
 
-// files.cpp
-std::string linux_path(const char *path);      // finds a file whatever the case of its name
-std::string windows_path(const std::string &path);
+// files.cpp of the platform
+std::string host_path(const char *path);      // where the system has the file with this Windows path
 std::vector<std::string> list_folder(const char *pattern);  // names, "*" and "?" allowed
 bool is_folder(const std::string &path);
 

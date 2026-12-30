@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <map>
 
-std::string linux_path(const char *path);  // files.cpp
+std::string host_path(const char *path);  // files.cpp
 
 // Program flags
 enum { RANDOM_PITCH = 1, ENDS_WITH_KEY = 8, FIXED_PITCH = 0x10 };
@@ -35,7 +35,7 @@ static unsigned big_endian(const Bytes &file, size_t at, int bytes) {
 }
 
 static std::shared_ptr<Sample> sample_named(const std::string &name) {
-    return load_sample(linux_path(name.c_str()));  // the scores name some that the game does not have
+    return load_sample(host_path(name.c_str()));  // the scores name some that the game does not have
 }
 
 bool Score::load(const std::string &path) {

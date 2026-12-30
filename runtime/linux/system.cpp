@@ -1,10 +1,6 @@
 // Threads, events, time, the registry, and what does not exist here.
-#include <initguid.h>
+#include <SDL3/SDL.h>
 #include <windows.h>
-#include <ddraw.h>
-#include <dplay.h>
-#include <dplobby.h>
-#include <dsound.h>
 #include <mmsystem.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -12,7 +8,6 @@
 #include <sys/syscall.h>
 #include <sys/time.h>
 #include <unistd.h>
-#include <vfw.h>
 
 #include <condition_variable>
 #include <vector>
@@ -75,6 +70,8 @@ DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE *handles, BOOL, DW
     else event_changed.wait_for(guard, std::chrono::milliseconds(time), any);
     return result;
 }
+
+DWORD WINAPI GetTickCount() { return SDL_GetTicks(); }
 
 DWORD WINAPI GetCurrentThreadId() { return syscall(SYS_gettid); }
 HANDLE WINAPI GetCurrentThread() { return NULL; }

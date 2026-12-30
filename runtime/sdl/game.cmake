@@ -1,0 +1,77 @@
+# The game with SDL3 in place of Windows, for every platform. The CMakeLists.txt of the platform includes this file.
+# Before that it defines
+#
+#   platform          an interface library with the target, the headers of the system and the libraries
+#   ASSEMBLY_FORMAT   elf or coff
+#
+# and afterwards it links ${GAME_OBJECTS} and its own files.
+
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+set(SDL_FOLDER "${CMAKE_CURRENT_LIST_DIR}")
+set(TABLES "${ROOT}/build/recovery/preparation/terrain-data")
+if(NOT EXISTS "${TABLES}")
+    message(FATAL_ERROR "Configure the normal build once: it generates the lookup tables in ${TABLES}.")
+endif()
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_program(OBJCOPY NAMES llvm-objcopy REQUIRED)
+
+file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp" "${ROOT}/libs/jackal/*.cpp" "${ROOT}/libs/uv/*.cpp"
+    "${ROOT}/libs/caviar/*.cpp" "${ROOT}/libs/caviar/*.c" "${ROOT}/libs/zlib/*.c")
+file(GLOB assembly CONFIGURE_DEPENDS "${ROOT}/libs/uv/*.asm" "${ROOT}/libs/caviar/*.asm")
+list(FILTER sources EXCLUDE REGEX "/interface_assets\\.cpp$")
+
+foreach(source IN LISTS assembly)
+    get_filename_component(name "${source}" NAME)
+    get_filename_component(folder "${source}" DIRECTORY)
+    file(GLOB includes CONFIGURE_DEPENDS "${folder}/*.inc")
+    set(object "${CMAKE_CURRENT_BINARY_DIR}/asm/${name}.o")
+    add_custom_command(OUTPUT "${object}"
+        COMMAND "${Python3_EXECUTABLE}" "${SDL_FOLDER}/assemble.py" ${ASSEMBLY_FORMAT} "${OBJCOPY}" "${source}"
+                "${object}" "-I${ROOT}/libs" "-I${ROOT}/libs/jackal" "-I${folder}" "-I${TABLES}"
+        DEPENDS "${source}" ${includes} "${SDL_FOLDER}/assemble.py"
+        VERBATIM)
+    list(APPEND assembled "${object}")
+endforeach()
+
+add_compile_options(-march=pentium4 -fdeclspec
+    -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
+
+add_library(game OBJECT ${sources} "${SDL_FOLDER}/service_list.cpp")
+target_link_libraries(game PRIVATE platform)
+# -iquote: jackal has a strings.h, which must not stand in for the system's.
+foreach(folder cmake/vc6-include game libs libs/jackal libs/uv libs/caviar libs/zlib)
+    target_compile_options(game PRIVATE "-iquote${ROOT}/${folder}")
+endforeach()
+target_include_directories(game PRIVATE "${SDL_FOLDER}/include")
+target_compile_options(game PRIVATE "-iquote${TABLES}"
+    "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstring>"
+    "SHELL:-include ${SDL_FOLDER}/include/prelude.h"
+    -fms-extensions -fasm-blocks -Wno-c++11-narrowing -w
+    # clang then reads the source as VC6 did. The C library's headers must not
+    # expect GCC's inline functions from it.
+    "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++11;-fms-compatibility;-fms-compatibility-version=19.20;-U__OPTIMIZE__>"
+    # As in cmake/toolchain/clang-cl.cmake: what VC6 does without being asked.
+    -fwrapv -fno-strict-aliasing -fno-delete-null-pointer-checks -ftrivial-auto-var-init=zero
+    "SHELL:-Xclang -fno-strict-return")
+target_compile_definitions(game PRIVATE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
+# For the reasons see game/CMakeLists.txt.
+set_property(SOURCE "${ROOT}/game/sound.cpp" PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
+set_property(SOURCE "${ROOT}/game/game.cpp" PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
+
+file(GLOB sdl CONFIGURE_DEPENDS "${SDL_FOLDER}/*.cpp")
+list(FILTER sdl EXCLUDE REGEX "/(service_list|soundx)\\.cpp$")
+add_library(sdl OBJECT ${sdl})
+target_link_libraries(sdl PRIVATE platform)
+target_include_directories(sdl PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")  # sockets.h
+target_compile_definitions(sdl PRIVATE NOMINMAX)
+target_compile_options(sdl PRIVATE -frtti -Wall)
+
+# Uses the headers of the game, but is written in today's C++.
+add_library(soundx OBJECT "${SDL_FOLDER}/soundx.cpp")
+target_link_libraries(soundx PRIVATE platform)
+target_compile_definitions(soundx PRIVATE NOMINMAX)
+target_compile_options(soundx PRIVATE -Wall -Wno-overloaded-virtual -Wno-unused-value
+    "-iquote${ROOT}/game" "-iquote${ROOT}/libs/jackal")
+
+# The game's global objects still use the others while the program ends. What comes first here is destroyed last.
+set(GAME_OBJECTS $<TARGET_OBJECTS:sdl> $<TARGET_OBJECTS:soundx> $<TARGET_OBJECTS:game> ${assembled})

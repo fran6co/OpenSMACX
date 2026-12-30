@@ -12,7 +12,7 @@ cmake --build build-linux
 
 Configure the normal build and the one with `clang-cl.cmake` once before: they generate the lookup tables and install
 UASM. The first configuration takes several minutes: it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds
-FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in the versions that `vcpkg.json` fixes. After a change there,
+FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in the versions that `../sdl/vcpkg.json` fixes. After a change there,
 configure with `--fresh`.
 
 To run, the game needs the 32-bit libraries of the desktop, which SDL3 loads: X11 or Wayland, OpenGL, and PulseAudio
@@ -34,12 +34,12 @@ connects to every other one, so each must be reachable on TCP ports 2300 to 2400
 The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws with 32-bit assembly. The
 source of the game is compiled unchanged.
 
-- `win32/` does with SDL3, FreeType and mpg123 what the game asks of Windows. Only the declarations come from
-  Wine (LGPL, `libwine-dev`); no code of Wine is used.
-- `win32/directplay.cpp` follows Microsoft's description of the protocol, [MC-DPL4CS], and `win32/network.cpp` carries
+- `../sdl/` does with SDL3, FreeType and mpg123 what the game asks of Windows. The files here do the rest: file
+  names, threads, the C library. Only the declarations come from Wine (LGPL, `libwine-dev`); no code of Wine is used.
+- `../sdl/directplay.cpp` follows Microsoft's description of the protocol, [MC-DPL4CS], and `../sdl/network.cpp` carries
   its messages. Only the original build in Wine was tested as a Windows player, and only as a guest.
-- `soundx.cpp` takes the place of the game's `soundx.dll`. `win32/score.cpp` plays the music (`.amb`): MIDI tracks and
-  the samples for them, which the game starts and stops in groups. In Wine, `soundx.dll` repeats the end of some long
-  samples forever, and later notes are lost; here they end and the later notes sound.
-- `assemble.py` translates the names in the assembly files, which are those of VC6.
+- `../sdl/soundx.cpp` takes the place of the game's `soundx.dll`. `../sdl/score.cpp` plays the music (`.amb`): MIDI
+  tracks and the samples for them, which the game starts and stops in groups. In Wine, `soundx.dll` repeats the end of
+  some long samples forever, and later notes are lost; here they end and the later notes sound.
+- `../sdl/assemble.py` translates the names in the assembly files, which are those of VC6.
 - `include/` has what VC6's C library declares and Linux's does not.

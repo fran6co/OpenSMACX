@@ -490,7 +490,7 @@ static Window *list_box;  // the game has one, hidden, for the names of files
 
 INT WINAPI DlgDirListA(HWND, LPSTR path, INT, INT, UINT types) {
     std::string pattern = path;
-    if (is_folder(linux_path(path))) pattern += "\\*";
+    if (is_folder(host_path(path))) pattern += "\\*";
     list_box->items.clear();
     for (const std::string &name : list_folder(pattern.c_str())) {
         const bool folder = is_folder(name);
@@ -793,7 +793,6 @@ MMRESULT WINAPI timeKillEvent(UINT id) {
 }
 
 DWORD WINAPI timeGetTime() { return SDL_GetTicks(); }
-DWORD WINAPI GetTickCount() { return SDL_GetTicks(); }
 
 void WINAPI Sleep(DWORD time) {
     show_screen(true);

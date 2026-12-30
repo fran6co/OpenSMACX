@@ -21,9 +21,5 @@ char *strlwr(char *text);
 char *strupr(char *text);
 __END_DECLS
 
-// The game closes gaps in its tables of units and bases with memcpy. VC6's copies overlapping memory correctly.
-// <cstring> removes such a definition, so CMakeLists.txt includes it first.
-#define memcpy memmove
-
 // The game has its own random(), which differs from the C library's in the result type.
 #define random game_random

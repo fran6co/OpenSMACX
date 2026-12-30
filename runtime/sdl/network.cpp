@@ -1,16 +1,8 @@
+#include "sockets.h"  // of the platform; on Windows it must come first
+
 #include "network.h"
 
-#include <arpa/inet.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netdb.h>
-#include <netinet/tcp.h>
-#include <poll.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -28,25 +20,45 @@ static sockaddr_in socket_address(Place place) {
     return result;
 }
 
-static int new_socket(int type) { return socket(AF_INET, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0); }
+static pollfd poll_of(int socket, int events) {
+    pollfd result = {};
+    result.fd = socket;
+    result.events = (short)events;
+    return result;
+}
 
 static bool bind_to(int socket, int port) {
     const sockaddr_in address = socket_address({INADDR_ANY, htons(port)});
     return bind(socket, (const sockaddr *)&address, sizeof address) == 0;
 }
 
+static void set_option(int socket, int level, int option, int value) {
+    setsockopt(socket, level, option, (const char *)&value, sizeof value);
+}
+
 static void close_socket(int &socket) {
-    if (socket >= 0) ::close(socket);
+    if (socket >= 0) delete_socket(socket);
     socket = -1;
+}
+
+// A socket that is connected to itself. A byte sent to it ends the wait of the network's thread.
+static int new_waker() {
+    const int waker = new_socket(SOCK_DGRAM);
+    sockaddr_in address = socket_address({htonl(INADDR_LOOPBACK), 0});
+    socklen_t size = sizeof address;
+    if (bind(waker, (const sockaddr *)&address, size) == 0 && getsockname(waker, (sockaddr *)&address, &size) == 0 &&
+        connect(waker, (const sockaddr *)&address, size) == 0)
+        return waker;
+    delete_socket(waker);
+    return -1;
 }
 
 bool Network::open() {
     for (int port = FIRST_PORT; port <= LAST_PORT; ++port) {
         listening_ = new_socket(SOCK_STREAM);
         datagrams_ = new_socket(SOCK_DGRAM);
-        const int yes = 1;
-        setsockopt(listening_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
-        setsockopt(datagrams_, SOL_SOCKET, SO_BROADCAST, &yes, sizeof yes);
+        set_option(listening_, SOL_SOCKET, PORT_OF_ONE_PROGRAM, 1);
+        set_option(datagrams_, SOL_SOCKET, SO_BROADCAST, 1);
         if (bind_to(listening_, port) && listen(listening_, 16) == 0 && bind_to(datagrams_, port)) {
             port_ = htons(port);
             break;
@@ -54,7 +66,8 @@ bool Network::open() {
         close_socket(listening_);
         close_socket(datagrams_);
     }
-    if (listening_ < 0 || pipe2(wake_, O_NONBLOCK | O_CLOEXEC) != 0) {
+    waker_ = new_waker();
+    if (listening_ < 0 || waker_ < 0) {
         close();
         return false;
     }
@@ -76,15 +89,15 @@ void Network::close() {
         wake();
         thread_.join();
     }
-    for (Connection &connection : connections_) ::close(connection.socket);
+    for (Connection &connection : connections_) delete_socket(connection.socket);
     connections_.clear();
     messages_.clear();
-    for (int *socket : {&listening_, &datagrams_, &searches_, &wake_[0], &wake_[1]}) close_socket(*socket);
+    for (int *socket : {&listening_, &datagrams_, &searches_, &waker_}) close_socket(*socket);
 }
 
 void Network::wake() {
     const char byte = 0;
-    if (::write(wake_[1], &byte, 1) < 0) return;  // full: the thread wakes anyway
+    ::send(waker_, &byte, 1, 0);  // if it is full, the thread wakes anyway
 }
 
 void Network::answer_searches(bool answer) {
@@ -94,9 +107,8 @@ void Network::answer_searches(bool answer) {
         close_socket(searches_);
     } else {
         // Shared, so that two games on one computer both hear a broadcast.
-        const int yes = 1;
         searches_ = new_socket(SOCK_DGRAM);
-        setsockopt(searches_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+        set_option(searches_, SOL_SOCKET, SO_REUSEADDR, 1);
         if (!bind_to(searches_, SEARCH_PORT)) close_socket(searches_);
     }
     wake();
@@ -114,10 +126,8 @@ void Network::send(Place to, const std::string &message) {
                               [&](const Connection &each) { return !each.incoming && each.peer == to; });
     if (found == connections_.end()) {
         const int socket = new_socket(SOCK_STREAM);
-        const int yes = 1;
-        setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, &yes, sizeof yes);
-        const int patience = 30000;  // milliseconds without an answer
-        setsockopt(socket, IPPROTO_TCP, TCP_USER_TIMEOUT, &patience, sizeof patience);
+        set_option(socket, IPPROTO_TCP, TCP_NODELAY, 1);
+        set_option(socket, IPPROTO_TCP, PATIENCE, PATIENCE_OF_30_SECONDS);
         const sockaddr_in address = socket_address(to);
         connect(socket, (const sockaddr *)&address, sizeof address);  // poll() tells how it went
         found = connections_.insert(connections_.end(), {socket, to, false, false, false, ""});
@@ -136,14 +146,7 @@ bool Network::search(const std::string &host, const std::string &message) {
         targets.push_back(((sockaddr_in *)found->ai_addr)->sin_addr.s_addr);
         freeaddrinfo(found);
     } else {
-        ifaddrs *interfaces = NULL;
-        getifaddrs(&interfaces);
-        for (ifaddrs *each = interfaces; each; each = each->ifa_next) {
-            if (each->ifa_addr && each->ifa_addr->sa_family == AF_INET && (each->ifa_flags & IFF_UP) &&
-                (each->ifa_flags & IFF_BROADCAST) && each->ifa_broadaddr)
-                targets.push_back(((sockaddr_in *)each->ifa_broadaddr)->sin_addr.s_addr);
-        }
-        if (interfaces) freeifaddrs(interfaces);
+        targets = broadcast_addresses();
         if (targets.empty()) targets.push_back(htonl(INADDR_LOOPBACK));
     }
     const std::string bytes = with_header(message);
@@ -154,12 +157,10 @@ bool Network::search(const std::string &host, const std::string &message) {
     return true;
 }
 
-static bool would_wait() { return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR; }
-
 bool Network::write(Connection &connection) {
     int error = 0;
     socklen_t size = sizeof error;
-    getsockopt(connection.socket, SOL_SOCKET, SO_ERROR, &error, &size);
+    getsockopt(connection.socket, SOL_SOCKET, SO_ERROR, (char *)&error, &size);
     if (error != 0) return false;
     connection.connected = true;
     while (!connection.waiting.empty()) {
@@ -227,19 +228,19 @@ void Network::run() {
     std::unique_lock<std::mutex> guard(lock_);
     while (!stop_) {
         // A negative socket is one that poll() leaves out.
-        std::vector<pollfd> polls = {{wake_[0], POLLIN, 0}, {listening_, POLLIN, 0}, {datagrams_, POLLIN, 0},
-                                     {searches_, POLLIN, 0}};
+        std::vector<pollfd> polls;
+        for (int socket : {waker_, listening_, datagrams_, searches_}) polls.push_back(poll_of(socket, POLLIN));
         const size_t first = polls.size();
         for (const Connection &each : connections_) {
             const bool writing = !each.incoming && (!each.connected || !each.waiting.empty());
-            polls.push_back({each.socket, (short)(writing ? POLLOUT : POLLIN), 0});
+            polls.push_back(poll_of(each.socket, writing ? POLLOUT : POLLIN));
         }
         guard.unlock();
         poll(polls.data(), polls.size(), -1);
         guard.lock();
 
         char bytes[64];
-        while (::read(wake_[0], bytes, sizeof bytes) > 0) {
+        while (recv(waker_, bytes, sizeof bytes, 0) > 0) {
         }
         std::vector<Place> lost;
         size_t at = first;
@@ -255,13 +256,12 @@ void Network::run() {
             }
             // A peer may close an idle connection. The next message then opens another one, if the peer is still there.
             if (!each->incoming && !(each->ended && each->waiting.empty())) lost.push_back(each->peer);
-            ::close(each->socket);
+            delete_socket(each->socket);
             each = connections_.erase(each);
         }
         if (polls[1].revents) {
             sockaddr_in sender = {};
-            socklen_t length = sizeof sender;
-            const int socket = accept4(listening_, (sockaddr *)&sender, &length, SOCK_NONBLOCK | SOCK_CLOEXEC);
+            const int socket = accept_socket(listening_, &sender);
             if (socket >= 0) connections_.push_back({socket, {sender.sin_addr.s_addr, 0}, true, true, false, ""});
         }
         if (polls[2].revents) read_datagram(datagrams_);

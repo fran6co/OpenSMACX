@@ -6,9 +6,8 @@
 #include <algorithm>
 #include <list>
 
-#include "win32/mixer.h"
-#include "win32/score.h"
-#define NOMINMAX
+#include "mixer.h"
+#include "score.h"
 #include <windows.h>
 #include <mmsystem.h>
 #include <dsound.h>
@@ -18,7 +17,7 @@
 #include "midi.h"
 #include "wave.h"
 
-std::string linux_path(const char *path);
+std::string host_path(const char *path);
 
 // The library's error numbers
 enum { OK, NOT_FOUND = 10, UNSUPPORTED = 11, NO_DEVICE = 0x14 };
@@ -31,7 +30,7 @@ class PlayingWave : public Wave, public Source {
     ~PlayingWave() { remove_source(this); }
 
     int load(const char *name) override {
-        voice_.sample = load_sample(linux_path(name));
+        voice_.sample = load_sample(host_path(name));
         return voice_.sample ? OK : NOT_FOUND;
     }
     int load() override { return load(name_.c_str()); }
@@ -138,7 +137,7 @@ class PlayingWave : public Wave, public Source {
 
 class PlayingScore : public Midi {
   public:
-    int load(const char *name) override { return score_.load(linux_path(name)) ? OK : NOT_FOUND; }
+    int load(const char *name) override { return score_.load(host_path(name)) ? OK : NOT_FOUND; }
     int unload() override {
         score_.stop();
         PlayingWave::forget(this);
@@ -270,7 +269,7 @@ static const SoundDllEntries entries = {create_sound, delete_sound, init_timer, 
                                         create_speakers, nothing_to_delete, create_score_player, nothing_to_delete,
                                         no_microphone, nothing_to_delete, version};
 
-HMODULE WINAPI LoadLibraryA(LPCSTR name) { return strcasestr(name, "soundx") ? (HMODULE)&entries : NULL; }
+HMODULE WINAPI LoadLibraryA(LPCSTR name) { return strstr(name, "soundx") ? (HMODULE)&entries : NULL; }
 FARPROC WINAPI GetProcAddress(HMODULE module, LPCSTR name) {
     const DWORD number = (DWORD)name;  // the game asks by number, from 1
     if (module != (HMODULE)&entries || number < 1 || number > 11) return NULL;
