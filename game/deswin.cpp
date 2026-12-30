@@ -3238,8 +3238,8 @@ void DesignWin::select_reactor() {
     on_update();
 }
 
-// WORKAROUND(inline): select_special's 28 separator appends push the shared
-// header-inline COMDAT texts (" " 0x00682820, ": " 0x00682E94, "(" 0x00682E9C,
+// WORKAROUND(inline): select_special's space and bracket appends push the shared
+// header-inline COMDAT texts (" " 0x00682820, "(" 0x00682E9C,
 // ")" 0x00682E98), so each site is an inline expansion, but every
 // destination-taking strcat_X form (strings.h, plain or __forceinline)
 // overspends its /Ob2 budget against the original: three ~StringList
@@ -3249,7 +3249,6 @@ void DesignWin::select_reactor() {
 // cleanup: replace with the original header helpers once a call shape
 // names them.
 inline const char *__cdecl select_special_space_text() { return " "; }
-inline const char *__cdecl select_special_colon_text() { return ": "; }
 inline const char *__cdecl select_special_open_paren_text() { return "("; }
 inline const char *__cdecl select_special_close_paren_text() { return ")"; }
 
@@ -3364,11 +3363,11 @@ void DesignWin::select_special(int which) {
 
         clear(StringTemp);
         says(StringTemp, table_text(Ability[i].name));
-        says(StringTemp, select_special_colon_text());
+        strcat_colon(StringTemp);
         says(StringTemp, table_text(Ability[i].description));
         says(StringTemp, "|");
         say_label(88);
-        says(StringTemp, select_special_colon_text());
+        strcat_colon(StringTemp);
 
         RulesAbility *ability = &Ability[i];
         if (ability->cost_factor < 0) {

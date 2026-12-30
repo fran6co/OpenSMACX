@@ -647,10 +647,6 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
     }
 }
 
-// WORKAROUND(inline): identity inline level found by the vc6alloc search
-// (cw_id probe); the original helper at this site is unknown.
-template <class T> inline T cw_id(T v) { return v; }
-
 // ORIGINAL: 0x0040A1D0 ?farm_click@BaseWin@@QAEXHHH@Z 0x0040A1D0-0x0040A87F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0040a1d0.cpp", "source:src/basewin.h", "image:0x40a1d0"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 void BaseWin::farm_click(int x, int y, int) {
@@ -659,7 +655,7 @@ void BaseWin::farm_click(int x, int y, int) {
     const int faction = BaseCurrent->faction_id_current;
     if ((faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
         || center_panel_mode_) return;
-    if (press_spot_type_ == 0) previous = cw_id(farm_get(press_x_, press_y_));
+    if (press_spot_type_ == 0) previous = farm_get(press_x_, press_y_);
     const int position = farm_get(x, y);
     if (previous == position) previous = -1;
     else if (previous == 0) return;
