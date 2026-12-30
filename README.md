@@ -84,7 +84,9 @@ cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
 cmake --build build-linux
 ```
 
-What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md).
+What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md). These builds
+turn on `OPENSMACX_PORTABLE_LIBS` (`libs/CMakeLists.txt`): the voxel renderer then comes from `libs/caviar/portable/`,
+which says in C++ what the assembly says.
 
 ## The source
 

@@ -1,5 +1,4 @@
-# The assembler for the renderers and the film decoder, built once from its source and kept beside the original
-# compilers.
+# The assembler for the film decoder, built once from its source and kept beside the original compilers.
 # UASM 2.63, https://github.com/Terraspace/UASM, Sybase Open Watcom Public
 # License. Git checks the content against the commit's hash.
 set(_uasm_commit 77cb377e067a2078ed1dee9e15d24685771a7b98)

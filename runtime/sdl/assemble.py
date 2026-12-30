@@ -51,8 +51,6 @@ def main() -> None:
     names = {line.split()[-1] for line in listing.stdout.splitlines() if len(line.split()) > 1}
     renamed = {name: clang_name(name, prefix) for name in sorted(names)}
     options = [f"--redefine-sym={old}={new}" for old, new in renamed.items() if old != new]
-    if form == "elf":  # The renderers change their own instructions, so that section is writable.
-        options.append("--set-section-flags=_SELFMOD=alloc,load,contents,code")
     subprocess.run([objcopy, *options, output], check=True)
 
 

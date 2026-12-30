@@ -4,18 +4,17 @@
 #   platform          an interface library with the target, the headers of the system and the libraries
 #   ASSEMBLY_FORMAT   elf or coff
 #
-# and afterwards it links ${GAME_OBJECTS} and its own files.
+# Afterwards it may add to `game_options`, and it links ${GAME_OBJECTS}, jackal, uv
+# and its own files.
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(SDL_FOLDER "${CMAKE_CURRENT_LIST_DIR}")
+
 include("${SDL_FOLDER}/SetupUasm.cmake")
 find_program(OBJCOPY NAMES llvm-objcopy REQUIRED)
 
-file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp" "${ROOT}/libs/jackal/*.cpp" "${ROOT}/libs/uv/*.cpp"
-    "${ROOT}/libs/caviar/*.cpp" "${ROOT}/libs/caviar/*.c" "${ROOT}/libs/zlib/*.c")
-file(GLOB assembly CONFIGURE_DEPENDS "${ROOT}/libs/uv/*.asm" "${ROOT}/libs/caviar/*.asm")
-list(FILTER sources EXCLUDE REGEX "/interface_assets\\.cpp$")
-
+# The film decoder of uV is still assembly.
+file(GLOB assembly CONFIGURE_DEPENDS "${ROOT}/libs/uv/*.asm")
 foreach(source IN LISTS assembly)
     get_filename_component(name "${source}" NAME)
     get_filename_component(folder "${source}" DIRECTORY)
@@ -33,14 +32,15 @@ endforeach()
 add_compile_options(-march=pentium4 -fdeclspec
     -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
 
-add_library(game OBJECT ${sources} "${SDL_FOLDER}/service_list.cpp")
-target_link_libraries(game PRIVATE platform)
+# The options for the source of the game and of its libraries. The file of the platform adds its own.
+add_library(game_options INTERFACE)
+target_link_libraries(game_options INTERFACE platform)
 # -iquote: jackal has a strings.h, which must not stand in for the system's.
 foreach(folder cmake/vc6-include game libs libs/jackal libs/uv libs/caviar libs/zlib)
-    target_compile_options(game PRIVATE "-iquote${ROOT}/${folder}")
+    target_compile_options(game_options INTERFACE "-iquote${ROOT}/${folder}")
 endforeach()
-target_include_directories(game PRIVATE "${SDL_FOLDER}/include")
-target_compile_options(game PRIVATE "-iquote${OPENSMACX_TABLES_DIR}"
+target_include_directories(game_options INTERFACE "${SDL_FOLDER}/include")
+target_compile_options(game_options INTERFACE "-iquote${OPENSMACX_TABLES_DIR}"
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstring>"
     "SHELL:-include ${SDL_FOLDER}/include/prelude.h"
     -fms-extensions -fasm-blocks -Wno-c++11-narrowing -w
@@ -54,7 +54,14 @@ target_compile_options(game PRIVATE "-iquote${OPENSMACX_TABLES_DIR}"
     # then, so it sets them to zero.
     -fwrapv -fno-strict-aliasing -fno-delete-null-pointer-checks -ftrivial-auto-var-init=zero
     "SHELL:-Xclang -fno-strict-return")
-target_compile_definitions(game PRIVATE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
+target_compile_definitions(game_options INTERFACE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
+
+file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp")
+add_library(game OBJECT ${sources} "${SDL_FOLDER}/service_list.cpp")
+add_subdirectory("${ROOT}/libs" libs)
+foreach(target game jackal uv caviar zlib)
+    target_link_libraries(${target} PRIVATE game_options)
+endforeach()
 # Midi::load returns a variable that it did not set. VC6 finds the filename pointer there and stops; any value but zero
 # does the same.
 set_property(SOURCE "${ROOT}/game/sound.cpp" PROPERTY COMPILE_OPTIONS -ftrivial-auto-var-init=pattern)
