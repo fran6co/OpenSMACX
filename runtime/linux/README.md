@@ -10,9 +10,9 @@ cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
 cmake --build build-linux
 ```
 
-The first configuration takes several minutes. It builds the assembler [UASM](https://github.com/Terraspace/UASM), and
-it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in
-the versions that `../sdl/vcpkg.json` fixes. After a change there, configure with `--fresh`.
+The first configuration takes several minutes. It gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds
+FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in the versions that `../sdl/vcpkg.json` fixes. After a change there,
+configure with `--fresh`.
 
 To run, the game needs the 32-bit libraries of the desktop, which SDL3 loads: X11 or Wayland, OpenGL, and PulseAudio
 (also for PipeWire) or ALSA. On Ubuntu:
@@ -30,8 +30,8 @@ Network games use TCP/IP and Microsoft's DirectPlay 4 protocol, so Windows versi
 outside the local network, enter the address of its host; an empty address searches the local network. Every player
 connects to every other one, so each must be reachable on TCP ports 2300 to 2400, and the host on UDP port 47624 too.
 
-The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws with 32-bit assembly. The
-source of the game is compiled unchanged.
+The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws textures and sprites
+with 32-bit inline assembly; the rest of the assembly is in C++ already. The source of the game is compiled unchanged.
 
 - `../sdl/` does with SDL3, FreeType and mpg123 what the game asks of Windows. The [version for
   Windows](../windows/README.md) uses it too. The files here do the rest: file names, threads, the C library. Only the
@@ -42,5 +42,4 @@ source of the game is compiled unchanged.
 - `../sdl/soundx.cpp` takes the place of the game's `soundx.dll`. `../sdl/score.cpp` plays the music (`.amb`): MIDI
   tracks and the samples for them, which the game starts and stops in groups. In Wine, `soundx.dll` repeats the end of
   some long samples forever, and later notes are lost; here they end and the later notes sound.
-- `../sdl/assemble.py` translates the names in the assembly files, which are those of VC6.
 - `include/` has what VC6's C library declares and Linux's does not.

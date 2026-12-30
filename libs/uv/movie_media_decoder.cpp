@@ -353,16 +353,7 @@ void __fastcall media_copy_bias_block(BYTE *src, int byte_offset, int stride,
 // the same asm helper movie_media.cpp defines (identical inline definition).
 #pragma warning(disable : 4035)
 inline int media_fixed_mul(int factor, int value) {
-  __asm {
-    push edx
-    mov edx, factor
-    mov eax, value
-    imul edx
-    shl edx, 16
-    shr eax, 16
-    adc eax, edx
-    pop edx
-  }
+  #include "media_fixed_mul.inc"
 }
 #pragma warning(default : 4035)
 

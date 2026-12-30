@@ -238,14 +238,7 @@ Status: Complete
 // Hand-written assembly: EDX:EAX built by sar/shl without cdq, then idiv; result via local.
 int __cdecl fixed_div(int numerator, int denominator) {
     int result;
-    __asm {
-        mov edx, numerator
-        mov eax, edx
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv denominator
-        mov result, eax
-    }
+    #include "fixed_div.inc"
     return result;
 }
 
@@ -310,29 +303,7 @@ Status: Complete
 // Hand-written assembly: `and reg,reg` null tests, dec/jne scan, result via local.
 const char *__cdecl memrchr(LPCSTR start, LPCSTR end, char value) {
     const char *result;
-    __asm {
-        mov ebx, start
-        and ebx, ebx
-        je not_found
-        mov ecx, end
-        and ecx, ecx
-        je not_found
-        mov eax, ecx
-        sub ecx, ebx
-        and ecx, ecx
-        je not_found
-        mov bl, value
-    scan:
-        cmp byte ptr [eax], bl
-        je found
-        dec eax
-        dec ecx
-        jne scan
-    not_found:
-        xor eax, eax
-    found:
-        mov result, eax
-    }
+    #include "memrchr.inc"
     return result;
 }
 
@@ -385,29 +356,7 @@ static const char findnum_digits[] = "09";  // 0x00670C1C
 // Hand-written assembly: `and reg,reg` tests, dl/dh digit bounds, result via local.
 char *__cdecl findnum(char *str) {
     char *result;
-    __asm {
-        mov eax, str
-        and eax, eax
-        je not_found
-        mov dl, byte ptr [findnum_digits]
-        mov dh, byte ptr [findnum_digits + 1]
-        xor ebx, ebx
-        dec eax
-    next_char:
-        inc eax
-        mov bl, [eax]
-        and bl, bl
-        je not_found
-        cmp bl, dl
-        jl next_char
-        cmp bl, dh
-        jg next_char
-        jmp done
-    not_found:
-        xor eax, eax
-    done:
-        mov result, eax
-    }
+    #include "findnum.inc"
     return result;
 }
 

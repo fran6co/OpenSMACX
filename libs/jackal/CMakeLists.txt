@@ -38,21 +38,28 @@ add_library(jackal STATIC
     jackal.cpp jackal_version.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
     trig.cpp net_session_picker.cpp video_queue.cpp)
-# JACKAL.LIB was built with the VC6 SP3 back end (build 8447), the game with
-# RTM (8168): the image's Rich header has 66 C++ objects at 8447 beside 126 at
-# 8168, and a paired whole-tree screen (2026-11-21) lost no Jackal function
-# under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
-# application lost 30. The wrapper's explicit recipe option selects the SP3
-# compiler.
-opensmacx_recovered_sources(jackal)
-opensmacx_force_compat_header(jackal)
-target_include_directories(jackal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
-    "$<TARGET_PROPERTY:caviar,INTERFACE_INCLUDE_DIRECTORIES>"
-    "$<TARGET_PROPERTY:zlib,INTERFACE_INCLUDE_DIRECTORIES>")
-get_target_property(_jackal_sources jackal SOURCES)
-set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
-target_include_directories(jackal PRIVATE "${OPENSMACX_TABLES_DIR}")
-# As the game: no string pooling, no intrinsics (see game/CMakeLists.txt).
-opensmacx_release_options(jackal /Og /Ot /Oy /Gs /Ob2)
 target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
+opensmacx_inline_assembly(jackal libs/jackal)
+if(OPENSMACX_PORTABLE)
+    target_sources(jackal PRIVATE portable/fpu.cpp)
+endif()
 
+# The other builds set their options in runtime/sdl/game.cmake.
+if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
+    # JACKAL.LIB was built with the VC6 SP3 back end (build 8447), the game with
+    # RTM (8168): the image's Rich header has 66 C++ objects at 8447 beside 126 at
+    # 8168, and a paired whole-tree screen (2026-11-21) lost no Jackal function
+    # under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
+    # application lost 30. The wrapper's explicit recipe option selects the SP3
+    # compiler.
+    opensmacx_recovered_sources(jackal)
+    opensmacx_force_compat_header(jackal)
+    target_include_directories(jackal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+        "$<TARGET_PROPERTY:caviar,INTERFACE_INCLUDE_DIRECTORIES>"
+        "$<TARGET_PROPERTY:zlib,INTERFACE_INCLUDE_DIRECTORIES>")
+    get_target_property(_jackal_sources jackal SOURCES)
+    set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
+    target_include_directories(jackal PRIVATE "${OPENSMACX_TABLES_DIR}")
+    # As the game: no string pooling, no intrinsics (see game/CMakeLists.txt).
+    opensmacx_release_options(jackal /Og /Ot /Oy /Gs /Ob2)
+endif()

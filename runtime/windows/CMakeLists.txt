@@ -21,9 +21,8 @@ target_compile_options(platform INTERFACE -fgnuc-version=4.2.1)
 target_compile_definitions(platform INTERFACE _USER32_ _GDI32_ _WINMM_ _KERNEL32_ _COMDLG32_)
 target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 ws2_32 iphlpapi winmm winpthread)
 
-set(ASSEMBLY_FORMAT coff)
 include(../sdl/game.cmake)
-target_compile_options(game PRIVATE
+target_compile_options(game_options INTERFACE
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h>"
     # No variable of the game is in a DLL. If one could be, its address would take a register from the assembly.
     -fno-auto-import
@@ -43,9 +42,9 @@ foreach(file IN LISTS files)
     endforeach()
 endforeach()
 list(TRANSFORM functions REPLACE "(.+)" "\\1=sdl_\\1")
-foreach(target game sdl soundx)
-    target_compile_definitions(${target} PRIVATE ${functions})
-endforeach()
+target_compile_definitions(game_options INTERFACE ${functions})
+target_compile_definitions(sdl PRIVATE ${functions})
+target_compile_definitions(soundx PRIVATE ${functions})
 
 add_executable(opensmacx WIN32 files.cpp ${GAME_OBJECTS})
 # GCC built the C++ library, and it passes an empty object in four bytes of the stack, where clang uses none. So the
@@ -54,10 +53,8 @@ foreach(target sdl soundx opensmacx)
     target_compile_definitions(${target} PRIVATE
         forward_iterator_tag=clang_forward_iterator_tag input_iterator_tag=clang_input_iterator_tag)
 endforeach()
-target_link_options(opensmacx PRIVATE -static -Wl,--pdb=
-    # The voxel renderers change their own instructions.
-    "SHELL:-Xlinker -Xlink=-section:_SELFMOD,ERW")
-target_link_libraries(opensmacx PRIVATE platform)
+target_link_options(opensmacx PRIVATE -static -Wl,--pdb=)
+target_link_libraries(opensmacx PRIVATE jackal uv platform)
 set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 if(OPENSMACX_ICON)
     enable_language(RC)

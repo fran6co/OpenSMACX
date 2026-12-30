@@ -152,44 +152,7 @@ int __cdecl advance_flat_polygon_edge(EdgeScanPoly *edge) {
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, mov ah/[edi],ah fill.
 // Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly__Fii); EAX is left as is.
 unsigned int __cdecl scan_out_line_poly(int left, int right) {
-    __asm {
-        push edi
-        mov ebx, right
-        cmp ebx, PolygonClipLeft
-        jle span_done
-        mov ecx, left
-        cmp ecx, PolygonClipRight
-        jge span_done
-        sub ebx, ecx
-        jle span_done
-        mov ecx, right
-        cmp ecx, PolygonClipRight
-        jl right_clipped
-        mov ecx, PolygonClipRight
-        mov right, ecx
-    right_clipped:
-        mov edi, left
-        cmp edi, PolygonClipLeft
-        jge left_clipped
-        mov edi, PolygonClipLeft
-        mov left, edi
-    left_clipped:
-        sub ecx, edi
-        jle span_done
-        mov eax, PolygonY.coordinate
-        imul PolygonPitch
-        add eax, left
-        add eax, PolygonPixels
-        mov edi, eax
-        mov ah, byte ptr PolygonColor
-    span_fill:
-        mov [edi], ah
-        inc edi
-        dec ecx
-        jne span_fill
-    span_done:
-        pop edi
-    }
+    #include "polygon_span.inc"
 }
 
 // Geometry follows the original signed, non-overflowing arithmetic domain.
@@ -356,7 +319,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
     PolygonPixels = (unsigned char *)buffer->get_data();
     if (PolygonPixels != 0) {
         // Hand-written assembly: the rasterizer resets the FPU with FINIT.
-        __asm finit
+        #include "polygon_gouraud_start.inc"
         PolygonVertices = vertices;
         PolygonLights = lights;
         PolygonPitch = buffer->stride_;
@@ -398,24 +361,13 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                     if (setup_gouraud_polygon_edge(&forward, minimum_vertex)) {
                         // Hand-written assembly: truncating rounding, 24-bit
                         // precision control word.
-                        __asm {
-                            fstcw control
-                            mov ax, control
-                            and ax, 0xfcff
-                            or ax, 0xc00
-                            mov control, ax
-                            fldcw control
-                        }
+                        #include "polygon_gouraud_rounding.inc"
                         width = (forward.accumC - backward.accumC) << 16;
                         if (width > 0) {
                             delta = forward.accumD - backward.accumD;
                             // Hand-written assembly: the light slope stays on
                             // the x87 stack until the next row stores it.
-                            __asm {
-                                fild delta
-                                fild width
-                                fdivp st(1), st
-                            }
+                            #include "polygon_gouraud_slope.inc"
                         }
                         if (PolygonY.coordinate < PolygonClipBottom.coordinate) {
                             done = 0;
@@ -454,19 +406,12 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                                 if (width > 0) {
                                     // Hand-written assembly: scale the light
                                     // slope and store it as a 16-bit step.
-                                    __asm {
-                                        fmul PolygonLightScale
-                                        fistp PolygonLightStep
-                                    }
+                                    #include "polygon_gouraud_step.inc"
                                 }
                                 width = (forward.accumC - backward.accumC) << 16;
                                 if (width > 0) {
                                     delta = forward.accumD - backward.accumD;
-                                    __asm {
-                                        fild delta
-                                        fild width
-                                        fdivp st(1), st
-                                    }
+                                    #include "polygon_gouraud_slope.inc"
                                 }
                                 if (PolygonY.coordinate >= PolygonClipBottom.coordinate) {
                                     break;
@@ -474,50 +419,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                                 if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
                                     // Hand-written assembly: clipped span with
                                     // a shrd light skip and an AH pixel store.
-                                    __asm {
-                                    mov ebx, PolygonSpanRight
-                                    mov ecx, PolygonSpanLeft
-                                    cmp ebx, PolygonClipLeft
-                                    jle span_done
-                                    cmp ecx, PolygonClipRight
-                                    jge span_done
-                                    sub ebx, ecx
-                                    jle span_done
-                                    shl ebx, 0x10
-                                    mov ebx, PolygonSpanRight
-                                    cmp ebx, PolygonClipRight
-                                    jl right_clipped
-                                    mov ebx, PolygonClipRight
-                                right_clipped:
-                                    mov edi, PolygonSpanLeft
-                                    cmp edi, PolygonClipLeft
-                                    jge left_clipped
-                                    sub edi, PolygonClipLeft
-                                    neg edi
-                                    xor eax, eax
-                                    mov ax, PolygonLightStep
-                                    imul edi
-                                    shrd eax, edx, 8
-                                    add eax, PolygonLight
-                                    mov PolygonLight, eax
-                                    mov edi, PolygonClipLeft
-                                    mov PolygonSpanLeft, edi
-                                left_clipped:
-                                    sub ebx, edi
-                                    mov ecx, ebx
-                                    mov edi, dword ptr [PolygonY]
-                                    add edi, PolygonSpanLeft
-                                    mov eax, PolygonLight
-                                    shr eax, 8
-                                    mov bx, PolygonLightStep
-                                pixel:
-                                    mov byte ptr [edi], ah
-                                    add ax, bx
-                                    inc edi
-                                    dec ecx
-                                    jns pixel
-                                span_done:
-                                    }
+                                    #include "polygon_gouraud_span.inc"
                                 }
                                 if (done) {
                                     break;
@@ -533,7 +435,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
     } else {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     return 0;
 }
 
@@ -543,48 +445,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, byte remap loop.
 // Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly_dest__Fii); EAX is left as is.
 unsigned int __cdecl scan_out_line_poly_dest(int left, int right) {
-    __asm {
-        push edi
-        mov ebx, right
-        cmp ebx, PolygonClipLeft
-        jle span_done
-        mov ecx, left
-        cmp ecx, PolygonClipRight
-        jge span_done
-        sub ebx, ecx
-        jle span_done
-        mov ecx, right
-        cmp ecx, PolygonClipRight
-        jl right_clipped
-        mov ecx, PolygonClipRight
-        mov right, ecx
-    right_clipped:
-        mov edi, left
-        cmp edi, PolygonClipLeft
-        jge left_clipped
-        mov edi, PolygonClipLeft
-        mov left, edi
-    left_clipped:
-        sub ecx, edi
-        jle span_done
-        mov eax, PolygonY.coordinate
-        imul PolygonPitch
-        add eax, left
-        add eax, PolygonPixels
-        mov edi, eax
-        mov ebx, PolygonRemap
-    span_remap:
-        xor edx, edx
-        mov dl, [edi]
-        add edx, ebx
-        mov al, [edx]
-        mov [edi], al
-        inc edi
-        dec ecx
-        jne span_remap
-    span_done:
-        pop edi
-    }
+    #include "polygon_span_dest.inc"
 }
 
 // ORIGINAL: 0x00626E10 ?polygon_dest@@YAHPAUBuffer@@PAUVert@@HPAE@Z 0x00626E10-0x00627100 FILE BYTE_EXACT

@@ -30,11 +30,11 @@ target_include_directories(platform INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/inclu
 target_include_directories(platform SYSTEM INTERFACE "${WINE_HEADERS}")
 target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 m)
 
-set(ASSEMBLY_FORMAT elf)
 include(../sdl/game.cmake)
-target_include_directories(game PRIVATE include)
-target_compile_options(game PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h"
-    # The assembly returns small structures in registers, as VC6 does. The C++ library does not, and ../sdl/ uses it.
+target_include_directories(game_options INTERFACE include)
+target_compile_options(game_options INTERFACE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h"
+    # The inline assembly returns small structures in registers, as VC6 does. The C++ library does not, and ../sdl/
+    # uses it.
     -freg-struct-return)
 
 file(GLOB system CONFIGURE_DEPENDS *.cpp)
@@ -50,5 +50,5 @@ target_link_options(opensmacx PRIVATE -no-pie -fuse-ld=lld -Wl,-z,notext
     -static-libstdc++ -static-libgcc
     # File names: files.cpp
     -Wl,--wrap=fopen,--wrap=open,--wrap=remove,--wrap=rename)
-target_link_libraries(opensmacx PRIVATE platform)
+target_link_libraries(opensmacx PRIVATE jackal uv platform)
 set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
