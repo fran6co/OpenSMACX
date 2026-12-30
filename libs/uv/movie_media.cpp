@@ -241,14 +241,14 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
   descriptor->runtime = runtime;
   setup_sound_device(runtime);
   media_setup_surfaces(runtime);
-  InterlockedExchange(&runtime->descriptor->state, 0);
+  InterlockedExchange((LONG *)&runtime->descriptor->state, 0);
   if (descriptor != 0) { // native check follows earlier dereferences
     descriptor->runtime->protocol_gate = 1;
     if ((descriptor->flags & 0x00010000) != 0) {
       unsigned int thread = _beginthread(media_worker_thread, 0, descriptor);
       descriptor->beginthread_result = (DWORD)thread;
       if (thread != (unsigned int)-1) { // native failure does not free runtime
-        LONG *state = &descriptor->state;
+        LONG *state = (LONG *)&descriptor->state;
         if (InterlockedExchange(state, 1) != 2) {
           do {
             Sleep(20);
@@ -270,7 +270,7 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
         release_stream(r);
         r->release_session_interfaces();
         r->release_session_buffers();
-        InterlockedExchange(&r->descriptor->state, 6);
+        InterlockedExchange((LONG *)&r->descriptor->state, 6);
         InterlockedExchange((LONG *)&r->descriptor->runtime, 0);
         free(r);
       }
@@ -291,18 +291,18 @@ static inline void media_worker_loop(MediaDescriptor *self) {
 
   if ((r->*start_output)() == 0) {
     r->descriptor->progress_value = 0;
-    InterlockedExchange(&r->descriptor->state, 1);
+    InterlockedExchange((LONG *)&r->descriptor->state, 1);
     r->start_ticks = GetTickCount();
     for (;;) {
-      LONG observed = InterlockedExchange(&r->descriptor->state, 2);
+      LONG observed = InterlockedExchange((LONG *)&r->descriptor->state, 2);
       MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
       if (observed == 3) {
-        InterlockedExchange(&r->descriptor->state, observed);
+        InterlockedExchange((LONG *)&r->descriptor->state, observed);
         do {
           Sleep(20);
-          observed = InterlockedExchange(&r->descriptor->state, 3);
+          observed = InterlockedExchange((LONG *)&r->descriptor->state, 3);
         } while (observed == 3);
-        InterlockedExchange(&r->descriptor->state, observed);
+        InterlockedExchange((LONG *)&r->descriptor->state, observed);
       }
       if (observed == 4) break;
       if (observed != 2) continue;
@@ -367,7 +367,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
   }
 
   (r->*release_buffer)();
-  InterlockedExchange(&r->descriptor->state, 5);
+  InterlockedExchange((LONG *)&r->descriptor->state, 5);
 }
 
 // Transferred typed media owners. The historical seed prose and ORIGINAL
@@ -741,7 +741,7 @@ extern "C" void __cdecl media_worker_thread(void *argument) {
     owner->release_stream_resources();
     owner->release_session_interfaces();
     owner->release_session_buffers();
-    InterlockedExchange(&owner->descriptor->state, 6);
+    InterlockedExchange((LONG *)&owner->descriptor->state, 6);
     InterlockedExchange((LONG *)&owner->descriptor->runtime, 0);
     free(owner);
   }
@@ -861,18 +861,18 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
   if (r->start_audio_thread() == 0) {
 
     r->descriptor->progress_value = 0;
-    InterlockedExchange(&r->descriptor->state, 1);
+    InterlockedExchange((LONG *)&r->descriptor->state, 1);
     r->start_ticks = GetTickCount();
     for (;;) {
-      LONG observed = InterlockedExchange(&r->descriptor->state, 2);
+      LONG observed = InterlockedExchange((LONG *)&r->descriptor->state, 2);
       MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
       if (observed == 3) {
-        InterlockedExchange(&r->descriptor->state, observed);
+        InterlockedExchange((LONG *)&r->descriptor->state, observed);
         do {
           Sleep(20);
-          observed = InterlockedExchange(&r->descriptor->state, 3);
+          observed = InterlockedExchange((LONG *)&r->descriptor->state, 3);
         } while (observed == 3);
-        InterlockedExchange(&r->descriptor->state, observed);
+        InterlockedExchange((LONG *)&r->descriptor->state, observed);
       }
       if (observed == 4) break;
       if (observed != 2) continue;
@@ -974,7 +974,7 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
     r->stop_audio_thread();
   }
   r->release_playback_buffer();
-  InterlockedExchange(&r->descriptor->state, 5);
+  InterlockedExchange((LONG *)&r->descriptor->state, 5);
 }
 
 // ORIGINAL: 0x005CB610 sub_5cb610 0x005CB610-0x005CB652 BYTE_EXACT
@@ -982,9 +982,8 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
 // kind      game
 extern "C" int __cdecl media_is_playing(MediaDescriptor *d) {
   if (d->runtime != 0) {
-    const volatile LONG &observed_state = d->state;
-    if (d->runtime->protocol_gate != 0) return observed_state != 6;
-    if (observed_state == 2 || observed_state == 3) return 1;
+    if (d->runtime->protocol_gate != 0) return d->state != 6;
+    if (d->state == 2 || d->state == 3) return 1;
   }
   return 0;
 }
@@ -996,12 +995,11 @@ extern "C" int __cdecl media_stop(MediaDescriptor *d) {
   MediaRuntime *runtime = d->runtime;
   DWORD protocol_gate = 0;
   if (runtime != 0) protocol_gate = runtime->protocol_gate;
-  InterlockedExchange(&d->state, 4);
-  const volatile LONG &observed_state = d->state;
+  InterlockedExchange((LONG *)&d->state, 4);
   if (protocol_gate != 0) {
-    while (observed_state != 6) Sleep(10);
+    while (d->state != 6) Sleep(10);
   } else {
-    while (observed_state != 5) Sleep(10);
+    while (d->state != 5) Sleep(10);
   }
   return 0;
 }

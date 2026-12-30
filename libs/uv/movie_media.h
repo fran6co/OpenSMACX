@@ -113,9 +113,9 @@ struct MediaDescriptor {
   BYTE unresolved_original_storage_88_8b[4];      // +88..+8b
   DWORD elapsed_ticks;                           // +8c
   LONG progress_counter;                         // +90; Interlocked increments
-  // Shared with the media worker thread; the image reloads it per test.
+  // Shared with the media worker thread; the image reloads both per test.
   volatile LONG progress_value;                  // +94
-  LONG state;                                    // +98; mixed atomic/plain use
+  volatile LONG state;                           // +98; mixed atomic/plain use
   HWND window;                                   // +9c
   HMMIO stream;                                  // +a0
   DWORD priority;                                // +a4
