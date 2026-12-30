@@ -34,10 +34,12 @@ connects to every other one, so each must be reachable on TCP ports 2300 to 2400
 The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws with 32-bit assembly. The
 source of the game is compiled unchanged.
 
-- `../sdl/` does with SDL3, FreeType and mpg123 what the game asks of Windows. The files here do the rest: file
-  names, threads, the C library. Only the declarations come from Wine (LGPL, `libwine-dev`); no code of Wine is used.
+- `../sdl/` does with SDL3, FreeType and mpg123 what the game asks of Windows. The [version for
+  Windows](../windows/README.md) uses it too. The files here do the rest: file names, threads, the C library. Only the
+  declarations come from Wine (LGPL, `libwine-dev`); no code of Wine is used.
 - `../sdl/directplay.cpp` follows Microsoft's description of the protocol, [MC-DPL4CS], and `../sdl/network.cpp` carries
-  its messages. Only the original build in Wine was tested as a Windows player, and only as a guest.
+  its messages. Of the Windows versions, the original build was tested as a guest and the one with SDL3 as a host, both
+  in Wine.
 - `../sdl/soundx.cpp` takes the place of the game's `soundx.dll`. `../sdl/score.cpp` plays the music (`.amb`): MIDI
   tracks and the samples for them, which the game starts and stops in groups. In Wine, `soundx.dll` repeats the end of
   some long samples forever, and later notes are lost; here they end and the later notes sound.
