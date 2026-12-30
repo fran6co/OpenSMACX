@@ -34,6 +34,10 @@ target_compile_options(game_options INTERFACE "-iquote${OPENSMACX_TABLES_DIR}"
 target_compile_definitions(game_options INTERFACE $<$<COMPILE_LANGUAGE:C>:STDC>)  # zlib asks for it
 
 file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp")
+# The game compiled these files of Jackal itself (game/CMakeLists.txt), so libs/jackal leaves them out.
+foreach(name gamma multidebug sound sounddevice stringstruct)
+    list(APPEND sources "${ROOT}/libs/jackal/${name}.cpp")
+endforeach()
 add_library(game OBJECT ${sources} "${SDL_FOLDER}/service_list.cpp")
 opensmacx_inline_assembly(game game)
 add_subdirectory("${ROOT}/libs" libs)
