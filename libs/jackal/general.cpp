@@ -448,7 +448,7 @@ void __cdecl HSV_to_RGB(HSV *hsv_in, PALETTEENTRY *entry_out) {
             if (hsv.h == 360.0)
                 hsv.h = 0.0;
             hsv.h *= 0.016666666666666666;
-            int i = (int)floor(hsv.h);
+            int i = floor(hsv.h);
             double f = hsv.h - i;
             double p = hsv.v * (1.0 - hsv.s);
             double q = hsv.v * (1.0 - hsv.s * f);

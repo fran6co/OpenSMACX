@@ -466,7 +466,7 @@ BasePop::BasePop() {
     // hand-off, StringStruct zeroing) is the compiler's now, emitted from
     // the declared StringList member - these were its hand-spelled copy.
 
-    popup_style_ = (int)BasePopDefaultField30A4;
+    popup_style_ = BasePopDefaultField30A4;
     config_callback_ = BasePopDefaultField3094;
 
     text_block_[0] = BasePopDefaultSoundA;
@@ -544,43 +544,43 @@ BasePop::BasePop() {
     picture_divisor_ = BasePopDefaultField3104[1];
     background_color_ = BasePopDefaultField3104[2];
     string_font1_ = BasePopDefaultStringFonts[0];
-    string_color_a_ = (int)BasePopDefaultStringColors[0][0];
-    string_color_b_ = (int)BasePopDefaultStringColors[1][0];
-    string_color_c_ = (int)BasePopDefaultStringColors[2][0];
-    string_color_d_ = (int)BasePopDefaultStringColors[3][0];
+    string_color_a_ = BasePopDefaultStringColors[0][0];
+    string_color_b_ = BasePopDefaultStringColors[1][0];
+    string_color_c_ = BasePopDefaultStringColors[2][0];
+    string_color_d_ = BasePopDefaultStringColors[3][0];
     string_font2_ = BasePopDefaultStringFonts[1];
-    string_color_2a_ = (int)BasePopDefaultStringColors[0][1];
-    string_color_2b_ = (int)BasePopDefaultStringColors[1][1];
-    string_color_2c_ = (int)BasePopDefaultStringColors[2][1];
-    string_color_2d_ = (int)BasePopDefaultStringColors[3][1];
+    string_color_2a_ = BasePopDefaultStringColors[0][1];
+    string_color_2b_ = BasePopDefaultStringColors[1][1];
+    string_color_2c_ = BasePopDefaultStringColors[2][1];
+    string_color_2d_ = BasePopDefaultStringColors[3][1];
     string_font3_ = BasePopDefaultStringFonts[2];
-    string_color_3a_ = (int)BasePopDefaultStringColors[0][2];
-    string_color_3b_ = (int)BasePopDefaultStringColors[1][2];
-    string_color_3c_ = (int)BasePopDefaultStringColors[2][2];
-    string_color_3d_ = (int)BasePopDefaultStringColors[3][2];
+    string_color_3a_ = BasePopDefaultStringColors[0][2];
+    string_color_3b_ = BasePopDefaultStringColors[1][2];
+    string_color_3c_ = BasePopDefaultStringColors[2][2];
+    string_color_3d_ = BasePopDefaultStringColors[3][2];
     string_font4_ = BasePopDefaultStringFonts[3];
-    string_color_hyper_a_ = (int)BasePopDefaultStringColors[0][3];
-    string_color_hyper_b_ = (int)BasePopDefaultStringColors[1][3];
-    string_color_hyperc_ = (int)BasePopDefaultStringColors[2][3];
-    string_color_hyper_d_ = (int)BasePopDefaultStringColors[3][3];
+    string_color_hyper_a_ = BasePopDefaultStringColors[0][3];
+    string_color_hyper_b_ = BasePopDefaultStringColors[1][3];
+    string_color_hyperc_ = BasePopDefaultStringColors[2][3];
+    string_color_hyper_d_ = BasePopDefaultStringColors[3][3];
     sprite_click_callback_ = 0;
     sprite_double_click_callback_ = 0;
     redraw_callback_ = 0;
     button_font1_ = BasePopDefaultButtonFonts[0];
     button_color_a_ = (unsigned char)BasePopDefaultButtonColors[0][0];
-    button_color_b_ = (int)BasePopDefaultButtonColors[1][0];
-    button_color_c_ = (int)BasePopDefaultButtonColors[2][0];
-    button_color_d_ = (int)BasePopDefaultButtonColors[3][0];
+    button_color_b_ = BasePopDefaultButtonColors[1][0];
+    button_color_c_ = BasePopDefaultButtonColors[2][0];
+    button_color_d_ = BasePopDefaultButtonColors[3][0];
     button_font2_ = BasePopDefaultButtonFonts[1];
     button_color_2a_ = (unsigned char)BasePopDefaultButtonColors[0][1];
-    button_color_2b_ = (int)BasePopDefaultButtonColors[1][1];
-    button_color_2c_ = (int)BasePopDefaultButtonColors[2][1];
-    button_color_2d_ = (int)BasePopDefaultButtonColors[3][1];
+    button_color_2b_ = BasePopDefaultButtonColors[1][1];
+    button_color_2c_ = BasePopDefaultButtonColors[2][1];
+    button_color_2d_ = BasePopDefaultButtonColors[3][1];
     button_font3_ = BasePopDefaultButtonFonts[2];
     button_color_3a_ = (unsigned char)BasePopDefaultButtonColors[0][2];
-    button_color_3b_ = (int)BasePopDefaultButtonColors[1][2];
-    button_color_3c_ = (int)BasePopDefaultButtonColors[2][2];
-    button_color_3d_ = (int)BasePopDefaultButtonColors[3][2];
+    button_color_3b_ = BasePopDefaultButtonColors[1][2];
+    button_color_3c_ = BasePopDefaultButtonColors[2][2];
+    button_color_3d_ = BasePopDefaultButtonColors[3][2];
     button_color_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
     button_bevel_upper_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
     button_bevel_lower_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
@@ -1301,7 +1301,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
     if (override_text != 0) {
         dialogs_.EditGroup::set_default(override_text, 0);
     }
-    if (text_open(text_file != 0 ? text_file : (char *)PopupStartCaption,
+    if (text_open(text_file != 0 ? text_file : PopupStartCaption,
                   text_label) != 0) {
         return 1;
     }

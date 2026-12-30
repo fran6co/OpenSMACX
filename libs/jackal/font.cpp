@@ -91,7 +91,7 @@ Font::Font() {
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
 Font::Font(LPSTR font_name, int height, int style) {
-    init(font_name, height, (unsigned int)style);
+    init(font_name, height, style);
 }
 
 /*

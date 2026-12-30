@@ -990,7 +990,7 @@ Console::Console()
     // compiler calls with the rest of the members - installs both of its
     // vtables (the Win-part table at +0 and the Buffer-part table at +0x444).
 
-    field_23BC8_ = (unsigned int)(-1);
+    field_23BC8_ = (-1);
     cursor_active_ = 0;
     field_23BE4_ = 0;
     player_turn_active_ = 0;
@@ -1353,12 +1353,12 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
 
     if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
         update(0, ConsoleDragLineY,
-                           (int)pixel_width(), 1, NULL);
+                           pixel_width(), 1, NULL);
         update(ConsoleDragLineX, 0, 1,
                            -dib_.bmiHeader.biHeight, NULL);
-        window_line_raw((int)pixel_width(), line_y,
+        window_line_raw(pixel_width(), line_y,
                         0, line_y, 0, 1, 0);
-        window_line_raw(line_x, -(int)dib_.bmiHeader.biHeight,
+        window_line_raw(line_x, -dib_.bmiHeader.biHeight,
                         line_x, 0, 0, 1, 0);
         ConsoleDragLineX = line_x;
         ConsoleDragLineY = line_y;
@@ -4758,7 +4758,7 @@ void Console::governor_directives() { // 0x00516DA0
                 }
                 break;
             case 5:
-                BaseCurrent->governor = (unsigned int)(
+                BaseCurrent->governor = (
                     PlayersData[faction_id_].base_governor_adv);
                 say_label(703);
                 break;

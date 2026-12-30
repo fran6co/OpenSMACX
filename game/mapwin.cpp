@@ -961,7 +961,7 @@ MapWin::MapWin() {
     editor_drag_ = 0;
     incremental_scroll_ = 0;
     cursor_sprite_ = 0;
-    cached_zoom_offset_ = (unsigned int)(0xffffd8f1);
+    cached_zoom_offset_ = (0xffffd8f1);
     cached_altitude_scale_ = 0xffffffff;
 }
 
@@ -4662,7 +4662,7 @@ void MapWin::draw_cursor() {
 
 void __cdecl draw_cursor() {
     if (ConsoleGlobal.survey_mode_ == 0) {
-        for (int index = 0; index < (int)MapWinTableSlots; ++index) {
+        for (int index = 0; index < MapWinTableSlots; ++index) {
             MapWin *window = MapWinTable[index];
             if (window != 0 && (index == 0 || window->view_active_ != 0)) {
                 window->draw_cursor();
@@ -5288,7 +5288,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
 // kind      game
 // LEVER: table walk over 0x7D3C3C..0x7D3C5C needed its own `extern MapWin *g_7d3c3c_tbl[]` (pointer-increment do/while, `p == g_7d3c3c_tbl` for the first-element special case) instead of the scaffold's fixed-address `int *const g_007d3c3c`.
 void MapWin::finish_editing(int tile_x, int tile_y) {
-    editor(tile_x, tile_y, (int)(editor_drag_ & 2));
+    editor(tile_x, tile_y, (editor_drag_ & 2));
     editor_drag_ = 0;
 
     if (MapEditorPaintId == 0 || MapEditorPaintId == 2 ||
@@ -5743,13 +5743,13 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // Inferred: as inlines, all three together give click its inline budget in the image. cursor_to only forwards a call,
 // so it is the least certain. The names are ours.
 static inline void set_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[0] = (short)x;
-    Vehs[veh_id].waypoint_y[0] = (short)y;
+    Vehs[veh_id].waypoint_x[0] = x;
+    Vehs[veh_id].waypoint_y[0] = y;
 }
 
 static inline void add_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)x;
-    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)y;
+    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = x;
+    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = y;
 }
 
 static inline void cursor_to(int x, int y) {
@@ -6993,7 +6993,7 @@ int MapWin::get_alt(int x, int y, int corner) {
     if (owned_ == 0) {
         cached = 0;
     } else {
-        entry = owned_ + ((MapLongitudeBounds >> 1) * y + (x >> 1));
+        entry = owned_ + (MapLongitudeBounds >> 1) * y + (x >> 1);
         cached = entry->altitude[corner];
     }
     if (cached != 0xFF) {
@@ -7475,7 +7475,7 @@ void MapWin::close() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00470FA0-0x0047102D scans MapWinTable slots 1..7 for a nonnull receiver with field_1DD74_ clear, calls clear and init, writes its 0x1DD9C/0x1DDA0 center, then invokes Win virtual slot 1 with zero", "src/unrecovered/00470fa0.cpp retains the two-argument seed and its compiler trials; src/win.h identifies virtual slot 1 as show(int)"], "reason": "Recover activation of a free secondary map view using its real MapWin receiver and inherited virtual show operation, not an invented vtable class."}
 // symbol    ?mapwin_activate_free_slot@@YAXHH@Z
 void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
-    for (int slot = 1; slot < (int)MapWinTableSlots; ++slot) {
+    for (int slot = 1; slot < MapWinTableSlots; ++slot) {
         if (MapWinTable[slot] == NULL || MapWinTable[slot]->view_active_ != 0)
             continue;
         if (slot >= 0) {
@@ -7584,7 +7584,7 @@ void __stdcall mapwin_nullsub2(int, int) {
 // them, and a plain .cpp function would cost a `call` the image does not make.
 static inline TerrainCacheEntry *brighting_tile(
     TerrainCacheEntry *owned, int row, int col_half) {
-    return owned + ((MapLongitudeBounds >> 1) * row + col_half);
+    return owned + (MapLongitudeBounds >> 1) * row + col_half;
 }
 
 // Fixed-slot bindings carried from 00470550.cpp

@@ -487,9 +487,9 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
                 >= region_top_base_count[faction_id] * 3 / 4
             || region == region_hq) {
             if (PlayersData[faction_id_tgt].region_force_rating[region]
-                > force_rating + (PlayersData[faction_id].region_total_combat_vehs[region]
+                > force_rating + PlayersData[faction_id].region_total_combat_vehs[region]
                     + (faction_id_ally > 0
-                        ? PlayersData[faction_id_ally].region_force_rating[region] / 4 : 0))) {
+                        ? PlayersData[faction_id_ally].region_force_rating[region] / 4 : 0)) {
                 return false;
             }
         }
@@ -1013,9 +1013,9 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
         return;
     }
 
-    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != (unsigned int)faction_id
+    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != faction_id
             || PlayersData[faction_id_with].ranking < 5)
-        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != (unsigned int)faction_id_with
+        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != faction_id_with
             || PlayersData[faction_id].ranking < 5)
         && !has_treaty(faction_id, faction_id_with, 0x40020)
         && !has_treaty(faction_id_with, faction_id, 0x40020)

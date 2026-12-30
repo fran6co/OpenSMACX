@@ -239,7 +239,7 @@ void DiploPop::start(int faction_id) {
             says(Players[faction_id].is_leader_female ? "f_" : "m_");
         }
         const int mood = range(
-            (int)((unsigned int)DiploFriction * 3) / 20, 0, 2);
+            (DiploFriction * 3) / 20, 0, 2);
         say_num(mood);
         says(".flc");
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
@@ -328,7 +328,7 @@ static inline int write_l_text(MainInterface &canvas, char *text, int x, int y) 
     if (text == 0) {
         return 0;
     }
-    return canvas.write_l(text, x, y, (int)strlen(text));
+    return canvas.write_l(text, x, y, strlen(text));
 }
 
 void DiploPop::draw_portrait() {

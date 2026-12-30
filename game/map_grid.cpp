@@ -231,8 +231,8 @@ BOOL __cdecl map_init() {
     says("maps\\");
     say_label(676);
     says(".");
-    strcpy((LPSTR)MapFilePath, StringTemp);
-    says((LPSTR)MapFilePath, MapFileExtension);
+    strcpy(MapFilePath, StringTemp);
+    says(MapFilePath, MapFileExtension);
     MapLongitude = MapLongitudeBounds / 2;
     MapArea = (MapLongitudeBounds / 2) * MapLatitudeBounds;
     MapAreaSqRoot = quick_root(MapArea);

@@ -135,7 +135,7 @@ GUID *__cdecl select_direct_draw_device() {
 // kind game
 HRESULT CALLBACK choose_display_mode(LPDDSURFACEDESC description, LPVOID context) {
     const DWORD density = (description->dwBackBufferCount + 1u) *
-        (DWORD)description->lPitch * description->dwHeight * 2u;
+        description->lPitch * description->dwHeight * 2u;
     if (density < DirectDrawDensityLimit) {
         const DWORD width = description->dwWidth;
         if (width <= 0x400u) {
@@ -188,7 +188,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         return 0x12;
     }
     DirectDrawDensityLimit = (description.dwBackBufferCount + 1u) *
-        description.dwHeight * (DWORD)description.lPitch +
+        description.dwHeight * description.lPitch +
         DirectDrawDriverCaps.dwVidMemFree;
 
     {
@@ -217,7 +217,7 @@ int __cdecl init_direct_draw(int bit_depth) {
         }
         // VC6's signed (width * 3) / 4, even if a callback supplied a
         // width outside the ordinary 0..1024 callback range.
-        const int product = (int)(selected_width * 3u);
+        const int product = (selected_width * 3u);
         if (BufferDirectDraw->SetDisplayMode(selected_width, product / 4,
                                             bit_depth, 0, 0) != 0) {
             BufferDirectDraw->Release();
@@ -329,7 +329,7 @@ void __cdecl unused_stub_253() {
 // kind game
 HDC __cdecl get_direct_draw_dc() {
     HDC handle = DirectDrawHdc;
-    Win::hdc_ref_count_ = (int)((DWORD)Win::hdc_ref_count_ + 1u);
+    Win::hdc_ref_count_ = (Win::hdc_ref_count_ + 1u);
     IDirectDrawSurface2 *surface = DirectDrawSurface;
     if (surface != 0 && handle == 0) {
         surface->GetDC(&DirectDrawHdc);
@@ -345,7 +345,7 @@ HDC __cdecl get_direct_draw_dc() {
 void __cdecl release_direct_draw_dc() {
     const int count = Win::hdc_ref_count_;
     IDirectDrawSurface2 *surface = DirectDrawSurface;
-    Win::hdc_ref_count_ = (int)((DWORD)count - 1u);
+    Win::hdc_ref_count_ = (count - 1u);
     if (surface != 0) {
         HDC handle = DirectDrawHdc;
         if (handle != 0) {

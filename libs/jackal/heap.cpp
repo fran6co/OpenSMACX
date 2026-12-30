@@ -244,7 +244,7 @@ LPVOID Heap::get(int req_size) {
             says("Aborting due to a heap shortage!");
             add_lf(StringTemp);
             says("Base size: ");
-            say_num((int)base_size_);
+            say_num(base_size_);
             add_lf(StringTemp);
             says("Free size: ");
             say_num(free_size_);

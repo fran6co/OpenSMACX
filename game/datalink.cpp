@@ -692,8 +692,8 @@ Return Value: a1 * 10000 + a2, wrapping at 32 bits
 Status: Complete
 */
 int Datalink::encode_link(int category, int entry) {
-    return (int)((unsigned int)category * 10000U
-                                + (unsigned int)entry);
+    return (category * 10000U
+                                + entry);
 }
 
 
@@ -1841,7 +1841,7 @@ void Datalink::pop_history() {
     const int topic = history_[--history_count_];
     const int category = topic / 10000;
 
-    set_cat((unsigned int)category, 0);
+    set_cat(category, 0);
     const int facility = topic - category * 10000;
     set_index(facility, 0);
     draw_entry();

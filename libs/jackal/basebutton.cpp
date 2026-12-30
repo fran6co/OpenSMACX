@@ -185,7 +185,7 @@ int BaseButton::init_with_font(Font *font, char *name, int id, int x, int y,
                      int width, Win *parent, int style_flag) {
     if (font == 0) return 3;
     // The product wraps to 32 bits before the signed division by four.
-    const unsigned int font_height = (unsigned int)font->height_;
+    const unsigned int font_height = font->height_;
     const int result = init(name, id, x, y, width,
         (int)(font_height * 7u) / 4,
         parent, style_flag);
@@ -246,7 +246,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         // name_ is overwritten without being freed first. The slot-0x168 close
         // above is what released and zeroed the previous string, and the
         // original relies on that instead of repeating set_name's guard.
-        LPSTR const allocated = (LPSTR)mem_get((int)len);
+        LPSTR const allocated = (LPSTR)mem_get(len);
         name_ = allocated;
         if (!allocated) {
             return 4;
@@ -271,7 +271,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         return status;
     }
 
-    button_id_ = (unsigned int)id;
+    button_id_ = id;
 
     // Slot s tier t of the shared default table lives at
     // 0x00697060 + s * 0xC + t * 4, so tier 0 reads 0x00697060, 0x0069706C,
@@ -279,14 +279,14 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
     // construction, so a set_def_text_color issued between construct and init
     // is the one that lands.
     Buffer::set_text_color(
-        (int)BaseButtonDefaults[5], (int)BaseButtonDefaults[8],
-        (int)BaseButtonDefaults[11], (int)BaseButtonDefaults[14]);
+        BaseButtonDefaults[5], BaseButtonDefaults[8],
+        BaseButtonDefaults[11], BaseButtonDefaults[14]);
     Buffer::set_text_color2(
-        (int)BaseButtonDefaults[6], (int)BaseButtonDefaults[9],
-        (int)BaseButtonDefaults[12], (int)BaseButtonDefaults[15]);
+        BaseButtonDefaults[6], BaseButtonDefaults[9],
+        BaseButtonDefaults[12], BaseButtonDefaults[15]);
     Buffer::set_text_color3(
-        (int)BaseButtonDefaults[7], (int)BaseButtonDefaults[10],
-        (int)BaseButtonDefaults[13], (int)BaseButtonDefaults[16]);
+        BaseButtonDefaults[7], BaseButtonDefaults[10],
+        BaseButtonDefaults[13], BaseButtonDefaults[16]);
 
     // The fourth font slot is a literal null pushed at 0x00607335, not a
     // fourth default. set_font's result is discarded, so an uninitialised

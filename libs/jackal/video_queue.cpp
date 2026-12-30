@@ -60,7 +60,7 @@ int VideoFrameQueue::append(const unsigned char *source, int byte_count,
             return 4;
         }
         if (source != 0) memcpy(tail_->bytes, source, byte_count);
-        tail_->byte_count = (unsigned int)byte_count;
+        tail_->byte_count = byte_count;
     }
     ++count_;
     return 0;
@@ -95,7 +95,7 @@ int VideoFrameQueue::allocate(unsigned char **payload_out, int byte_count,
             discard_head();
             return 4;
         }
-        tail_->byte_count = (unsigned int)byte_count;
+        tail_->byte_count = byte_count;
     }
     ++count_;
     *payload_out = tail_->bytes;

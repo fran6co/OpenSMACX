@@ -70,7 +70,7 @@ int __cdecl zoc_any(int x, int y, int faction_id) {
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = anything_at(x_radius, y_radius);
-            if (owner >= 0 && (unsigned int)owner != faction_id
+            if (owner >= 0 && owner != faction_id
                 && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                 return owner + 1;
             }
@@ -139,7 +139,7 @@ int __cdecl zoc_sea(int x, int y, int faction_id) {
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = veh_who(x_radius, y_radius);
-            if (owner >= 0 && (unsigned int)owner != faction_id
+            if (owner >= 0 && owner != faction_id
                 && is_ocean(x_radius, y_radius) == is_ocean_tile
                 && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                 for (int veh_id = veh_at(x_radius, y_radius); veh_id >= 0;

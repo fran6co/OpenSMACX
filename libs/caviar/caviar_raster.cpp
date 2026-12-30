@@ -179,8 +179,8 @@ void __cdecl VXR_RenderPartDirect(
             pz = VOX_ROUND_PROJECTED(point[2]);
         }
         // 63EEB5: the flat box offset is the untransformed position.
-        ox = (int)position->values[0];
-        oy = (int)position->values[1];
+        ox = position->values[0];
+        oy = position->values[1];
         find_box_ex(&shape->offset_x_, &shape->axis_x_, box);
         if (box[4] != 0 && box[5] != 0) {
             box[0] += ox;
@@ -215,7 +215,7 @@ void __cdecl VXR_RenderPartDirect(
 // Scale a projected coordinate by 256 and round half away from zero
 // (image 0x63F1CF..0x63F200 and each sibling: fmul 671038, fcom 67103C,
 // fld 671040/671044, fadd, _ftol). Written out at every site in the image.
-#define VOX_PROJECT_ROUND(dst, value) { float scaled_ = (value) * CaviarProjectionDirectionScale; (dst) = (int)(scaled_ + (scaled_ < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)); }
+#define VOX_PROJECT_ROUND(dst, value) { float scaled_ = (value) * CaviarProjectionDirectionScale; (dst) = (scaled_ + (scaled_ < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)); }
 
 // 0x0063F000. Five arguments: the shadow branch's counterpart of the above.
 // SEED HISTORY: archived draw seed mapping used FILE mode; current source ownership is a BODY mapping.
@@ -701,7 +701,7 @@ void __cdecl set_light(
         ? raw_azimuth - CaviarProjectionAngleWrap
         : raw_azimuth;
 
-    const int polar_index = (int)(
+    const int polar_index = (
         CaviarProjectionRoundAbove - polar_angle *
             CaviarProjectionPolarScale);
     int azimuth_index = (int)(
@@ -710,7 +710,7 @@ void __cdecl set_light(
     if (azimuth_index == 0x59) azimuth_index = 0;
 
     vox_projection_selected_angle_ =
-        (*CaviarProjectionAngleRows[polar_index]) + (0x59 - azimuth_index);
+        (*CaviarProjectionAngleRows[polar_index]) + 0x59 - azimuth_index;
 }
 
 // Historical seed proposal; current ABI/field interpretation is stated below.
@@ -919,17 +919,17 @@ extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
         vox_render_state.fixed_.word_08_ * centre[1];
     y = VOX_FIX8(t);
     t = extent[0] * vox_render_state.fixed_.word_00_;
-    a[0] = (short)VOX_FIX8(t);
+    a[0] = VOX_FIX8(t);
     t = extent[0] * vox_render_state.fixed_.word_06_;
-    a[1] = (short)VOX_FIX8(t);
+    a[1] = VOX_FIX8(t);
     t = extent[1] * vox_render_state.fixed_.word_02_;
-    b[0] = (short)VOX_FIX8(t);
+    b[0] = VOX_FIX8(t);
     t = extent[1] * vox_render_state.fixed_.word_08_;
-    b[1] = (short)VOX_FIX8(t);
+    b[1] = VOX_FIX8(t);
     t = extent[2] * vox_render_state.fixed_.word_04_;
-    c[0] = (short)VOX_FIX8(t);
+    c[0] = VOX_FIX8(t);
     t = extent[2] * vox_render_state.fixed_.word_0A_;
-    c[1] = (short)VOX_FIX8(t);
+    c[1] = VOX_FIX8(t);
 
     out_rect[0] = 0x7fff;
     out_rect[1] = 0x7fff;
@@ -994,12 +994,12 @@ const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x0067105
 // RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
 const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054
 
-#define PROJ_X0 ((int)vox_render_state.fixed_.word_00_)
-#define PROJ_X1 ((int)vox_render_state.fixed_.word_02_)
-#define PROJ_X2 ((int)vox_render_state.fixed_.word_04_)
-#define PROJ_Y0 ((int)vox_render_state.fixed_.word_06_)
-#define PROJ_Y1 ((int)vox_render_state.fixed_.word_08_)
-#define PROJ_Y2 ((int)vox_render_state.fixed_.word_0A_)
+#define PROJ_X0 (vox_render_state.fixed_.word_00_)
+#define PROJ_X1 (vox_render_state.fixed_.word_02_)
+#define PROJ_X2 (vox_render_state.fixed_.word_04_)
+#define PROJ_Y0 (vox_render_state.fixed_.word_06_)
+#define PROJ_Y1 (vox_render_state.fixed_.word_08_)
+#define PROJ_Y2 (vox_render_state.fixed_.word_0A_)
 #define PROJ_Z0 (vox_render_state.fixed_.dword_0C_)
 #define PROJ_Z1 (vox_render_state.fixed_.dword_10_)
 #define PROJ_Z2 (vox_render_state.fixed_.dword_14_)
@@ -1127,7 +1127,7 @@ void __cdecl fill_delta_tab_ex() {
         (*row).packed_x_ =
             ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
         (*row).depth_offset_ =
-            ((*cell).y_ >> 8) * (int)vox_setup_depth_row_step_ +
+            ((*cell).y_ >> 8) * vox_setup_depth_row_step_ +
             ((*cell).x_ >> 8);
         (*row).packed_z_ =
             (((unsigned int)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;

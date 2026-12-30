@@ -136,7 +136,7 @@ int __cdecl pop(char *caption, char *label, char *text, int value,
     if (text == 0) {
         return -1;
     }
-    const int text_length = (int)strlen(text);
+    const int text_length = strlen(text);
     return pops(caption, label, text_length, text, value, 0, 1, 1,
                 callback);
 }
@@ -407,7 +407,7 @@ int __cdecl pops(char *caption, char *label, char *text, int value,
     if (text == 0) {
         return -1;
     }
-    const int text_length = (int)strlen(text);
+    const int text_length = strlen(text);
     return pops(caption, label, text_length, text, value, sprite, 1, 1,
                 callback);
 }
@@ -421,7 +421,7 @@ int __cdecl pops(char *caption, char *label, char *text, int value,
     if (text == 0) {
         return -1;
     }
-    return pops(caption, label, (int)strlen(text), text, value, sprite,
+    return pops(caption, label, strlen(text), text, value, sprite,
                 flag_a, flag_b, callback);
 }
 
@@ -762,7 +762,7 @@ int __cdecl pop_ask(char *text_file, char *section, char *override_text,
     if (override_text == NULL) {
         return -1;
     }
-    return pop_ask(text_file, section, (int)strlen(override_text),
+    return pop_ask(text_file, section, strlen(override_text),
                    override_text, callback, flags);
 }
 
@@ -776,7 +776,7 @@ int __cdecl pop_ask(char *section, char *override_text,
         return -1;
     }
     return pop_ask(PopupStartCaption, section,
-                   (int)strlen(override_text), override_text,
+                   strlen(override_text), override_text,
                    callback, flags);
 }
 

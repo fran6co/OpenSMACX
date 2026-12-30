@@ -169,13 +169,13 @@ Status: Complete
 */
 int __cdecl veh_drop(int veh_id, int x, int y) {
     int veh_id_dest = veh_at(x, y);
-    Vehs[veh_id].next_veh_id_stack = (short)veh_id_dest;
+    Vehs[veh_id].next_veh_id_stack = veh_id_dest;
     Vehs[veh_id].prev_veh_id_stack = -1;
-    Vehs[veh_id].x = (short)x;
-    Vehs[veh_id].y = (short)y;
+    Vehs[veh_id].x = x;
+    Vehs[veh_id].y = y;
     LiftedVehID = -1;
     if (veh_id_dest >= 0) {
-        Vehs[veh_id_dest].prev_veh_id_stack = (short)veh_id;
+        Vehs[veh_id_dest].prev_veh_id_stack = veh_id;
     } else {
         if (y < 0) {
             return veh_id;
@@ -257,7 +257,7 @@ void __cdecl veh_demote(int veh_id) {
         return;
     }
     veh_lift(veh_id);
-    Vehs[last_veh_id].next_veh_id_stack = (short)veh_id;
+    Vehs[last_veh_id].next_veh_id_stack = veh_id;
     Vehs[veh_id].prev_veh_id_stack = last_veh_id;
     Vehs[veh_id].next_veh_id_stack = -1;
     Vehs[veh_id].x = Vehs[last_veh_id].x;
@@ -315,7 +315,7 @@ void __cdecl veh_clear(int veh_id, int proto_id, int faction_id) {
     Vehs[veh_id].unk_1 = 0;
     Vehs[veh_id].flags = 0;
     Vehs[veh_id].faction_id = (unsigned char)faction_id;
-    Vehs[veh_id].proto_id = (short)proto_id;
+    Vehs[veh_id].proto_id = proto_id;
     Vehs[veh_id].next_veh_id_stack = -1;
     Vehs[veh_id].prev_veh_id_stack = -1;
     Vehs[veh_id].waypoint_count = 0;
@@ -691,7 +691,7 @@ int __cdecl veh_find(int x, int y, int faction_id, int skip_veh_id) {
     int i = 0;
     if (GameDataStateStorage.fields_.vehicle_current_count_ > 0) {
         do {
-            if ((faction_id < 0 || Vehs[i].faction_id == (unsigned)faction_id) &&
+            if ((faction_id < 0 || Vehs[i].faction_id == faction_id) &&
                 i != skip_veh_id) {
                 // vector_dist(x, y, veh x, veh y), expanded inline.
                 const int dist = vector_dist(x, y, Vehs[i].x, Vehs[i].y);

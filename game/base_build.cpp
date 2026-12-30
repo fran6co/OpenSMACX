@@ -2960,7 +2960,7 @@ next_unit_candidate:;
     case FAC_PRESSURE_DOME:
         if (alt_at(BaseCurrent->x, BaseCurrent->y) != 3) break;
         if (alt_detail_at(BaseCurrent->x, BaseCurrent->y) - MapSeaLevel
-            < (int)AltNatural[3] + GameDataStateStorage.fields_.climate_sea_level_delta_) {
+            < AltNatural[3] + GameDataStateStorage.fields_.climate_sea_level_delta_) {
             value = -16;
             break;
         }
@@ -2980,7 +2980,7 @@ next_unit_candidate:;
             if (base_project(i) == BaseIDCurrentSelected) {
                 // This base holds a secret project.
                 if (alt_detail_at(BaseCurrent->x, BaseCurrent->y) - MapSeaLevel
-                    < (int)(WorldBuilder.sea_level_rises
+                    < (WorldBuilder.sea_level_rises
                             + GameDataStateStorage.fields_.climate_sea_level_delta_
                             + AltNatural[3])) {
                     value = range(8 - BaseCurrent->population_size / 3,
@@ -3269,7 +3269,7 @@ grant_flat_bonus:
                    - Facility[fac_id].sp_ai_growth * growth_priority
                    - (owner->ranking >= 5)
                    - BaseCurrent->population_size;
-            score = projects_at_this_base / 2 + project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
+            score = projects_at_this_base / 2 + project_count + project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40 + nearby_enemy_units;
             weight = 0x100;
             int project_penalty = focus_wealth;
             if (focus_tech) {

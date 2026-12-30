@@ -4309,13 +4309,13 @@ int TimeRangeReceiverView::sample() {
     // Unsigned DWORD arithmetic keeps the x86 32-bit range and result wrap.
     DWORD range;
     if (lower_bound_8_ > upper_bound_C_) {
-        range = (DWORD)lower_bound_8_ - upper_bound_C_ + 1;
+        range = lower_bound_8_ - upper_bound_C_ + 1;
     } else {
-        range = (DWORD)upper_bound_C_ - lower_bound_8_ + 1;
+        range = upper_bound_C_ - lower_bound_8_ + 1;
     }
     DWORD sample = timeGetTime() % range;
     sample += upper_bound_C_;
-    return (int)sample;
+    return sample;
 }
 
 // ORIGINAL: 0x004C83A0 sub_4c83a0 0x004C83A0-0x004C83EB BYTE_EXACT

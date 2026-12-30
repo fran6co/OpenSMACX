@@ -4739,7 +4739,7 @@ void __cdecl load_cycling() {
         const int colors = text_item_number();
         const unsigned long interval =
             text_item_number();
-        const int palette_first = (unsigned int)first + 10u;
+        const int palette_first = first + 10u;
         g_PALETTE1.init_cycle(cycle, palette_first, colors, interval);
         g_PALETTE1.start_cycle(cycle);
     }

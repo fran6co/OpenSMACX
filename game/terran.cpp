@@ -691,7 +691,7 @@ int __cdecl X_pop(char *caption, const char *label,
 int __cdecl X_pop(char *caption, const char *label, char *text, int value,
                   int (__cdecl *callback)()) {
     if (text == NULL) return -1;
-    return X_pop(caption, label, (int)strlen(text), text,
+    return X_pop(caption, label, strlen(text), text,
                  value, callback);
 }
 
@@ -835,7 +835,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != NULL) {
                     fclose(fp);
-                    int const result = pop_full((char *)PopupStartAltFile1, label2, max_length, input_buffer, popup_flags, callback);
+                    int const result = pop_full(PopupStartAltFile1, label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
                         return result;
                     }
@@ -850,7 +850,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != NULL) {
                 fclose(fp);
-                int const result = pop_full((char *)PopupStartAltFile2, label2, max_length, input_buffer, popup_flags, callback);
+                int const result = pop_full(PopupStartAltFile2, label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
                     return result;
                 }
@@ -1015,7 +1015,7 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
     if (text == NULL) {
         return -1;
     }
-    const int length = (int)strlen(text);
+    const int length = strlen(text);
     return X_pops(caption, label, length, text, value, sprite, 1, 1,
                   callback);
 }
@@ -1036,7 +1036,7 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
     if (text == NULL) {
         return -1;
     }
-    return X_pops(caption, label, (int)strlen(text), text,
+    return X_pops(caption, label, strlen(text), text,
                   value, sprite, flag1, flag2, callback);
 }
 
@@ -1257,7 +1257,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
             if (file != 0) {
                 fclose(file);
                 const int result = pops(
-                    (char *)PopupStartAltFile1, mutable_label,
+                    PopupStartAltFile1, mutable_label,
                     text_length, text, value, sprite, flag_a, flag_b, callback);
                 if (result != -1) {
                     return result;
@@ -1274,7 +1274,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
         if (file != 0) {
             fclose(file);
             const int result = pops(
-                (char *)PopupStartAltFile2, mutable_label,
+                PopupStartAltFile2, mutable_label,
                 text_length, text, value, sprite, flag_a, flag_b, callback);
             if (result != -1) {
                 return result;
@@ -1306,7 +1306,7 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
 int __cdecl X_pop_ask(const char *label, int value,
                       int (__cdecl *callback)(), int flags) {
     return X_pop_ask(PopupStartCaption, label, value,
-                     (char *)(0), callback, flags);
+                     (0), callback, flags);
 }
 
 // Captioned X_pop_ask overload that derives its initial length from text.
@@ -1316,7 +1316,7 @@ int __cdecl X_pop_ask(const char *label, int value,
 int __cdecl X_pop_ask(char *caption, const char *label, char *text,
                       int (__cdecl *callback)(), int flags) {
     if (text == NULL) return -1;
-    return X_pop_ask(caption, label, (int)strlen(text),
+    return X_pop_ask(caption, label, strlen(text),
                      text, callback, flags);
 }
 
@@ -1330,7 +1330,7 @@ int __cdecl X_pop_ask(const char *label, char *text,
     if (text == 0) {
         return -1;
     }
-    return X_pop_ask(PopupStartCaption, label, (int)strlen(text), text,
+    return X_pop_ask(PopupStartCaption, label, strlen(text), text,
                      callback, flags);
 }
 

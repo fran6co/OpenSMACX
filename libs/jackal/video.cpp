@@ -274,7 +274,7 @@ int Video::load(char *filename, int unused) {
   memset(&main_header_, 0, sizeof main_header_);
   // Native uses the input chunk length, even if greater than the header.
   // No unapproved file-validation repair has been introduced here.
-  if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&main_header_, chunk.cksize)) goto fail;
+  if (chunk.cksize != mmioRead(media_file_, (HPSTR)&main_header_, chunk.cksize)) goto fail;
   if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
   if (main_header_.dwStreams > 2) goto fail;
   for (stream_index = 0;
@@ -285,7 +285,7 @@ int Video::load(char *filename, int unused) {
     if (mmioDescend(media_file_, &chunk, 0, MMIO_FINDCHUNK) != 0) goto fail;
     if (chunk.cksize > sizeof stream) goto fail;
     memset(&stream, 0, sizeof stream);
-    if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&stream, chunk.cksize)) goto fail;
+    if (chunk.cksize != mmioRead(media_file_, (HPSTR)&stream, chunk.cksize)) goto fail;
     if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
     // vfw.h's MAKEAVICKID builds the stream's chunk id per branch.
     switch (stream.fccType) {
@@ -304,12 +304,12 @@ int Video::load(char *filename, int unused) {
     case streamtypeAUDIO:
       if (chunk.cksize > sizeof audio_format_) goto fail;
       memset(&audio_format_, 0, sizeof audio_format_);
-      if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&audio_format_, chunk.cksize)) goto fail;
+      if (chunk.cksize != mmioRead(media_file_, (HPSTR)&audio_format_, chunk.cksize)) goto fail;
       break;
     case streamtypeVIDEO:
       if (chunk.cksize > sizeof source_dib_) goto fail;
       memset(&source_dib_, 0, sizeof source_dib_);
-      if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)&source_dib_, chunk.cksize)) goto fail;
+      if (chunk.cksize != mmioRead(media_file_, (HPSTR)&source_dib_, chunk.cksize)) goto fail;
       break;
     }
     if (mmioAscend(media_file_, &chunk, 0) != 0) goto fail;
@@ -332,7 +332,7 @@ int Video::load(char *filename, int unused) {
     status = 4;
     goto fail;
   }
-  if ((LONG)chunk.cksize != mmioRead(media_file_, (HPSTR)frame_index_table_, chunk.cksize)) goto fail;
+  if (chunk.cksize != mmioRead(media_file_, (HPSTR)frame_index_table_, chunk.cksize)) goto fail;
   current_index_record_ = frame_index_table_;
   // Native636E3B shifts the BYTE length by4, then scans16-byte records.
   // This is an observed invalid-input bound, not inferred AVI entry count.
@@ -508,7 +508,7 @@ int Video::advance_frame() {
           log_say("advance_frame()", "Advancing audio.", now,
                   child_chunk_.cksize, 0);
           MMIOINFO *const record = (MMIOINFO *)(
-              sound_state_.acquire_audio_buffer((int)child_chunk_.cksize));
+              sound_state_.acquire_audio_buffer(child_chunk_.cksize));
           if (record != 0) {
             if (child_chunk_.cksize !=
                 mmioRead(media_file_, record->pchBuffer,

@@ -3753,7 +3753,7 @@ again:
         context != 13 && has_treaty(partner, actor, 1) &&
         DiploFriction < 10 &&
         (!(IsMultiplayerNet != 0 || (GameDataStateStorage.fields_.game_rules_ & 0x40)) ||
-         actor != (int)GameDataStateStorage.fields_.top_human_faction_) &&
+         actor != GameDataStateStorage.fields_.top_human_faction_) &&
         DiploGreatSatan == 0) {
         if (PlayersData[partner].ranking > PlayersData[actor].ranking ||
             (PlayersData[actor].ranking >= 6 && PlayersData[partner].ranking >= 3)) {
@@ -3798,13 +3798,13 @@ again:
     if (DiploTradeWantTech1 < 0 || want_tech == 0 || DiploGreatSatan != 0) goto reject_later;
     if (IsMultiplayerNet != 0) {
         if (has_agenda(actor, partner, 0x80) &&
-            actor == (int)GameDataStateStorage.fields_.top_human_faction_ &&
+            actor == GameDataStateStorage.fields_.top_human_faction_ &&
             !has_treaty(actor, partner, 1)) {
             if (PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking < 5) goto reject_later;
             if (FactionRankingScores[actor] * 2 > FactionRankingScores[GameDataStateStorage.fields_.bottom_human_faction_] * 3) goto reject_later;
         }
         if (has_agenda(actor, partner, 0x100)) {
-            if (actor != (int)GameDataStateStorage.fields_.bottom_human_faction_) goto reject_later;
+            if (actor != GameDataStateStorage.fields_.bottom_human_faction_) goto reject_later;
             if (PlayersData[actor].ranking >= 6 && DiploRunawayLeader == 0) goto reject_later;
         }
     }
@@ -3815,7 +3815,7 @@ again:
     // 0x54182E
     if ((GameDataStateStorage.fields_.game_rules_ & 0x40) &&
         has_agenda(actor, partner, 0x80) &&
-        actor == (int)GameDataStateStorage.fields_.top_human_faction_ &&
+        actor == GameDataStateStorage.fields_.top_human_faction_ &&
         !has_treaty(actor, partner, 1)) {
         if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] * 3 >
             FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[6]] * 4) goto reject_later;
@@ -4272,7 +4272,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         }
     }
     if (great_satan(myFac, 0) || DiploPlayerPactCount > 1
-        || (IsMultiplayerNet && myFac == (int)GameDataStateStorage.fields_.top_human_faction_
+        || (IsMultiplayerNet && myFac == GameDataStateStorage.fields_.top_human_faction_
             && (DiploPlayerPactCount || PlayersData[otherFac].ranking
                 > PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking))) {
         // windows.h max: cmp; jg; mov.
@@ -4363,7 +4363,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         parse_says(6, get_noun(partner_id), -1, -1);
         if (!X_pops("GIMMEHELP", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait)) {
             if (strength_gap
-                || ((int)GameDataStateStorage.fields_.faction_rankings_[7] == myFac
+                || (GameDataStateStorage.fields_.faction_rankings_[7] == myFac
                     && DiplomacyProposalGateCount >= 0)
                 || DiploReputation > 2 || DiplomacyProposalGateCount > 0) {
                 PlayersData[otherFac].diplo_patience[myFac]++;
@@ -6264,7 +6264,7 @@ void __cdecl give_a_base(int base_id, int new_owner) {
                 stack_put(stack_veh(veh_id, 1), Bases[found].x, Bases[found].y);
                 Vehs[veh_id].order = ORDER_NONE;
                 if (Vehs[veh_id].home_base_id == base_id) {
-                    Vehs[veh_id].home_base_id = (short)found;
+                    Vehs[veh_id].home_base_id = found;
                 }
                 continue;
             }
@@ -6273,7 +6273,7 @@ void __cdecl give_a_base(int base_id, int new_owner) {
         PlayersData[old_owner].proto_id_active[proto_id]--;
         Vehs[veh_id].faction_id = (unsigned char)new_owner;
         PlayersData[new_owner].proto_id_active[proto_id]++;
-        Vehs[veh_id].home_base_id = (short)base_id;
+        Vehs[veh_id].home_base_id = base_id;
         Vehs[veh_id].moves_expended = 0;
         if (Vehs[veh_id].order != ORDER_HOLD) {
             Vehs[veh_id].order = ORDER_NONE;
@@ -8064,7 +8064,7 @@ communicate_post_contact_preparation:
          force_demand) &&
         (PlayersData[faction_id_with].tech_commerce_bonus <=
              PlayersData[faction_id].tech_commerce_bonus ||
-         GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction_id ||
+         GameDataStateStorage.fields_.faction_rankings_[7] == faction_id ||
          force_demand || has_treaty(faction_id_with, faction_id, 0x20) ||
          (!has_treaty(faction_id_with, faction_id, 2) && !contact_eligible)) &&
         wants_to_speak(faction_id, faction_id_with)) {
@@ -9069,7 +9069,7 @@ communicate_special_war_late_exit: // native 0x00556CDE
                 offer_value = (offer_value + 2);
             }
             if (special_offer != 0) {
-                offer_value = (offer_value + (3 - PlayersData[faction_id_with].ai_fight));
+                offer_value = (offer_value + 3 - PlayersData[faction_id_with].ai_fight);
             }
             if (PlayersData[faction_id].current_num_bases != 0 &&
                 PlayersData[faction_id_with].tech_commerce_bonus >=
@@ -9574,12 +9574,12 @@ communicate_late_contact_map_done: // native 0x558152
                 struct { int mask, offset; } tech_bits;
                 bitmask(tech_id, &tech_bits.offset, &tech_bits.mask);
                 PlayersData[faction_id_with].tech_pact_shared_goals[tech_bits.offset] |=
-                    (unsigned int)tech_bits.mask;
+                    tech_bits.mask;
                 parse_say(0, Technology[tech_id].name, -1, -1);
                 tech_id = choice;
                 bitmask(tech_id, &tech_bits.offset, &tech_bits.mask);
                 PlayersData[faction_id].tech_pact_shared_goals[tech_bits.offset] |=
-                    (unsigned int)tech_bits.mask;
+                    tech_bits.mask;
                 parse_say(1, Technology[tech_id].name, -1, -1);
                 X_pops("TEAMTECH", 0x00100000,
                              FactionDiplomacyPortraits[faction_id_with], pop_wait);

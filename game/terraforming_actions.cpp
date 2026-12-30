@@ -122,7 +122,7 @@ Status: Complete
 int __cdecl terraform_cost(int x, int y, int faction_id) {
     Map *const tile = map_loc(x, y);
     const unsigned int climate = tile->climate;
-    const int alt = (int)(climate >> 5);
+    const int alt = (climate >> 5);
     int cost = alt - 3;
     if (cost < 0) {
         cost = 3 - alt;
@@ -1022,7 +1022,7 @@ void __cdecl action_go_to(int veh_id) {
                 if (!is_human(Vehs[veh_id].faction_id)
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].cargo != 0) {
                     Map *tile = MapTiles
-                        + ((Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude);
+                        + (Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude;
                     if (tile->bit & BIT_BASE_IN_TILE) {
                         const int rockiness = tile->val2 & 0xf;
                         if (rockiness < 8 && rockiness >= 0) {
@@ -1804,7 +1804,7 @@ Status: MISMATCH.
 void __cdecl action_oblit(int veh_id, int base_id) {
     const unsigned veh_faction = Vehs[veh_id].faction_id;
     const unsigned base_former = Bases[base_id].faction_id_former;
-    parse_num(0, (int)Bases[base_id].population_size * 10);
+    parse_num(0, Bases[base_id].population_size * 10);
     veh_id = base_former;
     parse_says(0, Bases[base_id].name_string, -1, -1);
 
@@ -1822,11 +1822,11 @@ void __cdecl action_oblit(int veh_id, int base_id) {
     base_kill(base_id);
     draw_map(1);
 
-    if ((int)veh_faction == ConsoleGlobal.faction_id_) {
+    if (veh_faction == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x0068800C 0x00688015 $SG64927 0x004CD4E0
         popp("OBLITTED", // RECOVERY_LITERAL: v1 0x00687FFC 0x0068800B $SG64926 0x004CD4E0
              "baseobl_sm.pcx", 0);
-    } else if ((int)base_former == ConsoleGlobal.faction_id_ || audible) {
+    } else if (base_former == ConsoleGlobal.faction_id_ || audible) {
 // RECOVERY_LITERAL: v1 0x00688028 0x00688032 $SG64933 0x004CD4E0
         popp("OBLITTED2", // RECOVERY_LITERAL: v1 0x00688018 0x00688027 $SG64932 0x004CD4E0
              "baseobl_sm.pcx", 0);
@@ -1974,8 +1974,8 @@ Status: MISMATCH.
 void __cdecl action_patrol(int veh_id, int x, int y) {
     if (valid_patrol(veh_id, x, y) != 0) {
         Vehs[veh_id].order = ORDER_MOVE_TO;
-        Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)x;
-        Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)y;
+        Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = x;
+        Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = y;
         const unsigned char count = Vehs[veh_id].waypoint_count;
         Vehs[veh_id].waypoint_count = count + 1;
         Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = Vehs[veh_id].x;

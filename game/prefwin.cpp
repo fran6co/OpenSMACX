@@ -113,7 +113,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577EC 0x008577F0 ?PrefWinGeometryValue_8577EC@@3HA 0x0048D550 target ?PrefWinWindowLeft@@3HA
-int PrefWinWindowLeft = (int)((unsigned int)PrefWinFrameMarginX + 23u);
+int PrefWinWindowLeft = (PrefWinFrameMarginX + 23u);
 
 /*
 Purpose: sub_48d560 - arithmetic over 2 fixed global(s), one
@@ -150,7 +150,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578AC 0x008578B0 ?PrefWinGeometryValue_8578AC@@3HA 0x0048D570 target ?PrefWinWindowWidth@@3HA
-int PrefWinWindowWidth = (int)((unsigned int)PrefWinDisplayWidth - 2u * (unsigned int)PrefWinFrameMarginX);
+int PrefWinWindowWidth = (PrefWinDisplayWidth - 2u * PrefWinFrameMarginX);
 
 /*
 Purpose: sub_48d590 - arithmetic over 3 fixed global(s), one
@@ -169,7 +169,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578B0 0x008578B4 ?PrefWinGeometryValue_8578B0@@3HA 0x0048D590 target ?PrefsFrameHeight@@3HA
-int PrefsFrameHeight = (int)((unsigned int)PrefWinDisplayHeight - 2u * (unsigned int)PrefWinFrameMarginY);
+int PrefsFrameHeight = (PrefWinDisplayHeight - 2u * PrefWinFrameMarginY);
 
 /*
 Purpose: sub_48d5b0 - arithmetic over 3 fixed global(s), one
@@ -188,7 +188,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857888 0x0085788C ?PrefWinGeometryValue_857888@@3HA 0x0048D5B0 target ?PrefsButtonPanelLeft@@3HA
-int PrefsButtonPanelLeft = (int)((unsigned int)PrefWinWindowLeft + (unsigned int)PrefWinPanelGapX);
+int PrefsButtonPanelLeft = (PrefWinWindowLeft + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d5d0 - arithmetic over 3 fixed global(s), one
@@ -207,7 +207,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857884 0x00857888 ?PrefWinGeometryValue_857884@@3HA 0x0048D5D0 target ?PrefsButtonAreaTop@@3HA
-int PrefsButtonAreaTop = (int)((unsigned int)PrefFrameTop + (unsigned int)PrefWinPanelGapY);
+int PrefsButtonAreaTop = (PrefFrameTop + PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d5f0 - arithmetic over 3 fixed global(s), one
@@ -226,7 +226,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C0 0x008578C4 ?PrefWinGeometryValue_8578C0@@3HA 0x0048D5F0 target ?PrefCategoryPanelHeight@@3HA
-int PrefCategoryPanelHeight = (int)((unsigned int)PrefsFrameHeight - 2u * (unsigned int)PrefWinPanelGapY);
+int PrefCategoryPanelHeight = (PrefsFrameHeight - 2u * PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d610 - arithmetic over 4 fixed global(s), one
@@ -253,7 +253,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x0085789C 0x008578A0 ?PrefWinGeometryValue_85789C@@3HA 0x0048D610 target ?PrefsContentPanelX@@3HA
-int PrefsContentPanelX = (int)((unsigned int)PrefsButtonPanelLeft + (unsigned int)PrefWinButtonWidth + (unsigned int)PrefWinPanelGapX);
+int PrefsContentPanelX = (PrefsButtonPanelLeft + PrefWinButtonWidth + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d630 - arithmetic over 3 fixed global(s), one
@@ -272,7 +272,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857898 0x0085789C ?PrefWinGeometryValue_857898@@3HA 0x0048D630 target ?PrefWinSettingsPanelY@@3HA
-int PrefWinSettingsPanelY = (int)((unsigned int)PrefFrameTop + (unsigned int)PrefWinPanelGapY);
+int PrefWinSettingsPanelY = (PrefFrameTop + PrefWinPanelGapY);
 
 // Original ordered initializer at 0x0048D650, between the 0x48D630 and
 // 0x48D670 entries in the pinned CRT initializer array.
@@ -282,7 +282,7 @@ int PrefWinSettingsPanelY = (int)((unsigned int)PrefFrameTop + (unsigned int)Pre
 // symbol    _$E150
 // former symbol _sub_48d650
 // RECOVERY_OBJECT: v4 0x008578A8 0x008578AC ?PrefWinGeometryValue_8578A8@@3HA 0x0048D650 target ?PrefContentPanelWidth@@3HA
-int PrefContentPanelWidth = (int)((unsigned int)PrefWinWindowWidth - 3u * (unsigned int)PrefWinPanelGapX - (unsigned int)PrefWinButtonWidth);
+int PrefContentPanelWidth = (PrefWinWindowWidth - 3u * PrefWinPanelGapX - PrefWinButtonWidth);
 
 /*
 Purpose: sub_48d670 - arithmetic over 3 fixed global(s), one
@@ -301,7 +301,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578A4 0x008578A8 ?PrefWinGeometryValue_8578A4@@3HA 0x0048D670 target ?PrefWinOptionPanelExtentY@@3HA
-int PrefWinOptionPanelExtentY = (int)((unsigned int)PrefsFrameHeight - 2u * (unsigned int)PrefWinPanelGapY);
+int PrefWinOptionPanelExtentY = (PrefsFrameHeight - 2u * PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d690 - arithmetic over 3 fixed global(s), one
@@ -320,7 +320,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C8 0x008578CC ?PrefWinGeometryValue_8578C8@@3HA 0x0048D690 target ?PrefWinOptionLeft@@3HA
-int PrefWinOptionLeft = (int)((unsigned int)PrefsContentPanelX + (unsigned int)PrefWinPanelGapX);
+int PrefWinOptionLeft = (PrefsContentPanelX + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d6b0 - arithmetic over 3 fixed global(s), one
@@ -339,7 +339,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C4 0x008578C8 ?PrefWinGeometryValue_8578C4@@3HA 0x0048D6B0 target ?PreferencesOptionsTopEdge@@3HA
-int PreferencesOptionsTopEdge = (int)((unsigned int)PrefWinSettingsPanelY + (unsigned int)PrefWinPanelGapY);
+int PreferencesOptionsTopEdge = (PrefWinSettingsPanelY + PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d6d0 - arithmetic over 3 fixed global(s), one
@@ -358,7 +358,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578A0 0x008578A4 ?PrefWinGeometryValue_8578A0@@3HA 0x0048D6D0 target ?PrefWinOptionsWidth@@3HA
-int PrefWinOptionsWidth = (int)((unsigned int)PrefContentPanelWidth - 2u * (unsigned int)PrefWinPanelGapX);
+int PrefWinOptionsWidth = (PrefContentPanelWidth - 2u * PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d6f0 - arithmetic over 3 fixed global(s), one
@@ -377,7 +377,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x0085788C 0x00857890 ?PrefWinGeometryValue_85788C@@3HA 0x0048D6F0 target ?PrefWinCategoryX@@3HA
-int PrefWinCategoryX = (int)((unsigned int)PrefsButtonPanelLeft + (unsigned int)PrefWinPanelGapX);
+int PrefWinCategoryX = (PrefsButtonPanelLeft + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d710 - arithmetic over 3 fixed global(s), one
@@ -451,7 +451,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577DC 0x008577E0 ?PrefWinGeometryValue_8577DC@@3HA 0x0048D760 target ?PrefWinVolumePanelY@@3HA
-int PrefWinVolumePanelY = (int)((unsigned int)PrefFrameTop + 0x11Bu);
+int PrefWinVolumePanelY = (PrefFrameTop + 0x11Bu);
 
 /*
 Purpose: sub_48d770 - arithmetic over 3 fixed global(s), one
@@ -488,7 +488,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577E0 0x008577E4 ?PrefWinGeometryValue_8577E0@@3HA 0x0048D790 target ?PrefVolumePanelHeight@@3HA
-int PrefVolumePanelHeight = (int)((unsigned int)PrefsFrameHeight - (unsigned int)PrefWinVolumePanelY - (unsigned int)PrefWinPanelGapY);
+int PrefVolumePanelHeight = (PrefsFrameHeight - PrefWinVolumePanelY - PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d7b0 - arithmetic over 3 fixed global(s), one
@@ -507,7 +507,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578B4 0x008578B8 ?PrefWinGeometryValue_8578B4@@3HA 0x0048D7B0 target ?PreferenceSoundLabelOriginX@@3HA
-int PreferenceSoundLabelOriginX = (int)((unsigned int)PrefWinVolumePanelLeft + (unsigned int)PrefWinPanelGapX);
+int PreferenceSoundLabelOriginX = (PrefWinVolumePanelLeft + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d7d0 - arithmetic over 3 fixed global(s), one
@@ -526,7 +526,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578BC 0x008578C0 ?PrefWinGeometryValue_8578BC@@3HA 0x0048D7D0 target ?PrefSoundLabelTop@@3HA
-int PrefSoundLabelTop = (int)((unsigned int)PrefWinVolumePanelY + (unsigned int)PrefWinPanelGapY);
+int PrefSoundLabelTop = (PrefWinVolumePanelY + PrefWinPanelGapY);
 
 /*
 Purpose: sub_48d7f0 - arithmetic over 4 fixed global(s), one
@@ -547,7 +547,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578CC 0x008578D0 ?PrefWinGeometryValue_8578CC@@3HA 0x0048D7F0 target ?PrefSoundScrollLeftEdge@@3HA
-int PrefSoundScrollLeftEdge = (int)((unsigned int)PreferenceSoundLabelOriginX + (unsigned int)PrefWinToggleWidth + (unsigned int)PrefWinPanelGapX);
+int PrefSoundScrollLeftEdge = (PreferenceSoundLabelOriginX + PrefWinToggleWidth + PrefWinPanelGapX);
 
 /*
 Purpose: sub_48d810 - arithmetic over 2 fixed global(s), one
@@ -576,7 +576,7 @@ Status: Complete
 //   way, so no spelling of the statement changes the encoder's choice.
 */
 // RECOVERY_OBJECT: v4 0x008578D0 0x008578D4 ?PrefWinGeometryValue_8578D0@@3HA 0x0048D810 target ?PrefWinVolumeBarTop@@3HA
-int PrefWinVolumeBarTop = (int)((unsigned int)PrefSoundLabelTop - 2u);
+int PrefWinVolumeBarTop = (PrefSoundLabelTop - 2u);
 
 // Original final initializer in the pinned geometry family.
 // Superseded seed deleted; seed paths below are historical Git provenance.

@@ -179,7 +179,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = veh_who(x_radius, y_radius);
-            if (owner >= 0 && (unsigned int)owner != faction_id 
+            if (owner >= 0 && owner != faction_id 
                 && is_ocean(x_radius, y_radius) == is_ocean_tile
                 && !has_treaty(faction_id, owner, (DTREATY_VENDETTA | DTREATY_PACT))) {
                 if (!is_human(faction_id)) {
@@ -187,7 +187,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
                 }
                 for (int veh_id = veh_at(x_radius, y_radius); veh_id >= 0; 
                     veh_id = Vehs[veh_id].next_veh_id_stack) {
-                    if ((Vehs[veh_id].faction_id == faction_id && ((short)(Vehs[veh_id].flags
+                    if ((Vehs[veh_id].faction_id == faction_id && ((Vehs[veh_id].flags
                         & (VFLAG_INVISIBLE | VFLAG_LURKER)) != (VFLAG_INVISIBLE | VFLAG_LURKER)))
                         || Vehs[veh_id].visibility & (1 << faction_id)) {
                         return owner + 1;
@@ -451,8 +451,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     }
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (short)x_dst;
-    y_table_[index1_] = (short)y_dst;
+    x_table_[index1_] = x_dst;
+    y_table_[index1_] = y_dst;
     index1_++;
     set(x_dst, y_dst, 1);
     // the search runs FROM the destination, so the table ends up holding
@@ -717,8 +717,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                         || y_table_[j] != y_next); j++) {
                 }
                 if (j == index1_ && index1_ < MapArea) {
-                    x_table_[index1_] = (short)x_next;
-                    y_table_[index1_] = (short)y_next;
+                    x_table_[index1_] = x_next;
+                    y_table_[index1_] = y_next;
                     index1_++;
                 }
             }
@@ -1124,7 +1124,7 @@ int Path::move(int veh_id, int faction_id) {
 */
 void Path::make_abstract() {
     for (int y = 0; y < MapAbstractLatBounds; y++) {
-        for (int x = y & 1; x < (int)MapAbstractLongBounds; x += 2) {
+        for (int x = y & 1; x < MapAbstractLongBounds; x += 2) {
             int region = 0;
             for (int i = 0; i < 9; i++) { // RadiusRange[1], a literal bound in the image
                 int x_radius = wrap_map_x(x * 5 + RadiusOffsetX[i]);
@@ -1235,8 +1235,8 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
     }
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (short)x;
-    y_table_[index1_++] = (short)y;
+    x_table_[index1_] = x;
+    y_table_[index1_++] = y;
     do {
         x = x_table_[index2_];
         y = y_table_[index2_++];
@@ -1244,13 +1244,13 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
             int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
             int y_radius = y + VehMoveDeltaY[i];
             Map *tile;
-            if (on_map(x_radius, y_radius) && y && y != ((int)MapLatitudeBounds - 1)
+            if (on_map(x_radius, y_radius) && y && y != (MapLatitudeBounds - 1)
                 && (tile = map_loc(x_radius, y_radius),
                     is_ocean(x_radius, y_radius) == is_ocean_tile
                     && !tile->work_flags && tile->territory == faction_id)) {
                 tile->work_flags = 1;
-                x_table_[index1_] = (short)x_radius;
-                y_table_[index1_++] = (short)y_radius;
+                x_table_[index1_] = x_radius;
+                y_table_[index1_++] = y_radius;
             }
         }
     } while (index2_ && index1_ != index2_);
@@ -1300,8 +1300,8 @@ void Path::continent(int x, int y, int region) {
     int fresh_water_count = 0;
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (short)x;
-    y_table_[index1_++] = (short)y;
+    x_table_[index1_] = x;
+    y_table_[index1_++] = y;
     region_set(x, y, region);
     BOOL is_ocean_tile = is_ocean(x, y);
     do {
@@ -1312,7 +1312,7 @@ void Path::continent(int x, int y, int region) {
             int x_radius = wrap_map_x(x_it + VehMoveDeltaX[i]);
             int y_radius = y + VehMoveDeltaY[i];
             Map *tile;
-            if (on_map(x_radius, y_radius) && y && y != ((int)MapLatitudeBounds - 1)
+            if (on_map(x_radius, y_radius) && y && y != (MapLatitudeBounds - 1)
                 && (tile = map_loc(x_radius, y_radius),
                     is_ocean(x_radius, y_radius) == is_ocean_tile
                     && !tile->region)) {
@@ -1321,8 +1321,8 @@ void Path::continent(int x, int y, int region) {
                     fresh_water_count++;
                 }
                 region_set(x_radius, y_radius, region);
-                x_table_[index1_] = (short)x_radius;
-                y_table_[index1_++] = (short)y_radius;
+                x_table_[index1_] = x_radius;
+                y_table_[index1_++] = y_radius;
             }
         }
     } while (index2_ && index1_ != index2_);
@@ -1402,7 +1402,7 @@ void Path::continents() {
     for (int i = 0; i < MapArea; tiles++, i++) {
         tiles->region = 0;
     }
-    for (y = 1; y < (int)MapLatitudeBounds - 1; y++) {
+    for (y = 1; y < MapLatitudeBounds - 1; y++) {
         for (x = y & 1; x < MapLongitudeBounds; x += 2) {
             if (!region_at(x, y)) {
                 int region_current;

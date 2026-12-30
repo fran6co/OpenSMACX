@@ -555,9 +555,9 @@ void __cdecl rankings(int apply_ranks) {
                         FactionRankingScores[faction_id] += 4;
                     } else {
                         FactionRankingScores[faction_id] = FactionRankingScores[faction_id]
-                            + (Technology[tech_id].growth_value
+                            + Technology[tech_id].growth_value
                             + Technology[tech_id].tech_value + Technology[tech_id].wealth_value
-                            + Technology[tech_id].power_value);
+                            + Technology[tech_id].power_value;
                     }
                 }
             }
@@ -609,14 +609,14 @@ void __cdecl rankings(int apply_ranks) {
             }
         }
         FactionRankingScores[best_faction] = -1;
-        PlayersData[best_faction].ranking = (unsigned int)rank;
+        PlayersData[best_faction].ranking = rank;
     }
     for (int clear = 0; clear < 8; clear++) {
         GameDataStateStorage.fields_.faction_rankings_[clear] = 0;
     }
     for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
         if (is_alive(faction_id)) {
-            GameDataStateStorage.fields_.faction_rankings_[PlayersData[faction_id].ranking] = (unsigned int)faction_id;
+            GameDataStateStorage.fields_.faction_rankings_[PlayersData[faction_id].ranking] = faction_id;
         }
     }
     GameDataStateStorage.fields_.top_human_faction_ = 0;
@@ -634,7 +634,7 @@ void __cdecl rankings(int apply_ranks) {
         }
     }
     int target_id = great_satan(GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1], false)
-        ? (int)GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] : 0;
+        ? GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] : 0;
     if (climactic_battle()) {
         for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
             if (is_human(faction_id)

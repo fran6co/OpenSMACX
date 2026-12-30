@@ -1278,7 +1278,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
         DWORD descriptor_size;  // uninitialised in the image (0x0062E6E1)
         NetDirectPlay->GetSessionDesc(0, &descriptor_size);
         DPSESSIONDESC2 *descriptor = (DPSESSIONDESC2 *)(
-            mem_get((int)descriptor_size));
+            mem_get(descriptor_size));
         // Native control reaches the common return without freeing this block on
         // either allocation/read failure or a version mismatch. Keep that
         // lifetime defect visible; successful version comparison frees it below.
@@ -1347,7 +1347,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
                 DWORD live_size;  // uninitialised in the image (0x0062E879)
                 NetDirectPlay->GetSessionDesc(0, &live_size);
                 DPSESSIONDESC2 *live = (DPSESSIONDESC2 *)(
-                    mem_get((int)live_size));
+                    mem_get(live_size));
                 NetDirectPlay->GetSessionDesc(live, &live_size);
                 live->dwFlags |= DPSESSION_JOINDISABLED;
                 NetDirectPlay->SetSessionDesc(live, 0);
@@ -1357,14 +1357,14 @@ int Net::join_session(SessionStruct *session, char *player_name,
             }
 
             if (local_player_id_ == host_player_id_) {
-                add_player(player_name, (int)local_player_id_,
+                add_player(player_name, local_player_id_,
                            (unsigned char)(player_data & 0xFF));
             }
 
             // The image reuses descriptor_size's slot, again uninitialised.
             NetDirectPlay->GetSessionDesc(0, &descriptor_size);
             DPSESSIONDESC2 *live = (DPSESSIONDESC2 *)(
-                mem_get((int)descriptor_size));
+                mem_get(descriptor_size));
             if (live == 0) {
                 return 0;
             }
@@ -1377,7 +1377,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (live->lpszSessionNameA != 0) {
                 const size_t length = strlen(live->lpszSessionNameA) + 1;
                 allocation_node_.session_name_ =
-                    (char *)mem_get((int)length);
+                    (char *)mem_get(length);
                 *allocation_node_.session_name_ = 0;
                 says(allocation_node_.session_name_, live->lpszSessionNameA);
             } else {
@@ -1389,7 +1389,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (password != 0 && password[0] != 0) {
                 const size_t length = strlen(password) + 1;
                 allocation_node_.password_ =
-                    (char *)mem_get((int)length);
+                    (char *)mem_get(length);
                 *allocation_node_.password_ = 0;
                 says(allocation_node_.password_, password);
             }
@@ -1409,7 +1409,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             if (player_count_ == 0) {
                 close();
             } else {
-                return (int)local_player_id_;
+                return local_player_id_;
             }
         }
     }
@@ -1627,7 +1627,7 @@ int __stdcall remove_player_from_group(int first, int second) {
   IDirectPlay2 *const direct_play = NetDirectPlay;
   int result = (int)direct_play;
   if (direct_play != 0) {
-    result = (int)direct_play->DeletePlayerFromGroup(
+    result = direct_play->DeletePlayerFromGroup(
         (DPID)first, (DPID)second);
   }
   return result;
@@ -1891,10 +1891,10 @@ int Net::send_group_flagged(void *data, int size, long target,
 
     if ((type & 0xFFF0) == 0 &&
         ((voice_flags_D8_ & 1) != 0 || (flags & 4) != 0)) {
-        if (target == (long)local_player_id_) {
+        if (target == local_player_id_) {
             queue_10c_.add(data, (unsigned long)size,
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return (int)next_sequence_;
+            return next_sequence_;
         }
         if (target == 0) {
             queue_10c_.add(data, (unsigned long)size,
@@ -1964,7 +1964,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                 for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
                 if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                         0, packet,
-                                        (DWORD)allocation_size) != DP_OK) {
+                                        allocation_size) != DP_OK) {
                     free(packet);
                     return 0;
                 }
@@ -1995,7 +1995,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                                 sent_at[index] = timeGetTime();
                                 if (NetDirectPlay->Send(local_player_id_,
                                         players_[index].player_id_, 0, packet,
-                                        (DWORD)allocation_size) != DP_OK) {
+                                        allocation_size) != DP_OK) {
                                     MessageBoxA(0, "Oh no!! Send failed!",
                                                 "Message from the Net Underworld", 0);
                                     free(packet);
@@ -2054,7 +2054,7 @@ int Net::send_group_flagged(void *data, int size, long target,
         }
         if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                 send_flags, packet,
-                                (DWORD)allocation_size) != DP_OK) {
+                                allocation_size) != DP_OK) {
             free(packet);
             return 0;
         }
@@ -2063,7 +2063,7 @@ done:
     free(packet);
     }
 finish:
-    return (int)next_sequence_;
+    return next_sequence_;
 }
 
 
@@ -2117,7 +2117,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
         if (target == local_player_id_) {
             queue_10c_.add(data, (unsigned long)data_size,
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return (int)next_sequence_;
+            return next_sequence_;
         }
         if (target == 0) {
             queue_10c_.add(data, (unsigned long)data_size,
@@ -2169,7 +2169,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
             for (;;) {
                 sent_at[selected] = timeGetTime();
                 if (NetDirectPlay->Send(local_player_id_, (DPID)target, 0,
-                                        packet, (DWORD)allocation_size) != DP_OK) {
+                                        packet, allocation_size) != DP_OK) {
                     MessageBoxA(0, "Oh no!! Send failed!",
                                 "Message from the Net Underworld", 0);
                     free(packet);
@@ -2194,7 +2194,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                         sent_at[selected] = timeGetTime();
                         if (NetDirectPlay->Send(local_player_id_,
                                 players_[selected].player_id_, 0, packet,
-                                (DWORD)allocation_size) != DP_OK) {
+                                allocation_size) != DP_OK) {
                             MessageBoxA(0, "Oh no!! Send failed!",
                                         "Message from the Net Underworld", 0);
                             free(packet);
@@ -2256,7 +2256,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 sent_at[0] = timeGetTime();
                 for (index = 1; index < 16; ++index) sent_at[index] = sent_at[0];
                 if (NetDirectPlay->Send(local_player_id_, 0, 0, packet,
-                                        (DWORD)allocation_size) != DP_OK) {
+                                        allocation_size) != DP_OK) {
                     MessageBoxA(0, "Oh no!! Send failed!",
                                 "Message from the Net Underworld", 0);
                     free(packet);
@@ -2286,7 +2286,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                                 sent_at[index] = timeGetTime();
                                 if (NetDirectPlay->Send(local_player_id_,
                                         players_[index].player_id_, 0, packet,
-                                        (DWORD)allocation_size) != DP_OK) {
+                                        allocation_size) != DP_OK) {
                                     MessageBoxA(0, "Oh no!! Send failed!",
                                                 "Message from the Net Underworld", 0);
                                     free(packet);
@@ -2342,7 +2342,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
         if (NetDirectPlay == 0) { free(packet); return 0; }
         if (NetDirectPlay->Send(local_player_id_, (DPID)target,
                                 send_flags, packet,
-                                (DWORD)allocation_size) != DP_OK) {
+                                allocation_size) != DP_OK) {
             free(packet);
             return 0;
         }
@@ -2351,7 +2351,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     free(packet);
     }
 finish:
-    return (int)next_sequence_;
+    return next_sequence_;
 }
 
 
@@ -2670,7 +2670,7 @@ void *Net::peek_received_from(int key, int *length_out) {
   if (key == 0) {
     return 0;
   }
-  int got = queue_10c_.peek_key(NetGetScratch, (unsigned int)key,
+  int got = queue_10c_.peek_key(NetGetScratch, key,
                              0, length_out);
   return got != 0 ? NetGetScratch : 0;
 }
@@ -3989,17 +3989,17 @@ int Net::add_player(char *text, int id, int flag) {
     for (index = 0; index < 16; ++index) {
         const unsigned int row_id = players_[index].player_id_;
         if (row_id == 0) break;
-        if (row_id == (unsigned int)id) {
-            return (int)row_id;
+        if (row_id == id) {
+            return row_id;
         }
     }
 
     if (index < 16) {
-        players_[index].player_id_ = (unsigned int)id;
+        players_[index].player_id_ = id;
         players_[index].flags_14_ = flag;
         clear(players_[index].name_and_tail_);
         says(players_[index].name_and_tail_, text);
-        if ((flag & 1) != 0) host_player_id_ = (unsigned int)id;
+        if ((flag & 1) != 0) host_player_id_ = id;
     }
 
     ++player_count_;
@@ -4010,7 +4010,7 @@ int Net::add_player(char *text, int id, int flag) {
     on_player_added(players_[index].name_and_tail_, players_[index].player_id_);
     // The virtual notification may have changed the ID (0x632D6E).
     ClassList<JackalVoiceRx> &receivers = jackal_voice_rx_;
-    receivers.add((int)players_[index].player_id_);
+    receivers.add(players_[index].player_id_);
 
     return receivers.current_entry()->init(0x1000, 0, 0);
 }

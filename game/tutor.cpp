@@ -1601,13 +1601,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         popups_normal();
         popup_closed_ = 1;
     } else if (picture_subject_ >= 0) {
-        set_picture(&local_sprite, (int)picture_subject_, 0);
+        set_picture(&local_sprite, picture_subject_, 0);
         set_redraw_callback(veh_draw);
         exec(0, 0);
         popups_normal();
         popup_closed_ = 1;
     } else if (picture_subject_ < -1) {
-        set_picture(&local_sprite, (int)picture_subject_, 0);
+        set_picture(&local_sprite, picture_subject_, 0);
         set_redraw_callback(TutWin::base_draw);
         exec(0, 0);
         popups_normal();
@@ -1638,7 +1638,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         }
     }
 
-    return (int)tour_running_;
+    return tour_running_;
 }
 
 // ORIGINAL: 0x004BE650 ?tut_map@TutWin@@QAEHPBDHHHPAUSprite@@HHH@Z 0x004BE650-0x004BE7C6 FILE BYTE_EXACT

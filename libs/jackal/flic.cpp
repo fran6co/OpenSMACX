@@ -496,7 +496,7 @@ int Flic::advance_to_frame(int target_frame) {
         frame_++;
     }
 
-    if ((int)pending_frame < frame_) {
+    if (pending_frame < frame_) {
         frame_ = pending_frame;
         fseek(file_, pending_pos, SEEK_SET);
 

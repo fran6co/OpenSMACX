@@ -350,12 +350,12 @@ void WorldWin::refresh_world_map(int resize_buffers) {
     int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
 
-    map_pixel_width_ = (int)(
-        (unsigned int)(MapLongitudeBounds / 2) *
-        (unsigned int)cell_size * 2u);
-    map_pixel_height_ = (int)(
-        (unsigned int)(MapLatitudeBounds / 2 - 2) *
-        (unsigned int)cell_size);
+    map_pixel_width_ = (
+        (MapLongitudeBounds / 2) *
+        cell_size * 2u);
+    map_pixel_height_ = (
+        (MapLatitudeBounds / 2 - 2) *
+        cell_size);
     mapWin_.center_x_ = MapLongitudeBounds / 2;
     mapWin_.center_y_ = MapLatitudeBounds / 2;
     mapWin_.zoom_offset_ = -14;

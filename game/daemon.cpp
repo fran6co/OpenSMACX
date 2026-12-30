@@ -3347,7 +3347,7 @@ void NetDaemon::synch(short opcode, int first_value, int second_value, int third
             message->argument_2 = first_value;
             message->argument_3 = second_value;
             message->argument_4 = third_value;
-            message->index = (short)i;
+            message->index = i;
             if (size) memcpy(message + 1, src, size);
             send_message((char *)message, packet_length, 0);
             if (message) free(header);

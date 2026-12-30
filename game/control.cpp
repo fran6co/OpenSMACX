@@ -937,7 +937,7 @@ void __cdecl random_events(int mode) {
     clear();
     switch (event) {
     case 0:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -975,7 +975,7 @@ void __cdecl random_events(int mode) {
         }
         return;
     case 2:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -1009,7 +1009,7 @@ void __cdecl random_events(int mode) {
         }
         return;
     case 4:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -1399,7 +1399,7 @@ void __cdecl random_events(int mode) {
             if (!on_map(x2, mode)) {
                 continue;
             }
-            bit_set(x2, mode, (int)0x81E8887C, 0);
+            bit_set(x2, mode, 0x81E8887C, 0);
             synch_bit(x2, mode, ConsoleGlobal.faction_id_);
             rocky_set(x2, mode, ROCKINESS_ROCKY);
             if ((bit2_at(x2, mode) & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO) {
@@ -1486,7 +1486,7 @@ void __cdecl random_events(int mode) {
             if (!on_map(x2, y2)) {
                 continue;
             }
-            bit_set(x2, y2, (int)0x81E8887C, 0);
+            bit_set(x2, y2, 0x81E8887C, 0);
             synch_bit(x2, y2, ConsoleGlobal.faction_id_);
             int hit = base_at(x2, y2);
             if (hit >= 0) {
@@ -2625,9 +2625,9 @@ void __cdecl reset_territory() {
             // `region * 28` in EDI as an index (`[edi + 0x9AA738]`). Earlier
             // a `Continent *` beat this; with the loop/BaseFindDist fixes the
             // direct index measures better (0.868 -> 0.974).
-            Continents[region].best_site = max(site, (int)Continents[region].best_site);
+            Continents[region].best_site = max(site, Continents[region].best_site);
             if (owner) {
-                PlayersData[owner].region_best_site[region] = (unsigned char)max(site, (int)PlayersData[owner].region_best_site[region]);
+                PlayersData[owner].region_best_site[region] = (unsigned char)max(site, PlayersData[owner].region_best_site[region]);
             }
             if (!goody_at(x, y)) {
                 continue;
@@ -3885,11 +3885,11 @@ void __cdecl production_phase(int faction_id) {
     if (!is_human(faction_id) && GameDataStateStorage.fields_.diff_level_current_ > 3
         && PlayersData[faction_id].maint_cost_total) {
         if (GameDataStateStorage.fields_.diff_level_current_ == 4) {
-            PlayersData[faction_id].energy_reserves += (int)PlayersData[faction_id].maint_cost_total / 3;
-            PlayersData[faction_id].maint_cost_total -= (int)PlayersData[faction_id].maint_cost_total / 3;
+            PlayersData[faction_id].energy_reserves += PlayersData[faction_id].maint_cost_total / 3;
+            PlayersData[faction_id].maint_cost_total -= PlayersData[faction_id].maint_cost_total / 3;
         } else {
-            PlayersData[faction_id].energy_reserves += (int)PlayersData[faction_id].maint_cost_total * 2 / 3;
-            PlayersData[faction_id].maint_cost_total -= (int)PlayersData[faction_id].maint_cost_total * 2 / 3;
+            PlayersData[faction_id].energy_reserves += PlayersData[faction_id].maint_cost_total * 2 / 3;
+            PlayersData[faction_id].maint_cost_total -= PlayersData[faction_id].maint_cost_total * 2 / 3;
         }
     }
     if (Players[faction_id].rule_flags & RFLAG_INTEREST) {

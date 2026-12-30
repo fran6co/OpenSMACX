@@ -996,7 +996,7 @@ void __cdecl main_interface_timer_callback(int timer_id, void *context) {
         self->time1_.stop();
         break;
     case 1: {
-        if (self->alert_ == (unsigned int)(-1)) {
+        if (self->alert_ == (-1)) {
             self->time2_.stop();
             return;
         }

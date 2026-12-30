@@ -2376,15 +2376,15 @@ void ReportWin::on_button_passover(int button_id, int state) {
 
     int first_x, first_y, last_x, last_y;
     if (button_id < 3) {
-        first_x = (int)lab_x_[1];
-        first_y = (int)lab_y_[0];
+        first_x = lab_x_[1];
+        first_y = lab_y_[0];
         last_x = report_work_rect_.left;
         last_y = report_work_rect_.top;
     } else {
         first_x = report_work_rect_.left;
         first_y = report_work_rect_.top;
-        last_x = (int)lab_x_[1];
-        last_y = (int)lab_y_[0];
+        last_x = lab_x_[1];
+        last_y = lab_y_[0];
     }
 
     expand_rect(&report_work_rect_, 3, 3);
@@ -2466,18 +2466,18 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     if (SubInterfaceSlots[ActiveIfaceIdStorage] != 8) host = this;
     // The row centre is its own local (VC6 packs it into the dead
     // line-height parameter's slot); the half height is one CSE.
-    center_y = (int)lab_y_[0] + (line_height / 2);
+    center_y = lab_y_[0] + (line_height / 2);
 
-    if (first_id == (int)lab_x_[1]) {
+    if (first_id == lab_x_[1]) {
         // 0x49B49D. The midpoint reuses first_id: the image keeps it in that
         // parameter's slot in both halves (0x49B4BE, 0x49B735).
-        first_id = ((int)lab_x_[0]
-            + (int)lab_x_[1] + x_offset) / 2 - 2;
-        if (branch_id != (int)lab_y_[4]
-            && branch_id != (int)lab_y_[5]) {
+        first_id = (lab_x_[0]
+            + lab_x_[1] + x_offset) / 2 - 2;
+        if (branch_id != lab_y_[4]
+            && branch_id != lab_y_[5]) {
             // 0x49B4D3
             set_rect(&report_work_rect_,
-                (int)lab_x_[0] + x_offset - 4, center_y,
+                lab_x_[0] + x_offset - 4, center_y,
                 first_id + 7, center_y + 20);
             expand_rect(&report_work_rect_, -7, 0);
             report_work_rect_.bottom -= 7;
@@ -2493,10 +2493,10 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         } else {
             // 0x49B57C
             set_rect(&report_work_rect_,
-                (int)lab_x_[0] + x_offset + 3,
-                (int)lab_y_[4] + (line_height / 2), first_id,
-                (int)lab_y_[5] + (line_height / 2));
-            if (branch_id == (int)lab_y_[4]) {
+                lab_x_[0] + x_offset + 3,
+                lab_y_[4] + (line_height / 2), first_id,
+                lab_y_[5] + (line_height / 2));
+            if (branch_id == lab_y_[4]) {
                 report_work_rect_.bottom = center_y;
             } else {
                 report_work_rect_.top = center_y + 1;
@@ -2508,9 +2508,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // on_iface_button_clicked through unit coupling; the earlier
             // ternary stays.
             set_rect(&report_work_rect_,
-                (int)lab_x_[0] + x_offset - 4,
-                (int)lab_y_[4] + (line_height / 2), first_id,
-                (int)lab_y_[5] + (line_height / 2));
+                lab_x_[0] + x_offset - 4,
+                lab_y_[4] + (line_height / 2), first_id,
+                lab_y_[5] + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
@@ -2521,7 +2521,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49B62F
         set_rect(&report_work_rect_,
             first_id - 7, center_y,
-            (int)lab_x_[1] + 4, center_y + 20);
+            lab_x_[1] + 4, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2535,27 +2535,27 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
         // 0x49B6C1
         TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                           (int)lab_x_[1] - 10,
-                           (int)lab_y_[0] + (line_height / 2) - 6);
+                           lab_x_[1] - 10,
+                           lab_y_[0] + (line_height / 2) - 6);
         return;
     }
 
     // 0x49B710
-    first_id = (lab_text_width_ + (int)lab_x_[2]
-        + (int)lab_x_[1]) / 2 - 2;
-    if (second_id != (int)lab_y_[1]
-        && second_id != (int)lab_y_[2]) {
-        if (second_id != (int)lab_y_[3]
-            && second_id != (int)lab_y_[6]) {
-            if (second_id != (int)lab_y_[4]
-                && second_id != (int)lab_y_[5]) {
+    first_id = (lab_text_width_ + lab_x_[2]
+        + lab_x_[1]) / 2 - 2;
+    if (second_id != lab_y_[1]
+        && second_id != lab_y_[2]) {
+        if (second_id != lab_y_[3]
+            && second_id != lab_y_[6]) {
+            if (second_id != lab_y_[4]
+                && second_id != lab_y_[5]) {
                 // 0x49B77A: the arrow is drawn before the line.
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   (int)lab_x_[2] - 10,
+                                   lab_x_[2] - 10,
                                    center_y - 6);
                 set_rect(&report_work_rect_,
                     first_id - 7, center_y,
-                    (int)lab_x_[2] + 4, center_y + 20);
+                    lab_x_[2] + 4, center_y + 20);
                 expand_rect(&report_work_rect_, -7, 0);
                 report_work_rect_.bottom -= 7;
                 host->Buffer::set_clip(&report_work_rect_);
@@ -2571,24 +2571,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 // 0x49B836
                 set_rect(&report_work_rect_,
                     first_id,
-                    (int)lab_y_[4] + (line_height / 2), (int)lab_x_[2] - 3,
-                    (int)lab_y_[5] + (line_height / 2));
-                if (second_id == (int)lab_y_[4]) {
+                    lab_y_[4] + (line_height / 2), lab_x_[2] - 3,
+                    lab_y_[5] + (line_height / 2));
+                if (second_id == lab_y_[4]) {
                     report_work_rect_.bottom = center_y;
                     TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                       (int)lab_x_[2] - 10,
-                                       (int)lab_y_[4] + (line_height / 2) - 6);
+                                       lab_x_[2] - 10,
+                                       lab_y_[4] + (line_height / 2) - 6);
                 } else {
                     report_work_rect_.top = center_y + 1;
                     TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                       (int)lab_x_[2] - 10,
-                                       (int)lab_y_[5] + (line_height / 2) - 7);
+                                       lab_x_[2] - 10,
+                                       lab_y_[5] + (line_height / 2) - 7);
                 }
                 host->Buffer::set_clip(&report_work_rect_);
                 set_rect(&report_work_rect_,
                     first_id,
-                    (int)lab_y_[4] + (line_height / 2), (int)lab_x_[2] + 4,
-                    (int)lab_y_[5] + (line_height / 2));
+                    lab_y_[4] + (line_height / 2), lab_x_[2] + 4,
+                    lab_y_[5] + (line_height / 2));
                 if (style_select) {
                     host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
                 } else {
@@ -2600,24 +2600,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // 0x49B95C
             set_rect(&report_work_rect_,
                 first_id,
-                (int)lab_y_[3] + (line_height / 2), (int)lab_x_[2] - 3,
-                (int)lab_y_[6] + (line_height / 2));
-            if (second_id == (int)lab_y_[3]) {
+                lab_y_[3] + (line_height / 2), lab_x_[2] - 3,
+                lab_y_[6] + (line_height / 2));
+            if (second_id == lab_y_[3]) {
                 report_work_rect_.bottom = center_y;
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   (int)lab_x_[2] - 10,
-                                   (int)lab_y_[3] + (line_height / 2) - 6);
+                                   lab_x_[2] - 10,
+                                   lab_y_[3] + (line_height / 2) - 6);
             } else {
                 report_work_rect_.top = center_y + 1;
                 TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                                   (int)lab_x_[2] - 10,
-                                   (int)lab_y_[6] + (line_height / 2) - 7);
+                                   lab_x_[2] - 10,
+                                   lab_y_[6] + (line_height / 2) - 7);
             }
             host->Buffer::set_clip(&report_work_rect_);
             set_rect(&report_work_rect_,
                 first_id,
-                (int)lab_y_[3] + (line_height / 2), (int)lab_x_[2] + 4,
-                (int)lab_y_[6] + (line_height / 2));
+                lab_y_[3] + (line_height / 2), lab_x_[2] + 4,
+                lab_y_[6] + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
@@ -2629,24 +2629,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49BA82
         set_rect(&report_work_rect_,
             first_id,
-            (int)lab_y_[1] + (line_height / 2), (int)lab_x_[2] - 3,
-            (int)lab_y_[2] + (line_height / 2));
-        if (second_id == (int)lab_y_[1]) {
+            lab_y_[1] + (line_height / 2), lab_x_[2] - 3,
+            lab_y_[2] + (line_height / 2));
+        if (second_id == lab_y_[1]) {
             report_work_rect_.bottom = center_y;
             TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                               (int)lab_x_[2] - 10,
-                               (int)lab_y_[1] + (line_height / 2) - 6);
+                               lab_x_[2] - 10,
+                               lab_y_[1] + (line_height / 2) - 6);
         } else {
             report_work_rect_.top = center_y + 1;
             TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
-                               (int)lab_x_[2] - 10,
-                               (int)lab_y_[2] + (line_height / 2) - 7);
+                               lab_x_[2] - 10,
+                               lab_y_[2] + (line_height / 2) - 7);
         }
         host->Buffer::set_clip(&report_work_rect_);
         set_rect(&report_work_rect_,
             first_id,
-            (int)lab_y_[1] + (line_height / 2), (int)lab_x_[2] + 4,
-            (int)lab_y_[2] + (line_height / 2));
+            lab_y_[1] + (line_height / 2), lab_x_[2] + 4,
+            lab_y_[2] + (line_height / 2));
         if (style_select) {
             host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         } else {
@@ -2659,7 +2659,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     // hoisted above the test, [esi+8], [esi+0xc] in each arm).
     if (style_select) {
         set_rect(&report_work_rect_,
-            lab_text_width_ + (int)lab_x_[1] - 4, center_y,
+            lab_text_width_ + lab_x_[1] - 4, center_y,
             first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
@@ -2670,7 +2670,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
     } else {
         set_rect(&report_work_rect_,
-            lab_text_width_ + (int)lab_x_[1] - 4, center_y,
+            lab_text_width_ + lab_x_[1] - 4, center_y,
             first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
@@ -3299,7 +3299,7 @@ void ReportWin::draw_ops() {
         // Mac witness (+0x634): width = rect_width(&text) + (rect_width(&icon) + 3);
         // VC6 emits every grouping of this sum identically.
         make_rect(&report_work_rect_, icon.left, text.top,
-            rect_width(&text) + (rect_width(&icon) + 3), rect_height(&text));
+            rect_width(&text) + rect_width(&icon) + 3, rect_height(&text));
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
         if (selected_bases_[ReportIfGlobal.sort_entries_[list_index].base_id / 32] & (1 << (ReportIfGlobal.sort_entries_[list_index].base_id % 32))) {
@@ -6375,7 +6375,7 @@ void ReportIF::draw_labs() {
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
-    draw_workspace_rect_.right = (int)draw_width_ * discover_owned / discover_total + draw_x_;
+    draw_workspace_rect_.right = draw_width_ * discover_owned / discover_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[39]);
@@ -6397,7 +6397,7 @@ void ReportIF::draw_labs() {
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
-    draw_workspace_rect_.right = (int)draw_width_ * build_owned / build_total + draw_x_;
+    draw_workspace_rect_.right = draw_width_ * build_owned / build_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[42]);
@@ -6419,7 +6419,7 @@ void ReportIF::draw_labs() {
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
-    draw_workspace_rect_.right = (int)draw_width_ * conquer_owned / conquer_total + draw_x_;
+    draw_workspace_rect_.right = draw_width_ * conquer_owned / conquer_total + draw_x_;
     MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[45]);

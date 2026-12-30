@@ -346,7 +346,7 @@ void UV2Player::show_post_movie_text() {
         buffer_.set_write_raw_callback(0);
 
         const DWORD start = timeGetTime();
-        while (timeGetTime() - start < (DWORD)timeout) {
+        while (timeGetTime() - start < timeout) {
         }
     }
 }

@@ -110,9 +110,9 @@ Return Value: (field_A14 * a1) / 1024, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_width(int pos) {
-    const int scale = (int)screen_width_;
-    return (int)((unsigned int)scale
-                                * (unsigned int)pos) / 1024;
+    const int scale = screen_width_;
+    return (scale
+                                * pos) / 1024;
 }
 
 /*
@@ -142,9 +142,9 @@ Return Value: (field_A18 * a1) / 768, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_height(int pos) {
-    const int scale = (int)screen_height_;
-    return (int)((unsigned int)scale
-                                * (unsigned int)pos) / 768;
+    const int scale = screen_height_;
+    return (scale
+                                * pos) / 768;
 }
 
 /*

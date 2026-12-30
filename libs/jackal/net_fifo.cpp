@@ -97,7 +97,7 @@ int NetFifo::add(void *data, unsigned long size, unsigned long key, int type,
   tail_->key_ = key;
   tail_->caller_value_ = type;
   // Fifth argument is the result DWORD at +8; +14 remains the link.
-  tail_->result_ = (int)extra;
+  tail_->result_ = extra;
 
   if (size != 0) {
     void *const payload = mem_get(size);
@@ -501,7 +501,7 @@ int NetFifo::peek_key(void *data, unsigned int key, int *caller_value_out, int *
         return 0;
     }
     while (node != 0) {
-      if (node->key_ == (unsigned int)key) break;
+      if (node->key_ == key) break;
         node = node->next_;
       if (node == 0) {
         LeaveCriticalSection(&lock_);
@@ -514,7 +514,7 @@ int NetFifo::peek_key(void *data, unsigned int key, int *caller_value_out, int *
     }
 
     if (size_out != 0) {
-        *size_out = (int)node->data_size_;
+        *size_out = node->data_size_;
     }
     if (node->data_ != 0 && data != 0) {
         memcpy(data, node->data_, node->data_size_);
@@ -608,7 +608,7 @@ int NetFifo::peek_head(void *data, unsigned int *key_out, int *caller_value_out,
         return 0;
     }
     if (size_out != 0) {
-        *size_out = (int)node->data_size_;
+        *size_out = node->data_size_;
     }
     // Unlike the searched peeks, 63422F/634256/634265/63426B reload this
     // receiver's head after each preceding output/copy, not the entry node.

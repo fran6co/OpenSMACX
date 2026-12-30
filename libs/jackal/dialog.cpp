@@ -798,11 +798,11 @@ int Dialog::pos_to_id(int position) {
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/00609bf0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00609bf0; physical VC6 COFF emitted symbol ?UNK2@Dialog@@QAEXHHHH@Z."]}
 // symbol    ?forward_focus_change@Dialog@@QAEHHHHH@Z
 int Dialog::forward_focus_change(int window, int message, int wparam, int lparam) {
-    HWND hwnd = (HWND)((LONG)window);
+    HWND hwnd = (HWND)(window);
     if ((UINT)message >= WM_SETFOCUS &&
         (UINT)message <= WM_KILLFOCUS) {
         if (!IsChild(hwnd,
-                     (HWND)((LONG)wparam))) {
+                     (HWND)(wparam))) {
             Win *owner = (Win *)(
                 GetWindowLongA(hwnd, GWL_USERDATA));
             // WNDPROC-style LRESULT: the early zero reuses eax (owner == 0).

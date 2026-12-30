@@ -301,14 +301,14 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     const unsigned int pixel_size = setup_block->pixel_size_;
     switch (pixel_size) {
     case 1:
-        record->colour_table_ = (void *)vox_alloc_slot(0x1800);
+        record->colour_table_ = vox_alloc_slot(0x1800);
         if (record->colour_table_ == 0) {
             VOX_SetErrorMessage("No room for color table");
             return 0;
         }
         memcpy(record->colour_table_, setup_data, 0x1800);
         if (shadow_data != 0) {
-            record->shadow_table_ = (void *)vox_alloc_slot(0x100);
+            record->shadow_table_ = vox_alloc_slot(0x100);
             if (record->shadow_table_ == 0) {
                 VOX_SetErrorMessage("No room for shadow table");
                 vox_free_slot(record->colour_table_);
@@ -318,14 +318,14 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
         }
         break;
     case 2:
-        record->colour_table_ = (void *)vox_alloc_slot(0x3000);
+        record->colour_table_ = vox_alloc_slot(0x3000);
         if (record->colour_table_ == 0) {
             VOX_SetErrorMessage("No room for color table");
             return 0;
         }
         memcpy(record->colour_table_, setup_data, 0x3000);
         if (shadow_data != 0) {
-            record->shadow_table_ = (void *)vox_alloc_slot(0x20000);
+            record->shadow_table_ = vox_alloc_slot(0x20000);
             if (record->shadow_table_ == 0) {
                 VOX_SetErrorMessage("No room for shadow table");
                 vox_free_slot(record->colour_table_);
@@ -359,10 +359,10 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     // Original bound setup sign-extends each low word. The descriptor's
     // full dwords still control the later row-table allocation path.
     record->draw_.right_ =
-        (int)((short)((unsigned short)(
+        ((short)((unsigned short)(
             setup_block->colour_width_))) - 1;
     record->draw_.bottom_ =
-        (int)((short)((unsigned short)(
+        ((short)((unsigned short)(
             setup_block->height_))) - 1;
     if (record->draw_.right_ >= 0 && record->draw_.bottom_ >= 0) {
         record->draw_.width_ = record->draw_.right_ + 1;
@@ -563,9 +563,9 @@ float __cdecl VOX_SetSceneTransform(
     vox_render_state.scene_.projected_scale_ *= context->state_.scale_;
     vox_render_state.scene_.viewport_aspect_ *= context->state_.scale_;
     vox_render_state.scene_.part_clip_.left_ =
-        (int)floor(camera->bounds_.values_[0] * context->projection_scale_);
+        floor(camera->bounds_.values_[0] * context->projection_scale_);
     vox_render_state.scene_.part_clip_.top_ =
-        (int)floor(camera->bounds_.values_[1] * context->projection_scale_);
+        floor(camera->bounds_.values_[1] * context->projection_scale_);
     vox_render_state.scene_.part_clip_.width_ =
         (int)floor((camera->bounds_.values_[4] + 1) * context->projection_scale_) + 1;
     vox_render_state.scene_.part_clip_.height_ =
@@ -653,9 +653,9 @@ float __cdecl VOX_SetSceneTransform(
         *output_b = vox_render_state.scene_.shadow_radius_y_;
 
         vox_render_state.scene_.shadow_clip_.left_ =
-            (int)floor(camera->bounds_.values_[0] * context->shadow_scale_x_);
+            floor(camera->bounds_.values_[0] * context->shadow_scale_x_);
         vox_render_state.scene_.shadow_clip_.top_ =
-            (int)floor(camera->bounds_.values_[1] * context->shadow_scale_y_);
+            floor(camera->bounds_.values_[1] * context->shadow_scale_y_);
         vox_render_state.scene_.shadow_clip_.width_ =
             (int)floor((camera->bounds_.values_[4] + 1) * context->shadow_scale_x_) + 1;
         vox_render_state.scene_.shadow_clip_.height_ =

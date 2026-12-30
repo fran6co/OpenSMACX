@@ -67,7 +67,7 @@
 // RECOVERY_IMPORT: v1 __imp__MapVirtualKeyA@8 USER32.dll name:MapVirtualKeyA
 
 static int listbox_frame_edge_count(unsigned int stored_count) {
-    return (int)stored_count;
+    return stored_count;
 }
 
 
@@ -408,7 +408,7 @@ int ListBox::calculate_dimensions() {
                 if (columns > 1) {
                     laid_out_height_ = requested_height_
                                      - ScrollBarThickness;
-                    row_count_ = (int)laid_out_height_
+                    row_count_ = laid_out_height_
                                       / item_height_;
                 } else {
                     laid_out_width_ = requested_width_
@@ -634,7 +634,7 @@ void ListBox::on_right_down(int mouse_x, int mouse_y) {
 // The current entry's line count, or zero when the list head is null.
 static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     if (list->head_) {
-        return (int)(list->current_entry()->field_C_);
+        return (list->current_entry()->field_C_);
     }
     return 0;
 }
@@ -1152,7 +1152,7 @@ void ListBox::shift_rows(int direction) {
     // The image restores the clip before dispatching, so an out-of-range
     // direction still restores it and then copies nothing.
     Buffer::restore_clip();
-    const int inset = (int)Dialog::margin_;
+    const int inset = Dialog::margin_;
     // 60C20A..60C21C: the image copies the margin (`mov ebp, ecx`), subtracts
     // 2*inset from the copy, and builds span on the item width's load (eax),
     // keeping item_width itself in memory. span starts as the load, item_width
@@ -1161,19 +1161,19 @@ void ListBox::shift_rows(int direction) {
     // item_width_ read in the sum, VC6 reassociates to width - 2*inset +
     // margin (142 instructions).
     const int inner = Dialog::margin_ - (inset << 1);
-    int span = (int)Dialog::item_width_;
+    int span = Dialog::item_width_;
     const int item_width = span;
     span += inner;
     int height;
     int row_height;
     int columns;
     if (direction == 0 || direction == 2) {
-        row_height = (int)Dialog::item_height_;
+        row_height = Dialog::item_height_;
         height = (Dialog::row_count_ - 1) * row_height;
         columns = Dialog::column_count_ - 1;
         span += columns * item_width;
     } else {
-        row_height = (int)Dialog::item_height_;
+        row_height = Dialog::item_height_;
         height = Dialog::row_count_ * row_height;
         columns = Dialog::column_count_ - 2;
         span += columns * item_width;

@@ -497,7 +497,7 @@ void InfoWin::setup_text() {
             says(text, "}");
             strcpy(row_text_[pane][k++], text);
             // Signed test in the image (test/jle, 0x004577F4).
-            if ((int)GameDataStateStorage.fields_.top_human_faction_ > 0) {
+            if (GameDataStateStorage.fields_.top_human_faction_ > 0) {
                 clear(text);
                 says(text, label_get(266));
                 strcat_colon(text);

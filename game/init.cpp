@@ -1336,7 +1336,7 @@ BOOL __cdecl read_units() {
         int plan = text_item_number();
         int cost = text_item_number();
         int carry = text_item_number();
-        VehPrototypes[proto_id].preq_tech = (short)tech_name(text_item());
+        VehPrototypes[proto_id].preq_tech = tech_name(text_item());
         int icon = text_item_number();
         int ability = text_item_binary();
         if (proto_id == BSC_BATTLE_OGRE_MK1) {
@@ -1487,7 +1487,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         Chassis[i].missile = (unsigned char)text_item_number();
         Chassis[i].cargo = (unsigned char)text_item_number();
         Chassis[i].cost = (unsigned char)text_item_number();
-        Chassis[i].preq_tech = (short)tech_name(text_item());
+        Chassis[i].preq_tech = tech_name(text_item());
         Chassis[i].offsv_lrg_name = text_item_string();
         noun_item((int *)&Chassis[i].offsv_lrg_gender, &Chassis[i].offsv_lrg_plural);
         Chassis[i].defsv_lrg_name = text_item_string();
@@ -1504,7 +1504,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         // numeric conversion or write. Keep existing power storage unchanged,
         // including across reloads; static initialization supplies its first zero.
         text_item();
-        Reactor[i].preq_tech = (short)tech_name(text_item());
+        Reactor[i].preq_tech = tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "WEAPONS")) {
         return true;
@@ -1517,7 +1517,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         Weapon[i].mode = (unsigned char)text_item_number();
         Weapon[i].cost = (unsigned char)text_item_number();
         Weapon[i].icon = (signed char)text_item_number();
-        Weapon[i].preq_tech = (short)tech_name(text_item());
+        Weapon[i].preq_tech = tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "DEFENSES")) { // Armor
         return true;
@@ -1529,7 +1529,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         Armor[i].defense_rating = (char)text_item_number();
         Armor[i].mode = (unsigned char)text_item_number();
         Armor[i].cost = (unsigned char)text_item_number();
-        Armor[i].preq_tech = (short)tech_name(text_item());
+        Armor[i].preq_tech = tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "ABILITIES")) {
         return true;
@@ -1538,7 +1538,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         text_get();
         Ability[i].name = text_item_string();
         Ability[i].cost_factor = text_item_number();
-        Ability[i].preq_tech = (short)tech_name(text_item());
+        Ability[i].preq_tech = tech_name(text_item());
         Ability[i].abbreviation = text_item_string();
         Ability[i].flags = text_item_binary();
         Ability[i].description = text_item_string();
@@ -3668,7 +3668,7 @@ int __cdecl multiplayer_init(int startup_mode) {
                     }
                     const signed char selected =
                         NetWinSessionOptions.fields_.planet_size_;
-                    const int index = selected == -1 ? (int)rnd(5, "INIT1") : selected;
+                    const int index = selected == -1 ? rnd(5, "INIT1") : selected;
                     MapSizePlanet = index;
                     MapLongitudeBounds = longitude[index] << 1;
                     MapLatitudeBounds = latitude[index];

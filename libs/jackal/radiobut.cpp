@@ -36,7 +36,7 @@
 // Step the list and return the new entry's flags. Provisional name.
 static inline int next_flags(StringList *list) {
     list->next_entry();
-    return list->current_ ? (int)(list->current_entry()->field_8_) : 0;
+    return list->current_ ? (list->current_entry()->field_8_) : 0;
 }
 
 

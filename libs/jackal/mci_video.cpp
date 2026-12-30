@@ -75,8 +75,8 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
     LRESULT result = forward_event;
     if (forward_event != 0) {
         const unsigned int packed =
-            ((unsigned int)((unsigned short)high_payload) << 16)
-            | (unsigned int)((unsigned short)low_payload);
+            (((unsigned short)high_payload) << 16)
+            | ((unsigned short)low_payload);
         result = DefWindowProcA(MciVideoCallbackWindow, WM_KEYDOWN, virtual_key,
                                 (LPARAM)packed);
     }
@@ -91,8 +91,8 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
 LRESULT __cdecl forward_left_button(HWND, int double_click, int x, int y,
                            WPARAM keys) {
     const unsigned int packed =
-        ((unsigned int)((unsigned short)y) << 16)
-        | (unsigned int)((unsigned short)x);
+        (((unsigned short)y) << 16)
+        | ((unsigned short)x);
     const UINT message = (double_click != 0 ? WM_LBUTTONDBLCLK - WM_LBUTTONDOWN : 0) + WM_LBUTTONDOWN;
     return DefWindowProcA(MciVideoCallbackWindow, message, keys,
                           (LPARAM)packed);

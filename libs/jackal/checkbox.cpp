@@ -60,7 +60,7 @@
 // Step the list and return the new entry's flags. Provisional name.
 static inline int next_flags(StringList *list) {
     list->next_entry();
-    return list->current_ ? (int)(list->current_entry()->field_8_) : 0;
+    return list->current_ ? (list->current_entry()->field_8_) : 0;
 }
 
 
@@ -313,7 +313,7 @@ void CheckBox::flip_position(int pos) {
     // virtual base - the compiler's member access walks the vbtable exactly
     // where the old hand walk read it.
     int *const selected = &selected_position_;
-    const unsigned int mask = 1U << (unsigned int)pos;
+    const unsigned int mask = 1U << pos;
     if (*selected & mask) {
         *selected &= ~mask;
     } else {
@@ -404,8 +404,8 @@ Return Value: the state word masked to the requested bit
 Status: Complete
 */
 int CheckBox::is_position_checked(int pos) {
-    const unsigned int mask = 1U << (unsigned int)pos;
-    return (int)(selected_position_ & mask);
+    const unsigned int mask = 1U << pos;
+    return (selected_position_ & mask);
 }
 
 

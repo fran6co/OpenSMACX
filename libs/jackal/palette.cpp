@@ -642,7 +642,7 @@ void Palette::stop_animation(int key) {
     // BUG IN THE ORIGINAL, reproduced: when no slot matches and none is
     // free, i is 5 and the read below is internal_[5].key - the first four
     // bytes PAST the object. The image does exactly this.
-    if ((int)internal_[i].key == key) {
+    if (internal_[i].key == key) {
         internal_[i].time->stop();
     }
 }
@@ -689,7 +689,7 @@ reference) and the compaction is a counted for loop over an unused index.
 void Palette::remove_animation(int key) {
     // get_pos is an orphan in the image: /Ob2 expands it at every site.
     int index = get_pos(key);
-    if (internal_[index].key != (unsigned int)key) {
+    if (internal_[index].key != key) {
         return;
     }
     if (internal_[index].time) {
@@ -751,7 +751,7 @@ void __cdecl Palette::timer_callback(int key, void *context) {
     Palette *self = (Palette *)context;
     int idx = self->get_pos(key);
 
-    if ((int)self->internal_[idx].key != key) {
+    if (self->internal_[idx].key != key) {
         return;
     }
 
@@ -778,7 +778,7 @@ void __cdecl Palette::timer_callback(int key, void *context) {
     AnimatePalette(
         PaletteInitialized, iStartIndex, cEntries, entries);
 
-    PaletteSeedCache = (int)self->seed_;
+    PaletteSeedCache = self->seed_;
 }
 
 /*
@@ -1552,7 +1552,7 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
                + otherCopy[k].peBlue * frame) / steps;
       }
       AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
-      while (timeGetTime() - t0 < (unsigned int)min_frame_ms) {
+      while (timeGetTime() - t0 < min_frame_ms) {
       }
   }
 
@@ -1612,7 +1612,7 @@ int Palette::fade_to_entry(int colour_index, int start, int count, int steps,
                 + target.peBlue * frame) / steps);
         }
         AnimatePalette(PaletteInitialized, start, count, &entries_[start]);
-        while (timeGetTime() - t0 < (unsigned int)min_frame_ms) {
+        while (timeGetTime() - t0 < min_frame_ms) {
         }
     }
 

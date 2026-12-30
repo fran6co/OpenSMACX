@@ -316,7 +316,7 @@ BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
         && Vehs[veh_id].order == ORDER_MOVE_TO) {
         int base_faction_id = base_who(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
         if (base_faction_id >= 0
-            && (((unsigned int)base_faction_id == Vehs[veh_id].faction_id)
+            && ((base_faction_id == Vehs[veh_id].faction_id)
                 || has_treaty(Vehs[veh_id].faction_id, base_faction_id, DTREATY_PACT))) {
             return false;
         }
@@ -1364,7 +1364,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
             }
             if (board && (mode || !(Vehs[i].state & VSTATE_IN_TRANSPORT))) {
                 sleep(i);
-                Vehs[i].waypoint_x[0] = (short)veh_id;
+                Vehs[i].waypoint_x[0] = veh_id;
                 if (mode) {
                     veh_put(i, -2, -2);
                     Vehs[i].state &= ~VSTATE_HAS_FACING;
@@ -1519,7 +1519,7 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
             break;
           case STACK_STATE:
             if ((cond3 < 0 || Vehs[i].faction_id == cond3)
-                && (Vehs[i].state & cond1) == (unsigned int)cond2) {
+                && (Vehs[i].state & cond1) == cond2) {
                 retn_val++;
             }
             break;

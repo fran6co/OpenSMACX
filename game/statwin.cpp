@@ -1145,7 +1145,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             if (alt < 0) {
                 if (GameDataStateStorage.fields_.climate_sea_level_delta_ < 0
                     && alt_detail_at(x, y) - MapSeaLevel
-                        >= (int)AltNatural[3]
+                        >= AltNatural[3]
                             + GameDataStateStorage.fields_.climate_sea_level_delta_) {
                     clear();
                     say_label(511);
@@ -1155,7 +1155,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 }
             } else if (GameDataStateStorage.fields_.climate_sea_level_delta_ > 0
                        && alt_detail_at(x, y) - MapSeaLevel
-                           < (int)AltNatural[3]
+                           < AltNatural[3]
                                + GameDataStateStorage.fields_.climate_sea_level_delta_) {
                 clear();
                 say_label(511);

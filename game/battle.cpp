@@ -2392,7 +2392,7 @@ void __cdecl invasions(int base_id) {
             && !has_treaty(veh_faction_id, faction_id_base, DTREATY_TREATY)) {
             if (is_ocean(Vehs[i].x, Vehs[i].y) && veh_cargo(i) && stack_check(i, 3, TRIAD_LAND, -1, -1)) {
                 int proximity = vector_dist(base_x, base_y, Vehs[i].x, Vehs[i].y);
-                if (proximity <= (int)speed(i, false)) {
+                if (proximity <= speed(i, false)) {
                     Vehs[i].order = ORDER_MOVE_TO;
                     Vehs[i].waypoint_x[0] = base_x;
                     Vehs[i].waypoint_y[0] = base_y;
@@ -3514,7 +3514,7 @@ resolve_nerve_gas:
                                 // Unguarded: Bases[-1] is read when base_find finds none
                                 if (Bases[home].faction_id_current == Vehs[veh_id].faction_id
                                     && Bases[home].population_size >= 3) {
-                                    Vehs[c].home_base_id = (short)home;
+                                    Vehs[c].home_base_id = home;
                                 } else {
                                     Vehs[c].home_base_id = -1;
                                 }
@@ -3563,7 +3563,7 @@ resolve_nerve_gas:
                 x = rx = wrap_map_x(x);
                 int y = VehMoveDeltaY[scan] + target_y;
                 ry = y;
-                if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
+                if (!(y >= 0 && y < MapLatitudeBounds && x >= 0 && x < MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
                 // 0x5094A9: the chassis triad byte stays in cl for both compares
                 if (get_triad(def_id) != TRIAD_AIR &&

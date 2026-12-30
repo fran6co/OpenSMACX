@@ -65,8 +65,8 @@ Sprite::Sprite() {
     // The image interleaves the accounting update between the first two
     // field stores; plain member stores give that order.
     ppszFileName_ = 0;
-    Sprite::memory_used_ = (int)(
-        (unsigned int)Sprite::memory_used_ + sizeof(Sprite));
+    Sprite::memory_used_ = (
+        Sprite::memory_used_ + sizeof(Sprite));
     pcBits_ = 0;
     iSpriteWidth2_ = 0;
     iSpriteWidth_ = 0;
@@ -258,10 +258,10 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         if (height == 0) {
             return 3;
         }
-        if (left + width > (int)buffer->dib_.bmiHeader.biWidth) {
+        if (left + width > buffer->dib_.bmiHeader.biWidth) {
             return 3;
         }
-        if (top + height > -(int)buffer->dib_.bmiHeader.biHeight) {
+        if (top + height > -buffer->dib_.bmiHeader.biHeight) {
             return 3;
         }
 
@@ -735,10 +735,10 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -2958,10 +2958,10 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -4218,10 +4218,10 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -5347,10 +5347,10 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -6524,10 +6524,10 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -7784,10 +7784,10 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                             pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -8913,10 +8913,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         pop esi
         }
     } else {
-        scaled_height = (int)(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = (int)(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = (int)(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = (int)(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = (iSpriteHeight_ * Sprite::scaling_ratio_);
+        scaled_cx = (iSpriteWidth_ * Sprite::scaling_ratio_);
+        s_top = (y + iTopOffset_ * Sprite::scaling_ratio_);
+        sc_left = (x + iLeftOffset_ * Sprite::scaling_ratio_);
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -10348,8 +10348,8 @@ int Sprite::save(const char *filename) {
     }
     SpriteFileHeader *header = (SpriteFileHeader *)fm.create(
         filename,
-        (unsigned int)iSpriteWidth_ *
-            (unsigned int)iSpriteHeight_ + 0x2cu, 1);
+        iSpriteWidth_ *
+            iSpriteHeight_ + 0x2cu, 1);
     if (header == 0) {
         return 4;
     }

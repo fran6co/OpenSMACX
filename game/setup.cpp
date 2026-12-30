@@ -329,7 +329,7 @@ Status: Complete
 int __cdecl get_plan(int faction_id, int plan) {
     for (int i = 0; i < 128; i++) {
         int proto_id = (i < MaxVehProtoFactionNum) ? i
-            : faction_id * MaxVehProtoFactionNum + (i - MaxVehProtoFactionNum);
+            : faction_id * MaxVehProtoFactionNum + i - MaxVehProtoFactionNum;
         if (VehPrototypes[proto_id].flags & PROTO_ACTIVE
             && !(VehPrototypes[proto_id].obsolete_factions & (1 << faction_id))
             && (proto_id >= MaxVehProtoFactionNum

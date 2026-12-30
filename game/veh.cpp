@@ -750,7 +750,7 @@ int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
             const ProtoBung &entry = BungList[faction_id][i];
             if (entry.chassis_id == chassis_id && entry.weapon_id == weapon_id &&
                 entry.armor_id == armor_id &&
-                entry.ability_flags == (unsigned int)ability_flags &&
+                entry.ability_flags == ability_flags &&
                 entry.reactor_id == reactor_id) {
                 return true;
             }
@@ -986,7 +986,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
             && VehPrototypes[proto_id].weapon_id == weapon_id
             && VehPrototypes[proto_id].armor_id == armor_id
             && VehPrototypes[proto_id].reactor_id == reactor_id
-            && VehPrototypes[proto_id].ability_flags == (unsigned int)ability_flags) {
+            && VehPrototypes[proto_id].ability_flags == ability_flags) {
             continue;
         }
         if (!exhausted && !strcmp(output, VehPrototypes[proto_id].veh_name)) {

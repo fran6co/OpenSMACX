@@ -3091,9 +3091,9 @@ void Console::assemble() { // 0x004D95F0
 
     if (ConsoleGroupAction == 1 && best_vehicle >= 0) {
         Vehs[best_vehicle].order = 0x18;
-        Vehs[best_vehicle].waypoint_x[0] = (short)(
+        Vehs[best_vehicle].waypoint_x[0] = (
             ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]);
-        Vehs[best_vehicle].waypoint_y[0] = (short)(
+        Vehs[best_vehicle].waypoint_y[0] = (
             ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
         Vehs[best_vehicle].state &= 0xFCFFBDFFu;
         group(best_vehicle);
@@ -6141,7 +6141,7 @@ void Console::corner_the_market() { // 0x004E2000
     parse_num(1, game_year(GameDataStateStorage.fields_.turn_current_num_ + Rules.turns_corner_gbl_energy_mrkt));
 
     if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
-        parse_num(0, (int)game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
+        parse_num(0, game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
         veh_battle_msg("CORNERALREADY", NULL);
         return;
     }
@@ -6168,7 +6168,7 @@ void Console::corner_the_market() { // 0x004E2000
     diplo_unlock();
     ConsoleGlobal.update_data(0);
 
-    parse_num(0, (int)game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
+    parse_num(0, game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
     parse_num(1, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE]);
     popp("CORNERING", "econwin_sm.pcx", NULL);
 }

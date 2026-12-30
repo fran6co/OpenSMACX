@@ -69,7 +69,7 @@ void __cdecl message_veh(int opcode, int payload_10, int payload_14,
                          int target) {
     MessageVehicleRecord message;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -112,7 +112,7 @@ void __cdecl message_data(int opcode, int target, int payload_10,
                           int payload_14, int payload_18, int payload_1C) {
     MessageDataRecord message;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -143,7 +143,7 @@ void __cdecl send_raw_data(int opcode, int target, int payload_10,
                            int payload_2C) {
     MessageBigDataRecord message;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -182,7 +182,7 @@ void __cdecl message_big_data(int opcode, int target, int *payload,
     MessageBigDataRecord message;
     int i;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -219,7 +219,7 @@ void __cdecl message_lock(int opcode, int target, int payload_10,
                           int payload_20, int send_target) {
     MessageLockRecord message;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -250,7 +250,7 @@ void __cdecl message_landmark(int opcode, int target, char *text,
                               int payload_1C) {
     MessageLandmarkRecord message;
 
-    message.opcode_ = (short)opcode;
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();

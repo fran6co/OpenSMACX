@@ -3520,8 +3520,8 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     }
     sync_palette();
 
-    int tile_width = (int)tile->dib_.bmiHeader.biWidth;
-    int neg_tile_height = -(int)tile->dib_.bmiHeader.biHeight;
+    int tile_width = tile->dib_.bmiHeader.biWidth;
+    int neg_tile_height = -tile->dib_.bmiHeader.biHeight;
 
     RECT clip_rect;
     make_rect(&clip_rect, clip_left, clip_top, clip_width,
@@ -3557,8 +3557,8 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
             tile->copy_to_window(this, 0, 0, cur_x, cur_y,
-                                 (int)tile->dib_.bmiHeader.biWidth,
-                                 -(int)tile->dib_.bmiHeader.biHeight);
+                                 tile->dib_.bmiHeader.biWidth,
+                                 -tile->dib_.bmiHeader.biHeight);
             cur_x += tile_width;
         }
         cur_x = clip_left - x_origin;
@@ -4110,7 +4110,7 @@ Return Value: n/a
 Status: Complete
 */
 void Win::set_field_128(int value) {
-    bevel_width_ = (unsigned int)value;
+    bevel_width_ = value;
 }
 
 // ===== homed from src/recovered/units/005f05d0.cpp =====
@@ -4631,7 +4631,7 @@ void __cdecl Win::OnActivate(void *hwnd, unsigned int state, void *other,
         Win::pointer_owner1_ = NULL;
         Win::pointer_owner2_ = NULL;
     }
-    DefWindowProcA((HWND__ *)hwnd, 6, (((unsigned int)minimized & 0xffff) * 0x10000) | (state & 0xffff),(long)other);
+    DefWindowProcA((HWND__ *)hwnd, 6, ((minimized & 0xffff) * 0x10000) | (state & 0xffff),(long)other);
 }
 
 // ORIGINAL: 0x005F15C0 ?OnKey@Win@@QAAXPAXIJHI@Z 0x005F15C0-0x005F1657 FILE BYTE_EXACT
@@ -5158,7 +5158,7 @@ void __cdecl Win::OnSysCommand(HWND hwnd, unsigned int command, int x,
     if (command != 0xf060) {
         DefWindowProcA(
             hwnd, 0x112, command,
-            ((unsigned int)((unsigned short)y) << 16)
+            (((unsigned short)y) << 16)
                 | (unsigned short)x);
         return;
     }
@@ -5666,7 +5666,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
     frame.top = frameY;
     frame.right = frameX + outerW + 2;
     int bottomY = clientH - bottomThick;
-    frame.bottom = frameY + (bottomY - capHeight) + 2;
+    frame.bottom = frameY + bottomY - capHeight + 2;
     int i;
     int j;
 
@@ -6847,7 +6847,7 @@ long Win::on_activate(unsigned int state, void * other, long minimized) {
         }
     }
     return DefWindowProcA(HandleMain, 6,
-        (((unsigned int)minimized & 0xffff) * 0x10000) |
+        ((minimized & 0xffff) * 0x10000) |
             (state & 0xffff), (long)other);
 }
 
@@ -7013,15 +7013,15 @@ void Win::on_char(char typed_char, int key_data) {
 
     bool handled = false;
     if (scroll_vert_ != 0 &&
-        scroll_vert_->on_key_click((int)typed_char, Win::key_modifiers_) != 0) {
+        scroll_vert_->on_key_click(typed_char, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled && scroll_horz_ != 0 &&
-        scroll_horz_->on_key_click((int)typed_char, Win::key_modifiers_) != 0) {
+        scroll_horz_->on_key_click(typed_char, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled) {
-        key_click_event((int)typed_char, Win::key_modifiers_);
+        key_click_event(typed_char, Win::key_modifiers_);
     }
 }
 

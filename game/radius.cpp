@@ -101,10 +101,10 @@ Status: Complete
 */
 int __cdecl radius_move(int x_src, int y_src, int x_dst, int y_dst, int range) {
     int x_radius_off = x_dst - x_src;
-    if (x_radius_off < -((int)MapLongitudeBounds / 2)) {
+    if (x_radius_off < -(MapLongitudeBounds / 2)) {
         x_radius_off += MapLongitudeBounds;
     }
-    if (x_radius_off > ((int)MapLongitudeBounds / 2)) {
+    if (x_radius_off > (MapLongitudeBounds / 2)) {
         x_radius_off -= MapLongitudeBounds;
     }
     int y_radius_off = y_dst - y_src;
@@ -127,10 +127,10 @@ Status: Complete
 */
 int __cdecl compass_move(int x_src, int y_src, int x_dst, int y_dst) {
     int x_radius_off = x_dst - x_src;
-    if (x_radius_off < -((int)MapLongitudeBounds / 2)) {
+    if (x_radius_off < -(MapLongitudeBounds / 2)) {
         x_radius_off += MapLongitudeBounds;
     }
-    if (x_radius_off > ((int)MapLongitudeBounds / 2)) {
+    if (x_radius_off > (MapLongitudeBounds / 2)) {
         x_radius_off -= MapLongitudeBounds;
     }
     return direction_of_offset(x_radius_off, y_dst - y_src);

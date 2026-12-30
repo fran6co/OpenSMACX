@@ -981,8 +981,8 @@ void GraphicWin::blit_palette_pattern_rows() {
     unsigned int y = 1;
     do {
         if ((int)y < rows) {
-            BitBlt(window_dc, 0, (int)y, width, 1,
-                   buffer_dc, 0, (int)y, SRCCOPY);
+            BitBlt(window_dc, 0, y, width, 1,
+                   buffer_dc, 0, y, SRCCOPY);
         }
         if ((y & 1U) != 0) {
             y >>= 1;
@@ -992,7 +992,7 @@ void GraphicWin::blit_palette_pattern_rows() {
     } while (y != 1);
 
     Win::release_hdc();
-    Buffer::release_hdc((int)y);
+    Buffer::release_hdc(y);
 }
 
 // PrevWndFunc, 0x005D5C50. The shared window-procedure pre-filter: route the
@@ -1012,11 +1012,11 @@ extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
     if (message != 5) {
         if (message != 0x20) {
             return CallWindowProcA(&Win::window_proc,
-                                   (HWND)window, (UINT)message, (WPARAM)wparam,
+                                   window, message, (WPARAM)wparam,
                                    (LPARAM)lparam);
         }
         Win *const owner = (Win *)(
-            GetWindowLongA((HWND)window, GWL_USERDATA));
+            GetWindowLongA(window, GWL_USERDATA));
         if (owner != 0) {
             return owner->on_set_cursor(
                 (void *)wparam,
@@ -1026,7 +1026,7 @@ extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
         }
         return 0;
     }
-    win_forward_size((HWND)window, (unsigned int)wparam, (short)lparam, (short)((unsigned int)lparam >> 16));
+    win_forward_size(window, wparam, (short)lparam, (short)((unsigned int)lparam >> 16));
     return 0;
 }
 
@@ -1478,16 +1478,16 @@ void GraphicWin::apply_frame_sprites(const NCSprites *sprites) {
         if (!frame_top_left_ || !frame_top_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
         min_frame_width_ = frame_top_left_->width() + frame_top_right_->width();
-        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_width_ = max(min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
         min_frame_height_ = frame_top_left_->height() + frame_bottom_left_->height();
-        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
+        min_frame_height_ = max(min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
     } else {
         if (!frame_noncaption_left_ || !frame_noncaption_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
         min_frame_width_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
-        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_width_ = max(min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
         min_frame_height_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
-        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
+        min_frame_height_ = max(min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
     }
 }
 
@@ -1674,15 +1674,15 @@ void GraphicWin::compute_min_size() {
         if (!frame_top_left_ || !frame_top_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
         min_frame_width_ = frame_top_left_->width() + frame_top_right_->width();
-        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_width_ = max(min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
         min_frame_height_ = frame_top_left_->height() + frame_bottom_left_->height();
-        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
+        min_frame_height_ = max(min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
     } else {
         if (!frame_noncaption_left_ || !frame_noncaption_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
         min_frame_width_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
-        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_width_ = max(min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
         min_frame_height_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
-        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
+        min_frame_height_ = max(min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
     }
 }

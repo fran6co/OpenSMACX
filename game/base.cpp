@@ -466,7 +466,7 @@ int __cdecl base_find(int x, int y, int faction_id, int region, int faction_id_2
     BaseFindDist = 9999; // difference from other two functions where this is reset at start
     Base *base = Bases;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++, base++) {
-        if (region < 0 || region_at(base->x, base->y) == (unsigned int)region) {
+        if (region < 0 || region_at(base->x, base->y) == region) {
             if (faction_id >= 0) {
                 if (base->faction_id_current != faction_id) {
                     if (faction_id_2 == -2) {
@@ -518,7 +518,7 @@ Status: Complete
 */
 int __cdecl whose_territory(int faction_id, int x, int y, int *base_id, 
                             BOOL ignore_comm) {
-    int owner = (int)map_loc(x, y)->territory;
+    int owner = map_loc(x, y)->territory;
     if (owner <= 0) {
         return -1; // no owner
     }
@@ -558,7 +558,7 @@ Status: Complete
 int __cdecl base_territory(int faction_id, int x, int y) {
     int base_id;
     int owner = whose_territory(faction_id, x, y, &base_id, false);
-    if (owner >= 0 && faction_id != (unsigned int)owner && (is_human(faction_id) || is_human(owner))
+    if (owner >= 0 && faction_id != owner && (is_human(faction_id) || is_human(owner))
         && has_treaty(faction_id, owner, DTREATY_VENDETTA) == 0) {
         return base_id;
     }
@@ -600,7 +600,7 @@ unsigned int  __cdecl best_specialist() {
     for (int i = 0; i < MaxSpecialistNum; i++) {
         if (has_tech(Citizen[i].preq_tech, BaseCurrent->faction_id_current)) {
             unsigned int bonus = Citizen[i].bonus[1] * 3;
-            if (BaseCurrent->population_size >= (int)Rules.min_base_size_specialists) {
+            if (BaseCurrent->population_size >= Rules.min_base_size_specialists) {
                 bonus += Citizen[i].bonus[0] + Citizen[i].bonus[2];
             }
             if ((int)bonus > current_bonus) {
@@ -937,9 +937,9 @@ int __cdecl base_lose_minerals(int base_id, int UNUSED(production_id)) {
         const int queued = base_making(Bases[base_id].queue_production_id[0], base_id);
         if (queued != previous
             && (min_accum = Bases[base_id].minerals_accumulated_2,
-                min_accum > (int)Rules.retool_exemption)) {
-            return min_accum - (100 - (int)Rules.retool_pct_pen_prod_chg)
-                * (min_accum - (int)Rules.retool_exemption) / 100 - (int)Rules.retool_exemption;
+                min_accum > Rules.retool_exemption)) {
+            return min_accum - (100 - Rules.retool_pct_pen_prod_chg)
+                * (min_accum - Rules.retool_exemption) / 100 - Rules.retool_exemption;
         }
     }
     return 0;
@@ -1139,8 +1139,8 @@ int __cdecl base_init(int faction_id, int x, int y) {
     PlayersData[faction_id].current_num_bases++;
     PlayersData[faction_id].region_total_bases[region]++;
     replay_base(0, x, y, faction_id);
-    Bases[base_id].x = (short)x;
-    Bases[base_id].y = (short)y;
+    Bases[base_id].x = x;
+    Bases[base_id].y = y;
     Bases[base_id].faction_id_current = Bases[base_id].faction_id_former
         = (unsigned char)faction_id;
     Bases[base_id].nerve_staple_turns_left = 0;
@@ -1307,7 +1307,7 @@ void __cdecl base_kill(int base_id) {
             int home_id = base_find(x, y, faction_id);
             Bases[base_id].faction_id_current = (unsigned char)faction_id;
             if (home_id >= 0) {
-                Vehs[veh_id].home_base_id = (short)home_id;
+                Vehs[veh_id].home_base_id = home_id;
             } else {
                 kill(veh_id);
             }
@@ -1431,11 +1431,11 @@ void __cdecl base_change(int base_id, int production_id) {
         && is_human(faction)
         && base_making(Bases[base_id].queue_production_id[0], base_id)
             != base_making(Bases[base_id].production_id_last, base_id)
-        && Bases[base_id].minerals_accumulated_2 > (int)Rules.retool_exemption) {
+        && Bases[base_id].minerals_accumulated_2 > Rules.retool_exemption) {
         loss = Bases[base_id].minerals_accumulated_2
-             - (Bases[base_id].minerals_accumulated_2 - (int)Rules.retool_exemption)
-                   * (100 - (int)Rules.retool_pct_pen_prod_chg) / 100
-             - (int)Rules.retool_exemption;
+             - (Bases[base_id].minerals_accumulated_2 - Rules.retool_exemption)
+                   * (100 - Rules.retool_pct_pen_prod_chg) / 100
+             - Rules.retool_exemption;
     } else {
         loss = 0;
     }
@@ -1791,7 +1791,7 @@ void __cdecl farm_compute() {
             continue;
         }
         if (position < 21 && BaseUpkeepStage == 1 && goody_at(x, y)
-            && (MapTiles[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+            && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
             add_goal(faction, 3, 1, x, y, -1);
             add_goal(faction, 2, 1, x, y, -1);
             add_goal(faction, 0, 1, x, y, -1);
@@ -1845,7 +1845,7 @@ void __cdecl farm_compute() {
                 continue;
             }
             if (other->faction_id_current != faction
-                && (MapTiles[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+                && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
                 continue;
             }
             if (vector_dist(base_x, base_y, x, y) > 2) {
@@ -2198,7 +2198,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
                 extra++;
             }
             if (!(bit & BIT_ROAD) && !assume_improved) {
-                int limit = (int)Rules.limit_mineral_mine_sans_road;
+                int limit = Rules.limit_mineral_mine_sans_road;
                 if (extra > limit) {
                     TileYieldRestricted += extra - limit;
                     extra = limit;
@@ -2396,7 +2396,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
                     continue;
                 }
                 if (adjacent->territory
-                    != (int)BaseCurrent->faction_id_current) {
+                    != BaseCurrent->faction_id_current) {
                     continue;
                 }
                 energy++;
@@ -3201,7 +3201,7 @@ Status: Complete
 */
 void __cdecl base_minerals() {
     unsigned int faction_id = BaseCurrent->faction_id_current;
-    BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] + (int)BaseCurrentConvoyTo[RSC_MINERALS]);
+    BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] + BaseCurrentConvoyTo[RSC_MINERALS]);
     int mineral_bonus = 0;
     const BOOL has_quantum_converter = has_fac_built(FAC_QUANTUM_CONVERTER)
         || has_project(SP_SINGULARITY_INDUCTOR, faction_id);
@@ -3221,7 +3221,7 @@ void __cdecl base_minerals() {
         mineral_bonus++;
     }
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] * (mineral_bonus + 2)) / 2;
-    BaseCurrent->consumption[RSC_MINERALS] = (BaseCurrentForcesMaintCost + (int)BaseCurrentConvoyFrom[RSC_MINERALS]);
+    BaseCurrent->consumption[RSC_MINERALS] = (BaseCurrentForcesMaintCost + BaseCurrentConvoyFrom[RSC_MINERALS]);
     BaseCurrent->surplus[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] - BaseCurrent->consumption[RSC_MINERALS]);
     BaseCurrent->inefficiency[RSC_MINERALS] = 0; // ?
     BaseCurrent->surplus[RSC_MINERALS] = (BaseCurrent->surplus[RSC_MINERALS] - BaseCurrent->inefficiency[RSC_MINERALS]); // ?
@@ -5183,8 +5183,8 @@ void __cdecl base_terraform(int force_improve) {
         y = BaseCurrent->y;
         if (on_map(x, y) && !is_ocean(x, y) && wet
             && altitude_at(x, y) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
-            BaseCurrent->landing_x = (short)x;
-            BaseCurrent->landing_y = (short)y;
+            BaseCurrent->landing_x = x;
+            BaseCurrent->landing_y = y;
         } else {
             BaseCurrent->landing_x = -1;
             BaseCurrent->landing_y = -1;
@@ -5246,12 +5246,12 @@ int __cdecl population_limit(int base_id) {
     unsigned int faction_id = Bases[base_id].faction_id_current;
     unsigned int limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
     if (Bases[base_id].population_size - (int)limit_mod + Players[faction_id].rule_population
-            >= (int)Rules.pop_limit_sans_hab_complex
+            >= Rules.pop_limit_sans_hab_complex
         && !has_fac(FAC_HAB_COMPLEX, base_id, 0)) {
         return FAC_HAB_COMPLEX;
     }
     if (Bases[base_id].population_size - (int)limit_mod + Players[faction_id].rule_population
-            >= (int)Rules.pop_limit_sans_hab_dome
+            >= Rules.pop_limit_sans_hab_dome
         && !has_fac(FAC_HABITATION_DOME, base_id, 0)) {
         return FAC_HABITATION_DOME;
     }
@@ -5283,10 +5283,10 @@ int __cdecl pop_goal(int base_id) {
     int limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
     int goal = max((36 - Bases[base_id].population_size) / 6 + Bases[base_id].population_size, 6);
     if (!has_fac(FAC_HAB_COMPLEX, base_id, 0)) {
-        goal = min(goal, (int)(Rules.pop_limit_sans_hab_complex - Players[faction_id].rule_population + limit_mod));
+        goal = min(goal, (Rules.pop_limit_sans_hab_complex - Players[faction_id].rule_population + limit_mod));
     }
     if (!has_fac(FAC_HABITATION_DOME, base_id, 0)) {
-        goal = min(goal, (int)(Rules.pop_limit_sans_hab_dome - Players[faction_id].rule_population + limit_mod));
+        goal = min(goal, (Rules.pop_limit_sans_hab_dome - Players[faction_id].rule_population + limit_mod));
     }
     return goal;
 }
@@ -5344,7 +5344,7 @@ int __cdecl base_growth() {
         * (BaseCurrent->population_size + 1);
     if ((has_project(SP_CLONING_VATS, owner) || BaseCurrentGrowthRate >= 6)
         && Rules.nutrient_req_citizen != 0
-        && BaseCurrent->surplus[RSC_NUTRIENTS] >= (int)Rules.nutrient_req_citizen
+        && BaseCurrent->surplus[RSC_NUTRIENTS] >= Rules.nutrient_req_citizen
         && !population_limit(BaseIDCurrentSelected)) {
         // Population boom.
         if (BaseCurrent->population_size < 127) {
@@ -5543,7 +5543,7 @@ void __cdecl do_upgrade(int faction_id, int proto_id_new, int proto_id_old) {
         if (Vehs[i].faction_id == faction_id && Vehs[i].proto_id == proto_id_old) {
             PlayersData[faction_id].proto_id_active[proto_id_old]--;
             PlayersData[faction_id].proto_id_active[proto_id_new]++;
-            Vehs[i].proto_id = (short)proto_id_new;
+            Vehs[i].proto_id = proto_id_new;
             if (has_abil(proto_id_new, ABL_TRAINED) && !has_abil(proto_id_old, ABL_TRAINED)) {
                 Vehs[i].morale = (unsigned char)range(Vehs[i].morale + 1, 0, 6);
             }
@@ -5924,7 +5924,7 @@ void __cdecl upgrade_any_prototypes(int faction_id) {
             }
             unsigned short flags = VehPrototypes[proto_id].flags;
             if ((flags & 1) != 0 && (flags & 4) != 0) {
-                const short obsolete = (short)(flags & 0x100);
+                const short obsolete = (flags & 0x100);
                 if (obsolete != 0) {
                     upgrade_prototypes(faction_id, proto_id);
                 }
@@ -7508,12 +7508,12 @@ void __cdecl drone_riot() {
                                 VehPrototypes[Vehs[v].proto_id].reactor_id, -2,
                                 VehPrototypes[Vehs[v].proto_id].veh_name);
                             if (proto_id >= 0) {
-                                Vehs[v].proto_id = (short)proto_id;
+                                Vehs[v].proto_id = proto_id;
                             }
                         }
                         // Mac twin: the count update precedes the home store.
                         PlayersData[target].proto_id_active[Vehs[v].proto_id]++;
-                        Vehs[v].home_base_id = (short)BaseIDCurrentSelected;
+                        Vehs[v].home_base_id = BaseIDCurrentSelected;
                         owner_set(x2, y2, target);
                         if (Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].range) {
                             Vehs[v].terraforming_turns = 0;
@@ -7656,7 +7656,7 @@ void __cdecl base_doctors() {
         && !population_limit(BaseIDCurrentSelected)
         && (((has_project(SP_CLONING_VATS, faction) || BaseCurrentGrowthRate >= 6)
              && Rules.nutrient_req_citizen != 0
-             && BaseCurrent->surplus[RSC_NUTRIENTS] >= (int)Rules.nutrient_req_citizen)
+             && BaseCurrent->surplus[RSC_NUTRIENTS] >= Rules.nutrient_req_citizen)
             || BaseCurrent->surplus[RSC_NUTRIENTS] + BaseCurrent->nutrients_accumulated
                    >= cost_factor(faction, 0, BaseIDCurrentSelected)
                           * (BaseCurrent->population_size + 1))) {
@@ -7745,7 +7745,7 @@ int __cdecl fac_maint(int facility_id, int faction_id) {
         if ((Players[faction_id].faction_bonus_id[i] == RULE_FACILITY
             || (Players[faction_id].faction_bonus_id[i] == RULE_FREEFAC
                 && has_tech(Facility[Players[faction_id].faction_bonus_val1[i]].preq_tech, faction_id)))
-            && Players[faction_id].faction_bonus_val1[i] == (int)facility_id) {
+            && Players[faction_id].faction_bonus_val1[i] == facility_id) {
             return 0;
         }
     }
@@ -8247,8 +8247,8 @@ int __cdecl base_upkeep(int base_id) {
         parse_says(0, get_noun(faction_id), -1, -1);
         // 0x4F7DDC reloads after parse_says(0); use that same live Base for
         // the climate tile and name_base's name pointer.
-        const int event_tile = (int)BaseCurrent->y *
-            (int)MapLongitude + ((int)BaseCurrent->x >> 1);
+        const int event_tile = BaseCurrent->y *
+            MapLongitude + (BaseCurrent->x >> 1);
         const int final_name = (MapTiles[event_tile].climate & ~0x1F) < 0x60;
         name_base(faction_id, BaseCurrent->name_string, 1, final_name);
         // 0x4F7E1D reloads after name_base before parsing the renamed phrase.

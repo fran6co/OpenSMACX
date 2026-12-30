@@ -1216,7 +1216,7 @@ void DesignWin::store_preview() {
     VehPrototypes[PreviewPrototype].weapon_id = (unsigned char)protoWeaponType_;
     VehPrototypes[PreviewPrototype].armor_id = (unsigned char)protoArmorType_;
     VehPrototypes[PreviewPrototype].reactor_id = (unsigned char)protoReactorType_;
-    VehPrototypes[PreviewPrototype].ability_flags = (unsigned int)protoAbilityFlags_;
+    VehPrototypes[PreviewPrototype].ability_flags = protoAbilityFlags_;
     VehPrototypes[PreviewPrototype].icon_offset = (signed char)(0xFF);
 }
 
@@ -1332,7 +1332,7 @@ void DesignWin::draw_chassis(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             (int)strlen(StringTemp));
+                             strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1399,7 +1399,7 @@ void DesignWin::draw_weapon(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             (int)strlen(StringTemp));
+                             strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1485,7 +1485,7 @@ void DesignWin::draw_armor(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             (int)strlen(StringTemp));
+                             strlen(StringTemp));
     }
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
@@ -1557,7 +1557,7 @@ void DesignWin::draw_reactor(int redraw) {
     set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
         write_cent_l(&font2_, StringTemp, &title,
-                             (int)strlen(StringTemp));
+                             strlen(StringTemp));
     }
 
     set_font(&font1_, 0, 0, 0);

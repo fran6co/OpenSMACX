@@ -2595,7 +2595,7 @@ static int BufferGouraudClipRight;          //9B3A44..48
 static BufferGouraudRow BufferGouraudClipBottomY;//9B3A48..4C
 
 static int buffer_gouraud_fixed(int v) {
-    return (int)((unsigned int)v << 16);
+    return (v << 16);
 }
 
 // ORIGINAL: 0x005DB400 sub_5db400 0x005DB400-0x005DB44F FILE BYTE_EXACT
@@ -2639,7 +2639,7 @@ int Buffer::write_vertical(char *text, RECT *area) {
     // stringstruct free scaffold's +30/rect2_ saved rectangle.
     RECT saved = rect1_;
     set_clip(area);
-    int length = (int)strlen(text);
+    int length = strlen(text);
     int advance = text_line_height();
     int room = area->bottom - area->top;
     // One default-font test per pass, then the shrink test: the image
@@ -2977,7 +2977,7 @@ int Buffer::wrap_cent(Font * font_override, char * text, int x_coord,
                 breakPos = find_line_break_l(str, &wrap_width, len);
                 if (breakPos != 0) {
                     write_cent_l(str, x_coord, y, width,
-                                 (int)(breakPos - str));
+                                 (breakPos - str));
                 }
                 else {
                     write_cent_l(str, x_coord, y, width, strlen(str));
@@ -3928,7 +3928,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
         }
         run_x = x;
         x = write_raw_l(str, x, y_coord,
-                              (int)(stop - str));
+                              (stop - str));
 
         const int pending = markup_pending_;
         if (pending == 1) {
@@ -3943,7 +3943,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             if (close) {
                 // The label between `=` and `>` is copied out and owned.
                 if (link_count_ < 20) {
-                    const int label = (int)(close - str);
+                    const int label = (close - str);
                     link_labels_[link_count_ - 1] =
                         (char *)mem_get(label + 1);
                     if (link_labels_[link_count_ - 1]) {
@@ -3951,7 +3951,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
                         link_labels_[link_count_ - 1][label] = '\0';
                     }
                 }
-                len += (int)(str - close) - 1;
+                len += (str - close) - 1;
                 str = close + 1;
             }
             next_slot = 0;
@@ -3979,7 +3979,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
     // The tail reuses the loop's run_x and x (one frame slot, [ebp-4],
     // holds run_x in both; the Mac's tail has the same shape).
     run_x = x;
-    x = write_raw_l(str, x, y_coord, (int)(stop - str));
+    x = write_raw_l(str, x, y_coord, (stop - str));
     if (write_font_slot_ == 3 && link_count_ < 20) {
         Font *const link_font = fonts_[3] ? fonts_[3] : fonts_[0];
         if (link_font) {
@@ -4814,13 +4814,13 @@ int Buffer::wrap_right(char *text, RECT *area) {
             } else {
                 str_height_ = 0;
                 unsigned int len = strlen(cur);
-                found = find_line_break_l(cur, &localWidth, (int)len);
+                found = find_line_break_l(cur, &localWidth, len);
                 if (found != 0) {
                     write_right_l(cur, start, total,
-                                  (int)(found - cur));
+                                  (found - cur));
                 } else {
                     write_right_l(cur, start, total,
-                                  (int)strlen(cur));
+                                  strlen(cur));
                 }
             }
             field_18_++;
@@ -5178,7 +5178,7 @@ int Buffer::wrap_cent_flying(char *text) {
         char *next;
         if (Buffer::str_height_ < Buffer::flying_width_) {
             // Native strlen occurs before BOTH live width reads.
-            int length = (int)strlen(text);
+            int length = strlen(text);
             int available = Buffer::flying_width_ - Buffer::str_height_;
             next = find_line_break_l(text, &available, length);
         } else {
@@ -5628,8 +5628,8 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     // the x87 stack without rounding through a memory store.
     const double &cosine = cos(angle);
     float cosine_width = cosine * width_float;
-    int wedge_x = (int)(center_x + sine_width);
-    int wedge_y = (int)(center_y - cosine_width);
+    int wedge_x = (center_x + sine_width);
+    int wedge_y = (center_y - cosine_width);
     float ratio = cosine_width / sine_width;
 
     RECT remap;
@@ -5791,7 +5791,7 @@ int Buffer::write_pcx(char *filename) {
     // Mac witness (write_pcx__6BufferFPc +0x94): the size reads the
     // height field in place as width * -height * 2 + 0x80.
     unsigned char *view = (unsigned char *)map.create(
-        name, (unsigned int)(pixel_width() * pixel_height() * 2 + 0x80), 1);
+        name, (pixel_width() * pixel_height() * 2 + 0x80), 1);
     if (view == 0) {
         free_data(1);
         return 4;
@@ -8199,7 +8199,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     if (strncmp((const char *)data, PcxAssetPrefix,
                 strlen(PcxAssetPrefix)) == 0) {
         data += strlen(PcxAssetPrefix) + 1;
-        size -= (DWORD)(strlen(PcxAssetPrefix) + 1);
+        size -= (strlen(PcxAssetPrefix) + 1);
     }
 
     PcxHeaderView header;
@@ -8218,7 +8218,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     // The owner is fetched twice: once for the test, again for the call.
     const int sized = (is_graphicwin() != 0)
         ? is_graphicwin()->resize(width, height, 1)
-        : init(width, height, (int)init_flags_, NULL);
+        : init(width, height, init_flags_, NULL);
     if (sized != 0) {
         return sized;
     }
@@ -8876,7 +8876,7 @@ unsigned char *Buffer::get_data(int x, int y) {
     if (x < dib_.bmiHeader.biWidth && y < -dib_.bmiHeader.biHeight && get_data()) {
         // The original checks only upper bounds, including negative x/y.
         return (unsigned char *)locked_bits_
-            + (int)(stride_ * y) + x;
+            + (stride_ * y) + x;
     }
     return 0;
 }
@@ -9006,7 +9006,7 @@ void Buffer::release_hdc(int count) {
 }
 
 static int buffer_gouraud_difference(int a, int b) {
-    return (int)((unsigned int)a - (unsigned int)b);
+    return (a - b);
 }
 
 static void buffer_gouraud_edge_step(EdgeScan &edge) {
@@ -9108,7 +9108,7 @@ inline int Buffer::write_multi_font_raw(char *text, int x, int y) {
     if (text == 0) {
         return x;
     }
-    return write_l(text, x, y, (int)strlen(text));
+    return write_l(text, x, y, strlen(text));
 }
 
 // Provider evidence for the moved Font helper: the pinned image has three
@@ -9160,7 +9160,7 @@ inline int Buffer::write_cent(char *text, int x, int y, int width) {
     if (text == 0) {
         return x;
     }
-    return write_cent_l(text, x, y, width, (int)strlen(text));
+    return write_cent_l(text, x, y, width, strlen(text));
 }
 
 // ORIGINAL: 0x005E3770 sub_5e3770 0x005E3770-0x005E37A9 FILE BYTE_EXACT
@@ -9178,6 +9178,6 @@ inline char *Buffer::find_line_break(char *text, int width) {
         return 0;
     }
     Buffer::str_height_ = 0;
-    int length = (int)strlen(text);
+    int length = strlen(text);
     return find_line_break_l(text, &width, length);
 }

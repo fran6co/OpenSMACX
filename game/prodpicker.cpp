@@ -783,7 +783,7 @@ void ProdPicker::on_right_click(int x, int y) {
 // symbol    ?on_left_click@ProdPicker@@UAEXHH@Z
 void ProdPicker::on_left_click(int x, int y) {
     const unsigned int oldSelection = selected_item_;
-    selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
+    selected_item_ = first_visible_ + y / row_height_ * column_count_ + x / cell_width_;
     if (oldSelection != selected_item_) {
         blink_color_ = 0;
         draw_item(oldSelection, 0);

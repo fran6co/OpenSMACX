@@ -800,10 +800,10 @@ int __cdecl transfer_hall_of_fame(FILE *file, int is_saving) {
     HallOfFameIO = is_saving;
     int result;
     if (is_saving != 0) {
-        result = (int)(
+        result = (
             fwrite(HallOfFameRecords, sizeof(HallOfFameRecords), 1, file));
     } else {
-        result = (int)(
+        result = (
             fread(HallOfFameRecords, sizeof(HallOfFameRecords), 1, file));
     }
     if (result == 0) {

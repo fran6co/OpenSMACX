@@ -1608,10 +1608,10 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
                     value_ret *= 2;
                 }
             } else {
-                if ((int)tech_id == Reactor[RECT_FUSION - 1].preq_tech) {
+                if (tech_id == Reactor[RECT_FUSION - 1].preq_tech) {
                     value_ret *= 2;
                 }
-                if ((int)tech_id == Reactor[RECT_QUANTUM - 1].preq_tech) {
+                if (tech_id == Reactor[RECT_QUANTUM - 1].preq_tech) {
                     value_ret *= 2;
                 }
                 if (tech_is_preq(tech_id, Reactor[RECT_FUSION - 1].preq_tech, 9999)) {
@@ -1641,7 +1641,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
             if (PlayersData[faction_id].ai_power) {
                 for (int i = 0; i < MaxWeaponNum; i++) {
                     if (Weapon[i].offense_rating) {
-                        if ((int)tech_id == Weapon[i].preq_tech) {
+                        if (tech_id == Weapon[i].preq_tech) {
                             value_ret *= ((is_human(faction_id) != 0) + 3);
                         } else if (tech_is_preq(tech_id, Weapon[i].preq_tech, 1)) {
                             value_ret *= ((is_human(faction_id) != 0) + 2);
@@ -1914,7 +1914,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
 
     clear();
     says("MIL");
-    const int roll = force_roll != 0 ? 3 : (int)random(0, 3);
+    const int roll = force_roll != 0 ? 3 : random(0, 3);
     say_num(roll);
     first_popup->start(TechWizardPopupFile, StringTemp, -1, 0, 0x80, 0);
     first_popup->exec(0, 0);

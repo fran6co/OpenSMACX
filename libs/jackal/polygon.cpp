@@ -264,11 +264,11 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
 }
 
 static int polygon_fixed(int value) {
-    return (int)((unsigned int)value << 16);
+    return (value << 16);
 }
 
 static int polygon_difference(int a, int b) {
-    return (int)((unsigned int)a - (unsigned int)b);
+    return (a - b);
 }
 
 

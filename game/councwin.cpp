@@ -306,7 +306,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
 // Every living human faction is seated in the council (field_A44_ bits).
 static int council_humans_present(unsigned int seated) {
-    return ((int)seated & GameDataStateStorage.fields_.lock_masks_.alive_mask_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+    return (seated & GameDataStateStorage.fields_.lock_masks_.alive_mask_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         == GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
 

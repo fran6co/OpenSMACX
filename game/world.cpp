@@ -718,7 +718,7 @@ void __cdecl world_erosion() {
                     if (intensity < contour) {
                         result = WorldBuilder.shelf + intensity;
                     }
-                    if (result >= (int)AltNatural[alt + 1]) {
+                    if (result >= AltNatural[alt + 1]) {
                         result -= (count - 3) * WorldBuilder.shelf / 4;
                     }
                 } else if (alt <= 3) {
@@ -916,11 +916,11 @@ void __cdecl world_riverbeds() {
     // last load in the target product below.
     int riverbed_count = 0;
     int i;
-    for (i = 0; i < (int)MapArea; i++) {
+    for (i = 0; i < MapArea; i++) {
         tile->bit &= ~(BIT_RIVERBED);
         tile++;
     }
-    int max_riverbeds = (int)MapArea
+    int max_riverbeds = MapArea
         * ((WorldBuilder.rivers_base + MapCloudCover * WorldBuilder.rivers_rain_mod)
            * (4 - MapOceanCoverage) / 3) / 3200;
     for (i = 0; i < 4000 && riverbed_count < max_riverbeds; i++) {
@@ -1045,7 +1045,7 @@ void __cdecl world_rivers() {
                 int cand_weight[3];
                 int cand_dir[3];
                 int cand_split[3];
-                int turn = (random(0, 2) + (river_dir - (step_parity & 1))) & 3;
+                int turn = (random(0, 2) + river_dir - (step_parity & 1)) & 3;
                 int cand_count = 0;
                 int total_weight = 0;
                 int best_contour = 9999;
@@ -1521,7 +1521,7 @@ void __cdecl world_rainfall() {
                     }
                 }
             } else {
-                int cloudmass = (int)(altitude_20 > 5 ? WorldBuilder.cloudmass_peaks
+                int cloudmass = (altitude_20 > 5 ? WorldBuilder.cloudmass_peaks
                                                    : WorldBuilder.cloudmass_hills);
                 for (i = -1;
                      i >= -((MapCloudCover - 1) * WorldBuilder.rainfall_coeff + cloudmass);
@@ -1640,7 +1640,7 @@ void __cdecl world_rainfall() {
                     rainfall_class++;
                 }
                 if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
-                    int distance = (int)tile->visible[0] >> 24;
+                    int distance = tile->visible[0] >> 24;
                     distance = ABS(distance);
                     if (distance < 0x31) {
                         rainfall_class += 2;

@@ -545,7 +545,7 @@ int FileWin::populate_directory(char *directory) {
         GetLastError();
         return 1;
     }
-    int count = (int)(
+    int count = (
         SendMessageA(directory_list_handle_, LB_GETCOUNT, 0, 0));
     for (int i = 0; i < count; ++i) {
         SendMessageA(directory_list_handle_, LB_GETTEXT, i,
@@ -565,7 +565,7 @@ int FileWin::populate_directory(char *directory) {
         GetLastError();
         return 1;
     }
-    count = (int)(
+    count = (
         SendMessageA(directory_list_handle_, LB_GETCOUNT, 0, 0));
     for (int file_index = 0; file_index < count; ++file_index) {
         SendMessageA(directory_list_handle_, LB_GETTEXT, file_index,

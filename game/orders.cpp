@@ -1070,7 +1070,7 @@ check_combat:
                                             int b = base_find(dest_x, dest_y);
                                             // Bases[-1] is read when no base exists (bug kept).
                                             if (Bases[b].faction_id_current == faction && Bases[b].population_size >= 3)
-                                                Vehs[v].home_base_id = (short)b;
+                                                Vehs[v].home_base_id = b;
                                             else
                                                 Vehs[v].home_base_id = -1;
                                             veh_skip(v);

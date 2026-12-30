@@ -290,11 +290,11 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         negative_distance = VehicleDrawTurnHeading + 6.283f - target;
     }
     if (negative_distance < positive_distance) {
-        const int steps = (int)(speed * negative_distance * 0.15915963f);
+        const int steps = (speed * negative_distance * 0.15915963f);
         VehDrawTurnIncrement = -(negative_distance / steps);
         return steps;
     }
-    const int steps = (int)(speed * positive_distance * 0.15915963f);
+    const int steps = (speed * positive_distance * 0.15915963f);
     VehDrawTurnIncrement = positive_distance / steps;
     return steps;
 }
@@ -1083,7 +1083,7 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
         renderer->add_object(&VctpCaviarModel, body_colors, 0);
         renderer->add_object(&g_VCTB_CAVIARDATA, VehDrawAnimationStep % 15);
         if (TutWinDesWindow.is_visible())
-            VehDrawAnimationStep = (int)((unsigned int)VehDrawAnimationStep + 1u);
+            VehDrawAnimationStep = (VehDrawAnimationStep + 1u);
         if (armor_grade == 0) renderer->add_object(&VCT0Mesh[0], body_colors, armor_grade);
         break;
     case 8:

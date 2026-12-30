@@ -309,9 +309,9 @@ Scroll::Scroll() {
     scroll_flags_ = ScrollDefaultFlags;
     border_color_ = ScrollCloseStaticDefaults.border_color;
     range_reversed_ = 0;
-    range_minimum_ = (int)ScrollDefaultPosition;
+    range_minimum_ = ScrollDefaultPosition;
     range_maximum_ = ScrollCloseStaticDefaults.range_maximum;
-    position_ = (int)ScrollDefaultPosition;
+    position_ = ScrollDefaultPosition;
     repeat_delay_ = ScrollCloseStaticDefaults.field_A30;
     drag_position_ = 0xFFFFFFFFU;
     last_step_time_ = 0;
@@ -469,8 +469,8 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
     }
 
     close();
-    scroll_flags_ |= (unsigned int)options;
-    scroll_id_ = (unsigned int)setting;
+    scroll_flags_ |= options;
+    scroll_id_ = setting;
     range_minimum_ = 0;
 
     Sprite **first_icons;
@@ -1579,7 +1579,7 @@ int Scroll::on_button_pressed(int button_id) {
     if (win_parent_ != NULL) {
         const DWORD start_time = timeGetTime();
         if (last_step_time_ == 0 ||
-            (int)(timeGetTime() - (DWORD)last_step_time_) >=
+            (int)(timeGetTime() - last_step_time_) >=
                 repeat_delay_) {
             if (last_step_time_ == 0) {
                 last_step_time_ = timeGetTime();

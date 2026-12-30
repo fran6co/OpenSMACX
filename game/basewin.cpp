@@ -3098,37 +3098,37 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < span - nutrient - nutrient_cons; i++) {
             fill(&tile, 0xF0);
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < nutrient; i++) {
             Buffer::tile(&sprites3_[1], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     } else {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < ABS(nutrient); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        offset_rect(&tile, (int)unit, 0);
+        offset_rect(&tile, unit, 0);
     }
     line.left += total;
     clear();
@@ -3231,18 +3231,18 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < span - mineral - mineral_cons; i++) {
             fill(&tile, 0xF0);
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < mineral; i++) {
             Buffer::tile(&sprites2_[1], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     } else {
@@ -3252,19 +3252,19 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < ABS(mineral); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        offset_rect(&tile, (int)unit, 0);
+        offset_rect(&tile, unit, 0);
     }
     line.left += total;
     clear();
@@ -3373,18 +3373,18 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     } else {
@@ -3392,19 +3392,19 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          rect_width(&tile), rect_height(&tile));
-            offset_rect(&tile, (int)unit, 0);
+            offset_rect(&tile, unit, 0);
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        offset_rect(&tile, (int)unit, 0);
+        offset_rect(&tile, unit, 0);
     }
     line.left += total;
     eq_x = line.left;

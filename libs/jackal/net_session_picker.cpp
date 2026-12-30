@@ -166,8 +166,8 @@ Status: Complete
 */
 
 int NetSessionPickerWin::scale_client_width(int factor) {
-    const unsigned int product = (unsigned int)tail_.client_width_ *
-                             (unsigned int)factor;
+    const unsigned int product = tail_.client_width_ *
+                             factor;
     return (int)product / 600;
 }
 
@@ -191,8 +191,8 @@ Status: Complete
 */
 
 int NetSessionPickerWin::scale_client_height(int factor) {
-    const unsigned int product = (unsigned int)tail_.client_height_ *
-                             (unsigned int)factor;
+    const unsigned int product = tail_.client_height_ *
+                             factor;
     return (int)product / 440;
 }
 
@@ -372,7 +372,7 @@ void __cdecl NetSessionPickerWin::refresh_timer_callback(int context) {
   // Keep the image's int payload ABI and the nonzero/focus guard order.
   if (context == 0) return;
   NetSessionPickerWin *owner = (NetSessionPickerWin *)(
-      (unsigned int)((unsigned int)context));
+      (context));
   if (Win::focus_window_ == (Win *)owner) owner->refresh_player_list();
 }
 
@@ -562,11 +562,11 @@ void NetSessionPickerWin::draw_selected_rows() {
   // ListBox::item stores the given ID in Dialog::item_list_; the refresh
   // operation passes the exact SessionStruct* payload as that ID.
   SessionStruct *selected = (SessionStruct *)(
-      (unsigned int)((unsigned int)selected_id));
+      (selected_id));
   PlayerList &list = selected->players();
 
   rect = *rows;
-  rect.top += (int)selected->max_players_ * tail_.row_height_;
+  rect.top += selected->max_players_ * tail_.row_height_;
   Buffer::change_color(&rect, tail_.selected_row_color_,
                        tail_.selected_text_color_a_);
 
@@ -586,7 +586,7 @@ void NetSessionPickerWin::draw_selected_rows() {
       char *text = payload->text;
       if (text != 0) {
         Buffer::write_l(text, &rect,
-                        (unsigned int)strlen(text));
+                        strlen(text));
       }
     }
     rect.top += tail_.row_height_;

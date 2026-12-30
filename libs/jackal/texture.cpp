@@ -219,8 +219,8 @@ int Texture::extract(Buffer *buffer, int x, int y, int width, int height,
 
     close();
 
-    if (x + width <= (int)buffer->dib_.bmiHeader.biWidth &&
-        y + height <= -(int)buffer->dib_.bmiHeader.biHeight) {
+    if (x + width <= buffer->dib_.bmiHeader.biWidth &&
+        y + height <= -buffer->dib_.bmiHeader.biHeight) {
         iWidth_ = width;
         iHeight_ = height;
 
@@ -800,7 +800,7 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -1283,7 +1283,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     TextureRasterTextureHeight = iHeight_;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterBufferStride = buffer->stride_;
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
@@ -1321,7 +1321,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -1599,7 +1599,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -2136,7 +2136,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
 
 void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mode) {
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterEdgeVerticesB = vertices;
@@ -2182,7 +2182,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -2629,7 +2629,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
 void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                          int count, Vert *uv) {
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterEdgeVerticesB = vertices;
@@ -2675,7 +2675,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -2959,7 +2959,7 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -3178,17 +3178,17 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
 static int texture_sub61cb50_advance_edge(EdgeScan &edge) {
     if (--edge.counter == 0)
         return Texture::setup_edge(&edge, edge.id);
-    edge.accumA = (int)((unsigned int)edge.accumA +
-                                   (unsigned int)edge.deltaA);
-    edge.accumB = (int)((unsigned int)edge.accumB +
-                                   (unsigned int)edge.deltaB);
-    edge.accumC = (int)((unsigned int)edge.accumC +
-                                   (unsigned int)edge.deltaC);
-    edge.fracAccum = (int)((unsigned int)edge.fracAccum +
-                                      (unsigned int)edge.fracDelta);
+    edge.accumA = (edge.accumA +
+                                   edge.deltaA);
+    edge.accumB = (edge.accumB +
+                                   edge.deltaB);
+    edge.accumC = (edge.accumC +
+                                   edge.deltaC);
+    edge.fracAccum = (edge.fracAccum +
+                                      edge.fracDelta);
     if (edge.fracAccum > 0) {
-        edge.accumC = (int)((unsigned int)edge.accumC +
-                                       (unsigned int)edge.extraDeltaC);
+        edge.accumC = (edge.accumC +
+                                       edge.extraDeltaC);
         edge.fracAccum = texture_difference(edge.fracAccum, edge.fracSub);
     }
     return 1;
@@ -3247,7 +3247,7 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -3511,7 +3511,7 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -4012,7 +4012,7 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -4304,7 +4304,7 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -4601,7 +4601,7 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -4887,7 +4887,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -5477,7 +5477,7 @@ void Texture::draw_coast_lookup_quad(Buffer *canvas, Vert *screen_vertices, int 
                 }
                 TextureRasterBufferStride = canvas->stride_;
                 TextureRasterTextureWidth = iWidth_;
-                TextureRasterScratch55C = (int)texture_pointer_address(lookup_bytes);
+                TextureRasterScratch55C = texture_pointer_address(lookup_bytes);
                 TextureRasterScratch550 = remap;
                 TextureRasterScratch554 = *(void *const *)shade_source;
                 if (TextureRasterScratch554 != 0) {
@@ -5555,31 +5555,31 @@ void Texture::draw_coast_lookup_quad(Buffer *canvas, Vert *screen_vertices, int 
 // calls     0x00624D80
 
 int __cdecl step_edge(EdgeScan *edge) {
-    edge->counter = (int)(
-        (unsigned int)edge->counter - 1u);
+    edge->counter = (
+        edge->counter - 1u);
     if (edge->counter == 0) {
         return Texture::setup_edge(edge, edge->id) != 0;
     }
 
-    edge->accumA = (int)(
-        (unsigned int)edge->accumA +
-        (unsigned int)edge->deltaA);
-    edge->accumB = (int)(
-        (unsigned int)edge->accumB +
-        (unsigned int)edge->deltaB);
-    edge->accumC = (int)(
-        (unsigned int)edge->accumC +
-        (unsigned int)edge->deltaC);
-    edge->fracAccum = (int)(
-        (unsigned int)edge->fracAccum +
-        (unsigned int)edge->fracDelta);
+    edge->accumA = (
+        edge->accumA +
+        edge->deltaA);
+    edge->accumB = (
+        edge->accumB +
+        edge->deltaB);
+    edge->accumC = (
+        edge->accumC +
+        edge->deltaC);
+    edge->fracAccum = (
+        edge->fracAccum +
+        edge->fracDelta);
     if (edge->fracAccum > 0) {
-        edge->accumC = (int)(
-            (unsigned int)edge->accumC +
-            (unsigned int)edge->extraDeltaC);
-        edge->fracAccum = (int)(
-            (unsigned int)edge->fracAccum -
-            (unsigned int)edge->fracSub);
+        edge->accumC = (
+            edge->accumC +
+            edge->extraDeltaC);
+        edge->fracAccum = (
+            edge->fracAccum -
+            edge->fracSub);
     }
     return 1;
 }
@@ -6106,34 +6106,34 @@ int __cdecl Texture::setup_edge_gouraud(EdgeScan *edge, int vertex_index) {
 // calls     0x0061FC90
 
 int __cdecl step_edge_gouraud(EdgeScan *edge) {
-    edge->counter = (int)(
-        (unsigned int)edge->counter - 1u);
+    edge->counter = (
+        edge->counter - 1u);
     if (edge->counter == 0) {
         return Texture::setup_edge_gouraud(edge, edge->id) != 0;
     }
 
-    edge->accumA = (int)(
-        (unsigned int)edge->accumA +
-        (unsigned int)edge->deltaA);
-    edge->accumB = (int)(
-        (unsigned int)edge->accumB +
-        (unsigned int)edge->deltaB);
-    edge->accumC = (int)(
-        (unsigned int)edge->accumC +
-        (unsigned int)edge->deltaC);
-    edge->accumD = (int)(
-        (unsigned int)edge->accumD +
-        (unsigned int)edge->deltaD);
-    edge->fracAccum = (int)(
-        (unsigned int)edge->fracAccum +
-        (unsigned int)edge->fracDelta);
+    edge->accumA = (
+        edge->accumA +
+        edge->deltaA);
+    edge->accumB = (
+        edge->accumB +
+        edge->deltaB);
+    edge->accumC = (
+        edge->accumC +
+        edge->deltaC);
+    edge->accumD = (
+        edge->accumD +
+        edge->deltaD);
+    edge->fracAccum = (
+        edge->fracAccum +
+        edge->fracDelta);
     if (edge->fracAccum > 0) {
-        edge->accumC = (int)(
-            (unsigned int)edge->accumC +
-            (unsigned int)edge->extraDeltaC);
-        edge->fracAccum = (int)(
-            (unsigned int)edge->fracAccum -
-            (unsigned int)edge->fracSub);
+        edge->accumC = (
+            edge->accumC +
+            edge->extraDeltaC);
+        edge->fracAccum = (
+            edge->fracAccum -
+            edge->fracSub);
     }
     return 1;
 }
@@ -6438,33 +6438,33 @@ int __cdecl setup_edge_shaded(EdgeScan *edge, int vertex_index) {
 // subject: step_edge_shaded  at 0x00620260  (120 bytes)
 
 int __cdecl step_edge_shaded(EdgeScan *edge) {
-    edge->counter = (int)(
-        (unsigned int)edge->counter - 1u);
+    edge->counter = (
+        edge->counter - 1u);
     if (edge->counter == 0) {
         return setup_edge_shaded(edge, edge->id) != 0;
     }
-    edge->accumA = (int)(
-        (unsigned int)edge->accumA +
-        (unsigned int)edge->deltaA);
-    edge->accumB = (int)(
-        (unsigned int)edge->accumB +
-        (unsigned int)edge->deltaB);
-    edge->accumC = (int)(
-        (unsigned int)edge->accumC +
-        (unsigned int)edge->deltaC);
-    edge->accumD = (int)(
-        (unsigned int)edge->accumD +
-        (unsigned int)edge->deltaD);
-    edge->fracAccum = (int)(
-        (unsigned int)edge->fracAccum +
-        (unsigned int)edge->fracDelta);
+    edge->accumA = (
+        edge->accumA +
+        edge->deltaA);
+    edge->accumB = (
+        edge->accumB +
+        edge->deltaB);
+    edge->accumC = (
+        edge->accumC +
+        edge->deltaC);
+    edge->accumD = (
+        edge->accumD +
+        edge->deltaD);
+    edge->fracAccum = (
+        edge->fracAccum +
+        edge->fracDelta);
     if (edge->fracAccum > 0) {
-        edge->accumC = (int)(
-            (unsigned int)edge->accumC +
-            (unsigned int)edge->extraDeltaC);
-        edge->fracAccum = (int)(
-            (unsigned int)edge->fracAccum -
-            (unsigned int)edge->fracSub);
+        edge->accumC = (
+            edge->accumC +
+            edge->extraDeltaC);
+        edge->fracAccum = (
+            edge->fracAccum -
+            edge->fracSub);
     }
     return 1;
 }
@@ -7105,7 +7105,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
     TextureRasterTextureHeight = iHeight_;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterBufferStride = buffer->stride_;
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
@@ -7141,7 +7141,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             if (min_x < TextureRasterClipLeft || min_y < TextureRasterClipTop ||
                 max_x > TextureRasterClipRight || max_y > TextureRasterClipBottom) {
@@ -7570,7 +7570,7 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
     int needs_clip = 1;
     cache->next_record_ = 0;
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterEdgeVerticesB = vertices;
@@ -7616,7 +7616,7 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             if (min_x < TextureRasterClipLeft || min_y < TextureRasterClipTop ||
                 max_x > TextureRasterClipRight || max_y > TextureRasterClipBottom) {
@@ -7858,7 +7858,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
     int needs_clip = 1;
     cache->next_record_ = 0;
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterEdgeVerticesB = vertices;
@@ -7904,7 +7904,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             if (min_x < TextureRasterClipLeft || min_y < TextureRasterClipTop ||
                 max_x > TextureRasterClipRight || max_y > TextureRasterClipBottom) {
@@ -8407,7 +8407,7 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             if (min_x < TextureRasterClipLeft || min_y < TextureRasterClipTop ||
                 max_x > TextureRasterClipRight || max_y > TextureRasterClipBottom) {
@@ -8700,7 +8700,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             if (min_x < TextureRasterClipLeft || min_y < TextureRasterClipTop ||
                 max_x > TextureRasterClipRight || max_y > TextureRasterClipBottom) {
@@ -8930,7 +8930,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
         return;
     }
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterScratch494 = (unsigned char)fill_color;
@@ -8977,7 +8977,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterDither = min_y & 1;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
@@ -9242,7 +9242,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
         return;
     }
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterScratch494 = (unsigned char)fill_color;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
@@ -9289,7 +9289,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterDither = min_y & 1;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
@@ -9573,7 +9573,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     TextureRasterTextureHeight = iHeight_;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
-    TextureRasterLightThreshold = (int)TextureRasterKey;
+    TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterBufferStride = buffer->stride_;
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
@@ -9609,7 +9609,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterDither = min_y & 1;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
@@ -9935,7 +9935,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterDither = min_y & 1;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
@@ -10243,15 +10243,15 @@ static int texture_gouraud_edge(EdgeScan &edge, int index,
         if (edge.counter != 0) {
             if (edge.counter < 0) return 0;
             edge.id = next;
-            edge.accumA = (int)(
-                (unsigned int)texture_fixed(uv[index].x) + 0x8000u);
-            edge.accumB = (int)(
-                (unsigned int)texture_fixed(uv[index].y) + 0x8000u);
+            edge.accumA = (
+                texture_fixed(uv[index].x) + 0x8000u);
+            edge.accumB = (
+                texture_fixed(uv[index].y) + 0x8000u);
             const int height = texture_fixed(edge.counter);
-            edge.deltaA = (int)(
+            edge.deltaA = (
                 (__int64)texture_difference(texture_fixed(uv[next].x), edge.accumA)
                 * 65536 / height);
-            edge.deltaB = (int)(
+            edge.deltaB = (
                 (__int64)texture_difference(texture_fixed(uv[next].y), edge.accumB)
                 * 65536 / height);
             edge.accumC = vertices[index].x;
@@ -10263,7 +10263,7 @@ static int texture_gouraud_edge(EdgeScan &edge, int index,
             edge.fracSub = edge.counter;
             edge.fracDelta = magnitude % edge.counter;
             edge.accumD = texture_fixed(light[index]);
-            edge.deltaD = (int)(
+            edge.deltaD = (
                 (__int64)texture_difference(texture_fixed(light[next]), edge.accumD)
                 * 65536 / height);
             return 1;
@@ -10278,13 +10278,13 @@ static int texture_advance_gouraud_edge(EdgeScan &edge, const Vert *vertices,
                                          int count, int bottom) {
     if (--edge.counter == 0)
         return texture_gouraud_edge(edge, edge.id, vertices, uv, light, count, bottom);
-    edge.accumA = (int)((unsigned int)edge.accumA + edge.deltaA);
-    edge.accumB = (int)((unsigned int)edge.accumB + edge.deltaB);
-    edge.accumC = (int)((unsigned int)edge.accumC + edge.deltaC);
-    edge.accumD = (int)((unsigned int)edge.accumD + edge.deltaD);
-    edge.fracAccum = (int)((unsigned int)edge.fracAccum + edge.fracDelta);
+    edge.accumA = (edge.accumA + edge.deltaA);
+    edge.accumB = (edge.accumB + edge.deltaB);
+    edge.accumC = (edge.accumC + edge.deltaC);
+    edge.accumD = (edge.accumD + edge.deltaD);
+    edge.fracAccum = (edge.fracAccum + edge.fracDelta);
     if (edge.fracAccum > 0) {
-        edge.accumC = (int)((unsigned int)edge.accumC + edge.extraDeltaC);
+        edge.accumC = (edge.accumC + edge.extraDeltaC);
         edge.fracAccum = texture_difference(edge.fracAccum, edge.fracSub);
     }
     return 1;
@@ -10363,7 +10363,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = (int)texture_pointer_address(TextureRasterPixelBase);
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterDither = min_y & 1;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
