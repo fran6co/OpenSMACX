@@ -21,7 +21,6 @@ target_compile_options(platform INTERFACE -fgnuc-version=4.2.1)
 target_compile_definitions(platform INTERFACE _USER32_ _GDI32_ _WINMM_ _KERNEL32_ _COMDLG32_)
 target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 ws2_32 iphlpapi winmm winpthread)
 
-set(ASSEMBLY_FORMAT coff)
 include(../sdl/game.cmake)
 target_compile_options(game_options INTERFACE
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h>"

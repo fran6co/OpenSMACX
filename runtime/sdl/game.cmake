@@ -1,33 +1,10 @@
 # The game with SDL3 in place of Windows, for every platform. The CMakeLists.txt of the platform includes this file.
-# Before that it defines
-#
-#   platform          an interface library with the target, the headers of the system and the libraries
-#   ASSEMBLY_FORMAT   elf or coff
-#
+# Before that it defines `platform`, an interface library with the target, the headers of the system and the libraries.
 # Afterwards it may add to `game_options`, and it links ${GAME_OBJECTS}, jackal, uv
 # and its own files.
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(SDL_FOLDER "${CMAKE_CURRENT_LIST_DIR}")
-
-include("${SDL_FOLDER}/SetupUasm.cmake")
-find_program(OBJCOPY NAMES llvm-objcopy REQUIRED)
-
-# The film decoder of uV is still assembly.
-file(GLOB assembly CONFIGURE_DEPENDS "${ROOT}/libs/uv/*.asm")
-foreach(source IN LISTS assembly)
-    get_filename_component(name "${source}" NAME)
-    get_filename_component(folder "${source}" DIRECTORY)
-    file(GLOB includes CONFIGURE_DEPENDS "${folder}/*.inc")
-    set(object "${CMAKE_CURRENT_BINARY_DIR}/asm/${name}.o")
-    add_custom_command(OUTPUT "${object}"
-        COMMAND "${OPENSMACX_HOST_PYTHON}" "${SDL_FOLDER}/assemble.py" ${ASSEMBLY_FORMAT}
-                "${OPENSMACX_TOOLCHAIN}/uasm/uasm" "${OBJCOPY}" "${source}" "${object}"
-                "-I${ROOT}/libs" "-I${ROOT}/libs/jackal" "-I${folder}" "-I${OPENSMACX_TABLES_DIR}"
-        DEPENDS "${source}" ${includes} "${SDL_FOLDER}/assemble.py"
-        VERBATIM)
-    list(APPEND assembled "${object}")
-endforeach()
 
 add_compile_options(-march=pentium4 -fdeclspec
     -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
@@ -84,4 +61,4 @@ target_compile_options(soundx PRIVATE -Wall -Wno-overloaded-virtual -Wno-unused-
     "-iquote${ROOT}/game" "-iquote${ROOT}/libs/jackal")
 
 # The game's global objects still use the others while the program ends. What comes first here is destroyed last.
-set(GAME_OBJECTS $<TARGET_OBJECTS:sdl> $<TARGET_OBJECTS:soundx> $<TARGET_OBJECTS:game> ${assembled})
+set(GAME_OBJECTS $<TARGET_OBJECTS:sdl> $<TARGET_OBJECTS:soundx> $<TARGET_OBJECTS:game>)

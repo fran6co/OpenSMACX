@@ -10,10 +10,9 @@ cmake -B build-windows -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF -DOPEN
 cmake --build build-windows
 ```
 
-The first configuration takes several minutes. It builds the assembler [UASM](https://github.com/Terraspace/UASM), and
-it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds FreeType, mpg123 (LGPL) and SDL3 in the versions that
-`../sdl/vcpkg.json` fixes. After a change there, configure with `--fresh`. The program gets its icon from the game,
-whose folder is `OPENSMACX_GAME_DIR`; without that it has none.
+The first configuration takes several minutes. It gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds
+FreeType, mpg123 (LGPL) and SDL3 in the versions that `../sdl/vcpkg.json` fixes. After a change there, configure with
+`--fresh`. The program gets its icon from the game, whose folder is `OPENSMACX_GAME_DIR`; without that it has none.
 
 Copy `build-windows/opensmacx.exe` into the folder of the game and start it there; it needs no DLL besides those of
 Windows. It fills the screen; with the environment variable `OPENSMACX_WINDOW=1024x768` it plays in a window of that

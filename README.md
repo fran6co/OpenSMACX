@@ -85,8 +85,8 @@ cmake --build build-linux
 ```
 
 What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md). These builds
-turn on `OPENSMACX_PORTABLE_LIBS` (`libs/CMakeLists.txt`): the voxel renderer then comes from `libs/caviar/portable/`,
-which says in C++ what the assembly says.
+turn on `OPENSMACX_PORTABLE_LIBS` (`libs/CMakeLists.txt`): the voxel renderer and the film decoder then come from
+`libs/caviar/portable/` and `libs/uv/portable/`, which say in C++ what the assembly files say.
 
 ## The source
 
