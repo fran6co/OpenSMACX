@@ -87,16 +87,6 @@ static inline void parse_base_name(int slot, int base_id) {
     parse_says(slot, Bases[base_id].name_string, -1, -1);
 }
 
-// The destination picker uses an int result. get_triad's byte return
-// adds a mask at the triad read in this caller.
-static inline int go_to_triad(int vehicle) {
-    return Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad;
-}
-
-static inline int go_to_plan(int vehicle) {
-    return VehPrototypes[Vehs[vehicle].proto_id].plan;
-}
-
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
 int GoToPreviewActive = 1;
@@ -869,7 +859,7 @@ void Console::hold(int veh_id, int waypoint_y) {
     TutWinBaseWindow.check_veh(veh_id);
     ::draw_tile(x_coord, y_coord, 1);
 
-    if (go_to_plan(veh_id) != PLAN_ALIEN_ARTIFACT) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT) {
         return;
     }
     // Base-owner test laid out as the image has it (not base_who's shape).
@@ -2057,9 +2047,9 @@ void Console::go_to(int subject, int order, int grouped) {
         faction = Vehs[subject].faction_id;
         source_x = Vehs[subject].x;
         source_y = Vehs[subject].y;
-        triad = go_to_triad(subject);
+        triad = Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].triad;
         parse_veh_name(0, subject);
-        if (go_to_plan(subject) == PLAN_ALIEN_ARTIFACT) {
+        if (VehPrototypes[Vehs[subject].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
             artifact = 1;
         }
         if (veh_cargo(subject) && stack_check(subject, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
@@ -2705,7 +2695,7 @@ void Console::use_ability(int vehicle_id) {
 // ORIGINAL: 0x004D8A70 ?automate@Console@@QAEXHH@Z 0x004D8A70-0x004D8CC9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8a70.cpp"], "reason": "Seed 004d8a70 identifies the automation order and extent; typed Veh, prototype, chassis, terrain and NetDaemon owners match its accessed records."}
 void Console::automate(int veh_id, int order) {
-    if (go_to_plan(veh_id) == 9) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
         if ((order == 2 || order == 1) &&
             (get_triad(veh_id) != TRIAD_LAND ||
              is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))) {
