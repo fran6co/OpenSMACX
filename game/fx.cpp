@@ -40,10 +40,6 @@
 #include "strings.h"
 #include "map.h"
 #include "mapwin.h"
-// WORKAROUND(decl): The inferred scoot, menu and effect bank names place
-// the SDK's dwICValue before the first Wave and keep the MAmbience clock
-// guard between the bank and the voice samples in the VC6 object.
-#include <vfw.h>
 
 // The diplomacy flag word at 0x0074DA9C.
 // Storage the image reserves here without any reference; name inferred.

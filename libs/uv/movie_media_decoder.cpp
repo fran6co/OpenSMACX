@@ -19,12 +19,8 @@
 // The pinned image credits the EA uV/uV2 1.50 player at file offset 0x291F08.
 // This is subsystem provenance, not proof of per-function original modules
 // or permission to replace these mappings with an unverified dependency.
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <memory.h>
 #include "stdafx.h"
 #include "movie_media.h"
-#include "general.h"
 #include "movie_decoder_owner.h"
 #include "movie_decoder_huffman.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has

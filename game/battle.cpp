@@ -2668,7 +2668,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int round_div;          // [ebp-0x6c] 3, or 0 for missiles / net game
     int atk_step;           // [ebp-0x70] 1, or the attacker's reactor (psi combat); also the interceptor() faction (0x506CD8)
     int best_dir;           // [ebp-0x74] withdraw direction (-1 none)
-    int any_visible;        // [ebp-0x78] attacker or defender visible to the local faction
+    int any_visible = 0;        // [ebp-0x78] attacker or defender visible to the local faction
     int marine;             // [ebp-0x80] marine-detachment HP budget
     int zoom_refresh;       // [ebp-0x88] net-game zoom refresh latch
     int best_angle;         // [ebp-0x8c] best withdraw angle score
@@ -3208,12 +3208,9 @@ resolve_nerve_gas:
         (Vehs[def_id].faction_id == ConsoleGlobal.faction_id_ &&
          (Vehs[def_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE)) ||
         (Vehs[def_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
-        // WORKAROUND(type): storing through a pointer keeps any_visible in memory.
-        // The image stores it at [ebp-0x78] in each arm (0x50845B/0x508467) and
-        // reads it back for the `|=` (0x50849D); plain stores join in edx.
-        *(int *)&any_visible = 1;
+        any_visible = 1;
     } else {
-        *(int *)&any_visible = 0;
+        any_visible = 0;
     }
     // 0x50846E
     if (has_treaty(ConsoleGlobal.faction_id_, att_faction, DTREATY_PACT)
