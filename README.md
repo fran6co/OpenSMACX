@@ -67,7 +67,6 @@ nothing: the icon, which has no source, and the executable to check generated ta
 | `OPENSMACX_GAME_DIR` | folder of the original game |
 | `OPENSMACX_HISTORICAL_RECONSTRUCTION` | `ON` (default): rebuild the original. `OFF`: [build with clang](#building-with-clang) |
 | `OPENSMACX_ACCEPT_MICROSOFT_LICENSE` | allows the one-time download of the compilers |
-| `OPENSMACX_DEBUG_SIDECAR` | also writes `OpenSMACX.sym`, for gdb |
 
 The build fails when the result differs from the original. After a change to the source the program is there all the same.
 Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in another folder.
@@ -90,13 +89,6 @@ identical to the original, and it is experimental: new games, some turns and the
 with the original, but nobody has played it to the end. The first run builds UASM from source.
 
 It still uses the headers and libraries of Visual C++ 6.0. Configure the normal build once to install them.
-
-### Debugging
-
-```sh
-winedbg --gdb --port 12345 --no-start build/OpenSMACX.exe
-gdb -ex 'file build/OpenSMACX.sym' -ex 'target remote localhost:12345'
-```
 
 ## The source
 

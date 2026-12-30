@@ -56,11 +56,3 @@ target_include_directories(jackal PRIVATE "${OPENSMACX_TABLES_DIR}")
 opensmacx_release_options(jackal /Og /Ot /Oy /Gs /Ob2)
 target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
 
-# Native member-reference verification needs these owners' actual CodeView types.
-# Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.
-set_property(SOURCE checkbox.cpp radiobut.cpp filewin.cpp palette.cpp
-    strings.cpp labels.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
-    ddinit.cpp filefind.cpp whitespace.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
-    env_open.cpp general.cpp net_class.cpp net_lists.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "/Z7")
-

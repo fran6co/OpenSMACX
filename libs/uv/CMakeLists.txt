@@ -32,8 +32,6 @@ opensmacx_force_compat_header(uv)
 opensmacx_release_options(uv /Og /Oi /Ot /Oy /Gs /Gf /Ob1)
 target_include_directories(uv PRIVATE "${PROJECT_SOURCE_DIR}/libs/jackal" "${OPENSMACX_TABLES_DIR}")
 
-# Native member-reference verification needs this owner's CodeView types.
-set_property(SOURCE movie_media.cpp APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # The decoder's C owners 0x005D3980..0x005D4231 carry Pentium Pro instruction
 # scheduling; 0x005D2E00, 0x005D2E70 and 0x005D35B0 measure closer without it
 # (all three live in movie_media_decoder.cpp). The split unit is an inferred

@@ -138,18 +138,6 @@ endforeach()
 # graphicwin.h follows from the position alone (recovery/COMPILER_EVIDENCE.md).
 set_property(SOURCE stringstruct.cpp APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
 
-# Type information in the object, read by the recovery reference checks.
-set_property(SOURCE
-    init.cpp language.cpp prefs.cpp base.cpp base_build.cpp faction.cpp danger.cpp aggression.cpp
-    score.cpp tutor.cpp file_header.cpp veh.cpp goals.cpp orders.cpp battle.cpp stack.cpp enemy.cpp
-    sounddevice.cpp fx.cpp sound.cpp netmsg.cpp reports.cpp console.cpp statwin.cpp credits.cpp
-    radius.cpp game.cpp control.cpp setup.cpp social.cpp sort.cpp colortables.cpp game_calendar.cpp
-    icons.cpp interface.cpp map.cpp zoom.cpp map_grid.cpp mapwin.cpp cursors.cpp
-    daemon.cpp prefwin.cpp newtechwin.cpp console_commands.cpp terraforming_actions.cpp world.cpp
-    datalink.cpp deswin.cpp diplowin.cpp energy.cpp infowin.cpp messagewin.cpp netwin.cpp socwin.cpp
-    vehdraw.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "/Z7")
-
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp"
     APPEND PROPERTY COMPILE_OPTIONS "/Gy")
 
@@ -192,8 +180,8 @@ target_link_libraries(OpenSMACX PRIVATE
     libcmt oldnames dsound comdlg32)
 
 target_link_options(OpenSMACX PRIVATE
-    # The map is read by the post-link patches, the recovery tools and the gdb sidecar.
-    "/MAP:${PROJECT_BINARY_DIR}/OpenSMACX.map" "/MAPINFO:LINES"
+    # The map is read by the post-link patches and the recovery tools.
+    "/MAP:${PROJECT_BINARY_DIR}/OpenSMACX.map"
     # The original keeps its relocations, which LINK would drop.
     "/FIXED:NO"
     # Caviar's renderers patch their own instructions.
@@ -254,24 +242,6 @@ else()
     set_property(SOURCE game.cpp APPEND PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
     # Keeps one copy of ~Dialogs for the units that only call it (dialogs.h).
     set_property(SOURCE apopup.cpp APPEND PROPERTY COMPILE_OPTIONS /Ob0)
-endif()
-
-# An ELF file with the names and lines of the map, which gdb loads beside winedbg.
-option(OPENSMACX_DEBUG_SIDECAR "Write OpenSMACX.sym for gdb after every link" OFF)
-if(OPENSMACX_DEBUG_SIDECAR)
-    add_custom_command(TARGET OpenSMACX POST_BUILD
-        COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery debug-sidecar
-                --exe "$<TARGET_FILE:OpenSMACX>"
-                --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
-                --out "${PROJECT_BINARY_DIR}/OpenSMACX.sym"
-                --build-root "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles"
-                --comp-dir "${PROJECT_SOURCE_DIR}"
-                --path-map "z:/=/"
-                --frame-base "$<IF:$<CONFIG:Debug>,ebp,none>"
-                --summary
-        BYPRODUCTS "${PROJECT_BINARY_DIR}/OpenSMACX.sym"
-        COMMENT "Building the gdb sidecar"
-        VERBATIM)
 endif()
 
 # Starts the program in the game's folder, where it also keeps its settings and

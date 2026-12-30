@@ -69,10 +69,6 @@ set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEN
 set_property(SOURCE caviar_cpu.cpp APPEND PROPERTY COMPILE_OPTIONS
     "$<$<CONFIG:Release,RelWithDebInfo>:/O2;/Ob2;/Os>")
 
-# Native member-reference verification needs these owners' CodeView types.
-set_property(SOURCE caviar_angles.cpp caviar_scene.cpp caviar_dispatch.cpp caviar_raster.cpp caviar_loader.cpp
-    APPEND PROPERTY COMPILE_OPTIONS "/Z7")
-
 # MASM reports no include dependencies.
 get_target_property(_caviar_asm_sources caviar SOURCES)
 list(FILTER _caviar_asm_sources INCLUDE REGEX "\\.asm$")

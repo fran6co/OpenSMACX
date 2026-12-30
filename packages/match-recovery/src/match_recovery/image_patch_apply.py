@@ -40,7 +40,7 @@ patches of the others. The report's `result` says which image the output is:
 The output is written to a temporary sibling and renamed into place; an IO
 error removes both, so a half-written file never survives. The linked
 executable itself is never modified; the patched file is a separate output,
-because the MAP, the link observation and the debugger sidecar describe the
+because the MAP and the link observation describe the
 linker's product, and a second run must still see the compiled instructions
 it has to verify.
 """

@@ -1,4 +1,4 @@
-"""Command line: two build steps and the checks of the source annotations."""
+"""Command line: one build step and the checks of the source annotations."""
 
 import argparse
 import json
@@ -11,17 +11,9 @@ from . import __version__
 
 
 def parser() -> argparse.ArgumentParser:
-    result = argparse.ArgumentParser(prog="recover", description="Annotations of the recovered source, and two steps of its build")
+    result = argparse.ArgumentParser(prog="recover", description="Annotations of the recovered source, and one step of its build")
     result.add_argument("--version", action="version", version=__version__)
     commands = result.add_subparsers(dest="command", required=True)
-    debug = commands.add_parser("debug-sidecar", help="Generate ELF32/DWARF debugger hints from an i386 PE, MSVC map and COFF objects")
-    for option in ("exe", "map", "out", "build-root", "comp-dir"):
-        debug.add_argument("--" + option, type=Path, required=True)
-    debug.add_argument("--frame-base", choices=("none", "ebp"), default="none",
-                       help="Emit locals only when the caller guarantees EBP-relative frames")
-    debug.add_argument("--path-map", action="append", default=[], metavar="OLD=NEW",
-                       help="Explicit source prefix translation, applied in argument order")
-    debug.add_argument("--summary", action="store_true", help="Report diagnostic counts and bounded examples")
     patcher = commands.add_parser(
         "apply-image-patches",
         help="Write a copy of a linked executable with every source-declared RECOVERY_IMAGE_PATCH that "
@@ -60,19 +52,7 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
-        if args.command == "debug-sidecar":
-            from .debug_sidecar import build
-            mappings = []
-            for value in args.path_map:
-                if "=" not in value:
-                    raise ValueError("debug path mapping requires OLD=NEW")
-                mappings.append(tuple(value.split("=", 1)))
-            output = build(args.exe, args.map, args.out, args.comp_dir, args.build_root,
-                           frame_base=args.frame_base, path_maps=mappings)
-            if args.summary:
-                notes = output.pop("diagnostics")
-                output.update(diagnostic_count=len(notes), diagnostic_examples=notes[:8])
-        elif args.command == "apply-image-patches":
+        if args.command == "apply-image-patches":
             from .image_patch_apply import apply_image_patches
             output = apply_image_patches(args.root, args.exe, args.map, args.out, pe_timestamp=args.pe_timestamp,
                                          resource_tail=args.resource_tail)
@@ -94,8 +74,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             code, output = _project(args)
             print(json.dumps(output, indent=2, sort_keys=True))
             return code
-        print(json.dumps(output, indent=2, sort_keys=True))
-        return 0
     except (OSError, ValueError, ImportError, subprocess.SubprocessError) as error:
         print(f"recover: {error}", file=sys.stderr)
         return 3

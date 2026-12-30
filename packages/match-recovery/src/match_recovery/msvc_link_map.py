@@ -3,7 +3,6 @@
 A map supplies candidate placements, not original bindings, byte agreement,
 archive provenance or object extents. Validate its coordinates against the PE
 and compare actual linked bytes before using it for a bounded link check.
-Debugger sidecar hints deliberately have a different, permissive parser.
 """
 
 from dataclasses import dataclass

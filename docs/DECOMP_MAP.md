@@ -606,7 +606,7 @@ apply-image-patches --exe <linked> --map <its MAP> --out <patched>`, a CMake
 post-link step): `build/OpenSMACX.patched.exe` is `build/OpenSMACX.exe` with
 each declared form written at the function's built address (its emitted symbol
 in the link's own MAP) plus the span's offset. The linked executable is never
-modified: the MAP, the debugger sidecar, the link observation and every linked
+modified: the MAP, the link observation and every linked
 recovery check describe the linker's output, and the patcher must find the
 compiled instructions there. A patch is written only when the built bytes decode
 to complete instructions covering the span exactly (the comparer's rule), no
