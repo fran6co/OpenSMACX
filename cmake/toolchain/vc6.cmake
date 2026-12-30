@@ -13,8 +13,7 @@
 # paths reached cl through the wrapper's environment and never CMake's model,
 # and every IDE or tool that reads CMAKE_TOOLCHAIN_FILE to learn "what am I
 # looking at" learned nothing. The root CMakeLists.txt defaults this file in,
-# so `cmake -B build` is still the whole invocation; pass
-# -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF for clang-cl instead.
+# so `cmake -B build` is still the whole invocation.
 # CMakePresets.json stays retired (AGENTS.md, 2026-08-12).
 #
 # It runs under wine through cmake/toolchain/wine.py, which exists because CMake

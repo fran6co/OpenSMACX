@@ -1,15 +1,18 @@
 """Assemble one of the MASM files for clang.
 
-UASM writes the names that VC6 gives to C and C++ objects. This turns them into
-the names that clang uses on Linux (elf) and with MinGW (coff).
+UASM refuses lines over 1024 characters, as ML does over 512. Only comments with annotations are that long, so it gets
+ML's copy of the source, in which they are shortened. It writes the names that VC6 gives to C and C++ objects. This
+turns them into the names that clang uses on Linux (elf) and with MinGW (coff).
 """
 
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-TOOLCHAIN = Path(__file__).resolve().parents[2] / "cmake/toolchain"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cmake/toolchain"))
+from wine import assembler_source_copy  # noqa: E402
 
 # The functions that C++ calls. A name says the types of the parameters, so it is not worth a rule.
 FUNCTIONS = {
@@ -35,11 +38,15 @@ def clang_name(name: str, prefix: str) -> str:
 
 
 def main() -> None:
-    form, objcopy, source, output, *options = sys.argv[1:]
+    form, uasm, objcopy, source, output, *options = sys.argv[1:]
     prefix = "_" if form == "coff" else ""
-    subprocess.run([sys.executable, TOOLCHAIN / "uasm.py", "-nologo", f"-{form}", "-c", *options,
-                    "-Fo", output, source],
-                   check=True)
+    # UASM writes its .err file to the current folder, so it runs in a temporary one.
+    with tempfile.TemporaryDirectory(prefix="uasm-", dir=Path(output).parent) as temporary:
+        finished = subprocess.run([uasm, "-q", "-nologo", f"-{form}", "-c", *options, f"-Fo{output}",
+                                   assembler_source_copy(Path(source), Path(temporary))],
+                                  cwd=temporary, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if finished.returncode:
+        sys.exit(finished.stdout)
     listing = subprocess.run([Path(objcopy).with_name("llvm-nm"), output], check=True, capture_output=True, text=True)
     names = {line.split()[-1] for line in listing.stdout.splitlines() if len(line.split()) > 1}
     renamed = {name: clang_name(name, prefix) for name in sorted(names)}

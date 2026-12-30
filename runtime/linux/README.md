@@ -6,14 +6,13 @@ Single-player and network games work, with sound, music and films. Missing: talk
 ```sh
 sudo apt install clang lld llvm cmake ninja-build gcc-multilib g++-multilib libwine-dev git curl zip unzip \
     pkg-config python3-venv autoconf autoconf-archive automake libtool autopoint gettext bison flex gperf xsltproc
-cmake -S runtime/linux -B build-linux -G Ninja
+cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
 cmake --build build-linux
 ```
 
-Configure the normal build and the one with `clang-cl.cmake` once before: they generate the lookup tables and install
-UASM. The first configuration takes several minutes: it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds
-FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in the versions that `../sdl/vcpkg.json` fixes. After a change there,
-configure with `--fresh`.
+The first configuration takes several minutes. It builds the assembler [UASM](https://github.com/Terraspace/UASM), and
+it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in
+the versions that `../sdl/vcpkg.json` fixes. After a change there, configure with `--fresh`.
 
 To run, the game needs the 32-bit libraries of the desktop, which SDL3 loads: X11 or Wayland, OpenGL, and PulseAudio
 (also for PipeWire) or ALSA. On Ubuntu:

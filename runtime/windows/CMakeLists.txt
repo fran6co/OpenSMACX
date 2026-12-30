@@ -1,29 +1,12 @@
 # The game as a 32-bit Windows program with SDL3: README.md.
 #
-#   cmake -S runtime/windows -B build-windows -G Ninja
+#   cmake -B build-windows -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF -DOPENSMACX_PLATFORM=windows
 #
 # It compiles the source of the game unchanged, with clang and the free headers
 # and libraries of MinGW-w64. ../sdl/ takes the place of the window, drawing,
 # sound, film and network functions of Windows. Files, threads and settings are
 # those of Windows itself.
-cmake_minimum_required(VERSION 3.24)
-set(CMAKE_SYSTEM_NAME Windows)
-set(CMAKE_SYSTEM_PROCESSOR x86)
-set(CMAKE_C_COMPILER clang CACHE STRING "")
-set(CMAKE_CXX_COMPILER clang++ CACHE STRING "")
-set(CMAKE_RC_COMPILER llvm-windres CACHE STRING "")
-foreach(language C CXX RC)
-    set(CMAKE_${language}_COMPILER_TARGET i686-w64-mingw32)
-endforeach()
-set(CMAKE_EXE_LINKER_FLAGS_INIT -fuse-ld=lld)
-set(CMAKE_SHARED_LINKER_FLAGS_INIT -fuse-ld=lld)
-set(VCPKG_TARGET_TRIPLET x86-mingw-opensmacx)
-include(../sdl/SetupVcpkg.cmake)
-if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "")
-endif()
-project(OpenSMACXWindows LANGUAGES CXX C)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Debug information for Visual Studio and WinDbg
 add_compile_options($<$<CONFIG:Debug,RelWithDebInfo>:-gcodeview>)
 
@@ -75,3 +58,10 @@ target_link_options(opensmacx PRIVATE -static -Wl,--pdb=
     # The voxel renderers change their own instructions.
     "SHELL:-Xlinker -Xlink=-section:_SELFMOD,ERW")
 target_link_libraries(opensmacx PRIVATE platform)
+set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+if(OPENSMACX_ICON)
+    enable_language(RC)
+    configure_file(../../game/terranx.rc "${PROJECT_BINARY_DIR}/terranx.rc" COPYONLY)
+    set_property(SOURCE "${PROJECT_BINARY_DIR}/terranx.rc" PROPERTY OBJECT_DEPENDS "${OPENSMACX_ICON}")
+    target_sources(opensmacx PRIVATE "${PROJECT_BINARY_DIR}/terranx.rc")
+endif()
