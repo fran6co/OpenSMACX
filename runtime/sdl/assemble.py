@@ -1,7 +1,7 @@
-"""Assemble one of the MASM files for Linux.
+"""Assemble one of the MASM files for clang.
 
 UASM writes the names that VC6 gives to C and C++ objects. This turns them into
-the names that clang uses on Linux.
+the names that clang uses on Linux (elf) and with MinGW (coff).
 """
 
 import re
@@ -28,21 +28,25 @@ FUNCTIONS = {
 }
 
 
-def linux_name(name: str) -> str:
+def clang_name(name: str, prefix: str) -> str:
     if match := re.match(r"\?(\w+)@", name):
-        return FUNCTIONS.get(match[1], match[1])
-    return name[1:] if name.startswith("_") else name
+        return prefix + FUNCTIONS.get(match[1], match[1])
+    return prefix + name[1:] if name.startswith("_") else name
 
 
 def main() -> None:
-    objcopy, source, output, *options = sys.argv[1:]
-    subprocess.run([sys.executable, TOOLCHAIN / "uasm.py", "-nologo", "-elf", "-c", *options, "-Fo", output, source],
+    form, objcopy, source, output, *options = sys.argv[1:]
+    prefix = "_" if form == "coff" else ""
+    subprocess.run([sys.executable, TOOLCHAIN / "uasm.py", "-nologo", f"-{form}", "-c", *options,
+                    "-Fo", output, source],
                    check=True)
     listing = subprocess.run([Path(objcopy).with_name("llvm-nm"), output], check=True, capture_output=True, text=True)
     names = {line.split()[-1] for line in listing.stdout.splitlines() if len(line.split()) > 1}
-    renamed = [f"--redefine-sym={name}={linux_name(name)}" for name in sorted(names) if linux_name(name) != name]
-    # The renderers change their own instructions, so that section is writable.
-    subprocess.run([objcopy, *renamed, "--set-section-flags=_SELFMOD=alloc,load,contents,code", output], check=True)
+    renamed = {name: clang_name(name, prefix) for name in sorted(names)}
+    options = [f"--redefine-sym={old}={new}" for old, new in renamed.items() if old != new]
+    if form == "elf":  # The renderers change their own instructions, so that section is writable.
+        options.append("--set-section-flags=_SELFMOD=alloc,load,contents,code")
+    subprocess.run([objcopy, *options, output], check=True)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ class Network {
     std::list<Connection> connections_;
     std::vector<std::pair<Place, std::string>> messages_;
     int listening_ = -1, datagrams_ = -1, searches_ = -1;
-    int wake_[2] = {-1, -1};
+    int waker_ = -1;
     uint16_t port_ = 0;
     bool stop_ = false;
 };

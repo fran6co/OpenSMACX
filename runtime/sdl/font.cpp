@@ -6,7 +6,6 @@
 #include FT_TRUETYPE_TABLES_H
 #include <math.h>
 #include <string.h>
-#include <strings.h>
 
 #include "win32.h"
 
@@ -49,8 +48,8 @@ static FT_Face find_face(const char *name) {
 }
 
 BOOL WINAPI CreateScalableFontResourceA(DWORD, LPCSTR resource, LPCSTR file, LPCSTR folder) {
-    std::string path = linux_path(file);
-    if (path[0] != '/') path = linux_path(folder) + "/" + path;
+    std::string path = host_path(file);
+    if (path[0] != '/' && path.find(':') == std::string::npos) path = host_path(folder) + "/" + path;
     resources[resource] = path;
     return TRUE;
 }
@@ -73,7 +72,7 @@ static int scaled(FT_Face face, int size, int units) {
 HFONT WINAPI CreateFontIndirectA(const LOGFONTA *wanted) {
     FT_Face face = find_face(wanted->lfFaceName);
     if (face == NULL) face = find_face("Arial Narrow");
-    if (face == NULL) face = load_face(linux_path("arialn.ttf"));  // stands in for the fonts of Windows
+    if (face == NULL) face = load_face(host_path("arialn.ttf"));  // stands in for the fonts of Windows
     if (face == NULL && !faces.empty()) face = faces[0];
     if (face == NULL) {
         fprintf(stderr, "opensmacx: no font for \"%s\" and no arialn.ttf in the game's folder\n", wanted->lfFaceName);

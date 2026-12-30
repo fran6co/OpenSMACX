@@ -27,13 +27,13 @@ static std::string current_folder() {
 static const std::string game_folder = current_folder();
 static const char CdDrive = 'D';
 
-std::string windows_path(const std::string &path) {
+static std::string windows_path(const std::string &path) {
     std::string result = "Z:" + path;
     std::replace(result.begin(), result.end(), '/', '\\');
     return result;
 }
 
-std::string linux_path(const char *path) {
+std::string host_path(const char *path) {
     std::string wanted = path;
     std::replace(wanted.begin(), wanted.end(), '\\', '/');
     if (wanted.size() > 1 && wanted[1] == ':') {
@@ -77,7 +77,7 @@ static std::string folder_of(const std::string &path) {
 }
 
 std::vector<std::string> list_folder(const char *pattern) {
-    std::string path = linux_path(pattern);
+    std::string path = host_path(pattern);
     std::string mask = path.substr(folder_of(path).size());
     std::vector<std::string> names;
     if (mask.find_first_of("*?") == std::string::npos) {
@@ -107,7 +107,7 @@ extern "C" int __real_remove(const char *path);
 extern "C" int __real_rename(const char *from, const char *to);
 
 extern "C" FILE *__wrap_fopen(const char *path, const char *mode) {
-    const std::string name = linux_path(path);
+    const std::string name = host_path(path);
     if (is_folder(name)) return NULL;
     FILE *file = __real_fopen(name.c_str(), mode);
     if (file == NULL || strchr(mode, 'b') || strchr(mode, '+') || mode[0] != 'r') return file;
@@ -132,18 +132,18 @@ extern "C" int __wrap_open(const char *path, int flags, ...) {
     // The numbers are those of VC6.
     const int linux_flags = (flags & 3) | (flags & 0x100 ? O_CREAT : 0) | (flags & 0x200 ? O_TRUNC : 0)
                             | (flags & 8 ? O_APPEND : 0);
-    return __real_open(linux_path(path).c_str(), linux_flags, 0666);
+    return __real_open(host_path(path).c_str(), linux_flags, 0666);
 }
 
-extern "C" int __wrap_remove(const char *path) { return __real_remove(linux_path(path).c_str()); }
+extern "C" int __wrap_remove(const char *path) { return __real_remove(host_path(path).c_str()); }
 
 extern "C" int __wrap_rename(const char *from, const char *to) {
-    const std::string target = linux_path(to);
+    const std::string target = host_path(to);
     if (access(target.c_str(), F_OK) == 0) return -1;  // Windows does not replace a file
-    return __real_rename(linux_path(from).c_str(), target.c_str());
+    return __real_rename(host_path(from).c_str(), target.c_str());
 }
 
-extern "C" int _mkdir(const char *path) { return mkdir(linux_path(path).c_str(), 0777); }
+extern "C" int _mkdir(const char *path) { return mkdir(host_path(path).c_str(), 0777); }
 
 UINT WINAPI GetCurrentDirectoryA(UINT size, LPSTR path) {
     const std::string folder = windows_path(current_folder());
@@ -152,7 +152,7 @@ UINT WINAPI GetCurrentDirectoryA(UINT size, LPSTR path) {
     return folder.size();
 }
 
-BOOL WINAPI SetCurrentDirectoryA(LPCSTR path) { return chdir(linux_path(path).c_str()) == 0; }
+BOOL WINAPI SetCurrentDirectoryA(LPCSTR path) { return chdir(host_path(path).c_str()) == 0; }
 
 DWORD WINAPI GetModuleFileNameA(HMODULE, LPSTR path, DWORD size) {
     snprintf(path, size, "%s\\terranx.exe", windows_path(game_folder).c_str());
@@ -183,7 +183,7 @@ HANDLE WINAPI CreateFileA(LPCSTR path, DWORD access, DWORD, LPSECURITY_ATTRIBUTE
     if (creation == CREATE_ALWAYS) flags |= O_CREAT | O_TRUNC;
     if (creation == CREATE_NEW) flags |= O_CREAT | O_EXCL;
     if (creation == OPEN_ALWAYS) flags |= O_CREAT;
-    const int descriptor = __real_open(linux_path(path).c_str(), flags | O_CLOEXEC, 0666);
+    const int descriptor = __real_open(host_path(path).c_str(), flags | O_CLOEXEC, 0666);
     if (descriptor < 0) {
         last_error = ERROR_FILE_NOT_FOUND;
         return INVALID_HANDLE_VALUE;
@@ -277,7 +277,7 @@ BOOL WINAPI FindNextFileA(HANDLE handle, LPWIN32_FIND_DATAA data) {
 
 HANDLE WINAPI FindFirstFileA(LPCSTR pattern, LPWIN32_FIND_DATAA data) {
     Search *search = new Search;
-    search->folder = folder_of(linux_path(pattern));
+    search->folder = folder_of(host_path(pattern));
     search->names = list_folder(pattern);
     if (FindNextFileA(search, data)) return search;
     delete search;
@@ -333,7 +333,7 @@ static int find_key(const std::vector<std::string> &lines, const char *section, 
 INT WINAPI GetPrivateProfileStringA(LPCSTR section, LPCSTR key, LPCSTR otherwise, LPSTR value, UINT size,
                                       LPCSTR path) {
     std::string result = otherwise ? otherwise : "";
-    const std::vector<std::string> lines = read_lines(linux_path(path));
+    const std::vector<std::string> lines = read_lines(host_path(path));
     int end;
     const int line = find_key(lines, section, key, &end);
     if (line >= 0) {
@@ -355,7 +355,7 @@ UINT WINAPI GetPrivateProfileIntA(LPCSTR section, LPCSTR key, INT otherwise, LPC
 }
 
 BOOL WINAPI WritePrivateProfileStringA(LPCSTR section, LPCSTR key, LPCSTR value, LPCSTR path) {
-    const std::string name = linux_path(path);
+    const std::string name = host_path(path);
     std::vector<std::string> lines = read_lines(name);
     int end;
     const int line = find_key(lines, section, key, &end);
