@@ -1,7 +1,8 @@
 # Fast matching tools (2026-11-18)
 
 `recover measure`, `record`, `permute` and `check-matches`, which this file mentions, were removed on 2026-12-27: confirm a
-result with the build and `target.py` instead. For the remaining work start at "Removing workarounds", at the end.
+result with the build and `target.py` instead. The tools for whole-tree passes, statement orders and pads were removed on
+2026-12-30; commit `540dc259b` is the last one with them. For the remaining work start at "Removing workarounds", at the end.
 Run from the repo root with `uv run python recovery/tools/<tool>`. They use wine prefixes
 worker-21..34 under `.opensmacx/wine` (the queue uses 20) and never touch the worktree's build. `fe.py` uses the
 build's prefix when its worker prefix does not exist.
@@ -32,7 +33,7 @@ an explicit `--pfx` is only needed to pick another lane.
   ~0.2 s Wine/driver start, ~0.4 s front end (c1xx, nearly all headers: an empty file with the same recipe is
   0.01 s) and 0.5-2.9 s back end (c2) for all the unit's functions; Python is under 0.1 s except the difflib
   alignment of the two giants (~1 s for enemy_move and communicate; 0.2 s since r107g). Unless `FE_SLIM=0`, every caller that tells
-  `fe.compile_unit(unit, path, pfx, addr)` which function it will read (`fe.py --batch`, so `perm.py` and decks)
+  `fe.compile_unit(unit, path, pfx, addr)` which function it will read (`fe.py --batch`)
   compiles a reduced copy:
   the target, everything that is not a non-inline function definition, constructors/destructors, and the
   functions named by kept code, by macros or by header inline bodies (transitively; a named function of 80+
@@ -53,9 +54,8 @@ an explicit `--pfx` is only needed to pick another lane.
   target body can reuse this verdict with the same reduction plan. Changes elsewhere in the source file
   trigger a fresh comparison because even dropped definitions can affect register ties. The verdict is cached
   under `<FE_SCRATCH>/slim/`; every `FE_SLIM_AUDIT`-th (50) slim evaluation of a function repeats the comparison
-  on the current candidate and demotes on a miss. With `FE_SLIM=0`, or without `addr` (plain `fe.py`, `feall.py`,
-  every other tool), nothing changes.
-  Pad and declaration-count decks must use `FE_SLIM=0` (`padany.py` forces it): the reduced unit keeps the numbering
+  on the current candidate and demotes on a miss. With `FE_SLIM=0`, or without `addr` (plain `fe.py`, every other tool), nothing changes.
+  Tests of pads and declaration counts must use `FE_SLIM=0`: the reduced unit keeps the numbering
   only as far as the target's code proves it (end_of_game's pad table comes out shifted by 3; BACKEND.md 39).
   A screen like fe: `recover measure` stays the authority.
   `slim.py show|check|mutate|bench|forget` (see its docstring): `check <unit> all --json F` validates a unit,
@@ -87,40 +87,17 @@ an explicit `--pfx` is only needed to pick another lane.
   the code being measured; dropping /Z7 gains nothing. An IL cache cannot help: c2 is one process over the
   unit's IL and the candidate's own IL changes every evaluation. What is left on the table is c1 (~0.3 s) of
   the targets whose verdict refused the precompiled prefix (enemy_move, battle_fight, order_veh).
-- `feall.py [--all] [--base FILE] [--out FILE] [--root CHECKOUT]` whole-tree pass: 420 non-exact functions in 13 s,
-  all 5,574 markers in 17 s (`--all`). `--base` prints LOST/GAINED/MOVED: a header hypothesis
-  can be tested tree-wide in under 20 s. `--root` measures another checkout with that checkout's own fe.py (its
-  sources and headers; before 2026-11-19 it was parsed and ignored). About 46 claimed functions read inexact (measured in
-  another unit, self-calls); the set is stable, so compare against a base.
-- `perm.py <unit> <addr> --lines A-B [--max N] [--win ...] [--apply K]` every order of the source
-  lines A..B (36 candidates/s). `perm.run_deck(unit, addr, [(key, source_text), ...])` evaluates
-  any hand-built deck of whole-file variants. Failed evaluations return
-  `((9999,), 9999, False, key)` with one 9999 per requested window in the first
-  tuple (one by default). The runner prints the failure count and up to three
-  distinct diagnostics with example keys to stderr. `--apply` rejects failed variants.
-- `padsweep2.py <unit> <addr> [--write]` sweeps the CANARY-PADS count 0..63 in seconds.
-- `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets.
-- `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets (unit as `picktech`, `picktech.cpp`,
-  `game/picktech.cpp`, or a basename found in a subdirectory; lane FE_PFX_BASE).
-- `crtcalls.py OUT.json` compares, per function, the calls to memcpy/memmove/memset/strlen/strcpy/
-  strcat/strcmp/memcmp in our objects with the image's (20 s). The game and Jackal have no
-  intrinsics, so the multisets must be equal; a difference names a wrong spelling.
-- `FE_DROP_FLAGS="/Oi"` (fe.py, feall.py) removes compiler flags from game/Jackal commands for a
+- `FE_DROP_FLAGS="/Oi"` (fe.py) removes compiler flags from game/Jackal commands for a
   hypothesis run without touching the build.
-- `feall.py --base` compares rows by address, so a marker moved to another unit is compared with its old row; fe/feall
-  read a worktree's own `build/compile_commands.json` for units the main database lacks (a unit created by a split).
 - `target.py`: equal bytes of the patched build against the pinned image, for the whole file and by section.
 - `protect_imports.py`: repeats the import table rewrite of the shipped file on ours; the build runs it after the code patches.
 - `imports.py`: import slot order against the image; a wrong order names the object that asks for its imports differently.
-- `libplace.py`: where each runtime library member lies in the image and in ours.
 - `unrecovered.py`: writes the labelled Caviar filler in `libs/uv/unrecovered/` from a list of shapes; invented code, not recovered source.
 
 `icfsim.py` replays which copy of identical functions LINK keeps. It reads a
 `/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command
 (`build/recovery/link.txt`), and compares its prediction with the log. See
 `recovery/COMPILER_EVIDENCE.md`, "Host runtime for VC6 LINK".
-
-- `relabel.py [write]`: refreshes the `_$E<n>` and `_$S<n>` names in annotations after a build renumbers them.
 
 ## Removing workarounds (`workarounds/`, 2026-12-27)
 

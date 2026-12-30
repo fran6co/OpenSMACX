@@ -889,7 +889,7 @@ import tables, the import slots and the appended section agrees (2026-12-24).
 ## Objects missing from the link
 
 The Rich header counts linked objects by compiler build
-(`recovery/tools/rich.py`). Every count agrees with the image except VC6 RTM
+(`recovery/tools/rich.py`, last in commit `540dc259b`). Every count agrees with the image except VC6 RTM
 C++ (tool 11, build 8168): the image has 126 and the single ClassList unit
 leaves 122. Four C++ objects of the game are therefore not identified. The
 earlier link with five ClassList units had 126 only because it counted that

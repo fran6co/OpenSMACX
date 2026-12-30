@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """slim.py: reduced-unit ("slim") compiles for the fast evaluator. On by default for callers that name the
-function they read (fe.py --batch, so perm.py); FE_SLIM=0 turns it off.
+function they read (fe.py --batch); FE_SLIM=0 turns it off.
 
 A search evaluates one function but compiles its whole unit: VC6's back end (c2) spends its time on the other
 functions and the front end (c1xx) ~0.4 s on the headers. `resolve(unit, srcpath, pfx, addr)` returns the path
