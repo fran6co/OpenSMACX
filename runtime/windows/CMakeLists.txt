@@ -24,8 +24,6 @@ target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 w
 include(../sdl/game.cmake)
 target_compile_options(game_options INTERFACE
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h>"
-    # No variable of the game is in a DLL. If one could be, its address would take a register from the assembly.
-    -fno-auto-import
     # Without optimization the headers would leave out ICDecompressEx, which exists only there.
     -U__NO_INLINE__)
 # SDL3 and the C++ library are in the program too, and need the functions of Windows that ../sdl/ has under the same

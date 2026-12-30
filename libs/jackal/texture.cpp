@@ -515,7 +515,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
     EdgeScan right;
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
     TextureRowPitchScratch = iWidth_;
@@ -566,27 +566,15 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -616,25 +604,14 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -642,77 +619,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: clipped span with
                                 // adc carry stepping and EBP as the V step.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl S_43
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            S_43:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge S_8f
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            S_8f:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                and ecx, 0xffff
-                            S_f7:
-                                mov al, byte ptr [ebx]
-                                add edx, esi
-                                mov byte ptr [edi], al
-                                lea ecx, [ecx]
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                dec ecx
-                                jns S_f7
-                                pop ebp
-                                span_done:
-                                }
+                                #include "texture_page_copy.inc"
                             }
                             if (done) {
                                 break;
@@ -727,7 +634,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x00619D80 Texture::draw_trans2 0x00619D80-0x0061A23F FILE BYTE_EXACT
@@ -753,7 +660,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
 void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
     TextureRowPitchScratch = iWidth_;
@@ -812,27 +719,15 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -862,102 +757,21 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: unkeyed copy span with adc carry stepping, EBP as the V step and a lea filler.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_a12c
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_a12c:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_a178
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_a178:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                and ecx, 0xffff
-                            K_a1e0:
-                                mov al, byte ptr [ebx]
-                                add edx, esi
-                                mov byte ptr [edi], al
-                                lea ecx, [ecx]
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                dec ecx
-                                jns K_a1e0
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_copy.inc"
                             }
                             if (done) {
                                 break;
@@ -973,7 +787,7 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 
@@ -1001,7 +815,7 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
 void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
     TextureRowPitchScratch = iWidth_;
@@ -1058,27 +872,15 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -1108,25 +910,14 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -1135,99 +926,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                                 // Hand-written assembly: color-keyed span with
                                 // ESP as the packed pixel counter/U fraction,
                                 // sbb/adc carry stepping, and EBP as the carry.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_right
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_right:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_left
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_left:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx+esi]
-                            K_pixel:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_keyed
-                                mov byte ptr [edi], al
-                            K_keyed:
-                                add sp, dx
-                                adc esi, dword ptr [TextureRasterAlternateRows+4+ebp*4]
-                                inc edi
-                                mov al, byte ptr [ebx+esi]
-                                sub esp, 0x10000
-                                jns K_pixel
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_keyed.inc"
                             }
                             if (done) {
                                 break;
@@ -1242,7 +941,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x0061A760 ?draw_upper_threshold_trans@Texture@@QAEXPAUBuffer@@PAUVert@@PAHHPAUVert@@H@Z 0x0061A760-0x0061AC53 FILE BYTE_EXACT
@@ -1276,7 +975,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
 void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
     TextureRowPitchScratch = iWidth_;
@@ -1332,27 +1031,15 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -1382,25 +1069,14 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -1409,99 +1085,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                                 // Hand-written assembly: color-keyed span with
                                 // ESP as the packed pixel counter/U fraction,
                                 // sbb/adc carry stepping, and EBP as the carry.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_right
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_right:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_left
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_left:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx+esi]
-                            K_pixel:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_keyed
-                                mov byte ptr [edi], al
-                            K_keyed:
-                                add sp, dx
-                                adc esi, dword ptr [TextureRasterAlternateRows+4+ebp*4]
-                                inc edi
-                                mov al, byte ptr [ebx+esi]
-                                sub esp, 0x10000
-                                jns K_pixel
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_keyed.inc"
                             }
                             if (done) {
                                 break;
@@ -1516,7 +1100,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // Local Gouraud helpers shared with draw2; their definitions follow the
@@ -1553,7 +1137,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = cutoff;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
@@ -1610,30 +1194,18 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -1664,30 +1236,16 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -1696,111 +1254,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
                                 // Hand-written assembly: lit span with ESP as
                                 // the packed pixel counter, sbb/adc stepping
                                 // and a cutoff test on the light byte.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_b039
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_b039:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_b09e
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_b09e:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_b162:
-                                add al, ch
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp ch, ah
-                                jge K_b172
-                                mov byte ptr [edi], al
-                            K_b172:
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                add cx, word ptr [TextureRasterLightPackA]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_b162
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_lit_below_key.inc"
                             }
                             if (done) {
                                 break;
@@ -1816,7 +1270,7 @@ void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zv
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // Fixed-slot bindings carried from 0061b1f0.cpp
@@ -1846,7 +1300,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
@@ -1901,30 +1355,18 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -1955,30 +1397,16 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -1986,107 +1414,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: lit span with ESP as
                                 // the packed pixel counter and sbb/adc stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_b5e0
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_b5e0:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_b645
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_b645:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_b703:
-                                add al, ch
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                mov byte ptr [edi], al
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_b703
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -2101,7 +1429,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 
@@ -2138,7 +1466,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     if (mode) {
         TextureRasterVertexCount = 8;
@@ -2194,30 +1522,18 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -2248,30 +1564,16 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -2279,94 +1581,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed lit span
                                 // with adc carry stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_bb7d
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_bb7d:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_bbe2
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_bbe2:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                                sub cx, word ptr [TextureRasterLightPackA]
-                                dec edi
-                            K_bc69:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                cmp al, ah
-                                je K_bc83
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_bc83:
-                                sub ecx, 0x10000
-                                jns K_bc69
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_keyed_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -2396,192 +1611,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
                                 // Hand-written assembly: idiv slopes, signed
                                 // texture pitch stepping and adc/sbb row carry
                                 // in two mirrored span loops.
-                                __asm {
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipLeft]
-                        jle row_done
-                        mov ecx, dword ptr [x]
-                        cmp ecx, dword ptr [TextureRasterClipRight]
-                        jge row_done
-                        sub ebx, ecx
-                        jle row_done
-                        shl ebx, 0x10
-                        mov eax, dword ptr [TextureRasterLightStepB]
-                        sub eax, dword ptr [TextureRasterLightAccumB]
-                        shl eax, 0x8
-                        idiv ebx
-                        mov word ptr [TextureRasterLightPackA], ax
-                        mov eax, dword ptr [ru]
-                        sub eax, dword ptr [u]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [du], eax
-                        mov ecx, 0x1
-                        and eax, eax
-                        jns K_bd77
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bd77
-                        add eax, 0x10000
-                    K_bd77:
-                        mov dword ptr [u_dir], ecx
-                        mov ecx, eax
-                        sar ecx, 0x10
-                        mov dword ptr [du_whole], ecx
-                        sar eax, 1
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [rv]
-                        sub eax, dword ptr [v]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [dv], eax
-                        mov ecx, dword ptr [TextureRowPitchScratch]
-                        and eax, eax
-                        jns K_bdbe
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bdbe
-                        add eax, 0x10000
-                    K_bdbe:
-                        mov dword ptr [TextureRasterSignedPitch], ecx
-                        mov ecx, eax
-                        sar eax, 0x10
-                        imul dword ptr [TextureRowPitchScratch]
-                        mov dword ptr [dv_step], eax
-                        sar ecx, 1
-                        add ecx, dword ptr [v]
-                        mov dword ptr [v], ecx
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipRight]
-                        jl K_bdee
-                        mov ebx, dword ptr [TextureRasterClipRight]
-                    K_bdee:
-                        mov edi, dword ptr [x]
-                        cmp edi, dword ptr [TextureRasterClipLeft]
-                        jge K_be4a
-                        sub edi, dword ptr [TextureRasterClipLeft]
-                        neg edi
-                        mov eax, dword ptr [du]
-                        shl edi, 0x10
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [dv]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [v]
-                        mov dword ptr [v], eax
-                        xor eax, eax
-                        mov ax, word ptr [TextureRasterLightPackA]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [TextureRasterLightAccumB]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        mov edi, dword ptr [TextureRasterClipLeft]
-                        mov dword ptr [x], edi
-                    K_be4a:
-                        sub ebx, edi
-                        mov ecx, ebx
-                        xor eax, eax
-                        mov ax, word ptr [v+2]
-                        mov dx, word ptr [TextureRowPitchScratch]
-                        imul dx
-                        xor esi, esi
-                        mov si, word ptr [u+2]
-                        add esi, eax
-                        add esi, dword ptr [TextureRasterScratch544]
-                        mov edi, dword ptr [TextureRasterRowOffset]
-                        add edi, dword ptr [x]
-                        cmp dword ptr [TextureRasterSignedPitch], 0x0
-                        jge K_be87
-                        neg dword ptr [dv]
-                        not dword ptr [v]
-                    K_be87:
-                        cmp dword ptr [u_dir], 0x0
-                        jl K_bf04
-                        mov ebx, dword ptr [u]
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr bx, 1
-                        mov edx, dword ptr [du]
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bed1:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        adc esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_beea
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_beea:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bed1
-                        pop ebp
-                        jmp row_done
-                    K_bf04:
-                        mov edx, dword ptr [du]
-                        neg edx
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov ebx, dword ptr [u]
-                        not ebx
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr dword ptr [v], 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        neg dword ptr [TextureRasterScratch4B8]
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bf4f:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        sbb esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_bf68
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_bf68:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bf4f
-                        pop ebp
-                                row_done:
-                                }
+                                #include "texture_line_lit.inc"
                             }
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
@@ -2608,7 +1638,7 @@ void Texture::draw_trans_quad(Buffer *buffer, Vert *vertices, int *zvals, int mo
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x0061C090 ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@PAHHPAUVert@@@Z 0x0061C090-0x0061C622 FILE BYTE_EXACT
@@ -2631,7 +1661,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterVertexCount = count;
     TextureRasterEdgeVerticesA = uv;
@@ -2686,30 +1716,18 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -2740,30 +1758,16 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -2771,111 +1775,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed lit span
                                 // with ESP as the packed pixel counter.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_c480
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_c480:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_c4e5
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_c4e5:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_c5a9:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_c5b9
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_c5b9:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_c5a9
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_keyed_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -2890,7 +1790,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x0061C630 sub_61c630 0x0061C630-0x0061CB4E FILE BYTE_EXACT
@@ -2918,7 +1818,7 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
     if (vertices != 0 && buffer != 0 && pixels_ != 0 && remap != 0 && shade != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch550 = remap;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
@@ -2971,27 +1871,15 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -3022,25 +1910,14 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -3049,93 +1926,7 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
                                 // Hand-written assembly: span with adc carry
                                 // stepping that writes texels or table bytes
                                 // as the second texture's shade byte selects.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_ca22
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_ca22:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_ca6e
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_ca6e:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                            K_cad3:
-                                mov ah, byte ptr [ebx]
-                                push edx
-                                push ecx
-                                mov ecx, dword ptr [TextureRasterScratch554]
-                                mov cx, bx
-                                xor edx, edx
-                                mov dl, byte ptr [ecx]
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_cafa
-                                cmp dl, 0x1
-                                je K_caf8
-                                mov ah, dl
-                            K_caf8:
-                                mov byte ptr [edi], ah
-                            K_cafa:
-                                pop ecx
-                                pop edx
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                sub ecx, 0x10000
-                                jns K_cad3
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_mask.inc"
                             }
                             if (done) {
                                 break;
@@ -3152,7 +1943,7 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x0061CB50 sub_61cb50 0x0061CB50-0x0061D08F FILE BYTE_EXACT
@@ -3201,7 +1992,7 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
     if (vertices != 0 && buffer != 0 && pixels_ != 0 && remap != 0 && shade != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch550 = remap;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
@@ -3259,27 +2050,15 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -3310,25 +2089,14 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -3337,93 +2105,7 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
                                 // Hand-written assembly: span with adc carry
                                 // stepping; shade byte 0 skips, 1 copies the
                                 // texel, others write the remap byte.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_cf63
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_cf63:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_cfaf
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_cfaf:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                            K_d014:
-                                mov ah, byte ptr [ebx]
-                                push edx
-                                push ecx
-                                mov ecx, dword ptr [TextureRasterScratch554]
-                                mov cx, bx
-                                xor edx, edx
-                                mov dl, byte ptr [ecx]
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_d03b
-                                cmp dl, 0x1
-                                je K_d039
-                                mov ah, dl
-                            K_d039:
-                                mov byte ptr [edi], ah
-                            K_d03b:
-                                pop ecx
-                                pop edx
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                sub ecx, 0x10000
-                                jns K_d014
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_mask.inc"
                             }
                             if (done) {
                                 break;
@@ -3440,7 +2122,7 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 
@@ -3467,7 +2149,7 @@ void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shad
 void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int mode) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     if (mode) {
         TextureRasterVertexCount = 8;
@@ -3523,30 +2205,18 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -3577,30 +2247,16 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -3608,90 +2264,7 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: lit span with adc
                                 // carry stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_d483
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_d483:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_d4e8
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_d4e8:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                                sub cx, word ptr [TextureRasterLightPackA]
-                                dec edi
-                            K_d569:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                add al, ch
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                sub ecx, 0x10000
-                                mov byte ptr [edi], al
-                                jns K_d569
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -3721,192 +2294,7 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
                                 // Hand-written assembly: idiv slopes, signed
                                 // texture pitch stepping and adc/sbb row carry
                                 // in two mirrored span loops.
-                                __asm {
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipLeft]
-                        jle row_done
-                        mov ecx, dword ptr [x]
-                        cmp ecx, dword ptr [TextureRasterClipRight]
-                        jge row_done
-                        sub ebx, ecx
-                        jle row_done
-                        shl ebx, 0x10
-                        mov eax, dword ptr [TextureRasterLightStepB]
-                        sub eax, dword ptr [TextureRasterLightAccumB]
-                        shl eax, 0x8
-                        idiv ebx
-                        mov word ptr [TextureRasterLightPackA], ax
-                        mov eax, dword ptr [ru]
-                        sub eax, dword ptr [u]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [du], eax
-                        mov ecx, 0x1
-                        and eax, eax
-                        jns K_bd77
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bd77
-                        add eax, 0x10000
-                    K_bd77:
-                        mov dword ptr [u_dir], ecx
-                        mov ecx, eax
-                        sar ecx, 0x10
-                        mov dword ptr [du_whole], ecx
-                        sar eax, 1
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [rv]
-                        sub eax, dword ptr [v]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [dv], eax
-                        mov ecx, dword ptr [TextureRowPitchScratch]
-                        and eax, eax
-                        jns K_bdbe
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bdbe
-                        add eax, 0x10000
-                    K_bdbe:
-                        mov dword ptr [TextureRasterSignedPitch], ecx
-                        mov ecx, eax
-                        sar eax, 0x10
-                        imul dword ptr [TextureRowPitchScratch]
-                        mov dword ptr [dv_step], eax
-                        sar ecx, 1
-                        add ecx, dword ptr [v]
-                        mov dword ptr [v], ecx
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipRight]
-                        jl K_bdee
-                        mov ebx, dword ptr [TextureRasterClipRight]
-                    K_bdee:
-                        mov edi, dword ptr [x]
-                        cmp edi, dword ptr [TextureRasterClipLeft]
-                        jge K_be4a
-                        sub edi, dword ptr [TextureRasterClipLeft]
-                        neg edi
-                        mov eax, dword ptr [du]
-                        shl edi, 0x10
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [dv]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [v]
-                        mov dword ptr [v], eax
-                        xor eax, eax
-                        mov ax, word ptr [TextureRasterLightPackA]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [TextureRasterLightAccumB]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        mov edi, dword ptr [TextureRasterClipLeft]
-                        mov dword ptr [x], edi
-                    K_be4a:
-                        sub ebx, edi
-                        mov ecx, ebx
-                        xor eax, eax
-                        mov ax, word ptr [v+2]
-                        mov dx, word ptr [TextureRowPitchScratch]
-                        imul dx
-                        xor esi, esi
-                        mov si, word ptr [u+2]
-                        add esi, eax
-                        add esi, dword ptr [TextureRasterScratch544]
-                        mov edi, dword ptr [TextureRasterRowOffset]
-                        add edi, dword ptr [x]
-                        cmp dword ptr [TextureRasterSignedPitch], 0x0
-                        jge K_be87
-                        neg dword ptr [dv]
-                        not dword ptr [v]
-                    K_be87:
-                        cmp dword ptr [u_dir], 0x0
-                        jl K_bf04
-                        mov ebx, dword ptr [u]
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr bx, 1
-                        mov edx, dword ptr [du]
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bed1:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        adc esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_beea
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_beea:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bed1
-                        pop ebp
-                        jmp row_done
-                    K_bf04:
-                        mov edx, dword ptr [du]
-                        neg edx
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov ebx, dword ptr [u]
-                        not ebx
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr dword ptr [v], 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        neg dword ptr [TextureRasterScratch4B8]
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bf4f:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        sbb esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_bf68
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_bf68:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bf4f
-                        pop ebp
-                                row_done:
-                                }
+                                #include "texture_line_lit.inc"
                             }
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
@@ -3933,7 +2321,7 @@ void Texture::draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // Original 0x61DE5A..0x61DF1D pixel path: the base texel is read from the
@@ -3963,7 +2351,7 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
         shade_texture != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterZValues = zvals;
     TextureRasterScratch550 = remap;
@@ -4024,30 +2412,18 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -4078,30 +2454,16 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -4110,108 +2472,7 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
                                 // Hand-written assembly: shaded span with adc
                                 // carry stepping; shade bytes below 5 add the
                                 // light to the remapped texel, others replace it.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_ddf5
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_ddf5:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_de5a
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_de5a:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_ded3:
-                                mov ah, byte ptr [ebx]
-                                push edx
-                                push ecx
-                                mov ecx, dword ptr [TextureRasterScratch554]
-                                mov cx, bx
-                                xor edx, edx
-                                mov dl, byte ptr [ecx]
-                                pop ecx
-                                cmp dl, 0x5
-                                jb K_def5
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov ah, byte ptr [edx]
-                                pop edx
-                                jmp K_df05
-                            K_def5:
-                                add ah, ch
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov al, byte ptr [edx]
-                                cmp dl, 0x5
-                                pop edx
-                                add ah, al
-                            K_df05:
-                                mov byte ptr [edi], ah
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                sub ecx, 0x10000
-                                jns K_ded3
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_mask_shade.inc"
                             }
                             if (done) {
                                 break;
@@ -4228,7 +2489,7 @@ void Texture::draw_coast_quad(Buffer *buffer, Vert *vertices, int *zvals,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // Fixed-slot bindings carried from 0061df60.cpp
@@ -4258,7 +2519,7 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
         mask_texture != 0 && palette != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch560 = (unsigned char)threshold;
     TextureRasterPalette = palette;
     TextureRasterEdgeVerticesB = vertices;
@@ -4316,30 +2577,18 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -4370,30 +2619,16 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -4403,116 +2638,7 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                                 // carry stepping; mask byte 1 lights the texel and
                                 // blends it via the palette below the threshold,
                                 // other nonzero bytes are written as is.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_e3c0
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_e3c0:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_e425
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_e425:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_e49e:
-                                mov ah, byte ptr [ebx]
-                                push edx
-                                push ecx
-                                mov ecx, dword ptr [TextureRasterScratch554]
-                                mov cx, bx
-                                xor edx, edx
-                                mov dl, byte ptr [ecx]
-                                pop ecx
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_e4e2
-                                cmp dl, 0x1
-                                jne K_e4de
-                                add ah, ch
-                                cmp ch, byte ptr [TextureRasterScratch560]
-                                jge K_e4e0
-                                push edx
-                                xor edx, edx
-                                mov dh, ch
-                                mov dl, byte ptr [edi]
-                                add edx, dword ptr [TextureRasterPalette]
-                                mov ah, byte ptr [edx]
-                                pop edx
-                                jmp K_e4e0
-                            K_e4de:
-                                mov ah, dl
-                            K_e4e0:
-                                mov byte ptr [edi], ah
-                            K_e4e2:
-                                pop edx
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                sub ecx, 0x10000
-                                jns K_e49e
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_mask_blend.inc"
                             }
                             if (done) {
                                 break;
@@ -4529,7 +2655,7 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // Fixed-slot bindings carried from 0061e540.cpp
@@ -4559,7 +2685,7 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
     if (vertices != 0 && buffer != 0 && pixels_ != 0 && remap != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch550 = remap;
     TextureRasterScratch544 = pixels_;
@@ -4612,30 +2738,18 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -4666,30 +2780,16 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -4698,112 +2798,7 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
                                 // Hand-written assembly: ESP-counter span that
                                 // maps each texel through the remap table and
                                 // blends it with the destination via the palette.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_e938
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_e938:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_e984
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_e984:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                            K_ea2e:
-                                mov dword ptr [TextureRasterScratch4A4], edx
-                                mov dl, al
-                                and edx, 0xff
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_ea67
-                                dec dl
-                                and edx, 0xff
-                                shl edx, 0x8
-                                add edx, dword ptr [TextureRasterPalette]
-                                mov al, byte ptr [edi]
-                                and eax, 0xff
-                                add edx, eax
-                                mov dl, byte ptr [edx]
-                                mov byte ptr [edi], dl
-                            K_ea67:
-                                mov edx, dword ptr [TextureRasterScratch4A4]
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_ea2e
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_blend.inc"
                             }
                             if (done) {
                                 break;
@@ -4819,7 +2814,7 @@ void Texture::draw_mask_dest(Buffer *buffer, Vert *vertices,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x0061EAD0 ?draw_coast@Texture@@QAEXPAUBuffer@@PAUVert@@PAHPAUTexture@@PAEH1@Z 0x0061EAD0-0x0061F0C6 FILE BYTE_EXACT
@@ -4843,7 +2838,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
         coast != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterZValues = zvals;
     TextureRasterScratch550 = remap;
@@ -4898,30 +2893,18 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -4952,30 +2935,16 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -4983,127 +2952,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: ESP-counter span that
                                 // remaps the coast texel and adds the light.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_eef1
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_eef1:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_ef56
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_ef56:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                sub esi, dword ptr [TextureRasterScratch544]
-                                mov edi, dword ptr [TextureRasterScratch554]
-                                add edi, esi
-                                mov dword ptr [TextureRasterShadeCursor], edi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_f028:
-                                mov dword ptr [TextureRasterScratch4A4], edx
-                                mov edx, dword ptr [TextureRasterShadeCursor]
-                                add edx, esi
-                                mov dl, byte ptr [edx]
-                                and edx, 0xff
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_f058
-                                cmp dl, 0x1
-                                je K_f054
-                                mov al, dl
-                                sub al, ch
-                            K_f054:
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_f058:
-                                mov edx, dword ptr [TextureRasterScratch4A4]
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_f028
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_mask_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -5120,7 +2969,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // The keyed, shade-plane Gouraud span the 0x0061F0D0 rasterizer expands for
@@ -5142,291 +2991,7 @@ inline void __cdecl texture_keyed_shade_span(EdgeScan *left, EdgeScan *right) {
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd products, jae carry
     // stepping, add-bl/jae key lookup, EBP as the row step.
-    __asm {
-        push esi
-        push edi
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipLeft]
-        jle K_3a4
-        mov ecx, dword ptr [start_row]
-        cmp ecx, dword ptr [TextureRasterClipRight]
-        jge K_3a4
-        sub ebx, ecx
-        jle K_3a4
-        shl ebx, 0x10
-        mov eax, dword ptr [TextureRasterLightStepB]
-        sub eax, dword ptr [TextureRasterLightAccumB]
-        shl eax, 0x8
-        idiv ebx
-        mov word ptr [TextureRasterLightPackA], ax
-        mov eax, dword ptr [end_y]
-        sub eax, dword ptr [acc_y]
-        shl eax, 0x8
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [y_step], eax
-        mov ecx, 0x1
-        and eax, eax
-        jns K_6e
-        neg ecx
-        test eax, 0xffff
-        je K_6e
-        add eax, 0x10000
-    K_6e:
-        mov dword ptr [y_sign], ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov dword ptr [y_whole], ecx
-        sar eax, 1
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [end_x]
-        sub eax, dword ptr [acc_x]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [x_step], eax
-        mov ecx, dword ptr [TextureRowPitchScratch]
-        and eax, eax
-        jns K_b2
-        neg ecx
-        test eax, 0xffff
-        je K_b2
-        add eax, 0x10000
-    K_b2:
-        mov dword ptr [TextureRasterSignedPitch], ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul dword ptr [TextureRowPitchScratch]
-        mov dword ptr [x_whole], eax
-        sar ecx, 1
-        add ecx, dword ptr [acc_x]
-        mov dword ptr [acc_x], ecx
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipRight]
-        jl K_e2
-        mov ebx, dword ptr [TextureRasterClipRight]
-    K_e2:
-        mov edi, dword ptr [start_row]
-        cmp edi, dword ptr [TextureRasterClipLeft]
-        jge K_13b
-        sub edi, dword ptr [TextureRasterClipLeft]
-        neg edi
-        mov eax, dword ptr [y_step]
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [x_step]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_x]
-        mov dword ptr [acc_x], eax
-        xor eax, eax
-        mov ax, word ptr [TextureRasterLightPackA]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [TextureRasterLightAccumB]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        mov edi, dword ptr [TextureRasterClipLeft]
-        mov dword ptr [start_row], edi
-    K_13b:
-        sub ebx, edi
-        mov ecx, ebx
-        xor eax, eax
-        mov ax, word ptr [acc_x+2]
-        mov dx, word ptr [TextureRowPitchScratch]
-        imul dx
-        xor esi, esi
-        mov si, word ptr [acc_y+2]
-        add esi, eax
-        mov dword ptr [TextureRasterShadeCursor], esi
-        add esi, dword ptr [TextureRasterScratch544]
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        add eax, dword ptr [TextureRasterScratch554]
-        mov dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterRowOffset]
-        imul dword ptr [TextureRasterBufferStride]
-        add eax, dword ptr [start_row]
-        add eax, dword ptr [TextureRasterPixelBase]
-        mov edi, eax
-        cmp dword ptr [TextureRasterSignedPitch], 0x0
-        jge K_19b
-        neg dword ptr [x_step]
-        not dword ptr [acc_x]
-    K_19b:
-        cmp dword ptr [y_sign], 0x0
-        jl K_2b1
-        mov ebx, dword ptr [acc_y]
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr bx, 1
-        mov edx, dword ptr [y_step]
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae K_1ec
-        add ebx, 0x100
-    K_1ec:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je K_1fc
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    K_1fc:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-    K_21b:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae K_22b
-        inc dword ptr [TextureRasterShadeCursor]
-        inc esi
-    K_22b:
-        add dword ptr [TextureRasterShadeCursor], ebp
-        add esi, ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je K_258
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    K_258:
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae K_269
-        add ebx, 0x100
-    K_269:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je K_285
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-    K_285:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne K_21b
-        pop ebp
-        jmp K_3a4
-    K_2b1:
-        mov edx, dword ptr [y_step]
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov ebx, dword ptr [acc_y]
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr dword ptr [acc_x], 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        neg dword ptr [TextureRasterScratch4B8]
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae K_302
-        add ebx, 0x100
-    K_302:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je K_312
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    K_312:
-        pop ebx
-    K_313:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae K_323
-        inc esi
-        inc dword ptr [TextureRasterShadeCursor]
-    K_323:
-        sub esi, ebp
-        sub dword ptr [TextureRasterShadeCursor], ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je K_350
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    K_350:
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae K_361
-        add ebx, 0x100
-    K_361:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je K_37d
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-    K_37d:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne K_313
-        pop ebp
-    K_3a4:
-        pop edi
-        pop esi
-    }
+    #include "texture_line_keyed_shade.inc"
 }
 
 int __cdecl setup_edge_shaded(EdgeScan *edge, int vertex_index);
@@ -5625,175 +3190,7 @@ void __cdecl draw_span(EdgeScan *left, EdgeScan *right) {
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd fixed-point products, adc/sbb
     // carry stepping and EBP borrowed as the row-step register.
-    __asm {
-        push esi
-        push edi
-        mov ebx, end_row
-        cmp ebx, TextureRasterClipLeft
-        jle span_done
-        mov ecx, start_row
-        cmp ecx, TextureRasterClipRight
-        jge span_done
-        sub ebx, ecx
-        jle span_done
-        shl ebx, 0x10
-        mov eax, end_y
-        sub eax, acc_y
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov y_step, eax
-        mov ecx, 1
-        and eax, eax
-        jns y_rounded
-        neg ecx
-        test eax, 0xffff
-        je y_rounded
-        add eax, 0x10000
-    y_rounded:
-        mov y_sign, ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov y_whole, ecx
-        sar eax, 1
-        add eax, acc_y
-        mov acc_y, eax
-        mov eax, end_x
-        sub eax, acc_x
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov x_step, eax
-        mov ecx, TextureRowPitchScratch
-        and eax, eax
-        jns x_rounded
-        neg ecx
-        test eax, 0xffff
-        je x_rounded
-        add eax, 0x10000
-    x_rounded:
-        mov TextureRasterSignedPitch, ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul TextureRowPitchScratch
-        mov x_whole, eax
-        sar ecx, 1
-        add ecx, acc_x
-        mov acc_x, ecx
-        mov ebx, end_row
-        cmp ebx, TextureRasterClipRight
-        jl right_clipped
-        mov ebx, TextureRasterClipRight
-    right_clipped:
-        mov edi, start_row
-        cmp edi, TextureRasterClipLeft
-        jge left_clipped
-        sub edi, TextureRasterClipLeft
-        neg edi
-        mov eax, y_step
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, acc_y
-        mov acc_y, eax
-        mov eax, x_step
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, acc_x
-        mov acc_x, eax
-        mov edi, TextureRasterClipLeft
-        mov start_row, edi
-    left_clipped:
-        sub ebx, edi
-        mov ecx, ebx
-        xor eax, eax
-        mov ax, word ptr acc_x + 2
-        mov dx, word ptr TextureRowPitchScratch
-        imul dx
-        xor esi, esi
-        mov si, word ptr acc_y + 2
-        add esi, eax
-        add esi, TextureRasterScratch544
-        mov eax, TextureRasterRowOffset
-        imul TextureRasterBufferStride
-        add eax, start_row
-        add eax, TextureRasterPixelBase
-        mov edi, eax
-        cmp TextureRasterSignedPitch, 0
-        jge pitch_ready
-        neg x_step
-        not acc_x
-    pitch_ready:
-        cmp y_sign, 0
-        jl reverse_span
-        mov ebx, acc_y
-        shl ebx, 0x10
-        mov bx, word ptr acc_x
-        shr bx, 1
-        mov edx, y_step
-        shl edx, 0x10
-        mov dx, word ptr x_step
-        shr dx, 1
-        mov eax, y_whole
-        add eax, x_whole
-        mov TextureRasterScratch4B8, eax
-        push ebp
-        mov ebp, TextureRasterScratch4B8
-        dec edi
-    forward_pixel:
-        mov al, [esi]
-        inc edi
-        add ebx, edx
-        adc esi, ebp
-        mov [edi], al
-        test bh, 0x80
-        je forward_next
-        and bh, 0x7f
-        add esi, TextureRasterSignedPitch
-    forward_next:
-        dec ecx
-        jne forward_pixel
-        pop ebp
-        jmp span_done
-    reverse_span:
-        mov edx, y_step
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr x_step
-        shr dx, 1
-        mov ebx, acc_y
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr acc_x
-        shr acc_x, 1
-        mov eax, y_whole
-        add eax, x_whole
-        mov TextureRasterScratch4B8, eax
-        neg TextureRasterScratch4B8
-        push ebp
-        mov ebp, TextureRasterScratch4B8
-        dec edi
-    reverse_pixel:
-        mov al, [esi]
-        inc edi
-        add al, ah
-        add ebx, edx
-        sbb esi, ebp
-        mov [edi], al
-        test bh, 0x80
-        je reverse_next
-        and bh, 0x7f
-        add esi, TextureRasterSignedPitch
-    reverse_next:
-        dec ecx
-        jne reverse_pixel
-        pop ebp
-    span_done:
-        pop edi
-        pop esi
-    }
+    #include "texture_line_copy.inc"
 }
 
 // The distinct keyed-span entry consumes two EdgeScan pointers and shared
@@ -5831,184 +3228,7 @@ void __cdecl draw_span_trans(EdgeScan *left, EdgeScan *right) {
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd fixed-point products, adc/sbb
     // carry stepping and EBP borrowed as the row-step register; skips the threshold colour.
-    __asm {
-        push esi
-        push edi
-        mov ebx, end_row
-        cmp ebx, TextureRasterClipLeft
-        jle span_done
-        mov ecx, start_row
-        cmp ecx, TextureRasterClipRight
-        jge span_done
-        sub ebx, ecx
-        jle span_done
-        shl ebx, 0x10
-        mov eax, end_y
-        sub eax, acc_y
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov y_step, eax
-        mov ecx, 1
-        and eax, eax
-        jns y_rounded
-        neg ecx
-        test eax, 0xffff
-        je y_rounded
-        add eax, 0x10000
-    y_rounded:
-        mov y_sign, ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov y_whole, ecx
-        sar eax, 1
-        add eax, acc_y
-        mov acc_y, eax
-        mov eax, end_x
-        sub eax, acc_x
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov x_step, eax
-        mov ecx, TextureRowPitchScratch
-        and eax, eax
-        jns x_rounded
-        neg ecx
-        test eax, 0xffff
-        je x_rounded
-        add eax, 0x10000
-    x_rounded:
-        mov TextureRasterSignedPitch, ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul TextureRowPitchScratch
-        mov x_whole, eax
-        sar ecx, 1
-        add ecx, acc_x
-        mov acc_x, ecx
-        mov ebx, end_row
-        cmp ebx, TextureRasterClipRight
-        jl right_clipped
-        mov ebx, TextureRasterClipRight
-    right_clipped:
-        mov edi, start_row
-        cmp edi, TextureRasterClipLeft
-        jge left_clipped
-        sub edi, TextureRasterClipLeft
-        neg edi
-        mov eax, y_step
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, acc_y
-        mov acc_y, eax
-        mov eax, x_step
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, acc_x
-        mov acc_x, eax
-        mov edi, TextureRasterClipLeft
-        mov start_row, edi
-    left_clipped:
-        sub ebx, edi
-        mov ecx, ebx
-        add acc_x, 0x8000
-        xor eax, eax
-        mov ax, word ptr acc_x + 2
-        mov dx, word ptr TextureRowPitchScratch
-        imul dx
-        add acc_y, 0x8000
-        xor esi, esi
-        mov si, word ptr acc_y + 2
-        add esi, eax
-        add esi, TextureRasterScratch544
-        mov eax, TextureRasterRowOffset
-        imul TextureRasterBufferStride
-        add eax, start_row
-        add eax, TextureRasterPixelBase
-        mov edi, eax
-        cmp TextureRasterSignedPitch, 0
-        jge pitch_ready
-        neg x_step
-        not acc_x
-    pitch_ready:
-        cmp y_sign, 0
-        jl reverse_span
-        mov ebx, acc_y
-        shl ebx, 0x10
-        mov bx, word ptr acc_x
-        shr bx, 1
-        mov edx, y_step
-        shl edx, 0x10
-        mov dx, word ptr x_step
-        shr dx, 1
-        mov TextureRasterPackedStep, edx
-        mov eax, y_whole
-        add eax, x_whole
-        mov TextureRasterScratch4B8, eax
-        mov ah, byte ptr TextureRasterLightThreshold
-        push ebp
-        mov ebp, TextureRasterScratch4B8
-    forward_pixel:
-        mov al, [esi]
-        cmp al, ah
-        je forward_skip
-        mov [edi], al
-    forward_skip:
-        add ebx, TextureRasterPackedStep
-        adc esi, ebp
-        test bh, 0x80
-        je forward_next
-        add esi, TextureRasterSignedPitch
-        and bh, 0x7f
-    forward_next:
-        inc edi
-        dec ecx
-        jne forward_pixel
-        pop ebp
-        jmp span_done
-    reverse_span:
-        mov edx, y_step
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr x_step
-        shr dx, 1
-        mov TextureRasterPackedStep, edx
-        mov ebx, acc_y
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr acc_x
-        shr acc_x, 1
-        mov eax, y_whole
-        add eax, x_whole
-        mov TextureRasterScratch4B8, eax
-        neg TextureRasterScratch4B8
-        mov ah, byte ptr TextureRasterLightThreshold
-        push ebp
-        mov ebp, TextureRasterScratch4B8
-    reverse_pixel:
-        mov al, [esi]
-        cmp al, ah
-        je reverse_skip
-        mov [edi], al
-    reverse_skip:
-        add ebx, TextureRasterPackedStep
-        sbb esi, ebp
-        test bh, 0x80
-        je reverse_next
-        add esi, TextureRasterSignedPitch
-        and bh, 0x7f
-    reverse_next:
-        inc edi
-        dec ecx
-        jne reverse_pixel
-        pop ebp
-    span_done:
-        pop edi
-        pop esi
-    }
+    #include "texture_line_keyed.inc"
 }
 
 // Historical register-allocation evidence from the superseded translation:
@@ -6167,192 +3387,7 @@ void __cdecl draw_span_gouraud(EdgeScan *left, EdgeScan *right) {
     int x_step;
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd products, adc/sbb carry stepping, EBP as the row step.
-    __asm {
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipLeft]
-        jle span_done
-        mov ecx, dword ptr [start_row]
-        cmp ecx, dword ptr [TextureRasterClipRight]
-        jge span_done
-        sub ebx, ecx
-        jle span_done
-        shl ebx, 0x10
-        mov eax, dword ptr [TextureRasterLightStepB]
-        sub eax, dword ptr [TextureRasterLightAccumB]
-        shl eax, 0x8
-        idiv ebx
-        mov word ptr [TextureRasterLightPackA], ax
-        mov eax, dword ptr [end_y]
-        sub eax, dword ptr [acc_y]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [y_step], eax
-        mov ecx, 0x1
-        and eax, eax
-        jns L_69
-        neg ecx
-        test eax, 0xffff
-        je L_69
-        add eax, 0x10000
-    L_69:
-        mov dword ptr [y_sign], ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov dword ptr [y_whole], ecx
-        sar eax, 1
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [end_x]
-        sub eax, dword ptr [acc_x]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [x_step], eax
-        mov ecx, dword ptr [TextureRowPitchScratch]
-        and eax, eax
-        jns L_a7
-        neg ecx
-        test eax, 0xffff
-        je L_a7
-        add eax, 0x10000
-    L_a7:
-        mov dword ptr [TextureRasterSignedPitch], ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul dword ptr [TextureRowPitchScratch]
-        mov dword ptr [x_whole], eax
-        sar ecx, 1
-        add ecx, dword ptr [acc_x]
-        mov dword ptr [acc_x], ecx
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipRight]
-        jl L_d4
-        mov ebx, dword ptr [TextureRasterClipRight]
-    L_d4:
-        mov edi, dword ptr [start_row]
-        cmp edi, dword ptr [TextureRasterClipLeft]
-        jge L_12a
-        sub edi, dword ptr [TextureRasterClipLeft]
-        neg edi
-        mov eax, dword ptr [y_step]
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [x_step]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_x]
-        mov dword ptr [acc_x], eax
-        xor eax, eax
-        mov ax, word ptr [TextureRasterLightPackA]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [TextureRasterLightAccumB]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        mov edi, dword ptr [TextureRasterClipLeft]
-        mov dword ptr [start_row], edi
-    L_12a:
-        sub ebx, edi
-        mov ecx, ebx
-        xor eax, eax
-        mov ax, word ptr [acc_x+2]
-        mov dx, word ptr [TextureRowPitchScratch]
-        imul dx
-        xor esi, esi
-        mov si, word ptr [acc_y+2]
-        add esi, eax
-        add esi, dword ptr [TextureRasterScratch544]
-        mov edi, dword ptr [TextureRasterRowOffset]
-        add edi, dword ptr [start_row]
-        cmp dword ptr [TextureRasterSignedPitch], 0x0
-        jge L_164
-        neg dword ptr [x_step]
-        not dword ptr [acc_x]
-    L_164:
-        cmp dword ptr [y_sign], 0x0
-        jl L_1d2
-        mov ebx, dword ptr [acc_y]
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr bx, 1
-        mov edx, dword ptr [y_step]
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    L_19f:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        adc esi, ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_1b8
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-    L_1b8:
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-        dec ecx
-        jne L_19f
-        pop ebp
-        jmp span_done
-    L_1d2:
-        mov edx, dword ptr [y_step]
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov ebx, dword ptr [acc_y]
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr dword ptr [acc_x], 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        neg dword ptr [TextureRasterScratch4B8]
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    L_211:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        sbb esi, ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_22a
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-    L_22a:
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-        dec ecx
-        jne L_211
-        pop ebp
-    span_done:
-    }
+    #include "texture_line_span_lit.inc"
 }
 
 // Fixed-slot bindings carried from 00620100.cpp
@@ -6500,242 +3535,7 @@ void __cdecl draw_span_coast(EdgeScan *left, EdgeScan *right) {
     int x_step;
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd products, jae carry stepping, EBP as the row step.
-    __asm {
-        push esi
-        push edi
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipLeft]
-        jle L_310
-        mov ecx, dword ptr [start_row]
-        cmp ecx, dword ptr [TextureRasterClipRight]
-        jge L_310
-        sub ebx, ecx
-        jle L_310
-        shl ebx, 0x10
-        mov eax, dword ptr [TextureRasterLightStepB]
-        sub eax, dword ptr [TextureRasterLightAccumB]
-        shl eax, 0x8
-        idiv ebx
-        mov word ptr [TextureRasterLightPackA], ax
-        mov eax, dword ptr [end_y]
-        sub eax, dword ptr [acc_y]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [y_step], eax
-        mov ecx, 0x1
-        and eax, eax
-        jns L_6b
-        neg ecx
-        test eax, 0xffff
-        je L_6b
-        add eax, 0x10000
-    L_6b:
-        mov dword ptr [y_sign], ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov dword ptr [y_whole], ecx
-        sar eax, 1
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [end_x]
-        sub eax, dword ptr [acc_x]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [x_step], eax
-        mov ecx, dword ptr [TextureRowPitchScratch]
-        and eax, eax
-        jns L_a9
-        neg ecx
-        test eax, 0xffff
-        je L_a9
-        add eax, 0x10000
-    L_a9:
-        mov dword ptr [TextureRasterSignedPitch], ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul dword ptr [TextureRowPitchScratch]
-        mov dword ptr [x_whole], eax
-        sar ecx, 1
-        add ecx, dword ptr [acc_x]
-        mov dword ptr [acc_x], ecx
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipRight]
-        jl L_d6
-        mov ebx, dword ptr [TextureRasterClipRight]
-    L_d6:
-        mov edi, dword ptr [start_row]
-        cmp edi, dword ptr [TextureRasterClipLeft]
-        jge L_12c
-        sub edi, dword ptr [TextureRasterClipLeft]
-        neg edi
-        mov eax, dword ptr [y_step]
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [x_step]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_x]
-        mov dword ptr [acc_x], eax
-        xor eax, eax
-        mov ax, word ptr [TextureRasterLightPackA]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [TextureRasterLightAccumB]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        mov edi, dword ptr [TextureRasterClipLeft]
-        mov dword ptr [start_row], edi
-    L_12c:
-        sub ebx, edi
-        mov ecx, ebx
-        xor eax, eax
-        mov ax, word ptr [acc_x+2]
-        mov dx, word ptr [TextureRowPitchScratch]
-        imul dx
-        xor esi, esi
-        mov si, word ptr [acc_y+2]
-        add esi, eax
-        mov dword ptr [TextureRasterShadeCursor], esi
-        add esi, dword ptr [TextureRasterScratch544]
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        add eax, dword ptr [TextureRasterScratch554]
-        mov dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterRowOffset]
-        imul dword ptr [TextureRasterBufferStride]
-        add eax, dword ptr [start_row]
-        add eax, dword ptr [TextureRasterPixelBase]
-        mov edi, eax
-        cmp dword ptr [TextureRasterSignedPitch], 0x0
-        jge L_189
-        neg dword ptr [x_step]
-        not dword ptr [acc_x]
-    L_189:
-        cmp dword ptr [y_sign], 0x0
-        jl L_25e
-        mov ebx, dword ptr [acc_y]
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr bx, 1
-        mov edx, dword ptr [y_step]
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-    L_1e6:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae L_1f6
-        inc dword ptr [TextureRasterShadeCursor]
-        inc esi
-    L_1f6:
-        add dword ptr [TextureRasterShadeCursor], ebp
-        add esi, ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_223
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    L_223:
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne L_1e6
-        pop ebp
-        jmp L_310
-    L_25e:
-        mov edx, dword ptr [y_step]
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov ebx, dword ptr [acc_y]
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr dword ptr [acc_x], 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        neg dword ptr [TextureRasterScratch4B8]
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    L_29d:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae L_2ad
-        inc esi
-        inc dword ptr [TextureRasterShadeCursor]
-    L_2ad:
-        sub esi, ebp
-        sub dword ptr [TextureRasterShadeCursor], ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_2da
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    L_2da:
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne L_29d
-        pop ebp
-    L_310:
-        pop edi
-        pop esi
-    }
+    #include "texture_line_shade.inc"
 }
 
 // Fixed-slot bindings carried from 00620640.cpp
@@ -6769,291 +3569,7 @@ void __cdecl draw_span_coast_lookup(EdgeScan *left, EdgeScan *right) {
     int x_step;
     int x_whole;
     // Hand-written assembly: and/jns sign tests, shrd products, jae carry stepping, EBP as the row step.
-    __asm {
-        push esi
-        push edi
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipLeft]
-        jle L_383
-        mov ecx, dword ptr [start_row]
-        cmp ecx, dword ptr [TextureRasterClipRight]
-        jge L_383
-        sub ebx, ecx
-        jle L_383
-        shl ebx, 0x10
-        mov eax, dword ptr [TextureRasterLightStepB]
-        sub eax, dword ptr [TextureRasterLightAccumB]
-        shl eax, 0x8
-        idiv ebx
-        mov word ptr [TextureRasterLightPackA], ax
-        mov eax, dword ptr [end_y]
-        sub eax, dword ptr [acc_y]
-        shl eax, 0x8
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [y_step], eax
-        mov ecx, 0x1
-        and eax, eax
-        jns L_6e
-        neg ecx
-        test eax, 0xffff
-        je L_6e
-        add eax, 0x10000
-    L_6e:
-        mov dword ptr [y_sign], ecx
-        mov ecx, eax
-        sar ecx, 0x10
-        mov dword ptr [y_whole], ecx
-        sar eax, 1
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [end_x]
-        sub eax, dword ptr [acc_x]
-        mov edx, eax
-        sar edx, 0x10
-        shl eax, 0x10
-        idiv ebx
-        mov dword ptr [x_step], eax
-        mov ecx, dword ptr [TextureRowPitchScratch]
-        and eax, eax
-        jns L_ac
-        neg ecx
-        test eax, 0xffff
-        je L_ac
-        add eax, 0x10000
-    L_ac:
-        mov dword ptr [TextureRasterSignedPitch], ecx
-        mov ecx, eax
-        sar eax, 0x10
-        imul dword ptr [TextureRowPitchScratch]
-        mov dword ptr [x_whole], eax
-        sar ecx, 1
-        add ecx, dword ptr [acc_x]
-        mov dword ptr [acc_x], ecx
-        mov ebx, dword ptr [end_row]
-        cmp ebx, dword ptr [TextureRasterClipRight]
-        jl L_d9
-        mov ebx, dword ptr [TextureRasterClipRight]
-    L_d9:
-        mov edi, dword ptr [start_row]
-        cmp edi, dword ptr [TextureRasterClipLeft]
-        jge L_12f
-        sub edi, dword ptr [TextureRasterClipLeft]
-        neg edi
-        mov eax, dword ptr [y_step]
-        shl edi, 0x10
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_y]
-        mov dword ptr [acc_y], eax
-        mov eax, dword ptr [x_step]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [acc_x]
-        mov dword ptr [acc_x], eax
-        xor eax, eax
-        mov ax, word ptr [TextureRasterLightPackA]
-        imul edi
-        shrd eax, edx, 0x10
-        add eax, dword ptr [TextureRasterLightAccumB]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        mov edi, dword ptr [TextureRasterClipLeft]
-        mov dword ptr [start_row], edi
-    L_12f:
-        sub ebx, edi
-        mov ecx, ebx
-        xor eax, eax
-        mov ax, word ptr [acc_x+2]
-        mov dx, word ptr [TextureRowPitchScratch]
-        imul dx
-        xor esi, esi
-        mov si, word ptr [acc_y+2]
-        add esi, eax
-        mov dword ptr [TextureRasterShadeCursor], esi
-        add esi, dword ptr [TextureRasterScratch544]
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        add eax, dword ptr [TextureRasterScratch554]
-        mov dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterRowOffset]
-        imul dword ptr [TextureRasterBufferStride]
-        add eax, dword ptr [start_row]
-        add eax, dword ptr [TextureRasterPixelBase]
-        mov edi, eax
-        cmp dword ptr [TextureRasterSignedPitch], 0x0
-        jge L_18c
-        neg dword ptr [x_step]
-        not dword ptr [acc_x]
-    L_18c:
-        cmp dword ptr [y_sign], 0x0
-        jl L_299
-        mov ebx, dword ptr [acc_y]
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr bx, 1
-        mov edx, dword ptr [y_step]
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae L_1d4
-        add ebx, 0x100
-    L_1d4:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je L_1e4
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    L_1e4:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-    L_203:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae L_213
-        inc dword ptr [TextureRasterShadeCursor]
-        inc esi
-    L_213:
-        add dword ptr [TextureRasterShadeCursor], ebp
-        add esi, ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_240
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    L_240:
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae L_251
-        add ebx, 0x100
-    L_251:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je L_26d
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-    L_26d:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne L_203
-        pop ebp
-        jmp L_383
-    L_299:
-        mov edx, dword ptr [y_step]
-        neg edx
-        shl edx, 0x10
-        mov dx, word ptr [x_step]
-        shr dx, 1
-        mov ebx, dword ptr [acc_y]
-        not ebx
-        shl ebx, 0x10
-        mov bx, word ptr [acc_x]
-        shr dword ptr [acc_x], 1
-        mov eax, dword ptr [y_whole]
-        add eax, dword ptr [x_whole]
-        mov dword ptr [TextureRasterScratch4B8], eax
-        neg dword ptr [TextureRasterScratch4B8]
-        push ebp
-        mov ebp, dword ptr [TextureRasterScratch4B8]
-        dec edi
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae L_2e1
-        add ebx, 0x100
-    L_2e1:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je L_2f1
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        shr eax, 0x8
-    L_2f1:
-        pop ebx
-    L_2f2:
-        mov ah, byte ptr [esi]
-        inc edi
-        add ah, al
-        add ebx, edx
-        jae L_302
-        inc esi
-        inc dword ptr [TextureRasterShadeCursor]
-    L_302:
-        sub esi, ebp
-        sub dword ptr [TextureRasterShadeCursor], ebp
-        mov byte ptr [edi], ah
-        test bh, 0x80
-        je L_32f
-        and bh, 0x7f
-        add esi, dword ptr [TextureRasterSignedPitch]
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterSignedPitch]
-        add dword ptr [TextureRasterShadeCursor], eax
-        mov eax, dword ptr [TextureRasterScratch4D8]
-    L_32f:
-        push ebx
-        mov ebx, dword ptr [TextureRasterScratch55C]
-        add bl, byte ptr [esi]
-        jae L_340
-        add ebx, 0x100
-    L_340:
-        mov ebx, dword ptr [ebx]
-        xor eax, eax
-        and ebx, ebx
-        je L_35c
-        mov eax, dword ptr [TextureRasterLightAccumB]
-        add ax, word ptr [TextureRasterLightPackA]
-        mov dword ptr [TextureRasterLightAccumB], eax
-        shr eax, 0x8
-    L_35c:
-        pop ebx
-        mov dword ptr [TextureRasterScratch4D8], eax
-        mov eax, dword ptr [TextureRasterShadeCursor]
-        movzx eax, byte ptr [eax]
-        shl eax, 0x2
-        add eax, dword ptr [TextureRasterScratch550]
-        mov eax, dword ptr [eax]
-        add eax, dword ptr [TextureRasterScratch4D8]
-        dec ecx
-        jne L_2f2
-        pop ebp
-    L_383:
-        pop edi
-        pop esi
-    }
+    #include "texture_line_keyed_shade_span.inc"
 }
 
 // Fixed-slot bindings carried from 00620a10.cpp
@@ -7098,7 +3614,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
     cache->next_record_ = 0;
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
     TextureRowPitchScratch = iWidth_;
@@ -7159,27 +3675,15 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -7209,25 +3713,14 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -7235,81 +3728,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed span with
                                 // adc carry stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_df9
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_df9:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_e45
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_e45:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                dec edi
-                            K_eb1:
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                cmp al, ah
-                                je K_eba
-                                mov byte ptr [edi], al
-                            K_eba:
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                sub ecx, 0x10000
-                                jns K_eb1
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_keyed.inc"
                             }
                             if (done) {
                                 break;
@@ -7338,185 +3757,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
                                 // pitch stepping, adc/sbb row carry and its
                                 // own ESI/EDI saves; the destination scales the
                                 // row address by the stride again, as shipped.
-                                __asm {
-                                    push esi
-                                    push edi
-                                    mov ebx, dword ptr [rx]
-                                    cmp ebx, dword ptr [TextureRasterClipLeft]
-                                    jle K_1198
-                                    mov ecx, dword ptr [x]
-                                    cmp ecx, dword ptr [TextureRasterClipRight]
-                                    jge K_1198
-                                    sub ebx, ecx
-                                    jle K_1198
-                                    shl ebx, 0x10
-                                    mov eax, dword ptr [ru]
-                                    sub eax, dword ptr [u]
-                                    mov edx, eax
-                                    sar edx, 0x10
-                                    shl eax, 0x10
-                                    idiv ebx
-                                    mov dword ptr [du], eax
-                                    mov ecx, 0x1
-                                    and eax, eax
-                                    jns K_fa0
-                                    neg ecx
-                                    test eax, 0xffff
-                                    je K_fa0
-                                    add eax, 0x10000
-                                K_fa0:
-                                    mov dword ptr [u_dir], ecx
-                                    mov ecx, eax
-                                    sar ecx, 0x10
-                                    mov dword ptr [du_whole], ecx
-                                    sar eax, 1
-                                    add eax, dword ptr [u]
-                                    mov dword ptr [u], eax
-                                    mov eax, dword ptr [rv]
-                                    sub eax, dword ptr [v]
-                                    mov edx, eax
-                                    sar edx, 0x10
-                                    shl eax, 0x10
-                                    idiv ebx
-                                    mov dword ptr [dv], eax
-                                    mov ecx, dword ptr [TextureRowPitchScratch]
-                                    and eax, eax
-                                    jns K_fe7
-                                    neg ecx
-                                    test eax, 0xffff
-                                    je K_fe7
-                                    add eax, 0x10000
-                                K_fe7:
-                                    mov dword ptr [TextureRasterSignedPitch], ecx
-                                    mov ecx, eax
-                                    sar eax, 0x10
-                                    imul dword ptr [TextureRowPitchScratch]
-                                    mov dword ptr [dv_step], eax
-                                    sar ecx, 1
-                                    add ecx, dword ptr [v]
-                                    mov dword ptr [v], ecx
-                                    mov ebx, dword ptr [rx]
-                                    cmp ebx, dword ptr [TextureRasterClipRight]
-                                    jl K_101a
-                                    mov ebx, dword ptr [TextureRasterClipRight]
-                                K_101a:
-                                    mov edi, dword ptr [x]
-                                    cmp edi, dword ptr [TextureRasterClipLeft]
-                                    jge K_105d
-                                    sub edi, dword ptr [TextureRasterClipLeft]
-                                    neg edi
-                                    mov eax, dword ptr [du]
-                                    shl edi, 0x10
-                                    imul edi
-                                    shrd eax, edx, 0x10
-                                    add eax, dword ptr [u]
-                                    mov dword ptr [u], eax
-                                    mov eax, dword ptr [dv]
-                                    imul edi
-                                    shrd eax, edx, 0x10
-                                    add eax, dword ptr [v]
-                                    mov dword ptr [v], eax
-                                    mov edi, dword ptr [TextureRasterClipLeft]
-                                    mov dword ptr [x], edi
-                                K_105d:
-                                    sub ebx, edi
-                                    mov ecx, ebx
-                                    add dword ptr [v], 0x8000
-                                    xor eax, eax
-                                    mov ax, word ptr [v+2]
-                                    mov dx, word ptr [TextureRowPitchScratch]
-                                    imul dx
-                                    add dword ptr [u], 0x8000
-                                    xor esi, esi
-                                    mov si, word ptr [u+2]
-                                    add esi, eax
-                                    add esi, dword ptr [TextureRasterScratch544]
-                                    mov eax, dword ptr [TextureRasterRowOffset]
-                                    imul dword ptr [TextureRasterBufferStride]
-                                    add eax, dword ptr [x]
-                                    add eax, dword ptr [TextureRasterPixelBase]
-                                    mov edi, eax
-                                    cmp dword ptr [TextureRasterSignedPitch], 0x0
-                                    jge K_10b5
-                                    neg dword ptr [dv]
-                                    not dword ptr [v]
-                                K_10b5:
-                                    cmp dword ptr [u_dir], 0x0
-                                    jl K_1127
-                                    mov ebx, dword ptr [u]
-                                    shl ebx, 0x10
-                                    mov bx, word ptr [v]
-                                    shr bx, 1
-                                    mov edx, dword ptr [du]
-                                    shl edx, 0x10
-                                    mov dx, word ptr [dv]
-                                    shr dx, 1
-                                    mov dword ptr [TextureRasterPackedStep], edx
-                                    mov eax, dword ptr [du_whole]
-                                    add eax, dword ptr [dv_step]
-                                    mov dword ptr [TextureRasterScratch4B8], eax
-                                    mov ah, byte ptr [TextureRasterLightThreshold]
-                                    push ebp
-                                    mov ebp, dword ptr [TextureRasterScratch4B8]
-                                K_1102:
-                                    mov al, byte ptr [esi]
-                                    cmp al, ah
-                                    je K_110a
-                                    mov byte ptr [edi], al
-                                K_110a:
-                                    add ebx, dword ptr [TextureRasterPackedStep]
-                                    adc esi, ebp
-                                    test bh, 0x80
-                                    je K_1120
-                                    add esi, dword ptr [TextureRasterSignedPitch]
-                                    and bh, 0x7f
-                                K_1120:
-                                    inc edi
-                                    dec ecx
-                                    jne K_1102
-                                    pop ebp
-                                    jmp K_1198
-                                K_1127:
-                                    mov edx, dword ptr [du]
-                                    neg edx
-                                    shl edx, 0x10
-                                    mov dx, word ptr [dv]
-                                    shr dx, 1
-                                    mov dword ptr [TextureRasterPackedStep], edx
-                                    mov ebx, dword ptr [u]
-                                    not ebx
-                                    shl ebx, 0x10
-                                    mov bx, word ptr [v]
-                                    shr dword ptr [v], 1
-                                    mov eax, dword ptr [du_whole]
-                                    add eax, dword ptr [dv_step]
-                                    mov dword ptr [TextureRasterScratch4B8], eax
-                                    neg dword ptr [TextureRasterScratch4B8]
-                                    mov ah, byte ptr [TextureRasterLightThreshold]
-                                    push ebp
-                                    mov ebp, dword ptr [TextureRasterScratch4B8]
-                                K_1175:
-                                    mov al, byte ptr [esi]
-                                    cmp al, ah
-                                    je K_117d
-                                    mov byte ptr [edi], al
-                                K_117d:
-                                    add ebx, dword ptr [TextureRasterPackedStep]
-                                    sbb esi, ebp
-                                    test bh, 0x80
-                                    je K_1193
-                                    add esi, dword ptr [TextureRasterSignedPitch]
-                                    and bh, 0x7f
-                                K_1193:
-                                    inc edi
-                                    dec ecx
-                                    jne K_1175
-                                    pop ebp
-                                K_1198:
-                                    pop edi
-                                    pop esi
-                                row_done:
-                                }
+                                #include "texture_line_keyed_row.inc"
                             }
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge(&left, left.id)) {
@@ -7546,7 +3787,7 @@ void Texture::draw_flat_cached(Buffer *buffer, Vert *vertices, int count, Vert *
     if (needs_clip == 0) {
         cache->flags_ = 1;
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 int __cdecl setup_edge_gouraud_cached(EdgeScan *edge, int index, TextureStore *cache);
@@ -7572,7 +3813,7 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
@@ -7633,30 +3874,18 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -7687,30 +3916,16 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -7718,94 +3933,7 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed lit span
                                 // with adc carry stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_170a
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_170a:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_176f
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_176f:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                                sub cx, word ptr [TextureRasterLightPackA]
-                                dec edi
-                            K_17f6:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                cmp al, ah
-                                je K_1810
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_1810:
-                                sub ecx, 0x10000
-                                jns K_17f6
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_keyed_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -7820,7 +3948,7 @@ void Texture::draw_trans_cached(Buffer *buffer, Vert *vertices, int *zvals, int 
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     if (needs_clip == 0) {
         cache->flags_ = 0;
     }
@@ -7860,7 +3988,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterVertexCount = count;
     TextureRasterEdgeVerticesA = uv;
@@ -7922,30 +4050,18 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -7976,30 +4092,16 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -8007,94 +4109,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed lit span
                                 // with adc carry stepping.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_170a
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_170a:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_176f
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_176f:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                                sub cx, word ptr [TextureRasterLightPackA]
-                                dec edi
-                            K_17f6:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                cmp al, ah
-                                je K_1810
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_1810:
-                                sub ecx, 0x10000
-                                jns K_17f6
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_keyed_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -8124,192 +4139,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
                                 // Hand-written assembly: idiv slopes, signed
                                 // texture pitch stepping and adc/sbb row carry
                                 // in two mirrored span loops.
-                                __asm {
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipLeft]
-                        jle row_done
-                        mov ecx, dword ptr [x]
-                        cmp ecx, dword ptr [TextureRasterClipRight]
-                        jge row_done
-                        sub ebx, ecx
-                        jle row_done
-                        shl ebx, 0x10
-                        mov eax, dword ptr [TextureRasterLightStepB]
-                        sub eax, dword ptr [TextureRasterLightAccumB]
-                        shl eax, 0x8
-                        idiv ebx
-                        mov word ptr [TextureRasterLightPackA], ax
-                        mov eax, dword ptr [ru]
-                        sub eax, dword ptr [u]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [du], eax
-                        mov ecx, 0x1
-                        and eax, eax
-                        jns K_bd77
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bd77
-                        add eax, 0x10000
-                    K_bd77:
-                        mov dword ptr [u_dir], ecx
-                        mov ecx, eax
-                        sar ecx, 0x10
-                        mov dword ptr [du_whole], ecx
-                        sar eax, 1
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [rv]
-                        sub eax, dword ptr [v]
-                        mov edx, eax
-                        sar edx, 0x10
-                        shl eax, 0x10
-                        idiv ebx
-                        mov dword ptr [dv], eax
-                        mov ecx, dword ptr [TextureRowPitchScratch]
-                        and eax, eax
-                        jns K_bdbe
-                        neg ecx
-                        test eax, 0xffff
-                        je K_bdbe
-                        add eax, 0x10000
-                    K_bdbe:
-                        mov dword ptr [TextureRasterSignedPitch], ecx
-                        mov ecx, eax
-                        sar eax, 0x10
-                        imul dword ptr [TextureRowPitchScratch]
-                        mov dword ptr [dv_step], eax
-                        sar ecx, 1
-                        add ecx, dword ptr [v]
-                        mov dword ptr [v], ecx
-                        mov ebx, dword ptr [rx]
-                        cmp ebx, dword ptr [TextureRasterClipRight]
-                        jl K_bdee
-                        mov ebx, dword ptr [TextureRasterClipRight]
-                    K_bdee:
-                        mov edi, dword ptr [x]
-                        cmp edi, dword ptr [TextureRasterClipLeft]
-                        jge K_be4a
-                        sub edi, dword ptr [TextureRasterClipLeft]
-                        neg edi
-                        mov eax, dword ptr [du]
-                        shl edi, 0x10
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [u]
-                        mov dword ptr [u], eax
-                        mov eax, dword ptr [dv]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [v]
-                        mov dword ptr [v], eax
-                        xor eax, eax
-                        mov ax, word ptr [TextureRasterLightPackA]
-                        imul edi
-                        shrd eax, edx, 0x10
-                        add eax, dword ptr [TextureRasterLightAccumB]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        mov edi, dword ptr [TextureRasterClipLeft]
-                        mov dword ptr [x], edi
-                    K_be4a:
-                        sub ebx, edi
-                        mov ecx, ebx
-                        xor eax, eax
-                        mov ax, word ptr [v+2]
-                        mov dx, word ptr [TextureRowPitchScratch]
-                        imul dx
-                        xor esi, esi
-                        mov si, word ptr [u+2]
-                        add esi, eax
-                        add esi, dword ptr [TextureRasterScratch544]
-                        mov edi, dword ptr [TextureRasterRowOffset]
-                        add edi, dword ptr [x]
-                        cmp dword ptr [TextureRasterSignedPitch], 0x0
-                        jge K_be87
-                        neg dword ptr [dv]
-                        not dword ptr [v]
-                    K_be87:
-                        cmp dword ptr [u_dir], 0x0
-                        jl K_bf04
-                        mov ebx, dword ptr [u]
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr bx, 1
-                        mov edx, dword ptr [du]
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bed1:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        adc esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_beea
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_beea:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bed1
-                        pop ebp
-                        jmp row_done
-                    K_bf04:
-                        mov edx, dword ptr [du]
-                        neg edx
-                        shl edx, 0x10
-                        mov dx, word ptr [dv]
-                        shr dx, 1
-                        mov ebx, dword ptr [u]
-                        not ebx
-                        shl ebx, 0x10
-                        mov bx, word ptr [v]
-                        shr dword ptr [v], 1
-                        mov eax, dword ptr [du_whole]
-                        add eax, dword ptr [dv_step]
-                        mov dword ptr [TextureRasterScratch4B8], eax
-                        neg dword ptr [TextureRasterScratch4B8]
-                        push ebp
-                        mov ebp, dword ptr [TextureRasterScratch4B8]
-                        dec edi
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        shr eax, 0x8
-                    K_bf4f:
-                        mov ah, byte ptr [esi]
-                        inc edi
-                        add ah, al
-                        add ebx, edx
-                        sbb esi, ebp
-                        mov byte ptr [edi], ah
-                        test bh, 0x80
-                        je K_bf68
-                        and bh, 0x7f
-                        add esi, dword ptr [TextureRasterSignedPitch]
-                    K_bf68:
-                        mov eax, dword ptr [TextureRasterLightAccumB]
-                        add ax, word ptr [TextureRasterLightPackA]
-                        mov dword ptr [TextureRasterLightAccumB], eax
-                        shr eax, 0x8
-                        dec ecx
-                        jne K_bf4f
-                        pop ebp
-                                row_done:
-                                }
+                                #include "texture_line_lit.inc"
                             }
                             if (--left.counter == 0) {
                                 if (!Texture::setup_edge_gouraud(&left, left.id)) {
@@ -8336,7 +4166,7 @@ void Texture::draw_cached_lit(Buffer *buffer, Vert *vertices, int *zvals,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     if (needs_clip == 0) {
         cache->flags_ = 0;
     }
@@ -8363,7 +4193,7 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
     cache->next_record_ = 0;
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterZValues = zvals;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch550 = remap;
@@ -8425,30 +4255,18 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -8479,30 +4297,16 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -8511,106 +4315,7 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
                                 // Hand-written assembly: span with adc carry
                                 // stepping that remaps the shade texel and adds
                                 // the light.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_2694
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_2694:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_26f9
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_26f9:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_2772:
-                                mov ah, byte ptr [ebx]
-                                push edx
-                                push ecx
-                                mov ecx, dword ptr [TextureRasterScratch554]
-                                mov cx, bx
-                                xor edx, edx
-                                mov dl, byte ptr [ecx]
-                                pop ecx
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_279e
-                                cmp dl, 0x1
-                                je K_279a
-                                mov ah, dl
-                                sub ah, ch
-                            K_279a:
-                                add ah, ch
-                                mov byte ptr [edi], ah
-                            K_279e:
-                                pop edx
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                inc edi
-                                sub ecx, 0x10000
-                                jns K_2772
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_mask_lit.inc"
                             }
                             if (done) {
                                 break;
@@ -8627,7 +4332,7 @@ void Texture::draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     if (needs_clip == 0) {
         cache->flags_ = 0;
     }
@@ -8654,7 +4359,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = threshold;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
@@ -8717,30 +4422,18 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -8771,30 +4464,16 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -8802,94 +4481,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: lit span with adc carry
                                 // stepping that draws only below the threshold.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_2c53
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_2c53:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_2cb8
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_2cb8:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov ebx, dword ptr [TextureRasterScratch544]
-                                mov bh, byte ptr [TextureRasterVAccumulator+2]
-                                add bl, byte ptr [TextureRasterUAccumulator+2]
-                                mov edi, dword ptr [TextureRasterRowOffset]
-                                add edi, dword ptr [TextureRasterSpanRight]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edx, dword ptr [TextureRasterUAccumulator]
-                                shl edx, 0x10
-                                mov dh, byte ptr [TextureRasterScratch4C8+2]
-                                mov dl, byte ptr [TextureRasterScratch4E4+2]
-                                mov esi, dword ptr [TextureRasterScratch4E4]
-                                shl esi, 0x10
-                                mov eax, ecx
-                                mov ecx, dword ptr [TextureRasterScratch4C8]
-                                shl ecx, 0x10
-                                mov cx, ax
-                                mov eax, dword ptr [TextureRasterVAccumulator]
-                                shl eax, 0x10
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov ebp, ecx
-                                xor bp, bp
-                                shl ecx, 0x10
-                                sub ecx, 0x10000
-                                mov cx, word ptr [TextureRasterScratch498]
-                                sub cx, word ptr [TextureRasterLightPackA]
-                                dec edi
-                            K_2d3f:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx]
-                                inc edi
-                                add edx, esi
-                                adc bl, dl
-                                add eax, ebp
-                                adc bh, dh
-                                cmp ch, ah
-                                jge K_2d59
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_2d59:
-                                sub ecx, 0x10000
-                                jns K_2d3f
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_page_lit_below_key.inc"
                             }
                             if (done) {
                                 break;
@@ -8905,7 +4497,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     if (needs_clip == 0) {
         cache->flags_ = 0;
     }
@@ -8932,7 +4524,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch494 = (unsigned char)fill_color;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterVertexCount = count;
@@ -8989,30 +4581,18 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -9043,30 +4623,16 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -9075,130 +4641,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
                                 // Hand-written assembly: color-keyed ESP-counter
                                 // span; odd Dither rows draw lit texels, even
                                 // rows write the fill color.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_31db
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_31db:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_3240
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_3240:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                test dword ptr [TextureRasterDither], 0x1
-                                je K_333f
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_3310:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_3320
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_3320:
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_3310
-                                jmp K_3369
-                            K_333f:
-                                mov cl, byte ptr [TextureRasterScratch494]
-                            K_3345:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_3353
-                                mov byte ptr [edi], cl
-                            K_3353:
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_3345
-                            K_3369:
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_keyed_lit_or_flat.inc"
                             }
                             if (done) {
                                 break;
@@ -9214,7 +4657,7 @@ void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
     return;
 }
 
@@ -9245,7 +4688,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
     TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterScratch494 = (unsigned char)fill_color;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
     TextureRasterVertexCount = count;
@@ -9301,30 +4744,18 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -9355,30 +4786,16 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -9387,117 +4804,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 // Hand-written assembly: ESP-counter span; odd
                                 // Dither rows draw lit texels, even rows write
                                 // the fill color.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_37eb
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_37eb:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_3850
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_3850:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                test dword ptr [TextureRasterDither], 0x1
-                                jne K_387d
-                                mov ah, byte ptr [TextureRasterScratch494]
-                            K_3872:
-                                mov byte ptr [edi], ah
-                                inc edi
-                                dec ecx
-                                jne K_3872
-                                jmp span_done
-                            K_387d:
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_392b:
-                                add al, ch
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                mov byte ptr [edi], al
-                                add cx, word ptr [TextureRasterLightPackA]
-                                mov al, byte ptr [ebx + esi]
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                sub esp, 0x10000
-                                jns K_392b
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_lit_or_flat.inc"
                             }
                             if (done) {
                                 break;
@@ -9513,7 +4820,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x006239B0 ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@HPAUVert@@H@Z 0x006239B0-0x006239D3 BYTE_EXACT
@@ -9565,7 +4872,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     }
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch494 = (unsigned char)color;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterScratch544 = pixels_;
@@ -9621,27 +4928,15 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dv;
                     int du;
                     if (span > 0) {
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(3)
-                        }
+                        #include "texture_slope.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -9671,144 +4966,21 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmulp st(2), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                }
+                                #include "texture_step.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(3)
-                                }
+                                #include "texture_slope.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipTop) {
                                 // Hand-written assembly: color-keyed span with ESP as the packed counter; Dither parity picks texel copy or the fill color.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_right
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_right:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_left
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_left:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                test dword ptr [TextureRasterDither], 0x1
-                                je K_3ebf
-                                mov al, byte ptr [ebx + esi]
-                            K_3e99:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_3ea7
-                                mov byte ptr [edi], al
-                            K_3ea7:
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_3e99
-                                jmp K_3eec
-                            K_3ebf:
-                                mov cl, byte ptr [TextureRasterScratch494]
-                                mov al, byte ptr [ebx + esi]
-                            K_3ec8:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp al, ah
-                                je K_3ed6
-                                mov byte ptr [edi], cl
-                            K_3ed6:
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_3ec8
-                            K_3eec:
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_keyed_or_flat.inc"
                             }
                             if (done) {
                                 break;
@@ -9824,7 +4996,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 // ORIGINAL: 0x00623F50 sub_623f50 0x00623F50-0x00623F7D BYTE_EXACT
@@ -9890,7 +5062,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
         coast != 0) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch494 = (unsigned char)fill_color;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterZValues = zvals;
@@ -9947,30 +5119,18 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -10001,30 +5161,16 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -10033,154 +5179,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
                                 // Hand-written assembly: ESP-counter span; odd
                                 // Dither rows remap and light the coast texel,
                                 // even rows write the fill color.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_43e8
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_43e8:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_444d
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_444d:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                sub esi, dword ptr [TextureRasterScratch544]
-                                mov edi, dword ptr [TextureRasterScratch554]
-                                add edi, esi
-                                mov dword ptr [TextureRasterShadeCursor], edi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                test dword ptr [TextureRasterDither], 0x1
-                                je K_4588
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_452b:
-                                mov dword ptr [TextureRasterScratch4A4], edx
-                                mov edx, dword ptr [TextureRasterShadeCursor]
-                                add edx, esi
-                                mov dl, byte ptr [edx]
-                                and edx, 0xff
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_455b
-                                cmp dl, 0x1
-                                je K_4557
-                                mov al, dl
-                                sub al, ch
-                            K_4557:
-                                add al, ch
-                                mov byte ptr [edi], al
-                            K_455b:
-                                mov edx, dword ptr [TextureRasterScratch4A4]
-                                add cx, word ptr [TextureRasterLightPackA]
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_452b
-                                jmp K_45d7
-                            K_4588:
-                                mov cl, byte ptr [TextureRasterScratch494]
-                            K_458e:
-                                mov dword ptr [TextureRasterScratch4A4], edx
-                                mov edx, dword ptr [TextureRasterShadeCursor]
-                                add edx, esi
-                                mov dl, byte ptr [edx]
-                                and edx, 0xff
-                                add edx, dword ptr [TextureRasterScratch550]
-                                mov dl, byte ptr [edx]
-                                cmp dl, 0x0
-                                je K_45b3
-                                mov byte ptr [edi], cl
-                            K_45b3:
-                                mov edx, dword ptr [TextureRasterScratch4A4]
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_458e
-                            K_45d7:
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_mask_lit_or_flat.inc"
                             }
                             if (done) {
                                 break;
@@ -10198,7 +5197,7 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 /*
@@ -10316,7 +5315,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
     TextureRasterPixelBase = buffer->get_data();
     TextureRasterLightThreshold = cutoff;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
-    __asm finit
+    #include "fpu_reset.inc"
     TextureRasterScratch494 = (unsigned char)fillColor;
     TextureRasterEdgeVerticesB = vertices;
     TextureRasterEdgeVerticesA = uv;
@@ -10375,30 +5374,18 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
-                    __asm {
-                        fstcw control
-                        mov ax, control
-                        and ax, 0xfcff
-                        or ax, 0xc00
-                        mov control, ax
-                        fldcw control
-                        fld1
-                    }
+                    #include "texture_fpu_start.inc"
                     int span = (right.accumC - left.accumC) << 16;
                     int dd;
                     int dv;
                     int du;
                     if (span > 0) {
                         dd = right.accumD - left.accumD;
-                        __asm fild dd
+                        #include "texture_load_dd.inc"
                         dv = right.accumB - left.accumB;
-                        __asm fild dv
+                        #include "texture_load_dv.inc"
                         du = right.accumA - left.accumA;
-                        __asm {
-                            fild du
-                            fild span
-                            fdivr st, st(4)
-                        }
+                        #include "texture_slope_lit.inc"
                     }
                     if (TextureRasterRowOffset < TextureRasterClipBottom) {
                         int done = 0;
@@ -10429,30 +5416,16 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                             if (span > 0) {
                                 // Hand-written assembly: scale the row slopes
                                 // and store them with FISTP.
-                                __asm {
-                                    fmul st(1), st
-                                    fmul st(2), st
-                                    fmulp st(3), st
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4E4.dword
-                                    fmul TextureRasterScale65536
-                                    fistp TextureRasterScratch4C8.dword
-                                    fmul TextureRasterScale256
-                                    fistp TextureRasterLightPackA.low_word
-                                }
+                                #include "texture_step_lit.inc"
                             }
                             span = (right.accumC - left.accumC) << 16;
                             if (span > 0) {
                                 dd = right.accumD - left.accumD;
-                                __asm fild dd
+                                #include "texture_load_dd.inc"
                                 dv = right.accumB - left.accumB;
-                                __asm fild dv
+                                #include "texture_load_dv.inc"
                                 du = right.accumA - left.accumA;
-                                __asm {
-                                    fild du
-                                    fild span
-                                    fdivr st, st(4)
-                                }
+                                #include "texture_slope_lit.inc"
                             }
                             if (TextureRasterRowOffset >= TextureRasterClipBottom) {
                                 break;
@@ -10461,126 +5434,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
                                 // Hand-written assembly: ESP-counter span; odd
                                 // Dither rows draw lit texels below the cutoff,
                                 // even rows write the fill color.
-                                __asm {
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                mov ecx, dword ptr [TextureRasterSpanRight]
-                                cmp ebx, dword ptr [TextureRasterClipLeft]
-                                jle span_done
-                                cmp ecx, dword ptr [TextureRasterClipRight]
-                                jge span_done
-                                sub ebx, ecx
-                                jle span_done
-                                shl ebx, 0x10
-                                mov ebx, dword ptr [TextureRasterSpanLeft]
-                                cmp ebx, dword ptr [TextureRasterClipRight]
-                                jl K_4a89
-                                mov ebx, dword ptr [TextureRasterClipRight]
-                            K_4a89:
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                cmp edi, dword ptr [TextureRasterClipLeft]
-                                jge K_4aee
-                                sub edi, dword ptr [TextureRasterClipLeft]
-                                neg edi
-                                mov eax, dword ptr [TextureRasterScratch4E4]
-                                shl edi, 0x10
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add eax, dword ptr [TextureRasterUAccumulator]
-                                mov dword ptr [TextureRasterUAccumulator], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                imul edi
-                                shrd eax, edx, 0x10
-                                add dword ptr [TextureRasterVAccumulator], eax
-                                xor eax, eax
-                                mov ax, word ptr [TextureRasterLightPackA]
-                                imul edi
-                                shrd eax, edx, 0x8
-                                add eax, dword ptr [TextureRasterScratch498]
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov edi, dword ptr [TextureRasterClipLeft]
-                                mov dword ptr [TextureRasterSpanRight], edi
-                            K_4aee:
-                                sub ebx, edi
-                                mov ecx, ebx
-                                mov esi, dword ptr [TextureRasterScratch544]
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator+2]
-                                mov eax, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                add esi, eax
-                                xor edx, edx
-                                add dx, word ptr [TextureRasterUAccumulator+2]
-                                add esi, edx
-                                mov dword ptr [TextureRasterScratch504], esi
-                                xor esi, esi
-                                mov edi, dword ptr [TextureRasterSpanRight]
-                                add edi, dword ptr [TextureRasterRowOffset]
-                                mov eax, dword ptr [TextureRasterScratch498]
-                                sar eax, 0x8
-                                mov dword ptr [TextureRasterScratch498], eax
-                                mov eax, dword ptr [TextureRasterScratch4C8]
-                                sar eax, 0x10
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                imul edx
-                                mov edx, dword ptr [TextureRasterScratch4E4]
-                                sar edx, 0x10
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows+4], eax
-                                mov edx, dword ptr [TextureRasterTextureWidth]
-                                add eax, edx
-                                mov dword ptr [TextureRasterAlternateRows], eax
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterScratch4C8]
-                                shl edx, 0x10
-                                mov dword ptr [TextureRasterScratch528], edx
-                                xor edx, edx
-                                mov dx, word ptr [TextureRasterVAccumulator]
-                                shl edx, 0x10
-                                mov dx, word ptr [TextureRasterScratch4E4]
-                                dec ecx
-                                shl ecx, 0x10
-                                mov cx, word ptr [TextureRasterUAccumulator]
-                                mov ebx, dword ptr [TextureRasterScratch504]
-                                mov ah, byte ptr [TextureRasterLightThreshold]
-                                push ebp
-                                mov dword ptr [TextureRasterSavedStack], esp
-                                mov esp, ecx
-                                mov al, byte ptr [ebx + esi]
-                                test dword ptr [TextureRasterDither], 0x1
-                                je K_4bed
-                                mov cx, word ptr [TextureRasterScratch498]
-                            K_4bbe:
-                                add al, ch
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                cmp ch, ah
-                                jge K_4bce
-                                mov byte ptr [edi], al
-                            K_4bce:
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                add cx, word ptr [TextureRasterLightPackA]
-                                inc edi
-                                mov al, byte ptr [ebx + esi]
-                                sub esp, 0x10000
-                                jns K_4bbe
-                                jmp K_4c0f
-                            K_4bed:
-                                mov al, byte ptr [TextureRasterScratch494]
-                            K_4bf2:
-                                add edx, dword ptr [TextureRasterScratch528]
-                                sbb ebp, ebp
-                                mov byte ptr [edi], al
-                                add sp, dx
-                                adc esi, dword ptr [4*ebp + TextureRasterAlternateRows+4]
-                                inc edi
-                                sub esp, 0x10000
-                                jns K_4bf2
-                            K_4c0f:
-                                mov esp, dword ptr [TextureRasterSavedStack]
-                                pop ebp
-                            span_done:
-                                }
+                                #include "texture_row_lit_below_key_or_flat.inc"
                             }
                             if (done) {
                                 break;
@@ -10597,7 +5451,7 @@ void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
     if (buffer != 0) {
         buffer->free_data(1);
     }
-    __asm finit
+    #include "fpu_reset.inc"
 }
 
 

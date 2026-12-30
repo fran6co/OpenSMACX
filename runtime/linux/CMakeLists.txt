@@ -32,10 +32,7 @@ target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 m
 
 include(../sdl/game.cmake)
 target_include_directories(game_options INTERFACE include)
-target_compile_options(game_options INTERFACE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h"
-    # The inline assembly returns small structures in registers, as VC6 does. The C++ library does not, and ../sdl/
-    # uses it.
-    -freg-struct-return)
+target_compile_options(game_options INTERFACE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h")
 
 file(GLOB system CONFIGURE_DEPENDS *.cpp)
 add_library(system OBJECT ${system})
