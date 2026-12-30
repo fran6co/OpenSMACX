@@ -35,13 +35,14 @@
 // symbol    _$E113
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
-#include "xpops.h"      // x_pop_caption_label
+#include "xpops.h"      // X_pop
 #include "designwin.h"
-#include "wave.h"
+#include "interface_palette.h"
 #include "selectpartwin.h"
 #include "font_metrics.h"
-#include "interface_palette.h"
+#include "wave.h"
 #include "popup.h"
+#include "veh.h"
 #include "text.h"       // the design preset labels are read from its script
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
 #include "faction.h"
@@ -50,15 +51,14 @@
 #include "interface_sounds.h"
 #include "netmsg.h"     // existing network-message dependency
 #include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
-#include "interface_fonts.h"
+#include "alpha.h"      // Labels - the label-id block on_left_click reads
 #include "technology.h"
 #include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
 
 #include "general.h"
-#include "veh.h"
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
 #include "base.h"       // cost_factor and upgrade_prototype
-#include "alpha.h"      // Labels - the label-id block on_left_click reads
+#include "interface_fonts.h"
 #include "rectangle_operations.h"
 #include <cstring>
 #include <vfw.h>
@@ -944,7 +944,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
 
     float angles[3] = {0.0f, 0.0f, 0.785f};
     VOX_Matrix rotation;
-    caviar_apply_rotation(angles, &rotation);
+    VOX_GetMatrixFromRot(angles, &rotation);
     // The view row is negated in place; the camera sits along it.
     rotation.values[2][0] = -rotation.values[2][0];
     rotation.values[2][1] = -rotation.values[2][1];
@@ -3833,7 +3833,7 @@ int DesignWin::init() {
     caviar_.set_shadow_enabled(0);
     float angles[3] = {0.0f, 0.0f, 0.785f};
     VOX_Matrix rotation;
-    caviar_apply_rotation(angles, &rotation);
+    VOX_GetMatrixFromRot(angles, &rotation);
     rotation.values[2][0] = -rotation.values[2][0];
     rotation.values[2][1] = -rotation.values[2][1];
     rotation.values[2][2] = -rotation.values[2][2];

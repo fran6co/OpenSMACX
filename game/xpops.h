@@ -37,7 +37,7 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
                    Sprite *sprite, int flag1, int flag2,
                    int (__cdecl *callback)());
 
-int __cdecl x_pops_minimal(const char *label, Sprite *sprite,
+int __cdecl X_pops(const char *label, Sprite *sprite,
                                      int (__cdecl *callback)());
 
 /*
@@ -92,16 +92,16 @@ int __cdecl X_pop_ask_number(char *caption, const char *label,
                              int (__cdecl *callback)());
 int __cdecl X_pop_ask_number(const char *label, int (__cdecl *callback)());
 
-int __cdecl x_pop_value_flags(const char *label, int value, int flags,
+int __cdecl X_pop(const char *label, int value, int flags,
                                         int (__cdecl *callback)());
-int __cdecl x_pop_caption_value_flags(char *caption, const char *label,
+int __cdecl X_pop(char *caption, const char *label,
                                                 int value, int flags,
                                                 int (__cdecl *callback)());
-int __cdecl x_pop_short(const char *label, int flags,
+int __cdecl X_pop(const char *label, int flags,
                                   int (__cdecl *callback)());
-int __cdecl x_pop_caption_flags(char *caption, const char *label,
+int __cdecl X_pop(char *caption, const char *label,
                                           int flags, int (__cdecl *callback)());
-int __cdecl x_pop_default_caption(const char *label, int value,
+int __cdecl X_pop(const char *label, int value,
                                             char *text, int flags,
                                             int (__cdecl *callback)());
 
@@ -114,52 +114,52 @@ int __cdecl x_pop_default_caption(const char *label, int value,
  * for whichever of caption/title/override-text/value/flags each one exposes
  * rather than defaulting.
  */
-int __cdecl x_pops_flags(const char *label, Sprite *sprite,
+int __cdecl X_pops(const char *label, Sprite *sprite,
                                    int flag1, int flag2,
                                    int (__cdecl *callback)());
-int __cdecl x_pops_caption_minimal(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                              Sprite *sprite,
                                              int (__cdecl *callback)());
-int __cdecl x_pops_caption_flags(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                            Sprite *sprite, int flag1,
                                            int flag2,
                                            int (__cdecl *callback)());
-int __cdecl x_pops_title(const char *label, int title, int value,
+int __cdecl X_pops(const char *label, int title, int value,
                                    Sprite *sprite,
                                    int (__cdecl *callback)());
-int __cdecl x_pops_title_flags(const char *label, int title,
+int __cdecl X_pops(const char *label, int title,
                                          int value, Sprite *sprite,
                                          int flag1, int flag2,
                                          int (__cdecl *callback)());
-int __cdecl x_pops_caption_title(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                            int title, int value,
                                            Sprite *sprite,
                                            int (__cdecl *callback)());
-int __cdecl x_pops_no_text(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                      int title, int value, Sprite *sprite,
                                      int flag1, int flag2,
                                      int (__cdecl *callback)());
-int __cdecl x_pops_value_flags(const char *label, int value,
+int __cdecl X_pops(const char *label, int value,
                                          Sprite *sprite, int flag1, int flag2,
                                          int (__cdecl *callback)());
-int __cdecl x_pops_caption_value(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                            int value, Sprite *sprite,
                                            int (__cdecl *callback)());
-int __cdecl x_pops_caption_value_flags(char *caption,
+int __cdecl X_pops(char *caption,
                                                  const char *label, int value,
                                                  Sprite *sprite, int flag1,
                                                  int flag2,
                                                  int (__cdecl *callback)());
-int __cdecl x_pops_override_text(const char *label, int title,
+int __cdecl X_pops(const char *label, int title,
                                            char *text, int value,
                                            Sprite *sprite,
                                            int (__cdecl *callback)());
-int __cdecl x_pops_default_caption(const char *label, int title,
+int __cdecl X_pops(const char *label, int title,
                                              char *text, int value,
                                              Sprite *sprite, int flag1,
                                              int flag2,
                                              int (__cdecl *callback)());
-int __cdecl x_pops_no_flags(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                       int title, char *text, int value,
                                       Sprite *sprite,
                                       int (__cdecl *callback)());

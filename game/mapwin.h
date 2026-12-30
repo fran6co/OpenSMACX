@@ -115,7 +115,7 @@ class MapWin : public virtual GraphicWin {
   void invalidate_all_brightness();
   // Altitude-only whole-cache invalidation. The Mac names it clear_alt(), an
   // overload of the one below; that name here moves the whole link.
-  void clear_all_altitude();
+  void clear_alt();
 
  public:
   // 0x0046F880, source-owned close handler.

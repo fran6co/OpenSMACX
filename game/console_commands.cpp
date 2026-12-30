@@ -25,51 +25,51 @@
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
 #include "stdafx.h"
-#include "interface_fonts.h"
+#include "infowin.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
 #include "graphicwin.h"
-#include "interlude.h"
+#include "strings.h"
 #include "random.h"
 #include "datalink.h"
 #include "worldwin.h"
-#include "multiwin.h"
-#include "dipedit.h"
-#include "interface_palette.h"
 #include "game.h"
+#include "interface_palette.h"
+#include "multiwin.h"
 #include "base_port.h"
 #include "terraforming.h"
-#include "general.h"
+#include "log.h"
 #include "base.h"
-#include "basepop.h"
-#include "infowin.h"
+#include "general.h"
+#include "interface_fonts.h"
 #include "map.h"
 #include "path.h"
 #include "net_class.h"
 #include "maininterface.h"
 #include "statuswin.h"
+#include "dipedit.h"
 #include "vehicle_text.h"
 #include "win.h"
 #include "fx.h"
-#include "tutwin.h"
+#include "sprite.h"
 #include "spritebox.h"
 #include "video.h"
 #include "menu.h"
-#include "sprite.h"
+#include "tutwin.h"
 #include "time.h"
 #include "texture.h"
-#include "strings.h"
+#include "netmsg.h"
 #include "prefwin.h"
 #include "faction.h"
 #include "xpops.h"
 #include "lock.h"
-#include "log.h"
+#include "basepop.h"
 #include "netdaemon.h"
 #include "veh.h"
-#include "netmsg.h"
-#include "popup.h"
-#include "technology.h"
+#include "interlude.h"
 #include "planwin.h"
+#include "technology.h"
+#include "popup.h"
 #include <cstring>
 #include "buttongroup.h"
 #include "console_commands.h"
@@ -206,7 +206,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 parse_says(1, get_title(faction_id), -1, -1);
                 parse_says(2, get_name(faction_id), -1, -1);
                 parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
-                if (!x_pops_minimal(is_ocean(x, y)
+                if (!X_pops(is_ocean(x, y)
                                         ? "THISLANDISMYLAND2"
                                         : "THISLANDISMYLAND",
                                     FactionDiplomacyPortraits[other_id],
@@ -223,7 +223,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 parse_says(5, get_noun_phrase(faction_id, 10), -1, -1);
                 says("BULLY");
                 say_num(random(0, 7));
-                x_pops_minimal(StringTemp, FactionDiplomacyPortraits[other_id],
+                X_pops(StringTemp, FactionDiplomacyPortraits[other_id],
                                NULL);
                 diplomacy_ends(faction_id, other_id);
             }
@@ -2886,7 +2886,7 @@ void Console::convoy(int veh_id) {
             parse_say(resource, name, -1, -1);
         }
         parse_base_name(3, home_base_id);
-        const int choice = x_pop_short("SUPPLYEXTRACT", 0x40, 0);
+        const int choice = X_pop("SUPPLYEXTRACT", 0x40, 0);
         if (choice >= 0) {
             Vehs[veh_id].order = 3;
             Vehs[veh_id].order_auto_type = choice;
@@ -3001,7 +3001,7 @@ void Console::assemble() { // 0x004D95F0
         popup_set_write_check_bit(filter, stored_filters & (1 << filter));
     }
 
-    if (x_pop_short("ASSEMBLEGROUP", 0x41, NULL) < 0) {
+    if (X_pop("ASSEMBLEGROUP", 0x41, NULL) < 0) {
         return;
     }
 
@@ -4089,7 +4089,7 @@ void Console::editor_personality() {
     popup_set_write_check_bit(9, PlayersData[faction].flags & 0x02000000u);
     popup_set_write_check_bit(10, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x20u);
 
-    if (x_pop_short("AIEDITOR", 0x41, NULL) < 0) {
+    if (X_pop("AIEDITOR", 0x41, NULL) < 0) {
         return;
     }
 
@@ -4141,7 +4141,7 @@ void Console::editor_strategy() {
     popup_set_write_check_bit(11, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x10u);
     popup_set_write_check_bit(12, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x40u);
 
-    const int result = x_pop_short("AIEDITOR2", 0x41, NULL);
+    const int result = X_pop("AIEDITOR2", 0x41, NULL);
     if (result < 0) {
         return;
     }
@@ -4189,7 +4189,7 @@ void Console::editor_rules() {
         popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000u);
         popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000u);
         PopupStylePreset = 6;
-        const int result = x_pop_short("RULES", 0x41, NULL);
+        const int result = X_pop("RULES", 0x41, NULL);
         PopupStylePreset = 0;
         if (result < 0) {
             return;
@@ -4248,7 +4248,7 @@ void Console::editor_scen_rules() {
     popup_set_write_check_bit(13, (GameDataStateStorage.fields_.net_turn_flags_ & 0x4u) != 0);
     popup_set_write_check_bit(14, (GameDataStateStorage.fields_.net_turn_flags_ & 0x8u) != 0);
 
-    if (x_pop_short("SCENRULES", 0x41, NULL) < 0) {
+    if (X_pop("SCENRULES", 0x41, NULL) < 0) {
         return;
     }
 
@@ -4291,7 +4291,7 @@ void Console::editor_scen_victory() {
     popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_rules_ & 0x00080000u);
     popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_state_ & 0x00080000u);
 
-    if (x_pop_short("SCENVICTORY", 0x41, NULL) < 0) {
+    if (X_pop("SCENVICTORY", 0x41, NULL) < 0) {
         return;
     }
 
@@ -4553,7 +4553,7 @@ void Console::editor_edit_veh(int vehicle_id) {
     paren_on();
     append_decimal(StringTemp, vehicle_id);
     paren_off();
-    if (x_pop_short("EDITVEH", 0x41, NULL) < 0) {
+    if (X_pop("EDITVEH", 0x41, NULL) < 0) {
         return;
     }
 
@@ -5361,12 +5361,12 @@ void Console::editor_paints(int paint_id) {
 // PRESERVED UNIT - measured BYTE_EXACT.
 //
 // Homed 2026-09-04. The scaffold's three-argument `X_pop(label, 0x40, 0)` is
-// this tree's x_pop_short (0x005BF3F0), the misnaming editor_rockiness
+// this tree's X_pop (0x005BF3F0), the misnaming editor_rockiness
 // already documented in console.cpp; the label is "EDITORMINOR".
 
 
 void Console::editor_minor() {
-    int paint = x_pop_short("EDITORMINOR", 0x40, (NullCallback)0);
+    int paint = X_pop("EDITORMINOR", 0x40, (NullCallback)0);
     if (paint >= 0) {
         editor_paints(paint + 0x1a);
     }
@@ -5418,7 +5418,7 @@ Purpose: Ask which terrain-improvement brush the scenario editor paints with
 void Console::editor_set_brush() {
     PopupStylePreset = 6;
     const int answer =
-        x_pop_value_flags("BRUSH", MapEditorBrushId, 0x40, (NullCallback)0);
+        X_pop("BRUSH", MapEditorBrushId, 0x40, (NullCallback)0);
     PopupStylePreset = 0;
     if (answer >= 0) {
         MapEditorBrushId = answer;
@@ -5760,7 +5760,7 @@ void Console::editor_clear_terrain() {
 
 void Console::editor_fungus() {
     auto_undo();
-    const int answer = x_pop_short("FUNGOSITY", 0x40, 0);
+    const int answer = X_pop("FUNGOSITY", 0x40, 0);
     if (answer >= 0) {
         // The image carries no boolean here: it tests the FUNGMOTIZE answer
         // directly (`je 0x4e1472` at 0x004E141B skips the plant loop) and
@@ -5769,7 +5769,7 @@ void Console::editor_fungus() {
         // both of those.
         int confirmed = -1;
         if (answer > 0) {
-            confirmed = x_pop_short("FUNGMOTIZE", 0x40, 0);
+            confirmed = X_pop("FUNGMOTIZE", 0x40, 0);
             if (confirmed < 0) {
                 return;
             }
@@ -5828,7 +5828,7 @@ void Console::editor_fungus() {
 //      byte the way the `"EDITORWHO"` literal in Console::editor_who does.
 //
 // LEVER (already applied here, unmeasured because of the two blockers): the
-//   image's callee at 0x005BF3F0 is this tree's `x_pop_short`, not X_pop - the
+//   image's callee at 0x005BF3F0 is this tree's `X_pop`, not X_pop - the
 //   scaffold's `X_pop(label, 0x40, 0)` names a function this tree spells
 //   differently. And it is `::draw_map`, not the inherited MapWin::draw_map:
 //   the free cdecl wrapper cleans its own argument, which is where the image's
@@ -5842,7 +5842,7 @@ void Console::editor_fungus() {
 
 void Console::editor_rockiness() {
     auto_undo();
-    if (x_pop_short("ROCKOSITY", 0x40, 0) != 0) {
+    if (X_pop("ROCKOSITY", 0x40, 0) != 0) {
         world_rocky();
         ::draw_map(1);
     }

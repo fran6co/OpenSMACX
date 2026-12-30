@@ -69,6 +69,7 @@
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "rectangle_operations.h"
+#include "texture.h"
 #include "popup_fonts.h"
 #include "terraforming.h"
 
@@ -86,7 +87,6 @@
 #include "worldwin.h"
 #include "spritebox.h"
 #include "net_class.h"
-#include "texture.h"
 #include "sprite.h"    // g_TER1_* band: gen_terrain_poly's sprite receivers
 #include "cursors.h"
 #include "veh.h"       // Vehs/VehPrototypes - the visibility walk
@@ -1155,7 +1155,7 @@ void MapWin::calculate_dimensions() {
     }
     if (altitude_scale_ != cached_altitude_scale_) {
         cached_altitude_scale_ = altitude_scale_;
-        clear_all_altitude();
+        clear_alt();
     }
     if (zoom_offset_ != cached_zoom_offset_) {
         clear_terrain();
@@ -1918,7 +1918,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             land_uv + tri * 3,
                             in_sight != 0 ? -1 : 0x41);
                         if (rockiness != 0) {
-                            PlanetRockySurfaces[surface_variant + 2 * rockiness - 2].draw_trans_3(
+                            PlanetRockySurfaces[surface_variant + 2 * rockiness - 2].draw_trans(
                                 buffer, land_vertices + tri * 3, triangle_light, 3,
                                 rocky_uv + tri * 3,
                                 in_sight != 0 ? -1 : 0x41);
@@ -1954,7 +1954,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             }
                         }
                         if (rockiness != 0) {
-                            PlanetRockySurfaces[surface_variant + 2 * rockiness - 2].draw_trans_3(
+                            PlanetRockySurfaces[surface_variant + 2 * rockiness - 2].draw_trans(
                                 buffer, land_vertices + tri * 3, triangle_light, 3,
                                 rocky_uv + tri * 3,
                                 in_sight != 0 ? -1 : 0x41);
@@ -2075,7 +2075,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                                         ocean_zvals, 4, ocean_uv + dir_index * 4, 0x41);
                                 }
                             }
-                            OceanGroundTextures[0].draw2(
+                            OceanGroundTextures[0].draw_upper_threshold_trans(
                                 buffer, OceanCornerVerts + dir_index * 4,
                                 OceanCornerShades + dir_index * 4, 4,
                                 ocean_uv + dir_index * 4, 0x10,
@@ -2132,7 +2132,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                         .draw_trans(buffer, quad, quad_z, 4, overlay_uv);
                 } else {
                     TerrainMountPlanetTexs[choice.texture]
-                        .draw_color_key(buffer, quad, 4, overlay_uv);
+                        .draw_trans(buffer, quad, 4, overlay_uv);
                 }
             }
             int mesa_texture;
@@ -2301,7 +2301,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     overlay_uv[e].y = LandCornerUVs[(moisture_or_visible & 3) * 3 + 1].y;
                     moisture_or_visible++;
                 }
-                JungleLandMapSkins[LandMoistureTable[jungle_mask][0]].draw_color_key(
+                JungleLandMapSkins[LandMoistureTable[jungle_mask][0]].draw_trans(
                     buffer, TileVertices, 4, overlay_uv);
             }
 
@@ -2349,7 +2349,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     }
                     FungusMaterials[LandMoistureTable[fungus_mask][0] +
                                       15 * (is_ocean_tile != 0)]
-                        .draw_color_key(buffer, TileVertices, 4, overlay_uv,
+                        .draw_trans(buffer, TileVertices, 4, overlay_uv,
                                         in_sight != 0 ? -1 : 0x41);
                 }
             }
@@ -2495,11 +2495,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 overlay_uv[1].y = 0;
                 overlay_uv[3].x = 0;
                 TextureRasterKey = 9;
-                RiverLandscapeTerrains[moisture_or_visible].draw_trans_3(buffer, TileVertices,
+                RiverLandscapeTerrains[moisture_or_visible].draw_trans(buffer, TileVertices,
                                                       corner_light, 4, overlay_uv,
                                                       in_sight != 0 ? -1 : 0x41);
                 if ((MapTiles[MapLongitude * tile_y + half_tile_x].bit & 0x200) != 0) {
-                    RiverLandscapeTerrains[0].draw_trans_3(buffer, TileVertices,
+                    RiverLandscapeTerrains[0].draw_trans(buffer, TileVertices,
                                                      corner_light, 4, overlay_uv,
                                                      in_sight != 0 ? -1 : 0x41);
                 }
@@ -6855,8 +6855,8 @@ void MapWin::clear_alt(int x, int y, int radius) {
 // original invocation and method spelling remain unresolved.
 // ORIGINAL: 0x0046FC30 sub_46fc30 0x0046FC30-0x0046FC7B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf full75-byte span46FC30..46FC7B independently decodes to receiver+4 null gate, signed MapArea949884 count/reload, fiveFF byte writes at4..8 and12-byte row advance; terminatingRET fixes exclusive bound. Ghidra candidate is discovery provenance, not original-name evidence.", "MapWin owned_ TerrainCacheEntry* is source-bound at+4; real cache allocation uses MapArea*12. Existing clear_terrain46FD90 and clear_alt46FB90 access identical storage/domain; TerrainCacheEntry altitude[5] owns offsets4..8. No new allocation/type or fixed-address view is introduced.", "Bounded original direct/absolute-pointer/caller search found no reference. Negative search does not prove unused; exact original receiver class spelling and invocation remain obligations, not inferred from adjacency. recovery/tasks/map-cache-all-altitude-owner-oct10.json authorizes reviewed source home. No new historical byte claim."], "reason": "Recover the complete altitude-only terrain-cache reset through existing MapWin storage. Source role/name is descriptive; original invocation and nominal method name remain unresolved."}
-// symbol    ?clear_all_altitude@MapWin@@QAEXXZ
-void MapWin::clear_all_altitude() {
+// symbol    ?clear_alt@MapWin@@QAEXXZ
+void MapWin::clear_alt() {
     if (owned_ != 0) {
         for (int tile = 0; tile < MapArea; ++tile) {
             for (int sample = 0; sample < 5; ++sample) {
@@ -6949,7 +6949,7 @@ void MapWin::invalidate_terrain(int x, int y, int radius) {
 
 void MapWin::clear_terrain() {
     invalidate_all_brightness();
-    clear_all_altitude();
+    clear_alt();
 }
 
 // ORIGINAL: 0x0046FE00 ?get_relative_alt@MapWin@@QAEHHHH@Z 0x0046FE00-0x0046FE67 FILE BYTE_EXACT

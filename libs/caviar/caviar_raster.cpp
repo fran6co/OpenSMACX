@@ -33,9 +33,9 @@ extern "C" void *memcpy(void *, const void *, unsigned int);
 
 // Three-component voxel array operations of the geometry unit.
 void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);
-void __cdecl vec3_subtract(const float *left, const float *right, float *result);
-void __cdecl vec3_scale(const float *source, float scale, float *result);
-float __cdecl vec3_length(const float *vector);
+void __cdecl VOX_VectSub(const float *left, const float *right, float *result);
+void __cdecl VOX_VectScale(const float *source, float scale, float *result);
+float __cdecl VOX_VectLen(const float *vector);
 
 void __cdecl fill_delta_tab_ex();
 void __cdecl set_dir(const VoxRenderRecord *);
@@ -667,7 +667,7 @@ void __cdecl set_light(
     const float xy_scale = shape_scale * vox_render_state.scene_.projected_scale_;
     const float z_scale = shape_scale * vox_render_state.scene_.viewport_aspect_;
 
-    vox_matrix_inverse(part_matrix->values, vox_render_state.matrix_.values);
+    VOX_MatInvert(part_matrix->values, vox_render_state.matrix_.values);
     vox_render_state.render_stage_ = 1;
 
     VOX_MatVect(camera_rotation->values, direction->values,
@@ -741,8 +741,8 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
     }
 
     float unit[3];
-    vox_normalise_vector(vector, unit);
-    vec3_scale(unit, 256.0f, vector);
+    VOX_VectNorm(vector, unit);
+    VOX_VectScale(unit, 256.0f, vector);
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).
@@ -803,15 +803,15 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
 // symbol    ?set_dir_shadow@@YAXPBUVOX_Matrix@@@Z
 // TRIED: the three callees (sub_627f50/sub_628220/sub_6281b0) are catalogued nullary, so they are reached through explicit cdecl function-pointer casts rather than by name. The first round-to-nearest computation tests the sign of localC[0] (the sub_628220 output) but rounds local18 (the sub_6281b0 output) - an asymmetry the disassembly shows plainly and this keeps, even though axes 1 and 2 are self-referential. A shared `round_nearest` free-function helper ahead of the definition compiled to zero external .text symbols (body-mode extraction only special-cases a helper CLASS, not a helper free function) - inlined the three round computations instead. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the float-copy preamble).
 void __cdecl set_dir_shadow(const VOX_Matrix *source) {
-    vox_matrix_inverse(source->values, vox_render_state.matrix_.values);
+    VOX_MatInvert(source->values, vox_render_state.matrix_.values);
     float vector[3];
     vector[0] = vox_render_state.matrix_.values[0][2];
     vector[1] = vox_render_state.matrix_.values[1][2];
     vox_render_state.render_stage_ = 1;
     vector[2] = vox_render_state.matrix_.values[2][2];
     float unit[3];
-    vox_normalise_vector(vector, unit);
-    vec3_scale(unit, 256.0f, vector);
+    VOX_VectNorm(vector, unit);
+    VOX_VectScale(unit, 256.0f, vector);
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).

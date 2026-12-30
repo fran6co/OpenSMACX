@@ -42,27 +42,25 @@
 // initializer of NetDaemonSavedProcessSlots (defined below, after
 // NetDaemonNet), not a function.
 #include "stdafx.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <float.h>
 #include "netdaemon.h"
 #include "path.h"
+#include "netmsg.h"        // NetMsgPrimary, which the lock/wait bodies pop through
 #include "log.h"  // log_say, source-owned at 0x006262F0
-#include "lock.h"
+#include "diplowin.h"
 #include "multiwin.h"
 
-#include "stringstruct.h"  // StringAllocationHeap - the 0x009B3374 hand-off
-#include "netmsg.h"        // NetMsgPrimary, which the lock/wait bodies pop through
+#include "general.h"
 #include "base.h"
 #include "basepop.h"       // NetMsg's base, which process_message reaches
 #include "netwin.h"        // NetWinDialog - the setup dialog process_message dispatches into
 #include "veh.h"           // Vehs, which game_checksum walks
+#include "video.h"
 #include "map.h"           // the map bounds, PlayersData and Bases it sums
 #include "technology.h"    // GameTechAchieved
 #include "game.h"          // IsMultiplayerNet: the application's shared flag
 #include "strings.h"      // StringTemp shared chat buffer
 #include "playerlock.h"
-#include "diplowin.h"
+#include "lock.h"
 #include "faction.h"
 #include "councwin.h"
 #include "mapwin.h"
@@ -75,10 +73,8 @@
 #include "xpops.h"
 #include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
 #include "terraforming.h"
-#include "video.h"
 #include "filemap.h"
-#include "net_checksum_report.h"
-#include "general.h"
+#include "stringstruct.h"  // StringAllocationHeap - the 0x009B3374 hand-off
 #include "alpha.h"
 #include "zlib.h"
 
@@ -984,7 +980,7 @@ int NetDaemon::send_files() {
         clear(SaveNameBuffer);
         says(SaveNameBuffer, executable_path);
         says(SaveNameBuffer, NetTransferFilePath);
-        filefind_set_alternative(SaveNameBuffer);
+        filefind_set_alternate(SaveNameBuffer);
     }
 
     char previous_directory[0x104];
@@ -1062,7 +1058,7 @@ int NetDaemon::send_files() {
             parse_num(0, ready_count--);
             PopupStylePreset = 6;
             pop_close();
-            x_pop_caption_flags(ScriptPopupFile, "MPSENDFILE", 0x214200, 0);
+            X_pop(ScriptPopupFile, "MPSENDFILE", 0x214200, 0);
             PopupStylePreset = 0;
             send_buffer->file_index = file_index;
 
@@ -3962,7 +3958,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                            -1, -1);
                 parse_num(0, NetDaemonFileTransferProgress);
                 PopupStylePreset = 6;
-                x_pop_caption_flags(ScriptPopupFile, "MPRECEIVEFILE", 0x214200, 0);
+                X_pop(ScriptPopupFile, "MPRECEIVEFILE", 0x214200, 0);
                 PopupStylePreset = 0;
                 --NetDaemonFileTransferProgress;
             }

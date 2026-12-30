@@ -92,7 +92,7 @@ Purpose: The most minimal pop() form - just a label and callback; shared
          caption buffer, value -1, no override text, title 0, null sprite,
          both flags fixed at 1.
 // ORIGINAL: 0x00627130 ?pop@@YAHPADP6AHXZ@Z 0x00627130-0x00627154 BYTE_EXACT
-// symbol    ?pop_label_cb@@YAHPADP6AHXZ@Z
+// symbol    ?pop@@YAHPADP6AHXZ@Z
 // size      36 bytes
 // prototype 
 // callers   0   call targets   1
@@ -102,17 +102,17 @@ Purpose: The most minimal pop() form - just a label and callback; shared
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_label_cb(char *label, int (__cdecl *callback)()) {
+int __cdecl pop(char *label, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, 0, NULL,
                             1, 1, callback);
 }
 
 /*
-Purpose: Like pop_label_cb but with a caller-supplied caption in place of the
+Purpose: Like pop but with a caller-supplied caption in place of the
          shared buffer; value -1, no override text, title 0, null sprite,
          both flags fixed at 1.
 // ORIGINAL: 0x00627160 ?pop@@YAHPADPADP6AHXZ@Z 0x00627160-0x00627184 BYTE_EXACT
-// symbol    ?pop_caption@@YAHPAD0P6AHXZ@Z
+// symbol    ?pop@@YAHPAD0P6AHXZ@Z
 // size      36 bytes
 // prototype 
 // callers   7   call targets   1
@@ -122,7 +122,7 @@ Purpose: Like pop_label_cb but with a caller-supplied caption in place of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_caption(char *caption, char *label,
+int __cdecl pop(char *caption, char *label,
                         int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, 0, NULL, 1, 1,
                             callback);
@@ -146,7 +146,7 @@ Purpose: Raise the caption-less, sprite-less popup with the shared caption
          buffer and caller-supplied value and title; no override text, both
          flags fixed at 1.
 // ORIGINAL: 0x006271D0 ?pop@@YAHPADHHP6AHXZ@Z 0x006271D0-0x006271FA BYTE_EXACT
-// symbol    ?pop_value_title@@YAHPADHHP6AHXZ@Z
+// symbol    ?pop@@YAHPADHHP6AHXZ@Z
 // size      42 bytes
 // prototype 
 // callers   0   call targets   1
@@ -156,18 +156,18 @@ Purpose: Raise the caption-less, sprite-less popup with the shared caption
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_value_title(char *label, int value, int title,
+int __cdecl pop(char *label, int value, int title,
                             int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, NULL, title,
                             NULL, 1, 1, callback);
 }
 
 /*
-Purpose: Like pop_value_title but with a caller-supplied caption instead of
+Purpose: Like pop but with a caller-supplied caption instead of
          the shared buffer; no override text, null sprite, both flags fixed
          at 1.
 // ORIGINAL: 0x00627200 ?pop@@YAHPADPADHHP6AHXZ@Z 0x00627200-0x0062722A BYTE_EXACT
-// symbol    ?pop_caption_value_title@@YAHPAD0HHP6AHXZ@Z
+// symbol    ?pop@@YAHPAD0HHP6AHXZ@Z
 // size      42 bytes
 // prototype 
 // callers   4   call targets   1
@@ -177,7 +177,7 @@ Purpose: Like pop_value_title but with a caller-supplied caption instead of
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_caption_value_title(char *caption, char *label, int value,
+int __cdecl pop(char *caption, char *label, int value,
                                     int title, int (__cdecl *callback)()) {
     return pops(caption, label, value, NULL, title, NULL, 1,
                             1, callback);
@@ -188,7 +188,7 @@ Purpose: Raise the caption-less, sprite-less popup with the shared caption
          buffer, value defaulted to -1 and only the title exposed; no
          override text, both flags fixed at 1.
 // ORIGINAL: 0x00627230 ?pop@@YAHPADHP6AHXZ@Z 0x00627230-0x00627257 BYTE_EXACT
-// symbol    ?pop_title@@YAHPADHP6AHXZ@Z
+// symbol    ?pop@@YAHPADHP6AHXZ@Z
 // size      39 bytes
 // prototype 
 // callers   0   call targets   1
@@ -198,17 +198,17 @@ Purpose: Raise the caption-less, sprite-less popup with the shared caption
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_title(char *label, int title, int (__cdecl *callback)()) {
+int __cdecl pop(char *label, int title, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, title,
                             NULL, 1, 1, callback);
 }
 
 /*
-Purpose: Like pop_title but with a caller-supplied caption instead of the
+Purpose: Like pop but with a caller-supplied caption instead of the
          shared buffer; value -1, no override text, null sprite, both flags
          fixed at 1.
 // ORIGINAL: 0x00627260 ?pop@@YAHPADPADHP6AHXZ@Z 0x00627260-0x00627287 BYTE_EXACT
-// symbol    ?pop_caption_title@@YAHPAD0HP6AHXZ@Z
+// symbol    ?pop@@YAHPAD0HP6AHXZ@Z
 // size      39 bytes
 // prototype 
 // callers   4   call targets   1
@@ -218,7 +218,7 @@ Purpose: Like pop_title but with a caller-supplied caption instead of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_caption_title(char *caption, char *label, int title,
+int __cdecl pop(char *caption, char *label, int title,
                               int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, title, NULL, 1, 1,
                             callback);
@@ -229,7 +229,7 @@ Purpose: Raise the caption-less, sprite-less popup against the shared
          caption buffer with value, override text and title all
          caller-supplied; both flags fixed at 1.
 // ORIGINAL: 0x00627290 ?pop@@YAHPADHPADHP6AHXZ@Z 0x00627290-0x006272BD BYTE_EXACT
-// symbol    ?pop_value_text_title@@YAHPADH0HP6AHXZ@Z
+// symbol    ?pop@@YAHPADH0HP6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   0   call targets   1
@@ -239,7 +239,7 @@ Purpose: Raise the caption-less, sprite-less popup against the shared
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_value_text_title(char *label, int value, char *text,
+int __cdecl pop(char *label, int value, char *text,
                                  int title, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, text, title,
                             NULL, 1, 1, callback);
@@ -250,7 +250,7 @@ Purpose: The full caption-less, sprite-less popup form - caption, value,
          override text and title all caller-supplied; null sprite, both
          flags fixed at 1.
 // ORIGINAL: 0x006272C0 ?pop@@YAHPADPADHPADHP6AHXZ@Z 0x006272C0-0x006272ED BYTE_EXACT
-// symbol    ?pop_full@@YAHPAD0H0HP6AHXZ@Z
+// symbol    ?pop@@YAHPAD0H0HP6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   1   call targets   1
@@ -260,7 +260,7 @@ Purpose: The full caption-less, sprite-less popup form - caption, value,
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pop_full(char *caption, char *label, int value, char *text,
+int __cdecl pop(char *caption, char *label, int value, char *text,
                      int title, int (__cdecl *callback)()) {
     return pops(caption, label, value, text, title, NULL, 1, 1,
                             callback);
@@ -278,7 +278,7 @@ Purpose: The most minimal pops() form - label, sprite and callback; shared
          caption buffer, value -1, no override text, title 0, both flags
          fixed at 1.
 // ORIGINAL: 0x00627310 ?pops@@YAHPADPAUSprite@@P6AHXZ@Z 0x00627310-0x00627337 BYTE_EXACT
-// symbol    ?pops_minimal@@YAHPADPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPADPAVSprite@@P6AHXZ@Z
 // size      39 bytes
 // prototype 
 // callers   0   call targets   1
@@ -288,18 +288,18 @@ Purpose: The most minimal pops() form - label, sprite and callback; shared
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_minimal(char *label, Sprite *sprite,
+int __cdecl pops(char *label, Sprite *sprite,
                          int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, 0, sprite,
                             1, 1, callback);
 }
 
 /*
-Purpose: Like pops_minimal but with both flags caller-supplied instead of
+Purpose: Like pops but with both flags caller-supplied instead of
          fixed at 1; shared caption buffer, value -1, no override text,
          title 0.
 // ORIGINAL: 0x00627340 ?pops@@YAHPADPAUSprite@@HHP6AHXZ@Z 0x00627340-0x0062736D BYTE_EXACT
-// symbol    ?pops_flags@@YAHPADPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPADPAVSprite@@HHP6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   0   call targets   1
@@ -309,18 +309,18 @@ Purpose: Like pops_minimal but with both flags caller-supplied instead of
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_flags(char *label, Sprite *sprite, int flag_a, int flag_b,
+int __cdecl pops(char *label, Sprite *sprite, int flag_a, int flag_b,
                        int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, 0, sprite,
                             flag_a, flag_b, callback);
 }
 
 /*
-Purpose: Like pops_minimal but with a caller-supplied caption instead of the
+Purpose: Like pops but with a caller-supplied caption instead of the
          shared buffer; value -1, no override text, title 0, both flags
          fixed at 1.
 // ORIGINAL: 0x00627370 ?pops@@YAHPADPADPAUSprite@@P6AHXZ@Z 0x00627370-0x00627397 BYTE_EXACT
-// symbol    ?pops_caption@@YAHPAD0PAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPAD0PAVSprite@@P6AHXZ@Z
 // size      39 bytes
 // prototype 
 // callers   0   call targets   1
@@ -330,17 +330,17 @@ Purpose: Like pops_minimal but with a caller-supplied caption instead of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_caption(char *caption, char *label, Sprite *sprite,
+int __cdecl pops(char *caption, char *label, Sprite *sprite,
                          int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, 0, sprite, 1, 1,
                             callback);
 }
 
 /*
-Purpose: Like pops_flags but with a caller-supplied caption in place of the
+Purpose: Like pops but with a caller-supplied caption in place of the
          shared buffer; value -1, no override text, title 0.
 // ORIGINAL: 0x006273A0 ?pops@@YAHPADPADPAUSprite@@HHP6AHXZ@Z 0x006273A0-0x006273CD BYTE_EXACT
-// symbol    ?pops_caption_flags@@YAHPAD0PAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPAD0PAVSprite@@HHP6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   0   call targets   1
@@ -350,7 +350,7 @@ Purpose: Like pops_flags but with a caller-supplied caption in place of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_caption_flags(char *caption, char *label, Sprite *sprite,
+int __cdecl pops(char *caption, char *label, Sprite *sprite,
                                int flag_a, int flag_b,
                                int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, 0, sprite, flag_a,
@@ -362,7 +362,7 @@ Purpose: Raise the full popup against the shared caption buffer with value
          and title exposed and the sprite caller-supplied; no override
          text, both flags fixed at 1.
 // ORIGINAL: 0x006273D0 ?pops@@YAHPADHHPAUSprite@@P6AHXZ@Z 0x006273D0-0x006273FD BYTE_EXACT
-// symbol    ?pops_value_title@@YAHPADHHPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPADHHPAVSprite@@P6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   0   call targets   1
@@ -372,17 +372,17 @@ Purpose: Raise the full popup against the shared caption buffer with value
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_value_title(char *label, int value, int title,
+int __cdecl pops(char *label, int value, int title,
                              Sprite *sprite, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, NULL, title,
                             sprite, 1, 1, callback);
 }
 
 /*
-Purpose: Like pops_value_title but with both flags caller-supplied instead
+Purpose: Like pops but with both flags caller-supplied instead
          of fixed at 1; shared caption buffer, no override text.
 // ORIGINAL: 0x00627400 ?pops@@YAHPADHHPAUSprite@@HHP6AHXZ@Z 0x00627400-0x00627433 BYTE_EXACT
-// symbol    ?pops_value_title_flags@@YAHPADHHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPADHHPAVSprite@@HHP6AHXZ@Z
 // size      51 bytes
 // prototype 
 // callers   0   call targets   1
@@ -392,7 +392,7 @@ Purpose: Like pops_value_title but with both flags caller-supplied instead
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_value_title_flags(char *label, int value, int title,
+int __cdecl pops(char *label, int value, int title,
                                    Sprite *sprite, int flag_a, int flag_b,
                                    int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, NULL, title,
@@ -426,10 +426,10 @@ int __cdecl pops(char *caption, char *label, char *text, int value,
 }
 
 /*
-Purpose: Like pops_value_title but with a caller-supplied caption instead of
+Purpose: Like pops but with a caller-supplied caption instead of
          the shared buffer; no override text, both flags fixed at 1.
 // ORIGINAL: 0x006274D0 ?pops@@YAHPADPADHHPAUSprite@@P6AHXZ@Z 0x006274D0-0x006274FD BYTE_EXACT
-// symbol    ?pops_caption_value_title@@YAHPAD0HHPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPAD0HHPAVSprite@@P6AHXZ@Z
 // size      45 bytes
 // prototype 
 // callers   0   call targets   1
@@ -439,7 +439,7 @@ Purpose: Like pops_value_title but with a caller-supplied caption instead of
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_caption_value_title(char *caption, char *label, int value,
+int __cdecl pops(char *caption, char *label, int value,
                                      int title, Sprite *sprite,
                                      int (__cdecl *callback)()) {
     return pops(caption, label, value, NULL, title, sprite, 1,
@@ -450,7 +450,7 @@ int __cdecl pops_caption_value_title(char *caption, char *label, int value,
 Purpose: Raise the full popup with everything but the override text
          caller-supplied - caption, value, title, sprite and both flags.
 // ORIGINAL: 0x00627500 ?pops@@YAHPADPADHHPAUSprite@@HHP6AHXZ@Z 0x00627500-0x00627533 BYTE_EXACT
-// symbol    ?pops_no_text@@YAHPAD0HHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPAD0HHPAVSprite@@HHP6AHXZ@Z
 // size      51 bytes
 // prototype 
 // callers   0   call targets   1
@@ -460,7 +460,7 @@ Purpose: Raise the full popup with everything but the override text
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_no_text(char *caption, char *label, int value, int title,
+int __cdecl pops(char *caption, char *label, int value, int title,
                          Sprite *sprite, int flag_a, int flag_b,
                          int (__cdecl *callback)()) {
     return pops(caption, label, value, NULL, title, sprite,
@@ -472,7 +472,7 @@ Purpose: Raise the full popup against the shared caption buffer with value
          defaulted to -1 and only the title and sprite exposed; no override
          text, both flags fixed at 1.
 // ORIGINAL: 0x00627540 ?pops@@YAHPADHPAUSprite@@P6AHXZ@Z 0x00627540-0x0062756A BYTE_EXACT
-// symbol    ?pops_title@@YAHPADHPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPADHPAVSprite@@P6AHXZ@Z
 // size      42 bytes
 // prototype 
 // callers   0   call targets   1
@@ -482,17 +482,17 @@ Purpose: Raise the full popup against the shared caption buffer with value
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_title(char *label, int title, Sprite *sprite,
+int __cdecl pops(char *label, int title, Sprite *sprite,
                        int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, title,
                             sprite, 1, 1, callback);
 }
 
 /*
-Purpose: Like pops_title but with both flags caller-supplied instead of
+Purpose: Like pops but with both flags caller-supplied instead of
          fixed at 1; shared caption buffer, value -1, no override text.
 // ORIGINAL: 0x00627570 ?pops@@YAHPADHPAUSprite@@HHP6AHXZ@Z 0x00627570-0x006275A0 BYTE_EXACT
-// symbol    ?pops_title_flags@@YAHPADHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPADHPAVSprite@@HHP6AHXZ@Z
 // size      48 bytes
 // prototype 
 // callers   0   call targets   1
@@ -502,7 +502,7 @@ Purpose: Like pops_title but with both flags caller-supplied instead of
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_title_flags(char *label, int title, Sprite *sprite,
+int __cdecl pops(char *label, int title, Sprite *sprite,
                              int flag_a, int flag_b,
                              int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, -1, NULL, title,
@@ -510,10 +510,10 @@ int __cdecl pops_title_flags(char *label, int title, Sprite *sprite,
 }
 
 /*
-Purpose: Like pops_title but with a caller-supplied caption instead of the
+Purpose: Like pops but with a caller-supplied caption instead of the
          shared buffer; value -1, no override text, both flags fixed at 1.
 // ORIGINAL: 0x006275A0 ?pops@@YAHPADPADHPAUSprite@@P6AHXZ@Z 0x006275A0-0x006275CA BYTE_EXACT
-// symbol    ?pops_caption_title@@YAHPAD0HPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPAD0HPAVSprite@@P6AHXZ@Z
 // size      42 bytes
 // prototype 
 // callers   0   call targets   1
@@ -523,17 +523,17 @@ Purpose: Like pops_title but with a caller-supplied caption instead of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_caption_title(char *caption, char *label, int title,
+int __cdecl pops(char *caption, char *label, int title,
                                Sprite *sprite, int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, title, sprite, 1, 1,
                             callback);
 }
 
 /*
-Purpose: Like pops_caption_title but with both flags caller-supplied instead
+Purpose: Like pops but with both flags caller-supplied instead
          of fixed at 1; value -1, no override text.
 // ORIGINAL: 0x006275D0 ?pops@@YAHPADPADHPAUSprite@@HHP6AHXZ@Z 0x006275D0-0x00627600 BYTE_EXACT
-// symbol    ?pops_caption_title_flags@@YAHPAD0HPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPAD0HPAVSprite@@HHP6AHXZ@Z
 // size      48 bytes
 // prototype 
 // callers   0   call targets   1
@@ -543,7 +543,7 @@ Purpose: Like pops_caption_title but with both flags caller-supplied instead
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_caption_title_flags(char *caption, char *label, int title,
+int __cdecl pops(char *caption, char *label, int title,
                                      Sprite *sprite, int flag_a, int flag_b,
                                      int (__cdecl *callback)()) {
     return pops(caption, label, -1, NULL, title, sprite,
@@ -555,7 +555,7 @@ Purpose: Raise the full popup against the shared caption buffer with value,
          override text, title and sprite all caller-supplied; both flags
          fixed at 1.
 // ORIGINAL: 0x00627600 ?pops@@YAHPADHPADHPAUSprite@@P6AHXZ@Z 0x00627600-0x00627630 BYTE_EXACT
-// symbol    ?pops_value_text_title@@YAHPADH0HPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPADH0HPAVSprite@@P6AHXZ@Z
 // size      48 bytes
 // prototype 
 // callers   0   call targets   1
@@ -565,7 +565,7 @@ Purpose: Raise the full popup against the shared caption buffer with value,
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_value_text_title(char *label, int value, char *text,
+int __cdecl pops(char *label, int value, char *text,
                                   int title, Sprite *sprite,
                                   int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, text, title,
@@ -573,11 +573,11 @@ int __cdecl pops_value_text_title(char *label, int value, char *text,
 }
 
 /*
-Purpose: Like pops_value_text_title but with both flags caller-supplied
+Purpose: Like pops but with both flags caller-supplied
          instead of fixed at 1; only the caption defaults to the shared
          buffer.
 // ORIGINAL: 0x00627630 ?pops@@YAHPADHPADHPAUSprite@@HHP6AHXZ@Z 0x00627630-0x00627666 BYTE_EXACT
-// symbol    ?pops_default_caption@@YAHPADH0HPAVSprite@@HHP6AHXZ@Z
+// symbol    ?pops@@YAHPADH0HPAVSprite@@HHP6AHXZ@Z
 // size      54 bytes
 // prototype 
 // callers   0   call targets   1
@@ -587,7 +587,7 @@ Purpose: Like pops_value_text_title but with both flags caller-supplied
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_default_caption(char *label, int value, char *text,
+int __cdecl pops(char *label, int value, char *text,
                                  int title, Sprite *sprite, int flag_a,
                                  int flag_b, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, text, title,
@@ -599,7 +599,7 @@ Purpose: Raise the full popup with everything but the flags caller-supplied
          - caption, value, override text, title and sprite; both flags
          fixed at 1.
 // ORIGINAL: 0x00627670 ?pops@@YAHPADPADHPADHPAUSprite@@P6AHXZ@Z 0x00627670-0x006276A0 BYTE_EXACT
-// symbol    ?pops_no_flags@@YAHPAD0H0HPAVSprite@@P6AHXZ@Z
+// symbol    ?pops@@YAHPAD0H0HPAVSprite@@P6AHXZ@Z
 // size      48 bytes
 // prototype 
 // callers   0   call targets   1
@@ -609,7 +609,7 @@ Purpose: Raise the full popup with everything but the flags caller-supplied
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl pops_no_flags(char *caption, char *label, int value, char *text,
+int __cdecl pops(char *caption, char *label, int value, char *text,
                           int title, Sprite *sprite,
                           int (__cdecl *callback)()) {
     return pops(caption, label, value, text, title, sprite, 1, 1,

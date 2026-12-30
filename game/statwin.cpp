@@ -2034,7 +2034,7 @@ void StatusWin::init() {
     camera_angles_.values[2] = 0.785f;
     camera_angles_.values[0] = 0.0f;
 
-    caviar_apply_rotation(camera_angles_.values, &camera_rotation_);
+    VOX_GetMatrixFromRot(camera_angles_.values, &camera_rotation_);
 
     camera_rotation_.values[2][0] = -camera_rotation_.values[2][0];
     camera_rotation_.values[2][1] = -camera_rotation_.values[2][1];

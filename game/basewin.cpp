@@ -40,52 +40,52 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #include "stdafx.h"
 #include "xpops.h"
-#include "interlude.h"
-#include "apopup.h"
+#include "fx.h"
 #include "log.h"
-#include "worldwin.h"
+#include "random.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
-#include "popmenu.h"
 #include "pulldown.h"
 #include "reportwin.h"
 #include "messagewin.h"
-#include "technology.h"
+#include "base.h"
 #include "alpha.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
 // (map.h), do_all_draws (temp.h), text_open (text.h), and construct the
 // BasePop/Popup popups outright.
-#include "subinterface.h"
+#include "popmenu.h"
 #include "statuswin.h"
 #include <cstring>
-#include "prodpicker.h"
 #include <vfw.h>
 #include "datalink.h"
 #include "mapwin.h"
-#include "veh.h"
-#include "netdaemon.h"
+#include "interlude.h"
+#include "console.h"
 #include "wave_device.h"
 #include "font_metrics.h"
 #include "infowin.h"
-#include "sprite.h"
+#include "subinterface.h"
 #include "win.h"
+#include "prodpicker.h"
 #include "wave.h"
-#include "fx.h"
+#include "apopup.h"
+#include "sprite.h"
+#include "netdaemon.h"
 #include "reportif.h"
 #include "tutwin.h"
-#include "game.h"
-#include "strings.h"
-#include "random.h"
+#include "interface_palette.h"
+#include "interface_sounds.h"
+#include "worldwin.h"
 #include "lock.h"
 #include "text.h"
 #include "rectangle_operations.h"
-#include "interface_palette.h"
+#include "game.h"
 #include "win_pointer.h"
 #include "council.h"
-#include "console.h"
-#include "interface_sounds.h"
+#include "veh.h"
+#include "strings.h"
 #include "interface_fonts.h"
-#include "base.h"
+#include "technology.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
@@ -4652,7 +4652,7 @@ int BaseWin::governor(int settings_only) {
     popup_set_write_check_bit(18, BaseCurrent->governor & 0x20u);
     parse_says(0, BaseCurrent->name_string, -1, -1);
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return 1;
-    if (x_pop_short("GOVOPTIONS", 0x41, NULL) < 0) {
+    if (X_pop("GOVOPTIONS", 0x41, NULL) < 0) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return 1;
     }
@@ -6754,7 +6754,7 @@ void BaseWin::init() {
     camera_angles_.values[0] = 0.0f;
     camera_angles_.values[1] = 0.0f;
     camera_angles_.values[2] = 0.785f;
-    caviar_apply_rotation(camera_angles_.values, &camera_rotation_);
+    VOX_GetMatrixFromRot(camera_angles_.values, &camera_rotation_);
     float x = -camera_rotation_.values[2][0];
     camera_rotation_.values[2][0] = x;
     float yy = -camera_rotation_.values[2][1];

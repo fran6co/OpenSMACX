@@ -27,30 +27,30 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "map.h"
-#include "interface_palette.h"
 #include "alpha.h"      // Labels and the typed tutorial-label table
-#include "tutwin.h"
 #include "maininterface.h"
-#include "socialwin.h"
-#include "designwin.h"
-
-#include "win.h"
-#include "mapwin.h"
-
-#include "game.h"     // IsMultiplayerNet, GamePreferences - tut_check's gates
-#include "faction.h"  // Players/LocalFaction/RFLAG_ALIEN - the expansion gate
-#include "console.h"  // ConsoleGlobal.faction_id_ supplies the active faction
+#include "tutwin.h"
+#include "base.h"
 #include "tutorial_script.h"
 #include "basewin.h"
-#include "strings.h"  // StringTemp and the tutorial's decimal label suffixes
-#include "veh.h"      // the recovered vehicle painter
-#include "base.h"
-#include "general.h"
-#include "worldwin.h"
-#include "multiwin.h"
-#include "random.h"
 #include "text.h"
 #include <vfw.h>
+#include "socialwin.h"
+
+
+#include "designwin.h"
+#include "game.h"     // IsMultiplayerNet, GamePreferences - tut_check's gates
+#include "strings.h"  // StringTemp and the tutorial's decimal label suffixes
+#include "faction.h"  // Players/LocalFaction/RFLAG_ALIEN - the expansion gate
+#include "general.h"
+#include "console.h"  // ConsoleGlobal.faction_id_ supplies the active faction
+#include "multiwin.h"
+#include "veh.h"      // the recovered vehicle painter
+#include "win.h"
+#include "interface_palette.h"
+#include "mapwin.h"
+#include "random.h"
+#include "worldwin.h"
 
 // The original inline teardown is exactly Popup::close followed by the
 // compiler-owned destructors for Popup's Scroll, BasePop members, and

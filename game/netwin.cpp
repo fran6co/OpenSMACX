@@ -48,7 +48,7 @@
 
 #include "text.h"      // text_open / text_get / text_item / text_close
 
-#include "xpops.h"     // x_pop_caption_label for lobby validation prompts
+#include "xpops.h"     // X_pop for lobby validation prompts
 #include <stdlib.h>      // _itoa
 #include <vfw.h>
 

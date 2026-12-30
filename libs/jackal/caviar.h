@@ -61,7 +61,7 @@ struct CaviarChannelBounds {
 // THE CVR RECORD - the in-memory form one .cvr file loads to. Everything the
 // add_object family reads comes out of one of these, and the offsets below are
 // read off those bodies' own loads (0x006176E0..0x00618080) and confirmed by
-// caviar_free_record (0x00638430), which releases exactly these arrays:
+// VOX_FreeDataBase (0x00638430), which releases exactly these arrays:
 //
 //   +0x20  step_count_   the rotation count every instance index is taken
 //                        modulo - `a % record->step_count_`
@@ -561,13 +561,13 @@ class Caviar {
 };
 
 // The loader and its matching release walk own the CVR record allocations.
-CvrRecord *__cdecl vox_load_record(int fd);
-void __cdecl caviar_free_record(CvrRecord *record);
+CvrRecord *__cdecl VOX_ReadDataBase(int fd);
+void __cdecl VOX_FreeDataBase(CvrRecord *record);
 
 // ---------------------------------------------------------------------------
 // The voxel (CAVIAR) engine seam init_class reaches. None of the three is
 // recovered yet; each is a pending_bodies forwarder, for the same reason as
-// `caviar_free_record` above. Both 0x0063AF60 and 0x006393C0 are __cdecl -
+// `VOX_FreeDataBase` above. Both 0x0063AF60 and 0x006393C0 are __cdecl -
 // the image cleans their arguments with one `add esp, 0x20` that covers the
 // pair of calls - and 0x006392E0's answer is tested with `test al, al`.
 // ---------------------------------------------------------------------------
@@ -577,7 +577,7 @@ void __cdecl caviar_free_record(CvrRecord *record);
 // initialised; a false answer skips the CAVIAR_INVALIDCPU popup. char, not
 // int: the image's call site tests the answer with `test al, al` - a byte
 // -sized value (init_class: image instruction 25).
-char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag);
+char __cdecl VOX_Init(const VoxIoCallbacks *callbacks, int flag);
 
 // 0x0063AF60. Fills the scene colour table with `count` entries of `value`
 // (0xffff through 0x10000 entries here).

@@ -1,12 +1,12 @@
 #include "stdafx.h"
-#include "random.h"
+#include "technology.h"
 #include "faction.h"
 #include "map.h"
 #include "base.h"
 #include "crt_random_inline.h"
 #include "tutwin.h"
 #include "council.h"
-#include "technology.h"
+#include "random.h"
 #include "veh.h"
 #include "netmsg.h"
 #include "netdaemon.h"
@@ -1482,7 +1482,7 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
                         parse_says(0, get_title(actor_id), -1, -1);
                         parse_says(1, get_name(actor_id), -1, -1);
                         diplomacy_caption(actor_id, other_id);
-                        x_pops_minimal("ATROCIOUSITY", FactionDiplomacyPortraits[other_id], 0);
+                        X_pops("ATROCIOUSITY", FactionDiplomacyPortraits[other_id], 0);
                     }
                     treaty_on(actor_id, other_id, DTREATY_VENDETTA);
                     PlayersData[other_id].diplo_treaties[actor_id] |= DTREATY_HOSTILE_INTENT;

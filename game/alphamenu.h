@@ -52,16 +52,6 @@ class AlphaMenu : public Menu {
   void on_adjust_pulldown_pos(int *x, int *y);
   static int __cdecl fill_func(GraphicWin *target, int mode, RECT *clip);
   static int backfill_func(GraphicWin *target);
-  // 0x00460DD0 - the catalogue pins the name ?check@MainMenu@@QAEXH@Z on it,
-  // and Console calls it on the menu subobject at +0x22A2C. Keep the current
-  // AlphaMenu layout and typed callers; a common receiver alone does not
-  // distinguish an original MainMenu subclass, alias or class naming error.
-  // Application policy is defined separately in console_menu_policy.cpp;
-  // the catalogue identity and unresolved relationship remain explicit.
-  // The catalogue's void is wrong: the single exit sets `xor eax,eax` before
-  // `ret 4` (0x462075), so it returns int (always 0).
-  int check(int veh_id);
-  int menu_init(); // original catalogue MainMenu::menu_init, Console-owned receiver
 
   Buffer buffer_;      // 0xB64, IDB `buffer`, size == sizeof(Buffer)
 
@@ -71,4 +61,11 @@ class AlphaMenu : public Menu {
   // constructor iterator at 0x1118 (0x2c each) - the image's ??0Console
   // builds these three as part of building this object.
   Sprite sprites_[3];  // 0x1118
+};
+
+// The menu bar of the game: fills the menus and greys out what does not apply.
+class MainMenu : public AlphaMenu {
+ public:
+  int menu_init();
+  int check(int veh_id);
 };

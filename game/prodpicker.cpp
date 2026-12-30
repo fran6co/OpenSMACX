@@ -1036,7 +1036,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             caviar_.set_shadow_enabled(0);
             view_angle_z_ = 0.785f;
             view_angle_x_ = 0.0f;
-            caviar_apply_rotation(&view_angle_x_, &picker_rotation_);
+            VOX_GetMatrixFromRot(&view_angle_x_, &picker_rotation_);
 
             picker_rotation_.values[2][0] = -picker_rotation_.values[2][0];
             picker_rotation_.values[2][1] = -picker_rotation_.values[2][1];

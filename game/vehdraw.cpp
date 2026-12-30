@@ -18,7 +18,7 @@
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "mapwin.h"
-#include "game.h"
+#include <vfw.h>
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
 #include "buffer.h"
@@ -30,7 +30,7 @@
 #include "interface_palette.h"
 #include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
 #include "technology.h"
-#include <vfw.h>
+#include "game.h"
 
 // Vehicle renderer lifetime is later than model, terrain and sprite assets.
 // ORIGINAL: 0x004BF6E0 _$E21 0x004BF6E0-0x004BF6F6 FILE BYTE_EXACT
@@ -183,7 +183,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     VOX_Matrix first_rotation;
     VOX_Matrix second_rotation;
     VOX_Vect rotated;
-    caviar_apply_rotation(angles.values, &first_rotation);
+    VOX_GetMatrixFromRot(angles.values, &first_rotation);
     VOX_MatVect(first_rotation.values, normal->values, rotated.values);
     // The image copies the whole result here and rebuilds it below.
     VOX_Vect projected = rotated;
@@ -199,12 +199,12 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     angles.values[1] = 0.0f;
     angles.values[2] = 0.0f;
     VehDrawCameraOrientation = angles;
-    caviar_apply_rotation(angles.values, &first_rotation);
+    VOX_GetMatrixFromRot(angles.values, &first_rotation);
 
     projected.values[0] = rotated.values[0];
     projected.values[1] = rotated.values[1];
     projected.values[2] = 0.0f;
-    float length = vec3_length(projected.values);
+    float length = VOX_VectLen(projected.values);
     if (length == 0.0f) {
         angles.values[2] = 0.0f;
     } else if (rotated.values[2] == 0.0f) {
@@ -214,7 +214,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     }
     angles.values[0] = 0.0f;
     angles.values[1] = 0.0f;
-    caviar_apply_rotation(angles.values, &second_rotation);
+    VOX_GetMatrixFromRot(angles.values, &second_rotation);
     VOX_MatMult(first_rotation.values, second_rotation.values, matrix->values);
     matrix->values[2][0] = -matrix->values[2][0];
     matrix->values[2][1] = -matrix->values[2][1];
@@ -256,7 +256,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         VOX_VectAdd(vector.values, n1.values, normal.values);
         VOX_VectAdd(normal.values, n2.values, normal.values);
         VOX_VectAdd(normal.values, n3.values, normal.values);
-        vox_normalise_vector(normal.values, normal.values);
+        VOX_VectNorm(normal.values, normal.values);
     } else {
         normal.values[0] = 0.0f;
         normal.values[1] = 0.0f;
@@ -267,7 +267,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     compute_camera(&normal, &camera);
     VehCaviarModel.light_vector() = light;
     VOX_Matrix inverse;
-    vox_matrix_inverse(camera.values, inverse.values);
+    VOX_MatInvert(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     VehCaviarModel.shadow_vector() = vector;
     VehCaviarModel.set_shadow_table(ShadowColorMap);
@@ -363,7 +363,7 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         VOX_VectAdd(a.values, b.values, start.values);
         VOX_VectAdd(start.values, c.values, start.values);
         VOX_VectAdd(start.values, d.values, start.values);
-        vox_normalise_vector(start.values, start.values);
+        VOX_VectNorm(start.values, start.values);
     } else {
         start.values[0] = 0.0f;
         start.values[1] = 0.0f;
@@ -383,7 +383,7 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         VOX_VectAdd(a.values, b.values, end.values);
         VOX_VectAdd(end.values, c.values, end.values);
         VOX_VectAdd(end.values, d.values, end.values);
-        vox_normalise_vector(end.values, end.values);
+        VOX_VectNorm(end.values, end.values);
     } else {
         end.values[0] = 0.0f;
         end.values[1] = 0.0f;
@@ -489,25 +489,25 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         }
-        vox_normalise_vector(midpoint.values, midpoint.values);
-        vec3_subtract(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
-        vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
+        VOX_VectNorm(midpoint.values, midpoint.values);
+        VOX_VectSub(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
+        VOX_VectSub(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     } else {
         midpoint.values[0] = 0.0f;
         midpoint.values[1] = 0.0f;
         midpoint.values[2] = 1.0f;
-        vox_normalise_vector(midpoint.values, midpoint.values);
-        vec3_subtract(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
-        vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
+        VOX_VectNorm(midpoint.values, midpoint.values);
+        VOX_VectSub(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
+        VOX_VectSub(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     }
     // Both reciprocals divide the float 1.0 at 0x0066AA34 (`fdivr dword ptr`
     // at 0x004C0EAF and 0x004C0ED3). The linker folded it with other units'
     // copies (0x00412D76, 0x0055A868, 0x00634571 read the same address), so
     // this unit declares it merged.
 // RECOVERY_LITERAL: v2 merged 0x0066AA34 0x0066AA38 __real@4@3fff8000000000000000 0x004BFE00
-    vec3_scale(VehicleMovementInitialNormalStep.values, 1.0f / (steps >> 1),
+    VOX_VectScale(VehicleMovementInitialNormalStep.values, 1.0f / (steps >> 1),
                           VehicleMovementInitialNormalStep.values);
-    vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),
+    VOX_VectScale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),
                           VehDrawScootSecondIncrement.values);
     VehicleDrawMovementInitialNormal = start;
     VehicleMoveMidNormal = midpoint;
@@ -533,12 +533,12 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
         scratch = VehicleDrawMovementInitialNormal;
         increment = VehicleMovementInitialNormalStep;
     }
-    vec3_scale(increment.values, (float)frame, increment.values);
+    VOX_VectScale(increment.values, (float)frame, increment.values);
     VOX_VectAdd(increment.values, scratch.values, normal.values);
-    vox_normalise_vector(normal.values, normal.values);
+    VOX_VectNorm(normal.values, normal.values);
     compute_camera(&normal, &camera);
     VehCaviarModel.light_vector() = light;
-    vox_matrix_inverse(camera.values, inverse.values);
+    VOX_MatInvert(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, scratch.values);
     VehCaviarModel.shadow_vector() = scratch;
     VehCaviarModel.set_shadow_table(ShadowColorMap);
@@ -601,7 +601,7 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
         VOX_VectAdd(vector.values, n1.values, normal.values);
         VOX_VectAdd(normal.values, n2.values, normal.values);
         VOX_VectAdd(normal.values, n3.values, normal.values);
-        vox_normalise_vector(normal.values, normal.values);
+        VOX_VectNorm(normal.values, normal.values);
     } else {
         normal.values[0] = 0.0f;
         normal.values[1] = 0.0f;
@@ -610,7 +610,7 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     VOX_Matrix camera, inverse;
     compute_camera(&normal, &camera);
     VehCaviarModel.light_vector() = light;
-    vox_matrix_inverse(camera.values, inverse.values);
+    VOX_MatInvert(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     VehCaviarModel.shadow_vector() = vector;
     VehCaviarModel.set_shadow_table(ShadowColorMap);
@@ -672,7 +672,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
         VOX_VectAdd(vector.values, n1.values, light.values);
         VOX_VectAdd(light.values, n2.values, light.values);
         VOX_VectAdd(light.values, n3.values, light.values);
-        vox_normalise_vector(light.values, light.values);
+        VOX_VectNorm(light.values, light.values);
     } else {
         light.values[0] = 0.0f;
         light.values[1] = 0.0f;
@@ -684,7 +684,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     VehCaviarModel.light_vector() = camera_position;
 
     VOX_Matrix inverse_camera;
-    vox_matrix_inverse(camera.values, inverse_camera.values);
+    VOX_MatInvert(camera.values, inverse_camera.values);
     VOX_MatVect(inverse_camera.values, camera_position.values,
                           vector.values);
     VehCaviarModel.shadow_vector() = vector;
@@ -754,14 +754,14 @@ void __cdecl vehdraw_compute_facet_normals() {
                     VOX_Vect c = {{50.0f, 0.0f, height_k}};
                     VOX_Vect d = {{0.0f, -50.0f, (float)((l * 30 >> 2) - baseline)}};
                     VOX_Vect n0, n1, n2, n3;
-                    vox_cross_product(a.values, b.values, n0.values);
-                    vox_cross_product(c.values, a.values, n1.values);
-                    vox_cross_product(d.values, c.values, n2.values);
-                    vox_cross_product(b.values, d.values, n3.values);
-                    vox_normalise_vector(n0.values, n0.values);
-                    vox_normalise_vector(n1.values, n1.values);
-                    vox_normalise_vector(n2.values, n2.values);
-                    vox_normalise_vector(n3.values, n3.values);
+                    VOX_VectCross(a.values, b.values, n0.values);
+                    VOX_VectCross(c.values, a.values, n1.values);
+                    VOX_VectCross(d.values, c.values, n2.values);
+                    VOX_VectCross(b.values, d.values, n3.values);
+                    VOX_VectNorm(n0.values, n0.values);
+                    VOX_VectNorm(n1.values, n1.values);
+                    VOX_VectNorm(n2.values, n2.values);
+                    VOX_VectNorm(n3.values, n3.values);
                     VehicleFacetNormals[0][i - 1][j - 1][k - 1][l - 1] = n0;
                     VehicleFacetNormals[1][i - 1][j - 1][k - 1][l - 1] = n1;
                     VehicleFacetNormals[2][i - 1][j - 1][k - 1][l - 1] = n2;

@@ -37,73 +37,73 @@ class Sprite;
 int __cdecl pops(char *caption, char *label, int a3, char *a4, int a5,
                  Sprite *sprite, int a7, int a8, int (__cdecl *callback)());
 
-int __cdecl pop_label_cb(char *label, int (__cdecl *callback)());
+int __cdecl pop(char *label, int (__cdecl *callback)());
 void __cdecl pop_close();
-int __cdecl pop_caption(char *caption, char *label,
+int __cdecl pop(char *caption, char *label,
                         int (__cdecl *callback)());
-int __cdecl pop_value_title(char *label, int value, int title,
+int __cdecl pop(char *label, int value, int title,
                             int (__cdecl *callback)());
-int __cdecl pop_caption_value_title(char *caption, char *label,
+int __cdecl pop(char *caption, char *label,
                                     int value, int title,
                                     int (__cdecl *callback)());
-int __cdecl pop_title(char *label, int title,
+int __cdecl pop(char *label, int title,
                       int (__cdecl *callback)());
-int __cdecl pop_caption_title(char *caption, char *label, int title,
+int __cdecl pop(char *caption, char *label, int title,
                               int (__cdecl *callback)());
-int __cdecl pop_value_text_title(char *label, int value,
+int __cdecl pop(char *label, int value,
                                  char *text, int title,
                                  int (__cdecl *callback)());
-int __cdecl pop_full(char *caption, char *label, int value,
+int __cdecl pop(char *caption, char *label, int value,
                      char *text, int title,
                      int (__cdecl *callback)());
 
-int __cdecl pops_minimal(char *label, Sprite *sprite,
+int __cdecl pops(char *label, Sprite *sprite,
                          int (__cdecl *callback)());
-int __cdecl pops_flags(char *label, Sprite *sprite, int flag_a,
+int __cdecl pops(char *label, Sprite *sprite, int flag_a,
                        int flag_b, int (__cdecl *callback)());
-int __cdecl pops_caption(char *caption, char *label,
+int __cdecl pops(char *caption, char *label,
                          Sprite *sprite, int (__cdecl *callback)());
-int __cdecl pops_caption_flags(char *caption, char *label,
+int __cdecl pops(char *caption, char *label,
                                Sprite *sprite, int flag_a,
                                int flag_b,
                                int (__cdecl *callback)());
-int __cdecl pops_value_title(char *label, int value, int title,
+int __cdecl pops(char *label, int value, int title,
                              Sprite *sprite,
                              int (__cdecl *callback)());
-int __cdecl pops_value_title_flags(char *label, int value,
+int __cdecl pops(char *label, int value,
                                    int title, Sprite *sprite,
                                    int flag_a, int flag_b,
                                    int (__cdecl *callback)());
-int __cdecl pops_caption_value_title(char *caption, char *label,
+int __cdecl pops(char *caption, char *label,
                                      int value, int title,
                                      Sprite *sprite,
                                      int (__cdecl *callback)());
-int __cdecl pops_no_text(char *caption, char *label, int value,
+int __cdecl pops(char *caption, char *label, int value,
                          int title, Sprite *sprite, int flag_a,
                          int flag_b, int (__cdecl *callback)());
-int __cdecl pops_title(char *label, int title, Sprite *sprite,
+int __cdecl pops(char *label, int title, Sprite *sprite,
                        int (__cdecl *callback)());
-int __cdecl pops_title_flags(char *label, int title,
+int __cdecl pops(char *label, int title,
                              Sprite *sprite, int flag_a,
                              int flag_b,
                              int (__cdecl *callback)());
-int __cdecl pops_caption_title(char *caption, char *label,
+int __cdecl pops(char *caption, char *label,
                                int title, Sprite *sprite,
                                int (__cdecl *callback)());
-int __cdecl pops_caption_title_flags(char *caption, char *label,
+int __cdecl pops(char *caption, char *label,
                                      int title, Sprite *sprite,
                                      int flag_a, int flag_b,
                                      int (__cdecl *callback)());
-int __cdecl pops_value_text_title(char *label, int value,
+int __cdecl pops(char *label, int value,
                                   char *text, int title,
                                   Sprite *sprite,
                                   int (__cdecl *callback)());
-int __cdecl pops_default_caption(char *label, int value,
+int __cdecl pops(char *label, int value,
                                  char *text, int title,
                                  Sprite *sprite, int flag_a,
                                  int flag_b,
                                  int (__cdecl *callback)());
-int __cdecl pops_no_flags(char *caption, char *label, int value,
+int __cdecl pops(char *caption, char *label, int value,
                           char *text, int title, Sprite *sprite,
                           int (__cdecl *callback)());
 

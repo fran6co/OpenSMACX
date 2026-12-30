@@ -160,10 +160,10 @@ struct VoxRenderRecord {
 #endif
 
 // Shared voxel geometry uses the matrices' real three-float row bounds.
-void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix);
+void __cdecl VOX_GetMatrixFromRot(const float *angles, VOX_Matrix *matrix);
 void __cdecl VOX_MatVect(const float (*)[3], const float *, float *);
 void __cdecl VOX_MatMult(const float (*)[3], const float (*)[3],
                                   float (*)[3]);
-void __cdecl vox_matrix_inverse(const float (*)[3], float (*)[3]);
-void __cdecl vox_cross_product(const float *, const float *, float *);
-void __cdecl vox_normalise_vector(const float *, float *);
+void __cdecl VOX_MatInvert(const float (*)[3], float (*)[3]);
+void __cdecl VOX_VectCross(const float *, const float *, float *);
+void __cdecl VOX_VectNorm(const float *, float *);

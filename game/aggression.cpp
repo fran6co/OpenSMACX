@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "alphamovie.h"
+#include "xpops.h"
 #include "base_port.h"
 #include "popup.h"
 #include "log.h"  // log_say, which the net_* writers announce each move with
@@ -44,7 +45,6 @@
 #include "planwin.h"
 #include "game.h"
 #include "strings.h"
-#include "xpops.h"
 #include "diplopop.h"
 #include "diplowin.h"
 #include "infowin.h"

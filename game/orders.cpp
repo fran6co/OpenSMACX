@@ -43,7 +43,6 @@
 #include "map.h"
 #include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
-#include "technology.h"
 #include "terraforming.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
@@ -64,6 +63,7 @@
 #include "wave.h"
 
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "technology.h"
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.

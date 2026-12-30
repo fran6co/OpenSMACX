@@ -564,7 +564,7 @@ class Console : public MapWin {
  private:
   Buffer buffer_;           // 0x2247C
   Time time_;               // 0x22A04
-  AlphaMenu alpha_menu_;    // 0x22A2C - menu_+buffer_+sprite1_+sprites_[3]
+  MainMenu alpha_menu_;    // 0x22A2C - menu_+buffer_+sprite1_+sprites_[3]
   unsigned int field_23BC8_;  // 0x23BC8
   // Provisional name: init stores Win::screen_width_ and publishes it as
   // MainScreenWidth (0x0051D760, 0x0051D890)

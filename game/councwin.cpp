@@ -1688,6 +1688,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 }
             }
             int done = 0;
+            int flags = 0;
             for (candidate = 1; candidate < MaxPlayerNum; candidate++) {
                 if (Players[candidate].rule_flags & RFLAG_ALIEN) continue;
                 if (!is_alive(candidate)) continue;
@@ -1718,7 +1719,7 @@ void CouncWin::init(int proposal, int faction_id) {
                     parse_says(2, get_title(candidate), -1, -1);
                     parse_says(3, get_name(candidate), -1, -1);
                     clock_wait(500);
-                    if (X_pops("VOTEFORME", 0, FactionDiplomacyPortraits[candidate], NULL)) {
+                    if (X_pops("VOTEFORME", flags, FactionDiplomacyPortraits[candidate], NULL)) {
                         PlayersData[candidate].energy_reserves -= amount;
                         PlayersData[local].energy_reserves += amount;
                         ConsoleGlobal.update_data(0);
@@ -1741,7 +1742,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 parse_says(2, get_title(candidate), -1, -1);
                 parse_says(3, get_name(candidate), -1, -1);
                 clock_wait(500);
-                if (X_pops("VOTEFORMETECH", 0, FactionDiplomacyPortraits[candidate], NULL)) {
+                if (X_pops("VOTEFORMETECH", flags, FactionDiplomacyPortraits[candidate], NULL)) {
                     done = 1;
                     tech_achieved(local, DiploTradeOfferTech1, candidate, 0);
                     tech_achieved(local, DiploTradeOfferTech2, candidate, 0);

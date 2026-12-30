@@ -16,4 +16,4 @@ extern unsigned char cpu_maker_;
 }
 #endif
 
-void vox_detect_cpu();
+void vox_get_cpu_type();

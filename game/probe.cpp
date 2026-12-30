@@ -20,6 +20,7 @@
 #include "labels.h"
 #include "strings.h"
 #include <mmsystem.h>
+#include "random.h"
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
 // only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
 // the two early random_reseed sites (import-slot calls in the image) and
@@ -39,19 +40,19 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "tutwin.h"
 #include "text.h"
 #include "technology.h"
-#include "random.h"
+#include "setupwin.h"
 #include "reportif.h"
 #include "xpops.h"
 
 #include "buffer.h"
 #include "netdaemon.h"
-#include "netmsg.h"
+#include "general.h"
 #include "probe.h"
 #include "apopup.h"
 
 #include "base_port.h"
 #include "game.h"
-#include "general.h"
+#include "netmsg.h"
 #include "infowin.h"
 
 #include "alpha.h"
@@ -529,8 +530,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (Players[faction].rule_flags & RFLAG_ALIEN) {
         is_alien = 1;
     }
-    int pcx_width;
     int pcx_height;
+    int pcx_width;
     int has_flag10_tech;
     int flag20_count;
     int flag20_known;
@@ -2273,7 +2274,7 @@ check_incident:
                 clear();
                 says("KEPTPACT");
                 say_num(1);
-                x_pops_minimal(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
+                X_pops(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
             }
             return 1;
         }
@@ -2281,12 +2282,12 @@ check_incident:
             && PlayersData[faction].ranking < PlayersData[faction_tgt].ranking
             && PlayersData[faction].ranking < 5) {
             if (faction == ConsoleGlobal.faction_id_) {
-                x_pops_minimal("EXCUSEDPACT", FactionDiplomacyPortraits[faction_tgt], 0);
+                X_pops("EXCUSEDPACT", FactionDiplomacyPortraits[faction_tgt], 0);
             }
             return 1;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
+            X_pops("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
         }
         if (action < 6) {
             pact_ends(faction, faction_tgt);
@@ -2309,12 +2310,12 @@ check_incident:
             clear();
             says("KEPT");
             say_num(action);
-            x_pops_minimal(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
+            X_pops(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
         }
         return 1;
     }
     if (faction == ConsoleGlobal.faction_id_) {
-        x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
+        X_pops("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
     }
     if (action < 6) {
         treaty_on(faction, faction_tgt, 0x10);

@@ -397,7 +397,7 @@ never compiled with the retained SP3 backend.
 The `cpu-caviar-cohort-oct26ck` experiment at
 `f4e244b6e2978129685651d4a8943a6600a3387b` tested all116 Caviar mappings with
 the default processor policy and `/G5`, `/G6`, and `/GB`, including
-`vox_cross_product` and `vox_normalise_vector`. Replica and target-damage
+`VOX_VectCross` and `VOX_VectNorm`. Replica and target-damage
 controls passed. `/G5` and `/GB` supplied no exact gains or losses; `/G6`
 supplied no gains and lost11 exact matches in that source context. Cross product
 remained22 instructions against25, and normalization35 against37. A later
@@ -427,7 +427,7 @@ contains the same binary; `cmake/toolchain/SetupToolchain.cmake` pins and downlo
 
 The AnimaTek Caviar/VOX library (0x627D00-0x628377, 0x6381F0-0x63B2CB,
 0x63E860-0x640A42) was compiled by Microsoft Visual C++ 5.0 (CL 11.00.7022)
-at /O2, not VC6. VC5 reproduces caviar_free_record 0x638430, vox_read_exact
+at /O2, not VC6. VC5 reproduces VOX_FreeDataBase 0x638430, vox_read
 0x638650, vox_alloc 0x638620, vox_read_int 0x6386B0 and the plain-C
 vox_matrix_vector_mul 0x6280E0 byte for byte, and VC6 cannot. VC5 objects
 carry no @comp.id, which fits the image Rich header's unmarked objects. /G6 breaks the matches. RTM and SP3 give the
@@ -444,7 +444,7 @@ How it was found:
 - In RTM's first list-scheduling pass (before register allocation) the x87
   stack may fill to 8, and the image's order needs a smaller limit.
   VOX_RenderScene 0x639E60 and VOX_GetSceneDirtyRect 0x63A280 hold the ninth
-  part load until the third product's store. caviar_apply_rotation 0x627D00
+  part load until the third product's store. VOX_GetMatrixFromRot 0x627D00
   keeps sy and cz*sy on the FPU stack, which RTM's depth-8 schedule forbids.
 - A what-if in RTM's C2 (`analysis/vc5trace/whatif5.py`, two slots marked
   occupied at every first-pass window start) makes 0x639E60 and 0x63A280
@@ -491,15 +491,15 @@ The choice is measured per unit:
   `cpuid` (C2400).
 - Inlining: the library was built without automatic inlining. Every VC5
   unit compiles with /Ob1 (2026-11-07). The loader's out-of-line
-  vox_read_dword/vox_read_length_field calls from vox_load_record forced
-  this. The earlier "vox_read_part is exact only at /Ob2" came from an
+  vox_read_ver/vox_read_dbn calls from VOX_ReadDataBase forced
+  this. The earlier "vox_read_obj is exact only at /Ob2" came from an
   invented chunk-payload helper; with that helper removed, the whole loader
   matches at /Ob1 and the `#pragma auto_inline(off)` stand-in is gone.
   Across the other units, /Ob1 matched every claim /Ob2 matched, except where
   invented helpers had relied on /Ob2 inlining. Those now carry the
   expansion in the caller, as the image shows: raster's rounding is a macro
   in 0x63FA80, and scene's floor/float-copy helpers are written out in
-  0x6396A0. 0x628220 still calls vec3_length; see "Symbol state" below.
+  0x6396A0. 0x628220 still calls VOX_VectLen; see "Symbol state" below.
 
 On the 145 annotated addresses in the moved and affected files, the move took
 the count from 98 pass / 42 fail / 5 unknown to 105 / 34 / 6. Every earlier
@@ -507,21 +507,21 @@ pass still passes.
 - Newly exact: 0x638430, 0x638650, 0x638AD0, 0x638CC0, 0x6392E0, 0x639630 and
   0x63F9B0.
 - The new unknown is the game-side Caviar::init_class 0x6185A0. VC6 had been
-  inlining vox_init_callbacks into it, whereas the image calls 0x6392E0. With
+  inlining VOX_Init into it, whereas the image calls 0x6392E0. With
   the call now out of line, the EH measurement refuses with an "unsupported
   cleanup action".
 
 Symbol state (2026-11-07). VC5 orders the operands of `[reg+reg]` (the SIB
 base/index choice) and of commutative x87 operations by translation-unit
 symbol state, not by the expression's spelling. A geometry control: unused
-`extern int f(int);` declarations put just before vox_cross_product flip its
+`extern int f(int);` declarations put just before VOX_VectCross flip its
 operand order (14 differing bytes) to exact and back, in bands about eight
 declarations long. The names do not matter. The count does, and so does the
 shape: `f(int, int, int)` and `int q;` shift the state by different amounts.
 Unused declarations at the top of the file shift vox_matrix_vector_mul and
 vector_add with their own periods. So any declaration earlier in the file,
 including what a header pulls in, can flip a later body. Local variables do
-not move it, but a call does: replacing 0x628220's vec3_length call by the
+not move it, but a call does: replacing 0x628220's VOX_VectLen call by the
 written-out sum, which the image shows and which makes 0x628220 itself
 exact, flips 0x628290. No single or paired standard include (40 single, 342
 paired tried) restores all three of 0x6280E0, 0x628150 and 0x628290, so

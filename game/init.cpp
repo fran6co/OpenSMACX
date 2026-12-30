@@ -2679,7 +2679,7 @@ rules_menu:
             popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000);
             popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000);
         }
-        if (x_pop_short("RULES", 0x41, 0) < 0) goto rules_menu;
+        if (X_pop("RULES", 0x41, 0) < 0) goto rules_menu;
         GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
         GameDataStateStorage.fields_.game_state_ &= 0xFE7FFFFF;
         if (ConsoleGroupAction) {

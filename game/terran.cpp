@@ -700,7 +700,7 @@ Purpose: Raise the caption-less popup against the shared caption buffer, with
          both the value and the flags supplied by the caller. No override
          text.
 // ORIGINAL: 0x005BF390 ?X_pop@@YAHPBDHHP6AHXZ@Z 0x005BF390-0x005BF3B4 BYTE_EXACT
-// symbol    ?x_pop_value_flags@@YAHPBDHHP6AHXZ@Z
+// symbol    ?X_pop@@YAHPBDHHP6AHXZ@Z
 // size      36 bytes
 // prototype
 // callers   1   call targets   1
@@ -710,7 +710,7 @@ Purpose: Raise the caption-less popup against the shared caption buffer, with
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pop_value_flags(const char *label, int value, int flags,
+int __cdecl X_pop(const char *label, int value, int flags,
                               int (__cdecl *callback)()) {
     return X_pop(PopupStartCaption, label, value, NULL, flags,
                             callback);
@@ -720,7 +720,7 @@ int __cdecl x_pop_value_flags(const char *label, int value, int flags,
 Purpose: Raise the caption-less popup with a caller-supplied caption, value
          and flags. No override text.
 // ORIGINAL: 0x005BF3C0 ?X_pop@@YAHPADPBDHHP6AHXZ@Z 0x005BF3C0-0x005BF3E3 BYTE_EXACT
-// symbol    ?x_pop_caption_value_flags@@YAHPADPBDHHP6AHXZ@Z
+// symbol    ?X_pop@@YAHPADPBDHHP6AHXZ@Z
 // size      35 bytes
 // prototype
 // callers   2   call targets   1
@@ -730,7 +730,7 @@ Purpose: Raise the caption-less popup with a caller-supplied caption, value
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pop_caption_value_flags(char *caption, const char *label,
+int __cdecl X_pop(char *caption, const char *label,
                                      int value, int flags,
                                      int (__cdecl *callback)()) {
     return X_pop(caption, label, value, NULL, flags, callback);
@@ -740,7 +740,7 @@ int __cdecl x_pop_caption_value_flags(char *caption, const char *label,
 Purpose: The short form of the caption-less popup - shared caption buffer,
          value defaulted to -1, no override text, only the flags exposed.
 // ORIGINAL: 0x005BF3F0 ?X_pop@@YAHPBDHP6AHXZ@Z 0x005BF3F0-0x005BF412 BYTE_EXACT
-// symbol    ?x_pop_short@@YAHPBDHP6AHXZ@Z
+// symbol    ?X_pop@@YAHPBDHP6AHXZ@Z
 // size      34 bytes
 // prototype
 // callers   17   call targets   1
@@ -750,7 +750,7 @@ Purpose: The short form of the caption-less popup - shared caption buffer,
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pop_short(const char *label, int flags,
+int __cdecl X_pop(const char *label, int flags,
                         int (__cdecl *callback)()) {
     return X_pop(PopupStartCaption, label, -1, NULL, flags,
                             callback);
@@ -760,7 +760,7 @@ int __cdecl x_pop_short(const char *label, int flags,
 Purpose: Raise the caption-less popup with a caller-supplied caption and
          flags; value defaults to -1 and there is no override text.
 // ORIGINAL: 0x005BF420 ?X_pop@@YAHPADPBDHP6AHXZ@Z 0x005BF420-0x005BF441 BYTE_EXACT
-// symbol    ?x_pop_caption_flags@@YAHPADPBDHP6AHXZ@Z
+// symbol    ?X_pop@@YAHPADPBDHP6AHXZ@Z
 // size      33 bytes
 // prototype
 // callers   4   call targets   1
@@ -770,7 +770,7 @@ Purpose: Raise the caption-less popup with a caller-supplied caption and
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pop_caption_flags(char *caption, const char *label, int flags,
+int __cdecl X_pop(char *caption, const char *label, int flags,
                                 int (__cdecl *callback)()) {
     return X_pop(caption, label, -1, NULL, flags, callback);
 }
@@ -780,7 +780,7 @@ Purpose: Raise the caption-less popup against the shared caption buffer with
          everything else - value, override text and flags - supplied by the
          caller.
 // ORIGINAL: 0x005BF450 ?X_pop@@YAHPBDHPADHP6AHXZ@Z 0x005BF450-0x005BF476 BYTE_EXACT
-// symbol    ?x_pop_default_caption@@YAHPBDHPADHP6AHXZ@Z
+// symbol    ?X_pop@@YAHPBDHPADHP6AHXZ@Z
 // size      38 bytes
 // prototype
 // callers   0   call targets   1
@@ -790,7 +790,7 @@ Purpose: Raise the caption-less popup against the shared caption buffer with
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pop_default_caption(const char *label, int value, char *text,
+int __cdecl X_pop(const char *label, int value, char *text,
                                   int flags, int (__cdecl *callback)()) {
     return X_pop(PopupStartCaption, label, value, text, flags,
                             callback);
@@ -804,7 +804,7 @@ Purpose: The full builder every xpops wrapper funnels into. When the label
          expansions being enabled; on success substitute a fixed caption for
          the popup. Either way, fall through to the shared pop builder.
 // ORIGINAL: 0x005BF480 ?X_pop@@YAHPADPBDHPADHP6AHXZ@Z 0x005BF480-0x005BF5C2 BYTE_EXACT
-// NOTE: needs the ebp frame (optimize "y" off) and pop_full args written inline.
+// NOTE: needs the ebp frame (optimize "y" off) and pop args written inline.
 // symbol    ?X_pop@@YAHPADPBDH0HP6AHXZ@Z
 // size      322 bytes
 // prototype int (__cdecl ?X_pop@@YAHPADPBDHPADHP6AHXZ@Z)(int8*, int8*, int length, int8*, int, int (__cdecl *)())
@@ -835,7 +835,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != NULL) {
                     fclose(fp);
-                    int const result = pop_full(PopupStartAltFile1, label2, max_length, input_buffer, popup_flags, callback);
+                    int const result = pop(PopupStartAltFile1, label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
                         return result;
                     }
@@ -850,22 +850,22 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != NULL) {
                 fclose(fp);
-                int const result = pop_full(PopupStartAltFile2, label2, max_length, input_buffer, popup_flags, callback);
+                int const result = pop(PopupStartAltFile2, label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
                     return result;
                 }
             }
         }
-        return pop_full(caption, label2, max_length, input_buffer, popup_flags, callback);
+        return pop(caption, label2, max_length, input_buffer, popup_flags, callback);
     }
-    return pop_full(caption, label2, max_length, input_buffer, popup_flags, callback);
+    return pop(caption, label2, max_length, input_buffer, popup_flags, callback);
 }
 
 /*
 Purpose: The three-argument popup form: like the short form but with the value
          defaulted to zero and no override text.
 // ORIGINAL: 0x005BF5D0 ?X_pops@@YAHPBDPAUSprite@@P6AHXZ@Z 0x005BF5D0-0x005BF5F8 BYTE_EXACT
-// symbol    ?x_pops_minimal@@YAHPBDPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDPAVSprite@@P6AHXZ@Z
 // size      40 bytes
 // prototype
 // callers   6   call targets   1
@@ -875,7 +875,7 @@ Purpose: The three-argument popup form: like the short form but with the value
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_minimal(const char *label, Sprite *sprite,
+int __cdecl X_pops(const char *label, Sprite *sprite,
                            int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, -1, NULL, 0,
                              sprite, 1, 1, callback);
@@ -887,7 +887,7 @@ Purpose: Raise the full popup against the shared caption buffer with title
          and both flags are caller-supplied. Unlike x_pops_short/minimal, the
          flags are not fixed to 1/1 here.
 // ORIGINAL: 0x005BF600 ?X_pops@@YAHPBDPAUSprite@@HHP6AHXZ@Z 0x005BF600-0x005BF62C BYTE_EXACT
-// symbol    ?x_pops_flags@@YAHPBDPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDPAVSprite@@HHP6AHXZ@Z
 // size      44 bytes
 // prototype
 // callers   0   call targets   1
@@ -897,7 +897,7 @@ Purpose: Raise the full popup against the shared caption buffer with title
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_flags(const char *label, Sprite *sprite, int flag1,
+int __cdecl X_pops(const char *label, Sprite *sprite, int flag1,
                          int flag2, int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, -1, NULL, 0,
                              sprite, flag1, flag2, callback);
@@ -908,7 +908,7 @@ Purpose: The minimal popup form with a caller-supplied caption instead of the
          shared buffer - title -1, no override text, value 0, both flags
          fixed at 1.
 // ORIGINAL: 0x005BF630 ?X_pops@@YAHPADPBDPAUSprite@@P6AHXZ@Z 0x005BF630-0x005BF657 BYTE_EXACT
-// symbol    ?x_pops_caption_minimal@@YAHPADPBDPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDPAVSprite@@P6AHXZ@Z
 // size      39 bytes
 // prototype
 // callers   0   call targets   1
@@ -918,7 +918,7 @@ Purpose: The minimal popup form with a caller-supplied caption instead of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_caption_minimal(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                    Sprite *sprite,
                                    int (__cdecl *callback)()) {
     return X_pops(caption, label, -1, NULL, 0, sprite, 1, 1,
@@ -926,11 +926,11 @@ int __cdecl x_pops_caption_minimal(char *caption, const char *label,
 }
 
 /*
-Purpose: Like x_pops_flags but with a caller-supplied caption in place of the
+Purpose: Like X_pops but with a caller-supplied caption in place of the
          shared buffer - title -1, no override text, value forced to 0, both
          flags caller-supplied.
 // ORIGINAL: 0x005BF660 ?X_pops@@YAHPADPBDPAUSprite@@HHP6AHXZ@Z 0x005BF660-0x005BF68B BYTE_EXACT
-// symbol    ?x_pops_caption_flags@@YAHPADPBDPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDPAVSprite@@HHP6AHXZ@Z
 // size      43 bytes
 // prototype
 // callers   0   call targets   1
@@ -940,7 +940,7 @@ Purpose: Like x_pops_flags but with a caller-supplied caption in place of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_caption_flags(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                  Sprite *sprite, int flag1, int flag2,
                                  int (__cdecl *callback)()) {
     return X_pops(caption, label, -1, NULL, 0, sprite, flag1,
@@ -952,7 +952,7 @@ Purpose: Raise the full popup against the shared caption buffer with both
          title and value exposed (unlike the short form, which only exposes
          value); no override text, both flags fixed at 1.
 // ORIGINAL: 0x005BF690 ?X_pops@@YAHPBDHHPAUSprite@@P6AHXZ@Z 0x005BF690-0x005BF6BC BYTE_EXACT
-// symbol    ?x_pops_title@@YAHPBDHHPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDHHPAVSprite@@P6AHXZ@Z
 // size      44 bytes
 // prototype
 // callers   0   call targets   1
@@ -962,17 +962,17 @@ Purpose: Raise the full popup against the shared caption buffer with both
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_title(const char *label, int title, int value,
+int __cdecl X_pops(const char *label, int title, int value,
                          Sprite *sprite, int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, title, NULL, value,
                              sprite, 1, 1, callback);
 }
 
 /*
-Purpose: Like x_pops_title but with both flags caller-supplied instead of
+Purpose: Like X_pops but with both flags caller-supplied instead of
          fixed at 1; shared caption buffer, no override text.
 // ORIGINAL: 0x005BF6C0 ?X_pops@@YAHPBDHHPAUSprite@@HHP6AHXZ@Z 0x005BF6C0-0x005BF6F0 BYTE_EXACT
-// symbol    ?x_pops_title_flags@@YAHPBDHHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDHHPAVSprite@@HHP6AHXZ@Z
 // size      48 bytes
 // prototype
 // callers   0   call targets   1
@@ -982,7 +982,7 @@ Purpose: Like x_pops_title but with both flags caller-supplied instead of
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_title_flags(const char *label, int title, int value,
+int __cdecl X_pops(const char *label, int title, int value,
                                Sprite *sprite, int flag1, int flag2,
                                int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, title, NULL, value,
@@ -1041,10 +1041,10 @@ int __cdecl X_pops(char *caption, const char *label, char *text, int value,
 }
 
 /*
-Purpose: Like x_pops_title but with a caller-supplied caption instead of the
+Purpose: Like X_pops but with a caller-supplied caption instead of the
          shared buffer; no override text, both flags fixed at 1.
 // ORIGINAL: 0x005BF770 ?X_pops@@YAHPADPBDHHPAUSprite@@P6AHXZ@Z 0x005BF770-0x005BF79B BYTE_EXACT
-// symbol    ?x_pops_caption_title@@YAHPADPBDHHPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDHHPAVSprite@@P6AHXZ@Z
 // size      43 bytes
 // prototype
 // callers   0   call targets   1
@@ -1054,7 +1054,7 @@ Purpose: Like x_pops_title but with a caller-supplied caption instead of the
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_caption_title(char *caption, const char *label, int title,
+int __cdecl X_pops(char *caption, const char *label, int title,
                                  int value, Sprite *sprite,
                                  int (__cdecl *callback)()) {
     return X_pops(caption, label, title, NULL, value, sprite, 1,
@@ -1065,7 +1065,7 @@ int __cdecl x_pops_caption_title(char *caption, const char *label, int title,
 Purpose: Raise the full popup with everything but the override text
          caller-supplied - caption, title, value, sprite and both flags.
 // ORIGINAL: 0x005BF7A0 ?X_pops@@YAHPADPBDHHPAUSprite@@HHP6AHXZ@Z 0x005BF7A0-0x005BF7CF BYTE_EXACT
-// symbol    ?x_pops_no_text@@YAHPADPBDHHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDHHPAVSprite@@HHP6AHXZ@Z
 // size      47 bytes
 // prototype
 // callers   0   call targets   1
@@ -1075,7 +1075,7 @@ Purpose: Raise the full popup with everything but the override text
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_no_text(char *caption, const char *label, int title,
+int __cdecl X_pops(char *caption, const char *label, int title,
                            int value, Sprite *sprite, int flag1, int flag2,
                            int (__cdecl *callback)()) {
     return X_pops(caption, label, title, NULL, value, sprite,
@@ -1107,7 +1107,7 @@ Purpose: Raise the full popup against the shared caption buffer with title
          defaulted to -1 and no override text; value and both flags are
          caller-supplied.
 // ORIGINAL: 0x005BF800 ?X_pops@@YAHPBDHPAUSprite@@HHP6AHXZ@Z 0x005BF800-0x005BF82E BYTE_EXACT
-// symbol    ?x_pops_value_flags@@YAHPBDHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDHPAVSprite@@HHP6AHXZ@Z
 // size      46 bytes
 // prototype
 // callers   0   call targets   1
@@ -1117,7 +1117,7 @@ Purpose: Raise the full popup against the shared caption buffer with title
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_value_flags(const char *label, int value, Sprite *sprite,
+int __cdecl X_pops(const char *label, int value, Sprite *sprite,
                                int flag1, int flag2,
                                int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, -1, NULL, value,
@@ -1125,11 +1125,11 @@ int __cdecl x_pops_value_flags(const char *label, int value, Sprite *sprite,
 }
 
 /*
-Purpose: Like x_pops_value_flags but with a caller-supplied caption in place
+Purpose: Like X_pops but with a caller-supplied caption in place
          of the shared buffer and both flags fixed at 1; title defaults to
          -1, no override text.
 // ORIGINAL: 0x005BF830 ?X_pops@@YAHPADPBDHPAUSprite@@P6AHXZ@Z 0x005BF830-0x005BF859 BYTE_EXACT
-// symbol    ?x_pops_caption_value@@YAHPADPBDHPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDHPAVSprite@@P6AHXZ@Z
 // size      41 bytes
 // prototype
 // callers   1   call targets   1
@@ -1139,7 +1139,7 @@ Purpose: Like x_pops_value_flags but with a caller-supplied caption in place
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_caption_value(char *caption, const char *label, int value,
+int __cdecl X_pops(char *caption, const char *label, int value,
                                  Sprite *sprite,
                                  int (__cdecl *callback)()) {
     return X_pops(caption, label, -1, NULL, value, sprite, 1, 1,
@@ -1147,10 +1147,10 @@ int __cdecl x_pops_caption_value(char *caption, const char *label, int value,
 }
 
 /*
-Purpose: Like x_pops_caption_value but with both flags caller-supplied
+Purpose: Like X_pops but with both flags caller-supplied
          instead of fixed at 1; title defaults to -1, no override text.
 // ORIGINAL: 0x005BF860 ?X_pops@@YAHPADPBDHPAUSprite@@HHP6AHXZ@Z 0x005BF860-0x005BF88D BYTE_EXACT
-// symbol    ?x_pops_caption_value_flags@@YAHPADPBDHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDHPAVSprite@@HHP6AHXZ@Z
 // size      45 bytes
 // prototype
 // callers   0   call targets   1
@@ -1160,7 +1160,7 @@ Purpose: Like x_pops_caption_value but with both flags caller-supplied
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_caption_value_flags(char *caption, const char *label,
+int __cdecl X_pops(char *caption, const char *label,
                                       int value, Sprite *sprite, int flag1,
                                       int flag2,
                                       int (__cdecl *callback)()) {
@@ -1172,7 +1172,7 @@ int __cdecl x_pops_caption_value_flags(char *caption, const char *label,
 Purpose: Raise the full popup against the shared caption buffer with title,
          override text and value all caller-supplied; both flags fixed at 1.
 // ORIGINAL: 0x005BF890 ?X_pops@@YAHPBDHPADHPAUSprite@@P6AHXZ@Z 0x005BF890-0x005BF8BE BYTE_EXACT
-// symbol    ?x_pops_override_text@@YAHPBDHPADHPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDHPADHPAVSprite@@P6AHXZ@Z
 // size      46 bytes
 // prototype
 // callers   0   call targets   1
@@ -1182,7 +1182,7 @@ Purpose: Raise the full popup against the shared caption buffer with title,
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_override_text(const char *label, int title, char *text,
+int __cdecl X_pops(const char *label, int title, char *text,
                                  int value, Sprite *sprite,
                                  int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, title, text, value,
@@ -1194,7 +1194,7 @@ Purpose: Raise the full popup against the shared caption buffer with every
          other argument - title, override text, value, sprite and both flags
          - caller-supplied. Only the caption defaults.
 // ORIGINAL: 0x005BF8C0 ?X_pops@@YAHPBDHPADHPAUSprite@@HHP6AHXZ@Z 0x005BF8C0-0x005BF8F2 BYTE_EXACT
-// symbol    ?x_pops_default_caption@@YAHPBDHPADHPAVSprite@@HHP6AHXZ@Z
+// symbol    ?X_pops@@YAHPBDHPADHPAVSprite@@HHP6AHXZ@Z
 // size      50 bytes
 // prototype
 // callers   0   call targets   1
@@ -1204,7 +1204,7 @@ Purpose: Raise the full popup against the shared caption buffer with every
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_default_caption(const char *label, int title, char *text,
+int __cdecl X_pops(const char *label, int title, char *text,
                                    int value, Sprite *sprite, int flag1,
                                    int flag2, int (__cdecl *callback)()) {
     return X_pops(PopupStartCaption, label, title, text, value,
@@ -1215,7 +1215,7 @@ int __cdecl x_pops_default_caption(const char *label, int title, char *text,
 Purpose: Raise the full popup with caption, title, override text, value and
          sprite all caller-supplied; only the two flags default, fixed at 1.
 // ORIGINAL: 0x005BF900 ?X_pops@@YAHPADPBDHPADHPAUSprite@@P6AHXZ@Z 0x005BF900-0x005BF92D BYTE_EXACT
-// symbol    ?x_pops_no_flags@@YAHPADPBDH0HPAVSprite@@P6AHXZ@Z
+// symbol    ?X_pops@@YAHPADPBDH0HPAVSprite@@P6AHXZ@Z
 // size      45 bytes
 // prototype
 // callers   0   call targets   1
@@ -1225,7 +1225,7 @@ Purpose: Raise the full popup with caption, title, override text, value and
 Return Value: whatever the full form returns
 Status: Complete
 */
-int __cdecl x_pops_no_flags(char *caption, const char *label, int title,
+int __cdecl X_pops(char *caption, const char *label, int title,
                             char *text, int value, Sprite *sprite,
                             int (__cdecl *callback)()) {
     return X_pops(caption, label, title, text, value, sprite, 1, 1,

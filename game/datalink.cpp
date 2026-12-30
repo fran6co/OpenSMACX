@@ -29,6 +29,7 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "council.h"  // source-owned Proposal table and its original eleven-entry bound
+#include "win.h"
 #include "menu.h"
 #include "datalink.h"
 #include "interface_fonts.h"
@@ -39,7 +40,6 @@
 #include "worldwin.h"
 #include "subinterface.h"
 #include "maininterface.h"
-#include "win.h"
 #include "spritebox.h"
 #include "reportwin.h"
 #include "strings.h"
@@ -514,7 +514,7 @@ void Datalink::init() {
     angles[1] = 0.0f;
     angles[2] = 0.785f;
     VOX_Matrix camera_rotation;
-    caviar_apply_rotation(angles, &camera_rotation);
+    VOX_GetMatrixFromRot(angles, &camera_rotation);
     camera_rotation.values[2][0] = -camera_rotation.values[2][0];
     camera_rotation.values[2][1] = -camera_rotation.values[2][1];
     camera_rotation.values[2][2] = -camera_rotation.values[2][2];

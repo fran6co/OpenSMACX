@@ -24,7 +24,7 @@
 
 #include "sprite.h"
 #include "win.h"
-#include "texture.h"
+#include "worldwin.h"
 #include "buffer.h"
 #include "graphicwin.h"
 #include "palette.h"
@@ -39,7 +39,7 @@
 #include "veh.h"
 #include "cursors.h"
 #include "flatbutton.h"
-#include "worldwin.h"
+#include "texture.h"
 #include "mapwin.h"
 #include "interface_palette.h"
 #include "basepop.h"
@@ -3716,7 +3716,7 @@ void __cdecl load_voxels() {
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehGunDeltaMount.values);
+                VOX_VectSub(vectors[1].values, vectors[0].values, VehGunDeltaMount.values);
             }
         } else {
             VehGunDeltaMount.values[0] = 0.0f;
@@ -3733,7 +3733,7 @@ void __cdecl load_voxels() {
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehPodShift.values);
+                VOX_VectSub(vectors[1].values, vectors[0].values, VehPodShift.values);
             }
         } else {
             VehPodShift.values[0] = 0.0f;
@@ -3764,7 +3764,7 @@ void __cdecl load_voxels() {
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehicleHovercraftGunOffset.values);
+                VOX_VectSub(vectors[1].values, vectors[0].values, VehicleHovercraftGunOffset.values);
             }
         } else {
             VehicleHovercraftGunOffset.values[0] = 0.0f;
@@ -3778,7 +3778,7 @@ void __cdecl load_voxels() {
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehicleLightsHoverOffset.values);
+                VOX_VectSub(vectors[1].values, vectors[0].values, VehicleLightsHoverOffset.values);
             }
         } else {
             VehicleLightsHoverOffset.values[0] = 0.0f;
@@ -3819,7 +3819,7 @@ void __cdecl load_voxels() {
         VehLightDirMap.values[0] = (float)text_item_number();
         VehLightDirMap.values[1] = (float)text_item_number();
         VehLightDirMap.values[2] = (float)text_item_number();
-        vox_normalise_vector(VehLightDirMap.values, VehLightDirMap.values);
+        VOX_VectNorm(VehLightDirMap.values, VehLightDirMap.values);
     }
     // The original signed divide-by-24 advances its numerator by 24 per row.
     int num = 0;

@@ -53,7 +53,7 @@ int __cdecl filefind_cd_drive_letter() { return FilefindPath.cd_path[0]; }
 /*
 Purpose: Set an alternative path for the Filefind checks.
 // ORIGINAL: 0x006003B0 ?filefind_set_alternate@@YAXPAD@Z 0x006003B0-0x006003F6 BYTE_EXACT
-// symbol    ?filefind_set_alternative@@YAXPBD@Z
+// symbol    ?filefind_set_alternate@@YAXPBD@Z
 // size      70 bytes
 // prototype 
 // callers   3   call targets   2
@@ -63,7 +63,7 @@ Purpose: Set an alternative path for the Filefind checks.
 Return Value: n/a
 Status: Complete
 */
-void __cdecl filefind_set_alternative(LPCSTR path) {
+void __cdecl filefind_set_alternate(LPCSTR path) {
     FilefindPath.alt_path[0] = 0;
     if (path) {
         // Plain `strcat`, not `strcat_s`: the image calls 0x645470 at both

@@ -128,7 +128,7 @@ Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
          0 = accepted, 1 = rejected (init_class then shows CAVIAR_INVALIDCPU
          when the stored preference is also out of range).
 // ORIGINAL: 0x006392E0 sub_6392e0 0x006392E0-0x0063937F FILE BYTE_EXACT
-// symbol    ?vox_init_callbacks@@YADPBUVoxIoCallbacks@@H@Z
+// symbol    ?VOX_Init@@YADPBUVoxIoCallbacks@@H@Z
 // The LEVER/TRIED measurements below are historical notes from the earlier
 // integer-array/void-slot source model; this typed table supersedes that model.
 // LEVER: the callback-table address must reach the memcpy intrinsic as a
@@ -156,7 +156,7 @@ Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
 //        banked tier reads worse than the body is. Same pattern on 0x63AF60
 //        (7 of 96 frameless, 0 of 96 /Oy-).
 */
-char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
+char __cdecl VOX_Init(const VoxIoCallbacks *callbacks, int flag) {
     if (callbacks == 0) {
         VOX_SetErrorMessage("No setup parameter");
         return 1;
@@ -165,7 +165,7 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
         callbacks->read != 0 && callbacks->write != 0 &&
         callbacks->seek != 0 && callbacks->tell != 0) {
         memcpy(&caviar_callbacks, callbacks, sizeof(*callbacks));
-        vox_detect_cpu();
+        vox_get_cpu_type();
         // The RANGE form, not `== 0`: the image branches `test al,al; jbe`
         // here and `cmp al,bl; jbe` in init_class - an unsigned `<= 0`
         // comparison, not an equality test. Spelled `== 0`, VC6 emits `je`
@@ -188,10 +188,10 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
 // whole body is one `ret`. close_class calls it, so a body that does nothing
 // is the faithful spelling; the engine module owns its definition.
 // ORIGINAL: 0x00639380 nullsub_16 0x00639380-0x00639381 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00639380-0x00639381 is a single RET", "source:src/caviar.cpp Caviar::close_class calls vox_engine_close for the original shutdown hook", "pinned/current owner facts identify one original caller; the source body remains deliberately empty"], "reason": "Rehome the no-op shutdown-hook identity onto the already-called, out-of-line vox_engine_close owner; no separate adapter body is retained."}
-// symbol    ?vox_engine_close@@YAXXZ
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00639380-0x00639381 is a single RET", "source:src/caviar.cpp Caviar::close_class calls VOX_Terminate for the original shutdown hook", "pinned/current owner facts identify one original caller; the source body remains deliberately empty"], "reason": "Rehome the no-op shutdown-hook identity onto the already-called, out-of-line VOX_Terminate owner; no separate adapter body is retained."}
+// symbol    ?VOX_Terminate@@YAXXZ
 // kind      game
-void vox_engine_close() {
+void VOX_Terminate() {
 }
 
 /*
@@ -413,7 +413,7 @@ Purpose: Release a render record and the four tables it owns, then drop the
 //
 // Historical homing evidence (2026-09-05): the record it tears down is the one VoxRenderRecord
 // models and its caller is Caviar::close_class. Every release still uses
-// the engine's live release callback, shared with caviar_free_record.
+// the engine's live release callback, shared with VOX_FreeDataBase.
 Return Value: n/a
 Status: Complete
 */
@@ -482,7 +482,7 @@ float __cdecl VOX_SetSceneTransform(
     vox_render_state.scene_.view_scene_matrix_.values[2][2] *= context->state_.scale_;
 
     VOX_Vect relative;
-    vec3_subtract(context->state_.scene_offset_.values,
+    VOX_VectSub(context->state_.scene_offset_.values,
                   camera->camera_.position.values, relative.values);
     VOX_MatVect(camera->camera_.rotation.values, relative.values,
                           vox_render_state.scene_.camera_offset_.values);
@@ -605,7 +605,7 @@ float __cdecl VOX_SetSceneTransform(
             context->shadow_origin_adjustment_ +
             vox_render_state.scene_.shadow_centre_.values[2];
 
-        vec3_subtract(vox_render_state.scene_.shadow_centre_.values,
+        VOX_VectSub(vox_render_state.scene_.shadow_centre_.values,
                       camera->camera_.position.values, relative.values);
         VOX_MatVect(camera->camera_.rotation.values, relative.values,
                               vox_render_state.scene_.shadow_centre_.values);
@@ -766,7 +766,7 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
         VOX_VectAdd(position.values, vox_render_state.scene_.camera_offset_.values, position.values);
 
         // 0x639F99 walks the level-of-detail chain after the position.
-        node = vox_walk_scaled_chain(
+        node = VOX_GetBestObject(
             node, vox_render_state.scene_.projected_scale_);
 
         // The level-of-detail cut decides whether the part is drawn at all:
@@ -898,7 +898,7 @@ void __cdecl VOX_GetSceneDirtyRect(
                    position.values);
 
         // 0x63A335 walks the level-of-detail chain after the position.
-        shape = vox_walk_scaled_chain(shape, vox_render_state.scene_.projected_scale_);
+        shape = VOX_GetBestObject(shape, vox_render_state.scene_.projected_scale_);
 
         VOX_Matrix part;
         if (!VOX_ObjectOutView(&position, shape->scale_, camera)) {

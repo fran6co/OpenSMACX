@@ -484,7 +484,7 @@ raw field access where the original used inline accessors.
   `dst[K + row*W + col] = src[f(row)*W + col]` is stepped at the end of the
   enclosing loop body, after the counters (`inc edi; inc ebx` before the
   back-edge). Image increments the column pointer last: write the linear
-  subscript, not the pointer (vox_expand_palette 0x006391F0, 2 -> 0 rows).
+  subscript, not the pointer (read_pal_v7_0 0x006391F0, 2 -> 0 rows).
 - **Cached field against a late element pointer (2026-11-19).** A field read
   into an `int` local is one load into a register or slot; the image
   re-reading it at each use through a pointer register anchored at that field
@@ -8601,7 +8601,7 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
     the homes of `left`, `mineral_cost` and `energy_cost`. `wide` and `left`
     share [ebp-0x8C] in the image by packing; merging the names in the source
     is worse (1024 -> 1301 rows).
-  - caviar_apply_rotation 0x00627D00 (+4, VC5 x87): the shared `cz * sy`
+  - VOX_GetMatrixFromRot 0x00627D00 (+4, VC5 x87): the shared `cz * sy`
     product stays on the FPU stack from 0x627D8A to the closing
     `fstp st(0)` (0x627E13); ours spills it. `sz * sy` IS a float variable
     in both (rounded through [esp+0x10]).
@@ -11858,10 +11858,10 @@ image's and our expression trees and spills can be compared directly).
 - **The key moves with earlier declarations in bands.** Unused
   `extern int f(int);` / `extern int v;` declarations placed before
   vox_matrix_matrix_mul flip its rows in bands of about eight
-  declarations (54 -> 22..30, period 16), and vox_matrix_inverse cycles
+  declarations (54 -> 22..30, period 16), and VOX_MatInvert cycles
   through four states (139/128/121/126, period 32); a probe's
   `x = x * p->scale` flips once (load scale first -> load x first) after
-  about 90 earlier symbols and stays. caviar_apply_rotation does not move
+  about 90 earlier symbols and stays. VOX_GetMatrixFromRot does not move
   with 0..39 declarations before it, nor with any of the 720 orders of its
   six sine/cosine locals (best 87 rows, frame always 0x18 against the
   image's 0x14), so its residual is not the key.
@@ -11870,7 +11870,7 @@ image's and our expression trees and spills can be compared directly).
   value stays on the FPU stack and is used from there; a common
   subexpression without a name is kept on the stack or spilled to an
   unnamed slot by stack pressure. Dead parameter slots are reused as
-  float homes (caviar_apply_rotation's image stores two of its six trig
+  float homes (VOX_GetMatrixFromRot's image stores two of its six trig
   values at `[esp+0x18]`/`[esp+0x1c]`, the angles/matrix argument slots).
   So the count of stored float slots in the image is the count of named
   float locals plus spilled common subexpressions: apply_rotation's image
@@ -11894,7 +11894,7 @@ image's and our expression trees and spills can be compared directly).
 - (r47b, 2026-11-26) VC5 forwards a local array element from the x87 stack
   and drops its store when its only reads come before any store through an
   output pointer that may alias the inputs, so output statement order decides
-  which cofactors are stored (vox_matrix_inverse: cofactor-order outputs give
+  which cofactors are stored (VOX_MatInvert: cofactor-order outputs give
   the image's stored-slot set). Integer `+`/`-` chains are re-associated by
   VC5: follow the Mac formulas plainly (fill_delta_tab_ex). VC5 vector/matrix
   buffer layout depends on neither declaration order nor names
@@ -12309,7 +12309,7 @@ ebx, and `far_edge << 1` for its slwi), MapWin::get_alt 0x0046FE70
 (set_alt_detail masks the value in place and clears/ors the nibble in two
 statements; the neighbour loop counts 0..3 with corner `((i + 2) & 3) + 1`).
 Cut: BaseWin::draw_commerce 40 -> 25 (row_y in the for-init, `faction ==
-partner`), caviar_apply_rotation 103 -> 87 (trig declaration order, best of
+partner`), VOX_GetMatrixFromRot 103 -> 87 (trig declaration order, best of
 720), alien_fauna 26 -> 18 (WORKAROUND(decl)), game_data 42 -> 40 (the Mac's
 ClassList::init), base_growth 13 -> 12.
 Rules:

@@ -40,11 +40,11 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682624 selects startup 0x50e980..0x50e996 and registers cleanup 0x50e9a0..0x50e9aa. Complete root decode proves the exclusive RET/JMP endpoints.", "The source-owned object ?ConsoleTimer@@3VTime@@A is selected by physical COFF constructor/destructor relocations; current emitted finalizer is identified by the adjacent symbol fact. Original receiver 0x939e88 belongs to this real global; preserve its class lifetime and registration.", "Buffer relative declaration order is PCX, interface array, middle, vehicle, special-text owner, Sprite, shared Buffer. Generated helpers are compiler output, not hand-authored address callbacks. Selected same-owner order does not establish full CRT order, dependency provider, linked preservation or runtime/game acceptance. Guarded cleanup is a separate unfinished obligation."], "reason": "Bind original fini operation to the genuine C++ lifetime of ?ConsoleTimer@@3VTime@@A; retain original behavior and remaining matching obligations."}
 // symbol    _$E118
 #include "stdafx.h"
-#include "net_class.h"
+#include <cstdlib>
+#include "fx.h"
 #include "game.h"
-#include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
-#include "mapwin.h"
+#include "statuswin.h"
 #include "sprite.h"
 #include "crt_random_inline.h"  // bounded_crt_random
 
@@ -59,19 +59,21 @@
 // RECOVERY_GENERATED: v1 vtable 0x0066EC18 0x0066ED80 ??_7Console@@6BWin@@@ 0x0050F460
 #include "console_commands.h"
 #include "reportif.h"
-#include "datalink.h"
-#include "fx.h"
 #include "councwin.h"  // CouncilScreen - turn_timer redraws it
+#include "net_class.h"
+#include "datalink.h"
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
-#include "basepop.h"
+#include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "spritebox.h"
 #include "netmessage.h"
 #include "technology.h"  // has_tech - editor_tech and the tech orders gate on it
 #include "map.h"
 #include "alphamovie.h"
 #include "maininterface.h"
-#include "statuswin.h"
+#include "basepop.h"
+#include "reportwin.h"  // veh_turn observes the real report window's visibility
+#include "mapwin.h"
 #include "random.h"  // random - the editor's randomizer and the AI orders
 #include "graphicwin.h"
 #include "multiwin.h"
@@ -93,21 +95,19 @@
 #include "alpha.h"  // DefaultPrefs.ini - the toggles mirror the prefs into it
 #include "terraforming.h"  // Terraforming rules drive the scenario terrain picker
 #include "worldwin.h"
-#include "planwin.h"
-#include "reportwin.h"  // veh_turn observes the real report window's visibility
-#include "base.h"
-#include <cstdlib>
+#include <cstring>
+#include "worldwin.h"  // WorldClimateWorldWin - editor_flat / editor_clear redraw it
 #include <cstring>
 
 
 // assemble uses Popup's shared checkbox result word for Vehicle Groups;
 // do not duplicate the source-owned storage in apopup.cpp.
 // Existing free-function owners used by the commands below.
-#include "worldwin.h"  // WorldClimateWorldWin - editor_flat / editor_clear redraw it
+#include "base.h"
 #include "terraforming.h"  // Terraforming - destroy's option list reads its bit/label rows
 #include "buttongroup.h"  // ButtonGroup::set - the editor brush/paint selectors
 #include <cstdlib>
-#include <cstring>
+#include "planwin.h"
 #include "video.h"
 
 // THE IFACE.PCX COLOUR TABLE. load_interface samples pixel column 0x3A3 of
@@ -3440,7 +3440,7 @@ void Console::set_preferences() {
     popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN);
     popup_set_write_check_bit(6, !(GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH));
     popup_set_write_check_bit(7, !(GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH));
-    if (x_pop_short("BASICPREFS", 0x41, NULL) < 0) return;
+    if (X_pop("BASICPREFS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_BSC_TUTORIAL_MSGS
         | PREF_BSC_AUTO_DESIGN_VEH
         | PREF_BSC_MOUSE_EDGE_SCROLL_VIEW
@@ -3490,7 +3490,7 @@ void Console::set_adv_preferences() {
     popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS);
     popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS);
     popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU);
-    if (x_pop_short("ADVANCEDPREFS", 0x41, NULL) < 0) return;
+    if (X_pop("ADVANCEDPREFS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK
         | PREF_ADV_FAST_BATTLE_RESOLUTION
         | PREF_ADV_NO_CENTER_VEH_ORDERS);
@@ -3550,7 +3550,7 @@ void Console::set_auto_preferences() {
     popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_DONT_END_MOVE_DIFF_TRIAD);
     popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND);
     popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH);
-    if (x_pop_short("AUTOMATIONPREFS", 0x41, NULL) < 0) return;
+    if (X_pop("AUTOMATIONPREFS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG
         | PREF_AUTO_FORMER_PLANT_FORESTS
         | PREF_AUTO_FORMER_RAISE_LWR_TERRAIN
@@ -3617,7 +3617,7 @@ void Console::set_base_preferences() {
     popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_MINERAL_SHORTAGE);
     popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_ENERGY_SHORTAGE);
     popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_RANDOM_EVENT);
-    if (x_pop_short("BASEWARNINGS", 0x41, NULL) < 0) return;
+    if (X_pop("BASEWARNINGS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_warnings_ &= ~(WARN_STOP_NEW_FAC_BUILT
         | WARN_STOP_NON_COMBAT_VEH_BUILT
         | WARN_STOP_COMBAT_VEH_BUILT
@@ -3684,7 +3684,7 @@ void Console::set_audiovisual() {
     popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS);
     popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS);
     popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_WHOLE_VEH_BLINKS);
-    if (x_pop_short("AUDIOVISUALPREFS", 0x41, NULL) < 0) return;
+    if (X_pop("AUDIOVISUALPREFS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_AV_VOLUME_MUSIC_TOGGLE
         | PREF_AV_VOLUME_SFX_TOGGLE
         | PREF_AV_SECRET_PROJECT_MOVIES
@@ -3736,7 +3736,7 @@ void Console::set_map_display() {
     popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES);
     popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FLAT_TERRAIN);
     popup_set_write_check_bit(7, !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH));
-    if (x_pop_short("MAPPREFS", 0x41, NULL) < 0) return;
+    if (X_pop("MAPPREFS", 0x41, NULL) < 0) return;
     GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_MAP_SHOW_GRID
         | PREF_MAP_SHOW_BASE_GRID);
     GameDataStateStorage.fields_.game_more_preferences_ &= ~(MPREF_MAP_SHOW_FOG_WAR
@@ -3781,7 +3781,7 @@ void Console::set_ai(int faction_id) {
     popup_set_write_check_bit(1, PlayersData[faction_id].ai_tech);
     popup_set_write_check_bit(2, PlayersData[faction_id].ai_wealth);
     popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
-    if (x_pop_short("TECHRANDOM", 1, (NullCallback)0) >= 0) {
+    if (X_pop("TECHRANDOM", 1, (NullCallback)0) >= 0) {
         PlayersData[faction_id].ai_growth = popup_get_check_bit(0);
         PlayersData[faction_id].ai_tech = popup_get_check_bit(1);
         PlayersData[faction_id].ai_wealth = popup_get_check_bit(2);
@@ -4694,7 +4694,7 @@ void Console::governor_directives() { // 0x00516DA0
         return;
     }
 
-    const int directive = x_pop_short("GOVERNORCONTROL", 0x40, 0);
+    const int directive = X_pop("GOVERNORCONTROL", 0x40, 0);
     if (directive < 0) {
         return;
     }

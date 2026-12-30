@@ -48,19 +48,19 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record);
 // The CVR loader, homed below (0x006385D0..0x00638720, 0x00638CC0, 0x00638DE0,
 // 0x0063B072). Declarations first so the loader's own call graph - which is
 // mutually recursive through the chunk readers - compiles in any order.
-extern "C" CvrShape *__cdecl vox_walk_scaled_chain(CvrShape *node, float scale);
-extern "C" int __cdecl vox_read_length_field(int fd, CvrRecord *record,
+extern "C" CvrShape *__cdecl VOX_GetBestObject(CvrShape *node, float scale);
+extern "C" int __cdecl vox_read_dbn(int fd, CvrRecord *record,
                                              int length);
-extern "C" int __cdecl vox_read_chunks(int fd, CvrRecord *record, int size);
-extern "C" int __cdecl vox_read_colour_chunks(int fd, CvrStep *out, int size);
-extern "C" int __cdecl vox_read_geometry_chunks(int fd, CvrPart *slots, int size,
+extern "C" int __cdecl vox_read_ctb(int fd, CvrRecord *record, int size);
+extern "C" int __cdecl vox_read_geom(int fd, CvrStep *out, int size);
+extern "C" int __cdecl vox_read_anim(int fd, CvrPart *slots, int size,
                                                 int count);
-extern "C" int __cdecl vox_read_dword(int fd, CvrRecord *record);
-int __cdecl vox_read_parts(int fd, CvrRecord *record, int size);
-int __cdecl vox_read_part(int fd, CvrRecord *record, int index, int size);
-int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size);
-int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size);
-int __cdecl vox_expand_palette(int fd, unsigned char *palette);
+extern "C" int __cdecl vox_read_ver(int fd, CvrRecord *record);
+int __cdecl vox_read_scn(int fd, CvrRecord *record, int size);
+int __cdecl vox_read_obj(int fd, CvrRecord *record, int index, int size);
+int __cdecl vox_read_link(int fd, CvrRecord *record, int index, int size);
+int __cdecl vox_read_aux_obj(int fd, CvrRecord *record, int size);
+int __cdecl read_pal_v7_0(int fd, unsigned char *palette);
 
 // Defined at the foot of this file, promoted from its artifact.
 void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
@@ -75,7 +75,7 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
 // The draw currently accesses this 24-byte x86 window at 0x009BE6A4. The
 // complete original allocation/aggregate ownership is not established here.
 #include "vox_setup.h"
-void vox_engine_close();
+void VOX_Terminate();
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *);
 extern unsigned int vox_clip_bounds[4];
 

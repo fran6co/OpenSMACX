@@ -92,7 +92,7 @@ Buffer CaviarSceneBuffers::s_colour_layer_;
 Buffer CaviarSceneBuffers::shared_shadow_;
 
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
-void vox_engine_close();
+void VOX_Terminate();
 
 // ---------------------------------------------------------------------------
 // Shared voxel renderer workspace initialized by Caviar::init_class.
@@ -292,8 +292,8 @@ Purpose: Load a .cvr file into this slot: release whatever record it still
 //
 // CLAIMED BYTE_EXACT, homed from src/unrecovered/00616bd0.cpp 2026-09-04 and
 // re-measured here. Its three helper bindings rename to bodies this file now
-// owns or forwards: caviar_sub_638430 is caviar_free_record, homed above;
-// caviar_sub_6381f0 is vox_load_record (0x006381F0);
+// owns or forwards: caviar_sub_638430 is VOX_FreeDataBase, homed above;
+// caviar_sub_6381f0 is VOX_ReadDataBase (0x006381F0);
 // caviar_open is the CRT's _open, spelled plainly -
 // 0x8000 is _O_BINARY.
 Return Value: 0, 0x10 without a name, 6 when the open fails, 0x17 when the
@@ -309,7 +309,7 @@ int CaviarData::init(char *name) {
     if (fd == -1) {
         return 6;
     }
-    CvrRecord *record = vox_load_record(fd);
+    CvrRecord *record = VOX_ReadDataBase(fd);
     record_ = record;
     if (record == 0) {
         return 0x17;
@@ -338,7 +338,7 @@ Status: Complete
 */
 void CaviarData::close() {
     if (record_) {
-        caviar_free_record(record_);
+        VOX_FreeDataBase(record_);
         record_ = NULL;
     }
 }
@@ -524,7 +524,7 @@ int Caviar::init() {
     scene_context_.light_vector_.values[0] = 0;
     scene_context_.light_vector_.values[1] = 0;
     scene_context_.light_vector_.values[2] = -1.0f;
-    vox_normalise_vector(scene_context_.light_vector_.values, scene_context_.light_vector_.values);
+    VOX_VectNorm(scene_context_.light_vector_.values, scene_context_.light_vector_.values);
 
     VOX_Vect *light = &scene_context_.light_vector_;
     // WORKAROUND(volatile): VC6 must release the argument space at
@@ -1151,7 +1151,7 @@ Purpose: Append one .cvr definition's parts to the instance table in full -
 // reads 5 of 111 rather than "everything but the prologue". Measured both
 // ways on 0x00617F20: spelling `definition->record_` out at every use
 // (5 of 111) scores WORSE than a `record` local (7 of 111), so this is not
-// the re-read lever caviar_free_record documented, it is frame shape.
+// the re-read lever VOX_FreeDataBase documented, it is frame shape.
 Return Value: 0, 1 when the instance table is full, 7 when the definition has
               no record, 0x10 on a null argument.
 Status: Complete
@@ -1568,7 +1568,7 @@ Status: Complete
 */
 void Caviar::set_scene_rotation(float x, float y, float z) {
     float angles[3] = {x, y, z};
-    caviar_apply_rotation(angles, &scene_context_.state_.scene_rotation_);
+    VOX_GetMatrixFromRot(angles, &scene_context_.state_.scene_rotation_);
 }
 
 /*
@@ -1938,7 +1938,7 @@ Purpose: Boot the CAVIAR voxel renderer. Hands the vx_* file-IO callbacks to
 //        image's depths (site 1: Dialogs + first StringList; 2-3: Dialogs;
 //        4: none) need the reservation each unvisited site holds to be
 //        positive but below a StringList teardown's cost.
-// TRIED: int return on vox_init_callbacks tested `test eax, eax` against the
+// TRIED: int return on VOX_Init tested `test eax, eax` against the
 //        image's `test al, al`; the forwarder now returns char and the test
 //        agrees (18 -> 19 of 392 at /O2 /GX).
 // LEVER  2026-09-03: the CAVIAR_INVALIDCPU guard is the RANGE form on the
@@ -1949,7 +1949,7 @@ Purpose: Boot the CAVIAR voxel renderer. Hands the vx_* file-IO callbacks to
 //        does not have AND made the front end fold `<= 0` back to `== 0`, so
 //        the branch emitted `je`. Measured: the compiled branch is now the
 //        image's own `76 08` byte-for-byte at 0x00618625/0x00618626, one byte
-//        of alignment earlier. vox_init_callbacks (0x6392E0) carries the same
+//        of alignment earlier. VOX_Init (0x6392E0) carries the same
 //        check spelled the same way.
 Return Value: 0 on success, 4 when a scene surface or the colour table could
               not be created, 0x17 when the render record could not or the
@@ -1991,7 +1991,7 @@ int Caviar::init_class() {
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
-    if (vox_init_callbacks(&vx_callbacks, 1) != 0) {
+    if (VOX_Init(&vx_callbacks, 1) != 0) {
         // The engine sized up this machine's CPU. Without a stored
         // preference - or with one above the known range - tell the player
         // this is not a CPU the renderer supports, by listing the popup's
@@ -2001,7 +2001,7 @@ int Caviar::init_class() {
         // branches `cmp al,bl; jbe`, which is an unsigned `<= 0`; a
         // `const unsigned char algo_flag` local makes the front end fold `<= 0`
         // back to `== 0` and the branch becomes `je`. Same rule as
-        // vox_init_callbacks' copy of this check.
+        // VOX_Init' copy of this check.
         if (g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank) {
             pop.start("jackal", "CAVIAR_INVALIDCPU", -1, 0, 0, 0);
 
@@ -2164,7 +2164,7 @@ void Caviar::close_class() {
         VOX_DeleteScnRenderHnd((CaviarSceneBuffers::caviar_current_setup_).created_);
         (CaviarSceneBuffers::caviar_current_setup_).created_ = 0;
     }
-    vox_engine_close();
+    VOX_Terminate();
 }
 
 /*

@@ -77,6 +77,6 @@ inline Vector::~Vector() {
 // Three-component voxel array addition, not a gameplay Vector lifetime.
 // Inputs are reloaded between stores, preserving overlapping-array behavior.
 void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);
-void __cdecl vec3_subtract(const float *left, const float *right, float *result);
-void __cdecl vec3_scale(const float *source, float scale, float *result);
-float __cdecl vec3_length(const float *vector);
+void __cdecl VOX_VectSub(const float *left, const float *right, float *result);
+void __cdecl VOX_VectScale(const float *source, float scale, float *result);
+float __cdecl VOX_VectLen(const float *vector);

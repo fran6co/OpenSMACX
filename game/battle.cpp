@@ -37,7 +37,6 @@
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "base.h"
 #include "general.h"
-#include "interface_palette.h"
 #include "flic.h"
 #include "log.h"
 #include "map.h"

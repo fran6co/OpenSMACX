@@ -19,7 +19,7 @@
 #include "popup.h"
 #include "text.h"
 #include "technology.h"
-#include "tutwin.h"
+#include "council.h"
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -31,7 +31,7 @@
 #include "alpha.h"
 #include "base_port.h"
 #include "base.h"
-#include "council.h"
+#include "tutwin.h"
 #include "path.h"
 #include "councwin.h"
 #include "game.h"
@@ -2667,7 +2667,7 @@ int __cdecl wants_to_speak(int faction_id, int other_faction_id) {
             parse_says(2, get_noun(other_faction_id), -1, -1);
             parse_num(0, random(0, 10) + 1);
             parse_says(3, get_him_her(other_faction_id, 0), -1, -1);
-            x_pops_minimal("URGENTCOMM", FactionDiplomacyPortraits[other_faction_id], pop_wait);
+            X_pops("URGENTCOMM", FactionDiplomacyPortraits[other_faction_id], pop_wait);
         }
     } else {
         ConsoleInfoWin.set_state(2, 1);
@@ -2687,7 +2687,7 @@ int __cdecl wants_to_speak(int faction_id, int other_faction_id) {
             parse_num(0, random(0, 10) + 1);
             parse_says(3, get_him_her(other_faction_id, 0), -1, -1);
             if (urgent) {
-                x_pops_minimal("URGENTCOMM", FactionDiplomacyPortraits[other_faction_id], pop_wait);
+                X_pops("URGENTCOMM", FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 break;
             }
             popup.start("COMM");
@@ -3726,7 +3726,7 @@ again:
             return 0;
         }
         parse_says(0, get_adjective(DiploProposalFaction), -1, -1);
-        x_pops_minimal("COMMLINKFREE", FactionDiplomacyPortraits[partner], pop_wait);
+        X_pops("COMMLINKFREE", FactionDiplomacyPortraits[partner], pop_wait);
         net_tech(actor, DiploTradeOfferTech1, partner, 1);
         DiploTradeOfferTech1 = -1;
         return 0;
@@ -3884,7 +3884,7 @@ again:
         if (context == 13) {
             // 0x542E80
             parse_says(2, get_adjective(DiploProposalFaction), -1, -1);
-            if (x_pops_minimal("COMMLINKTECH", FactionDiplomacyPortraits[partner], pop_wait) == 0) {
+            if (X_pops("COMMLINKTECH", FactionDiplomacyPortraits[partner], pop_wait) == 0) {
                 return 0;
             }
             net_tech(partner, DiploTradeWantTech1, actor, 1);
@@ -6647,7 +6647,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                 parse_says(1, get_name(DiploProposalFaction), -1, -1);
                 parse_says(2, get_noun(DiploProposalFaction), -1, -1);
                 DiploCurrentProposal = 0;
-                x_pops_minimal("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
+                X_pops("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
                                pop_wait);
             }
         }
@@ -8826,7 +8826,7 @@ communicate_special_war_rival_gates: // native 0x00556113
                         says("ALIEN");
                     }
                     says("FACTIONTRUCE");
-                    communicate_offer_result = x_pops_caption_value(
+                    communicate_offer_result = X_pops(
                         Players[faction_id_with].filename, StringTemp, 0x100000,
                         FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 }
@@ -9136,7 +9136,7 @@ communicate_special_war_late_exit: // native 0x00556CDE
                     says("ALIEN");
                 }
                 says("FACTIONTREATY");
-                communicate_offer_result = treaty_result = x_pops_caption_value(
+                communicate_offer_result = treaty_result = X_pops(
                     Players[faction_id_with].filename, StringTemp, 0x00100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait);
             } else {

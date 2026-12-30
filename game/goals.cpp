@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "basepop.h"
 #include "text.h"
-#include "caviar.h"
+#include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
@@ -45,7 +45,7 @@
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "popup.h"
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
-#include "path.h"  // Paths - the move cost table the go-to verbs consult
+#include "caviar.h"
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
 #include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
 #include "basewin.h"

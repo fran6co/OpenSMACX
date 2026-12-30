@@ -130,7 +130,7 @@ extern int SinTable[256]; // 0x009BE6DC
 // FileWin and BasePop cleanup use their real source-owned class operations.
 
 int __cdecl filefind_cd_drive_letter();
-void __cdecl filefind_set_alternative(LPCSTR path);
+void __cdecl filefind_set_alternate(LPCSTR path);
 LPSTR __cdecl filefind_get(LPCSTR file_name);
 int __cdecl bit_count(int bitfield);
 int __cdecl bit_count_signed(int bitfield);
@@ -150,10 +150,10 @@ void __cdecl sort(int count, int *id, int *value);
 // WIP
 int __cdecl filefind_init(LPCSTR file_check, BOOL is_complete);
 // BYTE_EXACT in general.cpp, spelled `alternative` there: its `// symbol`
-// fact records that this tree emits ?filefind_set_alternative@@YAXPBD@Z
+// fact records that this tree emits ?filefind_set_alternate@@YAXPBD@Z
 // where the image's own mangled name spells set_alternate/PAD. control_game
 // (game.cpp) feeds it the savegame name before each reload.
-void __cdecl filefind_set_alternative(LPCSTR path);
+void __cdecl filefind_set_alternate(LPCSTR path);
 int __cdecl parse_string(LPSTR input, LPSTR output);
 int __cdecl X_text_open(char *file_name, const char *section);
 void __cdecl parse_it(char *file_name, const char *section);

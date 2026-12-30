@@ -78,7 +78,7 @@ if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
     set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEND PROPERTY COMPILE_OPTIONS
         "$<$<CONFIG:Release,RelWithDebInfo>:/Gy>")
 
-    # The image pads behind vox_detect_cpu with the linker's int3 bytes, so its
+    # The image pads behind vox_get_cpu_type with the linker's int3 bytes, so its
     # object ended at the ret (0xEE bytes). VC6 /O2 rounds that section up with
     # nops; the size setting does not. The original tool is not established.
     set_property(SOURCE caviar_cpu.cpp APPEND PROPERTY COMPILE_OPTIONS

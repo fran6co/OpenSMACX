@@ -565,7 +565,7 @@ int __cdecl cd_check() {
         if (find_handle != INVALID_HANDLE_VALUE) {
             break;
         }
-        if (pop_caption_title("jackal",
+        if (pop("jackal",
                               "FILEFIND_NOCD", 0x10040,
                               NULL) == (int)find_handle) {
             return 0;
@@ -596,12 +596,12 @@ int __cdecl cd_check() {
     typedef int(__stdcall *setup_get_version_fn)(int *, int);
     if (((setup_get_version_fn)setup_get_version)(&version,
                                                                     0) == 0) {
-        response = pop_caption_title("jackal",
+        response = pop("jackal",
                                      "DIRECTXNOVERSION",
                                      0x40, NULL);
     } else {
         parse_num(0, version & 0xffff);
-        response = pop_caption_title("jackal",
+        response = pop("jackal",
                                      "DIRECTXVERSION", 0x40,
                                      NULL);
     }

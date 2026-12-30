@@ -27,9 +27,9 @@
 // symbol    _$E113
 #include "stdafx.h"
 #include "sprite.h"
+#include "subinterface.h"
 #include "buffer.h"
 #include "rectangle_operations.h"
-#include "subinterface.h"
 #include "strings.h"
 #include "base.h"
 #include "font_metrics.h"

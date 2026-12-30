@@ -326,7 +326,7 @@ int AlphaNet::do_join_or_create() {
     // runtime immutability or linker selection.
     // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG59761 0x4E29E0
     // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG59762 0x4E29E0
-    const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
+    const int selected = X_pop("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
         if (do_join() == 0) return 1;
@@ -341,7 +341,7 @@ int AlphaNet::do_create() {
     prefs_get("Net Name", "---", 0);
     strcpy(ParseStrBuffer[1].str, TextBufferGetPtr);
     for (;;) {
-        if (x_pop_caption_value_flags("jackal", "NETCONNECT_CREATE", 0x1F, 0x44, 0) == -1) return 0;
+        if (X_pop("jackal", "NETCONNECT_CREATE", 0x1F, 0x44, 0) == -1) return 0;
         if (ParseStrBuffer[0].str[0] == 0) X_pop("jackal", "NETCONNECT_NEED_SESSION", 0);
         else if (ParseStrBuffer[1].str[0] == 0) X_pop("jackal", "NETCONNECT_NEED_PLAYER", 0);
         else break;
@@ -359,7 +359,7 @@ int AlphaNet::do_join() {
     Popup popup;
     prefs_get("Net Name", "---", 0);
     strcpy(ParseStrBuffer[0].str, TextBufferGetPtr);
-    if (x_pop_caption_value_flags("jackal", "NETCONNECT_JOIN", 0x1F, 0x44, 0) == -1) return 0;
+    if (X_pop("jackal", "NETCONNECT_JOIN", 0x1F, 0x44, 0) == -1) return 0;
     prefs_put("Net Name", ParseStrBuffer[0].str);
     int selected;
 again:

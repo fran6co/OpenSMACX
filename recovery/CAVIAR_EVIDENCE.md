@@ -16,12 +16,12 @@ renderer oracle or a replacement dependency.
 - The documented nested tag/length format agrees with `CvrChunkHeader` and
   the loader's eight-byte header consumption. Length includes the header.
 - The geometry container is `0x04040200`. Its `0x04040201` payload is read by
-  the misleadingly named `vox_read_colour_chunks` (`0x00638CC0`). Preserve
+  the misleadingly named `vox_read_geom` (`0x00638CC0`). Preserve
   the additionally supported `0x04040202` path; omission from the wiki is
   not evidence that the original lacked it.
 - The animation container is `0x04040300`. Its three child tags load one-byte
   flags, twelve-byte positions and thirty-six-byte matrices per frame through
-  `vox_read_geometry_chunks` (`0x00638DE0`). This reader and `CvrPart` need
+  `vox_read_anim` (`0x00638DE0`). This reader and `CvrPart` need
   semantic naming review: `colours_` is an inherited name, not proof of color
   storage. Its renderer consumer also uses bit 7 to skip an object.
 - `step_count_` is loaded from the frame-counter chunk. Do not describe it as

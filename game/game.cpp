@@ -1994,7 +1994,7 @@ int __cdecl load_game(int mode, int load_argument) {
         }
 
         GameSessionActive = strcmp(SaveNameBuffer, previous_name);
-        filefind_set_alternative(SaveNameBuffer);
+        filefind_set_alternate(SaveNameBuffer);
         mode |= GameDataStateStorage.fields_.game_state_ & 0x10u;
 
         if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {

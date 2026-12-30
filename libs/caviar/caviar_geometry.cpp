@@ -25,6 +25,7 @@
 #pragma intrinsic(sin, cos)
 // ORIGINAL: 0x00627D00 ?caviar_apply_rotation@@YAXPBMPAUVOX_Matrix@@@Z 0x00627D00-0x00627E19 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
+// symbol    ?VOX_GetMatrixFromRot@@YAXPBMPAUVOX_Matrix@@@Z
 // The image stores the nine entries through one walking pointer (`lea
 // eax,[edx+4]` then `add eax,4` steps, 0x00627D0F..), so the body writes
 // `*out++`. Declaration order and products are the SMAC 1.5.2 Mac twin's
@@ -34,7 +35,7 @@
 // the two shared products itself (sz*sy, cz*sy). Byte-exact under the VC5 SP3
 // back end; under VC5 RTM the first scheduling pass reaches x87 depth 8
 // and no value stays on the FPU stack.
-void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
+void __cdecl VOX_GetMatrixFromRot(const float *angles, VOX_Matrix *matrix) {
     float cx = (float)cos(angles[0]);
     float sx = (float)sin(angles[0]);
     float cy = (float)cos(angles[1]);
@@ -87,7 +88,8 @@ void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
 // RECOVERY_LITERAL: v1 0x00670C08 0x00670C0C $T15146 0x00627F50
 // ORIGINAL: 0x00627F50 ?vox_matrix_inverse@@YAXPAY02$$CBMPAY02M@Z 0x00627F50-0x006280DF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
-void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
+// symbol    ?VOX_MatInvert@@YAXPAY02$$CBMPAY02M@Z
+void __cdecl VOX_MatInvert(const float (*matrix)[3], float (*out)[3]) {
     float cof[3][3];
     float reciprocal;
     cof[0][0] = matrix[1][1] * matrix[2][2] - matrix[1][2] * matrix[2][1];
@@ -153,9 +155,9 @@ void __cdecl VOX_VectAdd(const float *left, const float *right, float *output) {
 // Historical source note: original x87 subtracts each pair and rounds only at the float store.
 // ORIGINAL: 0x00628180 sub_628180 0x00628180-0x006281A5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: complete original body 00628180 is a cdecl three-float vector operation; see its preserved ORIGINAL span and instruction claim","prior transitional source spelling ?leaf_00628180_redirect@@YAXPBM0PAM@Z is retained here as history only, not asserted as an original debug symbol","pinned direct E8 callsites span vehicle setup/drawing and Caviar projection; source counterparts pass float[3]/VOX_Vect::values buffers rather than Vector objects","src/vector.cpp already owns 0x00628150 vector_add with the same cdecl float-array shape; this is module co-location, not a claim of original TU or historical source name","the selected body keeps component/store order and existing overlap behavior; the scale locals preserve source-before-store aliasing; the length expression retains the original extended-precision accumulation order"],"reason":"Rehome the mapped free Vec3 operation into the existing vector-array module. The operation-derived API name does not assert an original class or source spelling; this binding records current ownership evidence only."}
-// symbol    ?vec3_subtract@@YAXPBM0PAM@Z
+// symbol    ?VOX_VectSub@@YAXPBM0PAM@Z
 // kind      game
-void __cdecl vec3_subtract(const float *left, const float *right,
+void __cdecl VOX_VectSub(const float *left, const float *right,
                              float *result) {
     result[0] = left[0] - right[0];
     result[1] = left[1] - right[1];
@@ -166,9 +168,9 @@ void __cdecl vec3_subtract(const float *left, const float *right,
 // source-before-store behavior when result aliases source and retains the original operand scheduling.
 // ORIGINAL: 0x006281B0 sub_6281b0 0x006281B0-0x006281D5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: complete original body 006281B0 is a cdecl three-float vector operation; see its preserved ORIGINAL span and instruction claim","prior transitional source spelling ?leaf_006281b0_redirect@@YAXPBMMPAM@Z is retained here as history only, not asserted as an original debug symbol","pinned direct E8 callsites span vehicle setup/drawing and Caviar projection; source counterparts pass float[3]/VOX_Vect::values buffers rather than Vector objects","src/vector.cpp already owns 0x00628150 vector_add with the same cdecl float-array shape; this is module co-location, not a claim of original TU or historical source name","the selected body keeps component/store order and existing overlap behavior; the scale locals preserve source-before-store aliasing; the length expression retains the original extended-precision accumulation order"],"reason":"Rehome the mapped free Vec3 operation into the existing vector-array module. The operation-derived API name does not assert an original class or source spelling; this binding records current ownership evidence only."}
-// symbol    ?vec3_scale@@YAXPBMMPAM@Z
+// symbol    ?VOX_VectScale@@YAXPBMMPAM@Z
 // kind      game
-void __cdecl vec3_scale(const float *source, float scale,
+void __cdecl VOX_VectScale(const float *source, float scale,
                          float *result) {
     const float x = source[0];
     result[0] = x * scale;
@@ -182,14 +184,14 @@ void __cdecl vec3_scale(const float *source, float scale,
 // the LEVER annotation below retains the measured register/spill exploration.
 // ORIGINAL: 0x006281E0 sub_6281e0 0x006281E0-0x00628217 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: complete original body 006281E0 is a cdecl three-float vector operation; see its preserved ORIGINAL span and instruction claim","prior transitional source spelling ?leaf_006281e0_redirect@@YAMPBM@Z is retained here as history only, not asserted as an original debug symbol","pinned direct E8 callsites span vehicle setup/drawing and Caviar projection; source counterparts pass float[3]/VOX_Vect::values buffers rather than Vector objects","src/vector.cpp already owns 0x00628150 vector_add with the same cdecl float-array shape; this is module co-location, not a claim of original TU or historical source name","the selected body keeps component/store order and existing overlap behavior; the scale locals preserve source-before-store aliasing; the length expression retains the original extended-precision accumulation order"],"reason":"Rehome the mapped free Vec3 operation into the existing vector-array module. The operation-derived API name does not assert an original class or source spelling; this binding records current ownership evidence only."}
-// symbol    ?vec3_length@@YAMPBM@Z
+// symbol    ?VOX_VectLen@@YAMPBM@Z
 // kind      game
 // LEVER: under VC5, plain x/y/z locals summed y*y + z*z + x*x match; VC5
 //        itself spills y and z to [esp] and the dead argument slot.
 // The pinned free operation uses inline fsqrt; Vector::normalize keeps the
 // translation unit's CRT sqrt policy before and after this one definition.
 #pragma intrinsic(sqrt)
-float __cdecl vec3_length(const float *vector) {
+float __cdecl VOX_VectLen(const float *vector) {
     float x = vector[0];
     float y = vector[1];
     float z = vector[2];
@@ -203,7 +205,7 @@ Purpose: Normalise a vector in place: divide each component by the vector's
          0x006281B0 - and six game bodies call it besides Caviar::init, which
          normalises the scene's down vector with it.
 // ORIGINAL: 0x00628220 sub_628220 0x00628220-0x0062828B FILE BYTE_EXACT
-// symbol    ?vox_normalise_vector@@YAXPBMPAM@Z
+// symbol    ?VOX_VectNorm@@YAXPBMPAM@Z
 //           (the image carries no name for this address; the fact records
 //           what this tree emits. VC6 spells `const float *` and `float *`
 //           out in full - PBM and PAM - where a repeated IDENTICAL type
@@ -245,8 +247,8 @@ Purpose: Normalise a vector in place: divide each component by the vector's
 //        ARGUMENT SLOT - VC6 reusing a dead parameter slot for a local - and
 //        no spelling here produces it.
 */
-void __cdecl vox_normalise_vector(const float *source, float *out) {
-    // The image inlines vec3_length; the library is /Ob1, so the original
+void __cdecl VOX_VectNorm(const float *source, float *out) {
+    // The image inlines VOX_VectLen; the library is /Ob1, so the original
     // wrote it out. The components are re-read from source, so out may
     // alias source.
     float x = source[0];
@@ -262,7 +264,8 @@ void __cdecl vox_normalise_vector(const float *source, float *out) {
 // order when an output vector overlaps an input vector.
 // ORIGINAL: 0x00628290 ?vox_cross_product@@YAXPBM0PAM@Z 0x00628290-0x006282D1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
-void __cdecl vox_cross_product(const float *left, const float *right, float *out) {
+// symbol    ?VOX_VectCross@@YAXPBM0PAM@Z
+void __cdecl VOX_VectCross(const float *left, const float *right, float *out) {
     out[0] = left[1] * right[2] - left[2] * right[1];
     out[1] = left[2] * right[0] - left[0] * right[2];
     out[2] = left[0] * right[1] - left[1] * right[0];

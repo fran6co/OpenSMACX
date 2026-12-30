@@ -98,7 +98,7 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
         VOX_MatVect(state->scene_rotation_.values,
                               instance.instance_vector_[step].values,
                               centre.values);
-        vec3_scale(centre.values, state->scale_, corner.values);
+        VOX_VectScale(centre.values, state->scale_, corner.values);
         VOX_VectAdd(corner.values, state->scene_offset_.values, centre.values);
 
         // The part's rotation is the scene rotation times the instance's own.

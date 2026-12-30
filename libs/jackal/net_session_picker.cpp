@@ -392,14 +392,14 @@ int NetSessionPickerWin::connect_session() {
   parse_says(2, &SessionPickerPasswordPrompt, -1, -1);
 
   for (;;) {
-    if (pop_caption_value_title("jackal", "NETCONNECT_CREATE", 0x3c, 0x44, 0) == -1) return 1;
+    if (pop("jackal", "NETCONNECT_CREATE", 0x3c, 0x44, 0) == -1) return 1;
     if (ParseStrBuffer[0].str[0] == 0) {
-      pop_caption("jackal", "NETCONNECT_NEED_SESSION", 0);
+      pop("jackal", "NETCONNECT_NEED_SESSION", 0);
     } else if (ParseStrBuffer[1].str[0] == 0) {
-      pop_caption("jackal", "NETCONNECT_NEED_PLAYER", 0);
+      pop("jackal", "NETCONNECT_NEED_PLAYER", 0);
     } else {
       if (ParseStrBuffer[2].str[0] != 0) {
-        pop_caption("jackal", "NETCONNECT_PASSWORD_SET", 0);
+        pop("jackal", "NETCONNECT_PASSWORD_SET", 0);
       }
 
       BasePop *popup = PopupAllocHook();
@@ -445,7 +445,7 @@ int NetSessionPickerWin::connect_session() {
 // flags     sp_ready;purged_ok
 // calls     0x00627200 0x0062E540 0x00644F3A
 int NetSessionPickerWin::join_selected_session() {
-    if (pop_caption_value_title("jackal", "NETCONNECT_JOIN", 0x3c, 0x44,
+    if (pop("jackal", "NETCONNECT_JOIN", 0x3c, 0x44,
                                 0) == -1) {
         return 1;
     }

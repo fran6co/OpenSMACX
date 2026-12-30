@@ -225,9 +225,6 @@ class Win : public AutoSound {
   // 0x005ED490, homed into window.cpp 2026-09-06. The exact mirror of the one
   // above: every add is a subtract, the walk and the correction identical.
   friend void __cdecl remove_ancestor_origin(int *x, int *y, Win *window);
-  // The WM_CHAR router (see OnSysKey below) reads the protected
-  // focus/base-window members.
-  friend void __cdecl OnChar(void *, char, int);
   friend int __stdcall win_reparent_window(HWND, int);
  public:
   // homed from 005f1340.cpp
@@ -1051,9 +1048,9 @@ class Win : public AutoSound {
   // Static members, not friends: the Mac traceback symbols are
   // OnSysKey__3WinFPvUiliUi and add_parent__3WinFP3Win, and the image
   // passes no receiver (the HWND / window is the first stack argument), as
-  // for OnKey and OnSysCommand above. OnChar (Mac OnChar__3WinFPvci) is the
-  // same case but stays a friend until its duplicate `// symbol` facts are
-  // resolved.
+  // for OnKey and OnSysCommand above. OnChar is OnChar__3WinFPvci there.
+  static void __cdecl OnChar(void *hwnd, char ch, int flags);
+  static long __cdecl OnNCHitTest(HWND hwnd, int x, int y);
   static void __cdecl OnSysKey(void *hwnd, unsigned int key, long flags,
                                int repeat, unsigned int scan);
   static void __cdecl add_parent(Win *window);

@@ -5288,7 +5288,7 @@ void __cdecl control_game() {
                     ConsoleGlobal.hide();
                     do_all_draws();
                     strcpy(SaveNameBuffer, "");
-                    filefind_set_alternative(SaveNameBuffer);
+                    filefind_set_alternate(SaveNameBuffer);
                     if (game_reload(0, 1) != 0) {
                         break;
                     }

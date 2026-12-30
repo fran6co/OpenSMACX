@@ -109,7 +109,7 @@ class ProdPicker : public GraphicWin {
 
   Caviar caviar_;  // 0x926C, ends at 0xA73C
   // Provisional name: exec 0x00494700 stores 0.0f and passes its address
-  // (three angles) to caviar_apply_rotation
+  // (three angles) to VOX_GetMatrixFromRot
   float view_angle_x_;  // first camera angle passed as the three-float vector
   // Provisional name: exec 0x00494700 stores 0.0f, second of the three
   // rotation angles
@@ -119,7 +119,7 @@ class ProdPicker : public GraphicWin {
   float view_angle_z_;  // third camera angle
   // The rotation helper writes a full nine-float matrix at +0xA748; its last
   // row is subsequently used as the camera direction at +0xA760..+0xA768.
-  // Provisional name: exec 0x00494700 fills it with caviar_apply_rotation and
+  // Provisional name: exec 0x00494700 fills it with VOX_GetMatrixFromRot and
   // negates its last row as the camera direction
   VOX_Matrix picker_rotation_;  // 0xA748
   // Provisional name: calculate 0x00492FA0 passes it as the faction to

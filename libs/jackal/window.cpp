@@ -90,8 +90,6 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 #include <vfw.h>
 
-void __cdecl OnChar(void *hwnd, char ch, int flags);
-
 // ORIGINAL: 0x005F86A0 sub_5f86a0 0x005F86A0-0x005F86BF BYTE_EXACT
 // symbol    ?play_if_idle@Win@@QAEXPAVSound@@@Z
 // size      32 bytes
@@ -4587,12 +4585,12 @@ Purpose: The window class's WM_NCHITTEST handler. It pulls the Win out of
 */
 
 // ORIGINAL: 0x005F1420 ?OnNCHitTest@Win@@QAAJPAXHH@Z 0x005F1420-0x005F1471 FILE BYTE_EXACT
-// symbol    ?OnNCHitTest@@YAJPAUHWND__@@HH@Z
+// symbol    ?OnNCHitTest@Win@@SAJPAUHWND__@@HH@Z
 // size      82 bytes
 // prototype LRESULT (__cdecl ?OnNCHitTest@Win@@QAAJPAXHH@Z)(HWND hWnd, int, int)
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-long __cdecl OnNCHitTest(HWND hwnd, int x, int y) {
+long __cdecl Win::OnNCHitTest(HWND hwnd, int x, int y) {
     typedef long(__stdcall * DefWindowProcAFn)(void *, unsigned int,
                                                unsigned int, long);
     long p = GetWindowLongA(hwnd, -0x15);
@@ -4655,10 +4653,7 @@ void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, u
 // ===== homed from src/recovered/005f1660.cpp =====
 
 // ORIGINAL: 0x005F1660 ?OnChar@Win@@QAAXPAXDH@Z 0x005F1660-0x005F16CB BYTE_EXACT
-// symbol    ?OnChar@@YAXPAXDH@Z
-// symbol    ?OnChar@Win@@QAAXPAXHH@Z
-// notes     `H` where the catalogue guessed `D`: the image loads a dword
-//           for that parameter, so it is an int.
+// symbol    ?OnChar@Win@@SAXPAXDH@Z
 // size      107 bytes
 // prototype
 // callers   0   call targets   1
@@ -4672,7 +4667,7 @@ void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, u
 // OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-// FREE, not a member, and the shift is the whole finding. The catalogue
+// Static, so without a receiver, and the shift is the whole finding. The catalogue
 // spells this `?OnChar@Win@@QAAXPAXDH@Z`; a QAA name invents a receiver, and
 // that invented `this` IS the HWND. Every parameter therefore sat one slot
 // late: what the member form called `hwnd` is the character and what it
@@ -4680,8 +4675,8 @@ void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, u
 // `on_char(hwnd, ch)` - dispatching the window handle as the typed
 // character. The stack slots it reads are unchanged, so the bytes are
 // unchanged; only the names were wrong. Its siblings OnNCHitTest and
-// OnSysKey were homed as free functions for the same reason.
-void __cdecl OnChar(void *hwnd, char ch, int flags) {
+// OnSysKey are static for the same reason.
+void __cdecl Win::OnChar(void *hwnd, char ch, int flags) {
     Win *const focus = Win::get_key_window();
     if (focus != NULL) {
         focus->on_char(ch, flags);

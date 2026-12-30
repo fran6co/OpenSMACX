@@ -474,7 +474,7 @@ static unsigned int texture_pointer_address(const void *pointer) {
 
 
 // ORIGINAL: 0x006198E0 ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@HPAUVert@@@Z 0x006198E0-0x00619D7F FILE BYTE_EXACT
-// symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z
+// symbol    ?draw@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z
 //            the image spells `Buffer` and `Texture` as structs (PAU) and the
 //            two setups as `QAA`, a __cdecl member taking no receiver; this tree
 //            declares both classes `class` and both setups `static`, so VC6
@@ -508,7 +508,7 @@ static unsigned int texture_pointer_address(const void *pointer) {
 // texture_span_step remains the current integer model of original x87
 // arithmetic; exact FISTP results/status under every caller control-word
 // state, invalid geometry, aliasing and runtime effects remain unproved.
-void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
+void Texture::draw(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
     // Function-scope edges: the image frames them above the x extents
     // (left at EBP-0x78, min_x/max_x at EBP-0x80/-0x7C).
     EdgeScan left;
@@ -639,7 +639,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
 
 // ORIGINAL: 0x00619D80 Texture::draw_trans2 0x00619D80-0x0061A23F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the transparent rasterizer's geometry argument as the shared Vert coordinate-pair type.","evidence":["The pinned original publishes the argument into geometry pointer cell 0x9BB4F4, reads signed x/y at offsets0/4 and advances by8. Current typed edge setup consumes that same shared Vert pointer.","The historical decorated name was generated seed metadata, not original debug type evidence. No incoming producer is established; this binds the consumer contract, not original source spelling."]}
-// symbol    ?draw_trans2@Texture@@QAEXPAVBuffer@@PAUVert@@H@Z
+// symbol    ?draw@Texture@@QAEXPAVBuffer@@PAUVert@@H@Z
 // TRIED: MISMATCH #4 (push vs mov, prologue) on a 1215-byte function whose own Ghidra decompilation admits it lost the x87 stack (float10/extraout_ST0/in_ST2 markers). Transcribed structure: get_data, min/max vertex scan, two setup_edge calls, an outer per-scanline loop with periodic edge-refresh (mirrors the counter/threshold DDA shape already used at 0x005D9FB0's sibling), and a packed dual-accumulator inner blend loop transcribed instruction-by-instruction from the raw asm (0x61A17C-0x61A1F2) rather than Ghidra's CONCAT/CARRY text. The perspective slope (1/dz, du, dv) is modelled as plain persistent `double`s refreshed only when dz>0 - matching WHEN the original recomputes, not its literal FPU choreography. EdgeScan is opaque (setup_edge is itself unrecovered); the 13-field local struct order is inferred from read/write order, not a confirmed layout.
 // working copy - scaffold materialised by --work
 // size      1215 bytes
@@ -650,14 +650,14 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
 // calls     0x005E3373 0x005E34A3 0x00624D80
 
 // STRUCTURAL EVIDENCE: Pinned setup_edge 0x624D80 writes EdgeScan offsets
-// +0x28/+0x2c/+0x30 as fracAccum/fracDelta/fracSub; draw_trans2 row blocks
+// +0x28/+0x2c/+0x30 as fracAccum/fracDelta/fracSub; draw row blocks
 // 0x619FE2-0x61A000 and 0x61A039-0x61A074 confirm the matching DDA updates.
 // This supersedes the former local-overlay interpretation above.
 
 // 0x0061A240's body with the borrowed_ guard and an unkeyed copy span. The
 // image never sets EAX before ret and nothing calls it, so it returns void
 // (symbol QAEX); the former int return measured one extra XOR EAX.
-void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices) {
+void Texture::draw(Buffer *buffer, Vert *vertices, int use_eight_vertices) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     #include "fpu_reset.inc"
@@ -945,13 +945,13 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
 }
 
 // ORIGINAL: 0x0061A760 ?draw_upper_threshold_trans@Texture@@QAEXPAUBuffer@@PAUVert@@PAHHPAUVert@@H@Z 0x0061A760-0x0061AC53 FILE BYTE_EXACT
-// symbol    ?draw_color_key@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z
+// symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z
 //            the image spells `Buffer` and `Texture` as structs (PAU) and the
 //            two setups as `QAA`, a __cdecl member taking no receiver; this tree
 //            declares both classes `class` and both setups `static`, so VC6
 //            mangles them PAV and SA. Same bytes, differing name.
 // size      1267 bytes
-// prototype void (__thiscall ?draw_color_key@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z)(Texture* this, Buffer*, Vert*, int count, Vert* uv)
+// prototype void (__thiscall ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1@Z)(Texture* this, Buffer*, Vert*, int count, Vert* uv)
 // callers   2   call targets   3
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -964,7 +964,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
 // no depth array, no threshold comparison, no perspective division and no
 // borrowed-texture guard appears. Width-based sampling, plain edges and the
 // PC24 span slopes are 0x0061A240's, with count and UV pair taken from the
-// caller instead of the embedded corner arrays. draw_color_key is this
+// caller instead of the embedded corner arrays. draw_trans is this
 // tree's provisional name: the shipped image carries no debug symbol for
 // the body, and the behaviour, not a recovered name, is what the spelling
 // claims. The one product caller is 0x006239E0's -1 forward; the other two
@@ -972,7 +972,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
 // The body is 0x0061A240's with count and UV base from the caller: the same
 // hand-written FPU blocks and ESP-counter span loop, kept as __asm, and the
 // same remaining vertex-scan register gap.
-void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
+void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
     TextureRasterPixelBase = buffer->get_data();
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     #include "fpu_reset.inc"
@@ -1103,7 +1103,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
     #include "fpu_reset.inc"
 }
 
-// Local Gouraud helpers shared with draw2; their definitions follow the
+// Local Gouraud helpers shared with draw_upper_threshold_trans; their definitions follow the
 // rasterizer family below. Neither routine depends on image scratch storage.
 static int texture_gouraud_edge(EdgeScan &edge, int index,
                                const Vert *vertices, const Vert *uv,
@@ -1112,11 +1112,11 @@ static int texture_advance_gouraud_edge(EdgeScan &edge, const Vert *vertices,
                                        const Vert *uv, const int *light,
                                        int count, int bottom);
 
-// The cutoff rasterizer uses draw2's shaded sampling kernel on every row.
+// The cutoff rasterizer uses draw_upper_threshold_trans's shaded sampling kernel on every row.
 // The full signed cutoff first rejects polygons whose vertices are all at
 // or above it; each pixel then compares signed light/cutoff LOW bytes.
 // No transparency key or light clamp participates in this original entry.
-// Local scratch has the same bounded domain as draw2: established extrema,
+// Local scratch has the same bounded domain as draw_upper_threshold_trans: established extrema,
 // convex geometry, valid UV allocations, fitting edge divisions, positive
 // pitch, nonwrapping source addresses and row addresses preserving signed
 // order. Each span retains the original next-texel load after source advance,
@@ -4504,8 +4504,8 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
 }
 
 // ORIGINAL: 0x00622DB0 Texture::draw_trans_3 0x00622DB0-0x006233C0 FILE BYTE_EXACT
-// symbol    ?draw_trans_3@Texture@@QAEXPAVBuffer@@PAUVert@@PAHH1H@Z
-// TRIED: __stdcall free function (receiver is really `this` via ECX, recast as Texture::draw_trans_3); exact EdgeScan field indices; the textured fill sub-branch borrows the real ESP as a second fixed-point counter (push ebp; mov [0x9bb4ac],esp; mov esp,ecx; ...; add sp,dx; sub esp,0x10000; jns ...; mov esp,[0x9bb4ac]) - no C construct can spell operating on the live stack pointer as data.
+// symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@PAHH1H@Z
+// TRIED: __stdcall free function (receiver is really `this` via ECX, recast as Texture::draw_trans); exact EdgeScan field indices; the textured fill sub-branch borrows the real ESP as a second fixed-point counter (push ebp; mov [0x9bb4ac],esp; mov esp,ecx; ...; add sp,dx; sub esp,0x10000; jns ...; mov esp,[0x9bb4ac]) - no C construct can spell operating on the live stack pointer as data.
 // working copy - scaffold materialised by --work
 // size      1552 bytes
 // prototype 
@@ -4515,7 +4515,7 @@ void Texture::draw_threshold_cached(Buffer *buffer, Vert *vertices, int *zvals, 
 // calls     0x005E3373 0x005E34A3 0x0061C090 0x0061FC90
 
 
-void Texture::draw_trans_3(Buffer *buffer, Vert *vertices, int *zvals, int count,
+void Texture::draw_trans(Buffer *buffer, Vert *vertices, int *zvals, int count,
                           Vert *uv, int fill_color) {
     if (fill_color == -1) {
         draw_trans(buffer, vertices, zvals, count, uv);
@@ -4824,7 +4824,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
 }
 
 // ORIGINAL: 0x006239B0 ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@HPAUVert@@H@Z 0x006239B0-0x006239D3 BYTE_EXACT
-// symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z
+// symbol    ?draw@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z
 //            PAV for `Buffer`, where the image spells PAU - this tree declares
 //            it `class`, the image `struct`. Same bytes, differing name.
 // size      35 bytes
@@ -4837,17 +4837,17 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count,
 //
 // The sentinel value -1 forwards to the explicit-UV packed rasterizer.
 // Other values perform no acquisition or drawing in this overload.
-void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv, int sentinel) {
+void Texture::draw(Buffer *buffer, Vert *vertices, int count, Vert *uv, int sentinel) {
     if (sentinel == -1) {
-        draw_trans(buffer, vertices, count, uv);
+        draw(buffer, vertices, count, uv);
     }
 }
 
 // ORIGINAL: 0x006239E0 Texture::draw_upper_threshold_trans2 0x006239E0-0x00623F44 FILE BYTE_EXACT
-// symbol    ?draw_color_key@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z
+// symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z
 // TRIED: MISMATCH #0. The inner scanline blitter uses ESP itself as the per-span pixel counter (push ebp; mov esp,ecx; ...; sub esp, 0x10000; jns loop; mov esp,[global]; pop ebp) - that shape only comes from hand-written __asm in the original source, which is barred here, so byte-exactness is out of reach for this function. Body is a faithful high-level port instead: verified EdgeScan field offsets (f[3]/f[4] int accum, f[5]/f[6] step, f[7]/f[8] fractional accum/step, f[9]-f[12] periodic correction) by hand-tracing both mirrored update blocks (0x623C47 and 0x623C9E) against raw ebp-relative offsets, not Ghidra's renumbered locals, which are off by a few bytes from the real frame. Per-pixel texture/threshold loop transcribed from Ghidra's CONCAT/CARRY reconstruction via local concat22/ concat11/concat31/carry4/carry2 helpers.
 // size      1380 bytes
-// prototype void (__thiscall ?draw_color_key@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z)(Texture* this, Buffer*, Vert*, int count, Vert* uv, int color)
+// prototype void (__thiscall ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H1H@Z)(Texture* this, Buffer*, Vert*, int count, Vert* uv, int color)
 // callers   1   call targets   4
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -4861,13 +4861,13 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv, in
 // advances with each row (0x00623F15): absolute screen-Y odd rows copy the
 // texel (0x00623EA1..A5), even rows write the color's low byte captured at
 // 0x00623A28 (0x00623ED0..D4), and both paths leave color-key holes intact.
-// draw_color_key is this tree's provisional name for the overloading pair;
+// draw_trans is this tree's provisional name for the overloading pair;
 // the shipped image names the body only by its seed label.
 // Otherwise 0x0061A760's body; the span loop is the original hand-written
 // assembly (ESP as the packed pixel counter), kept as __asm.
-void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv, int color) {
+void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv, int color) {
     if (color == -1) {
-        draw_color_key(buffer, vertices, count, uv);
+        draw_trans(buffer, vertices, count, uv);
         return;
     }
     TextureRasterPixelBase = buffer->get_data();
@@ -5021,7 +5021,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
 void Texture::draw_coast_flat_or_fill(Buffer *canvas, Vert *screen_vertices, Texture *shade_texture, unsigned char *remap,
                          int vertex_count, Vert *texture_vertices, int fill_mode) {
     // 0x00623F50, 45 bytes, `ret 0x1c`. A seven-argument wrapper whose seventh is
-    // the same -1 sentinel `draw2` carries: when it is -1 the first six are
+    // the same -1 sentinel `draw_upper_threshold_trans` carries: when it is -1 the first six are
     // forwarded to the span filler at 0x0061C630, and otherwise the function
     // is a bare `ret 0x1c`. It reads nothing but its own arguments, so the
     // receiver it is called with is the one it passes on in ecx - the same
@@ -5305,8 +5305,8 @@ static int texture_advance_gouraud_edge(EdgeScan &edge, const Vert *vertices,
 // The sentinel delegates to 0x0061AC60's shaded-every-row counterpart above.
 // ORIGINAL: 0x00624670 Texture::draw2 0x00624670-0x00624C6D FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["624676..62469D identify seventh-argument minus-one forwarding; 6246B0 acquires the Buffer; 624BA8 reads the current texture byte before 624BAB selects lit versus fill; 624B99..624BE9 select row parity and perform light-tested sampling; 61FC90 supplies the Gouraud edge interpretation. Bounded geometry and ordered source-read obligations are documented beside the source body."], "reason": "This Texture member alternates opaque fill rows with cutoff-tested lit texture rows, consuming real Buffer, vertex, depth and UV arrays. Original callers ignore EAX; the ordinary path has no meaningful return value."}
-// symbol    ?draw2@Texture@@QAEXPAVBuffer@@PAUVert@@PAHH1HH@Z
-void Texture::draw2(Buffer *buffer, Vert *vertices, int *zvals, int count,
+// symbol    ?draw_upper_threshold_trans@Texture@@QAEXPAVBuffer@@PAUVert@@PAHH1HH@Z
+void Texture::draw_upper_threshold_trans(Buffer *buffer, Vert *vertices, int *zvals, int count,
                     Vert *uv, int cutoff, int fillColor) {
     if (fillColor == -1) {
         draw_upper_threshold_trans(buffer, vertices, zvals, count, uv, cutoff);
@@ -5507,7 +5507,7 @@ void Texture::draw_trans_cached_or_fill(Buffer *buf, Vert *verts, int *zvals, in
 void Texture::draw_flat_cached_or_fill(Buffer *buffer, Vert *verts, int count, Vert *edge_verts, TextureStore *cache,
                          int color) {
     // 0x00624CA0, 40 bytes, `ret 0x18`. The sixth argument is the -1 sentinel, the
-    // same idiom `draw2` and `draw_coast_flat_or_fill` carry: when it is -1 the first five
+    // same idiom `draw_upper_threshold_trans` and `draw_coast_flat_or_fill` carry: when it is -1 the first five
     // are forwarded to the affine rasteriser at 0x00620A10, otherwise the
     // function is a bare `ret 0x18`.
     if (color == -1) {

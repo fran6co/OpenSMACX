@@ -84,12 +84,12 @@ struct EdgeScan {
 class Texture {
  public:
   // homed from 00622db0.cpp
-  void draw_trans_3(Buffer *buffer, Vert *verts, int *zvals, int count,
+  void draw_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
                    Vert *edgeVerts, int fill_color);
 
  public:
   // homed from 00619d80.cpp
-  void draw_trans2(Buffer *buffer, Vert *verts, int use_eight_vertices);
+  void draw(Buffer *buffer, Vert *verts, int use_eight_vertices);
 
  public:
   Texture();
@@ -119,25 +119,23 @@ class Texture {
   int extract(Buffer *buffer, RECT *rect, int unused);
   // 0x006198E0 uses explicit UV vertices and opaque, inclusive spans from
   // borrowed 256-byte-pitch texture pages; unlike the color-key overload.
-  void draw_trans(Buffer *buffer, Vert *verts, int count, Vert *uv);
+  void draw(Buffer *buffer, Vert *verts, int count, Vert *uv);
   // 0x0061A281..0x0061A2AA selects four vertices for zero, eight otherwise.
   void draw_trans(Buffer *buffer, Vert *verts, int use_eight_vertices);
   // 0x006239B0, the narrowest of the sentinel wrappers: a5 == -1 forwards
   // straight to the four-argument overload above.
-  void draw_trans(Buffer *buffer, Vert *verts, int count, Vert *last,
-                  int sentinel);
+  void draw(Buffer *buffer, Vert *verts, int count, Vert *last,
+            int sentinel);
   // 0x0061A760: the color-key raster over an arbitrary caller vertex/UV pair.
   // Four arguments (ret 0x10): the count is a plain scalar the catalogue had
   // as `int *`, and the last argument is the explicit UV vertex base. The
-  // kernel skips only texels equal to the low byte of TextureRasterKey; the
-  // provisional draw_color_key name records the behaviour, not an original
-  // debug symbol.
-  void draw_color_key(Buffer *buffer, Vert *verts, int count, Vert *uv);
+  // kernel skips only texels equal to the low byte of TextureRasterKey.
+  void draw_trans(Buffer *buffer, Vert *verts, int count, Vert *uv);
   // 0x006239E0: the alternating-row variant. color == -1 forwards to the
   // four-argument overload before any lock or FPU reset; every other value
   // runs the keyed raster with absolute even screen rows recolored to the
   // color's low byte and odd rows copied, keeping color-key holes in both.
-  void draw_color_key(Buffer *buffer, Vert *verts, int count, Vert *uv,
+  void draw_trans(Buffer *buffer, Vert *verts, int count, Vert *uv,
                       int color);
   void draw(Buffer *buffer, Vert *verts, int *zvals, int count, Vert *edgeVerts);
   void draw_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
@@ -172,7 +170,7 @@ class Texture {
                          Vert *edgeVerts, int light_thresh);                    // 0x0061AC60
   // Alternating-row depth-cutoff fill; fillColor == -1 delegates to the
   // ordinary cutoff rasterizer. UVs are coordinate pairs, not opaque words.
-  void draw2(Buffer *buffer, Vert *verts, int *zvals, int count,
+  void draw_upper_threshold_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
              Vert *uv, int zCutoff,
              int fillColor);                                    // 0x00624670
   // THE SIX THE CATALOGUE NEVER NAMED. Their members keep the address-derived
@@ -214,7 +212,7 @@ class Texture {
                   Texture *shade_texture, unsigned char *remap, int count,
                   Vert *edge_vertices, TextureStore *cache);
   // 0x00623F50. Seven stack arguments, the seventh the -1 sentinel that selects the
-  // forward into the span filler - the same idiom `draw2` carries.
+  // forward into the span filler - the same idiom `draw_upper_threshold_trans` carries.
   void draw_coast_flat_or_fill(Buffer *buffer, Vert *verts, Texture *texB,
                   unsigned char *shadeTable, int vertCount, Vert *edge_vertices,
                   int sentinel);

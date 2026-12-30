@@ -46,6 +46,7 @@ class BattleWin : public SubInterface {
   // 0x00422EC0, the pulse timer's static callback (Mac
   // BattleWin::timer_callback_daemon): releases the interface mode.
   static void __cdecl timer_callback_daemon(int);
+  static void __cdecl timer_callback_daemon(int, int);
   // The interface table, slot for slot against 0x66AA44. Slots 1, 2, 6, 11,
   // 12, 14, 15, 17 and 18 hold the shared no-ops every window carries
   // (0x00404260 / 0x00404250 / 0x00404240); 6, 17 and 18 are

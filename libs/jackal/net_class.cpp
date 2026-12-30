@@ -87,7 +87,7 @@
 
 #include "net_state.h"
 #include "classlist_constructor.h"
-#include "popup.h"    // pop_caption / pop_caption_value_title, drop_player's asks
+#include "popup.h"    // pop / pop, drop_player's asks
 #include "stringstruct.h"
 #include "stringstruct_inline.h"  // ClassList<T>::add/remove, the voice list's
 #include "wave.h"
@@ -1296,21 +1296,21 @@ int Net::join_session(SessionStruct *session, char *player_name,
         // 0x0062E78F read [esp+0xc8]).
         // Both warning arms fall into the closing return 0, whose Font
         // teardown the image lays out after close() (0x0062EA28); written as
-        // separate returns they shared one pop_caption tail and the teardown
+        // separate returns they shared one pop tail and the teardown
         // moved to the first failure site.
         if ((int)descriptor->dwUser1 > (int)session_version_) {
             parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
             older_version_shadow.init("Times New Roman", 0xE, 2);
-            pop_caption("jackal.txt", "CLIENTOLDERVERSION", 0);
+            pop("jackal.txt", "CLIENTOLDERVERSION", 0);
             NetDirectPlay->Close();
         } else if ((int)descriptor->dwUser1 < (int)session_version_) {
             parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
             older_version_shadow.init("Times New Roman", 0xE, 2);
-            pop_caption("jackal.txt", "CLIENTNEWERVERSION", 0);
+            pop("jackal.txt", "CLIENTNEWERVERSION", 0);
             NetDirectPlay->Close();
         } else {
             free(descriptor);
@@ -1831,7 +1831,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
                 }
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -2029,7 +2029,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                 }
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -2214,7 +2214,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                     ? 0 : players_[name_index].name_and_tail_);
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -2318,7 +2318,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 }
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -2497,7 +2497,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                     ? 0 : players_[name_index].name_and_tail_);
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -2606,7 +2606,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 }
                 says(".");
                 parse_says(0, StringTemp, -1, -1);
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
                 case 0:
                     continue;
@@ -3425,7 +3425,7 @@ int Net::report_directplay_error(HRESULT error) {
     default: break;
     }
 
-    if (pop_caption_title("jackal",
+    if (pop("jackal",
                           "DPLAYERROR", 0x10040, 0) == -1) {
         return 0;
     }
@@ -3714,7 +3714,7 @@ int Net::drop_player(unsigned long key, int reason) {
             // plural question asked.
             parse_says(0, get_player_name(players_[0].player_id_), -1, -1);
             parse_says(1, get_player_name(players_[1].player_id_), -1, -1);
-            int answer = pop_caption_value_title(
+            int answer = pop(
                 "jackal",
                 "NET_OKTODROPHOSTS", 1, 0, 0);
             switch (answer) {
@@ -3724,7 +3724,7 @@ int Net::drop_player(unsigned long key, int reason) {
             case 1:
                 return 0;
             case 2:
-                switch (pop_caption("jackal",
+                switch (pop("jackal",
                                     "NET_ADJUSTTOLERANCE", 0)) {
                 case 0:
                     poll_timeout_E0_ = 5000;
@@ -3748,13 +3748,13 @@ int Net::drop_player(unsigned long key, int reason) {
         char *caption = (char *)(local_player_id_ == host_player_id_
             ? "NET_OKTODROPCLIENT"
             : "NET_OKTODROPHOST");
-        int answer = pop_caption_value_title(
+        int answer = pop(
             "jackal", caption, 1, 0, 0);
         switch (answer) {
         case 1:
             return 0;
         case 2:
-            switch (pop_caption("jackal",
+            switch (pop("jackal",
                                 "NET_ADJUSTTOLERANCE", 0)) {
             case 0:
                 poll_timeout_E0_ = 5000;

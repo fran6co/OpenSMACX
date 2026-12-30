@@ -689,7 +689,7 @@ void FileWin::accept_name() {
                 says(message, current_directory_);
                 says(message, "\\");
                 says(message, "jackal");
-                pop_caption_title(message, "FILEWIN_LOAD", 0x200000, 0);
+                pop(message, "FILEWIN_LOAD", 0x200000, 0);
             } else {
                 modal_window_->release_modal();
             }
@@ -700,7 +700,7 @@ void FileWin::accept_name() {
                 says(message, current_directory_);
                 says(message, "\\");
                 says(message, "jackal");
-                if (pop_caption_title(message, "FILEWIN_SAVEEXISTS", 0x200040, 0) == 0) {
+                if (pop(message, "FILEWIN_SAVEEXISTS", 0x200040, 0) == 0) {
                     modal_window_->release_modal();
                 }
             } else if (strcspn(selected_basename_, "\\\"/[]:;=") !=
@@ -709,7 +709,7 @@ void FileWin::accept_name() {
                 says(message, current_directory_);
                 says(message, "\\");
                 says(message, "jackal");
-                pop_caption_title(message, "FILEWIN_ILLEGALCHAR", 0x200040, 0);
+                pop(message, "FILEWIN_ILLEGALCHAR", 0x200040, 0);
             } else {
                 modal_window_->release_modal();
             }

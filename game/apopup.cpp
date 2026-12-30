@@ -30,10 +30,10 @@
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
-#include <shellapi.h>
-#include "main.h"  // PopupModalActive, shared modal width override.
 #include "interface_sounds.h"
+#include <shellapi.h>
 #include "ambience.h"
+#include "main.h"  // PopupModalActive, shared modal width override.
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "popup.h"
 #include "text.h"

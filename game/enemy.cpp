@@ -15,31 +15,31 @@ enum CombatMoveWeight {
     FungusMovePenalty = 256
 };
 
-#include "faction.h"
-#include "base.h"
 #include "crt_random.h"
+#include "base.h"
+#include "faction.h"
 #include <stddef.h>
 #include "game.h"
 #include "xpops.h"
 #include "probe.h"
 #include "path.h"
 #include "technology.h"
-#include "map.h"
+#include "general.h"
 #include "stack_query.h"
 #include "terraforming.h"
+#include "netmsg.h"
 #include "enemy.h"
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
-#include "video.h"
+#include <stdlib.h>
 #include "netdaemon.h"
-#include "netmsg.h"
 #include <string.h>
 #include "faction_agenda.h"
 #include "council.h"
 #include "console_commands.h"
-#include <stdlib.h>
-#include "general.h"
+#include "video.h"
+#include "map.h"
 
 static const int SupplyIntactBonus = 8;
 static const int FungusTileBonus = 8;

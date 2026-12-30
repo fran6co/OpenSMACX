@@ -27,7 +27,7 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include "jackal.h" // JackalInitFlags lifecycle state
 #include "dialog.h"
 #include "menu.h"
-#include "popup_api.h"   // pop_caption_title, for DDInit::report_error
+#include "popup_api.h"   // pop, for DDInit::report_error
 #include "basepop.h"  // Win::set_bubble_text's popup interfaces
 #include <ddraw.h>  // IDirectDrawSurface::GetDC / ReleaseDC in the hdc pair
 #include <vfw.h>
@@ -795,7 +795,7 @@ int DDInit::report_error(int hr) {
         break;
         break;
     }
-    if (pop_caption_title("jackal",
+    if (pop("jackal",
                           "DDRAWERROR", 0x10040,
                           NULL) == -1) {
         return 0;
