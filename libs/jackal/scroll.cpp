@@ -1181,7 +1181,7 @@ void Scroll::on_mouse_move(int x, int y) {
         if (border_color_ != -1) {
             denominator -= 2;
         }
-        if (!(!(dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight))) {
+        if (!(dib_.bmiHeader.biWidth <= -dib_.bmiHeader.biHeight)) {
             denominator += dib_.bmiHeader.biWidth;
             x -= extent;
             if (border_color_ != -1) {

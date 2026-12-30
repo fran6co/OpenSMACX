@@ -605,7 +605,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             obsolete = true;
                         }
                     }
-                } else if (!(veh_plan == 2)) {
+                } else if (veh_plan != 2) {
                     obsolete = true;
                 } else {
                     for (k = 0; k < 64; k++) {

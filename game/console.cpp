@@ -6334,7 +6334,7 @@ direction_keys:
             }
             if (ConsoleGlobal.cursor_active_ != 0) {
                 if (edit_lock() == 0) {
-                    if (!(net_lock != 0)) {
+                    if (net_lock == 0) {
                         if (selected_vehicle_ < 0) {
                             return 1;
                         }

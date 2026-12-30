@@ -507,7 +507,7 @@ extern "C" int __cdecl vox_read_chunks(int fd, CvrRecord *record, int size) {
         }
         case 0x1020000: {
             const int payload = header.length - 8;
-            if (!(record->version_ > vox_threshold_seven)) {
+            if (record->version_ <= vox_threshold_seven) {
                 if (vox_alloc_block(0x1b02, &record->palette_) != 0) {
                     return -1;
                 }

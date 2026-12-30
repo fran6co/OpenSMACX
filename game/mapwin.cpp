@@ -3844,9 +3844,7 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
     const RECT *bounds = &rect2_;
     if (IntersectRect(clip, &rect, bounds)) {
         if (radius == 0) {
-            const int grow_y = rect_height(&rect) / 4;
-            const int grow_x = rect_width(&rect) / 4;
-            expand_rect(&rect, grow_x, grow_y);
+            expand_rect(&rect, rect_width(&rect) / 4, rect_height(&rect) / 4);
         }
         IntersectRect(clip, &rect, &rect2_);
     }
