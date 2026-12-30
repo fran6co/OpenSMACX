@@ -142,6 +142,7 @@ set_property(SOURCE "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Gy")
 
 add_executable(OpenSMACX WIN32 ${GAME_SOURCES})
+opensmacx_inline_assembly(OpenSMACX game)
 opensmacx_recovered_sources(OpenSMACX)
 opensmacx_force_compat_header(OpenSMACX)
 target_include_directories(OpenSMACX PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${OPENSMACX_TABLES_DIR}" "${PROJECT_SOURCE_DIR}/libs/uv")

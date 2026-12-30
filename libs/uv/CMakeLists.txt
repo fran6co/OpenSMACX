@@ -5,7 +5,7 @@
 # survive identical code folding. Preserve the archive boundary.
 #
 # Four of its files are assembly; portable/ has them in C++.
-if(OPENSMACX_PORTABLE_LIBS)
+if(OPENSMACX_PORTABLE)
     set(UV_ADPCM portable/movie_media_adpcm.cpp)
     set(UV_IDCT portable/movie_media_idct.cpp)
     set(UV_DECODER portable/movie_media_decoder_uv.cpp)
@@ -25,6 +25,7 @@ add_library(uv STATIC
     movie_media_decoder.cpp
     movie_media_decoder_g6.cpp
     ${UV_OUTPUT})
+opensmacx_inline_assembly(uv libs/uv)
 
 # The other builds set their options in runtime/sdl/game.cmake.
 if(OPENSMACX_HISTORICAL_RECONSTRUCTION)

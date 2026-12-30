@@ -1824,33 +1824,7 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
             }
             // Hand-written assembly: explicit esi/edi saves, EBP borrowed as
             // the column counter, the table read live for each pixel.
-            __asm {
-                push esi
-                push edi
-                mov edi, pixel
-                mov esi, table
-                mov ebx, row_gap
-                mov edx, rows
-                mov eax, width
-                push ebp
-                mov ebp, eax
-                xor eax, eax
-            next_row:
-                mov ecx, ebp
-            next_pixel:
-                mov al, [edi]
-                mov al, [esi + eax]
-                mov [edi], al
-                inc edi
-                dec ecx
-                jne next_pixel
-                add edi, ebx
-                dec edx
-                jne next_row
-                pop ebp
-                pop edi
-                pop esi
-            }
+            #include "buffer_map_colors.inc"
             free_data(1);
             return 0;
         }
@@ -1895,33 +1869,7 @@ int Buffer::map_colors(RECT *area, unsigned char *table) {
                 return 7;
             }
             // Hand-written assembly: as in the coordinate overload.
-            __asm {
-                push esi
-                push edi
-                mov edi, pixel
-                mov esi, table
-                mov ebx, row_gap
-                mov edx, rows
-                mov eax, width
-                push ebp
-                mov ebp, eax
-                xor eax, eax
-            next_row:
-                mov ecx, ebp
-            next_pixel:
-                mov al, [edi]
-                mov al, [esi + eax]
-                mov [edi], al
-                inc edi
-                dec ecx
-                jne next_pixel
-                add edi, ebx
-                dec edx
-                jne next_row
-                pop ebp
-                pop edi
-                pop esi
-            }
+            #include "buffer_map_colors.inc"
             free_data(1);
             return 0;
         }
@@ -3212,33 +3160,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special(char *text, int *remaining) {
-    __asm {
-        mov eax, text
-        mov ebx, remaining
-        mov edx, [ebx]
-        and edx, edx
-        je scan_done
-    scan_next:
-        mov cl, [eax]
-        cmp cl, 0x7b
-        je scan_found
-        cmp cl, 0x7d
-        je scan_found
-        cmp cl, 0x5b
-        je scan_found
-        cmp cl, 0x5d
-        je scan_found
-        cmp cl, 0x24
-        je scan_found
-        inc eax
-        dec edx
-        jne scan_next
-    scan_found:
-        mov [ebx], edx
-        mov text, eax
-        jmp scan_done
-    scan_done:
-    }
+    #include "buffer_get_special.inc"
     return text;
 }
 
@@ -3254,35 +3176,7 @@ char *__cdecl get_special(char *text, int *remaining) {
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special_link(char *text, int *remaining) {
-    __asm {
-        mov eax, text
-        mov ebx, remaining
-        mov edx, [ebx]
-        and edx, edx
-        je scan_done
-    scan_next:
-        mov cl, [eax]
-        cmp cl, 0x7b
-        je scan_found
-        cmp cl, 0x7d
-        je scan_found
-        cmp cl, 0x5b
-        je scan_found
-        cmp cl, 0x5d
-        je scan_found
-        cmp cl, 0x24
-        je scan_found
-        cmp cl, 0x3d
-        je scan_found
-        inc eax
-        dec edx
-        jne scan_next
-    scan_found:
-        mov [ebx], edx
-        mov text, eax
-        jmp scan_done
-    scan_done:
-    }
+    #include "buffer_get_special_link.inc"
     return text;
 }
 
@@ -5396,7 +5290,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
     BufferGouraudSurface = (unsigned char *)get_data();
     if (BufferGouraudSurface != 0) {
         // Hand-written assembly: the rasterizer resets the FPU with FINIT.
-        __asm finit
+        #include "buffer_gouraud_start.inc"
         BufferGouraudVertexList = vertices;
         BufferGouraudIntensities = lights;
         BufferGouraudStride = stride_;
@@ -5443,22 +5337,11 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                     if (setup_buffer_gouraud_edge(&right, top)) {
                         // Hand-written assembly: truncating rounding, 24-bit
                         // precision control word.
-                        __asm {
-                            fstcw control
-                            mov ax, control
-                            and ax, 0xfcff
-                            or ax, 0xc00
-                            mov control, ax
-                            fldcw control
-                        }
+                        #include "buffer_gouraud_rounding.inc"
                         span = (right.accumC - left.accumC) << 16;
                         if (span > 0) {
                             delta = right.accumD - left.accumD;
-                            __asm {
-                                fild delta
-                                fild span
-                                fdivp st(1), st
-                            }
+                            #include "buffer_gouraud_slope.inc"
                         }
                         if (GouraudLineY.coordinate < BufferGouraudClipBottomY.coordinate) {
                             done = 0;
@@ -5485,19 +5368,12 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                 if (span > 0) {
                                     // Hand-written assembly: scale the light
                                     // slope and store it as a 16-bit step.
-                                    __asm {
-                                        fmul BufferGouraudScale256
-                                        fistp BufferGouraudDelta
-                                    }
+                                    #include "buffer_gouraud_step.inc"
                                 }
                                 span = (right.accumC - left.accumC) << 16;
                                 if (span > 0) {
                                     delta = right.accumD - left.accumD;
-                                    __asm {
-                                        fild delta
-                                        fild span
-                                        fdivp st(1), st
-                                    }
+                                    #include "buffer_gouraud_slope.inc"
                                 }
                                 if (GouraudLineY.coordinate >= BufferGouraudClipBottomY.coordinate) {
                                     break;
@@ -5505,57 +5381,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                 if (GouraudLineY.coordinate >= BufferGouraudClipTop.coordinate) {
                                     // Hand-written assembly: clipped span with
                                     // shrd light skip and EBP as the counter.
-                                    __asm {
-                                    mov ebx, GouraudEndX
-                                    mov ecx, BufferGouraudXStart
-                                    cmp ebx, BufferGouraudClipLeft
-                                    jle span_done
-                                    cmp ecx, BufferGouraudClipRight
-                                    jge span_done
-                                    sub ebx, ecx
-                                    jle span_done
-                                    shl ebx, 0x10
-                                    mov ebx, GouraudEndX
-                                    cmp ebx, BufferGouraudClipRight
-                                    jl right_clipped
-                                    mov ebx, BufferGouraudClipRight
-                                right_clipped:
-                                    mov edi, BufferGouraudXStart
-                                    cmp edi, BufferGouraudClipLeft
-                                    jge left_clipped
-                                    sub edi, BufferGouraudClipLeft
-                                    neg edi
-                                    xor eax, eax
-                                    mov ax, BufferGouraudDelta
-                                    imul edi
-                                    shrd eax, edx, 8
-                                    add eax, BufferGouraudIntensity
-                                    mov BufferGouraudIntensity, eax
-                                    mov edi, BufferGouraudClipLeft
-                                    mov BufferGouraudXStart, edi
-                                left_clipped:
-                                    sub ebx, edi
-                                    mov ecx, ebx
-                                    mov edi, dword ptr [GouraudLineY]
-                                    add edi, BufferGouraudXStart
-                                    mov eax, BufferGouraudIntensity
-                                    shr eax, 8
-                                    mov bx, BufferGouraudDelta
-                                    mov esi, BufferGouraudMode
-                                    xor edx, edx
-                                    mov dh, byte ptr [BufferGouraudMode]
-                                    push ebp
-                                    mov ebp, ecx
-                                    mov cl, GouraudPixelAlpha
-                                pixel:
-                                    mov byte ptr [edi], ah
-                                    add ax, bx
-                                    inc edi
-                                    dec ebp
-                                    jns pixel
-                                    pop ebp
-                                span_done:
-                                    }
+                                    #include "buffer_gouraud_span.inc"
                                 }
                                 if (done) {
                                     break;
@@ -5569,7 +5395,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
         }
     }
     free_data(1);
-    __asm finit
+    #include "fpu_reset.inc"
     return 0;
 }
 
@@ -6078,33 +5904,7 @@ int Buffer::fill(int color) {
         const int width = rect2_.right;
         // Hand-written assembly: 16-bit pushf/popf around cld, setne/mul dword count, rep stosd.
         // The image does not test the acquired pointer, and leaves EAX as the result.
-        __asm {
-            pushf
-            push edi
-            push esi
-            cld
-            mov edi, pixels
-            mov eax, width
-            mov ebx, eax
-            xor ecx, ecx
-            and ebx, 3
-            setne cl
-            shr eax, 2
-            add eax, ecx
-            mov ecx, height
-            mul ecx
-            mov ecx, eax
-            mov dl, byte ptr color
-            mov al, dl
-            mov ah, dl
-            shl eax, 0x10
-            mov al, dl
-            mov ah, dl
-            rep stosd
-            pop esi
-            pop edi
-            popf
-        }
+        #include "buffer_fill.inc"
         free_data(1);
     }
 }
@@ -6253,38 +6053,7 @@ int Buffer::fill(RECT *area, int color) {
     const int width = rect_width(&clipped);
     BufferFillPitchGap = stride_ - width;
     // Hand-written assembly: 16-bit pushf/popf around cld, rep stosd/stosb rows, EBP as the row counter.
-    __asm {
-        pushf
-        push edi
-        push esi
-        cld
-        mov edi, destination
-        mov edx, width
-        mov ebx, edx
-        and ebx, 3
-        shr edx, 2
-        mov cl, byte ptr color
-        mov al, cl
-        mov ah, cl
-        shl eax, 0x10
-        mov al, cl
-        mov ah, cl
-        mov ecx, rows
-        push ebp
-        mov ebp, ecx
-    fill_row:
-        mov ecx, edx
-        rep stosd
-        mov ecx, ebx
-        rep stosb
-        add edi, BufferFillPitchGap
-        dec ebp
-        jne fill_row
-        pop ebp
-        pop esi
-        pop edi
-        popf
-    }
+    #include "buffer_fill_area.inc"
     free_data(1);
     return 0;
 }
@@ -6393,38 +6162,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         destination_stride = buffer->stride_;
         // Hand-written assembly: pushf/cld/popf around rep movsd/movsb row
         // copies, with EBP borrowed as the dword count.
-        __asm {
-            pushf
-            push edi
-            push esi
-            cld
-            mov edi, destination
-            mov esi, source
-            mov eax, height
-            mov ebx, destination_stride
-            sub ebx, width
-            mov edx, source_stride
-            sub edx, width
-            mov ecx, width
-            push ebp
-            mov ebp, ecx
-            shr ebp, 2
-            and ecx, 3
-            mov BufferCopyRemainder, ecx
-        copy_forward_row:
-            mov ecx, ebp
-            rep movsd
-            mov ecx, BufferCopyRemainder
-            rep movsb
-            add esi, edx
-            add edi, ebx
-            dec eax
-            jne copy_forward_row
-            pop ebp
-            pop esi
-            pop edi
-            popf
-        }
+        #include "buffer_copy_forward.inc"
     } else if (wx < xCoord) {
         if (wy < yCoord) {
             destination = buffer->get_data(clipped.left, clipped.top);
@@ -6439,38 +6177,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
             source_stride = stride_;
             destination_stride = buffer->stride_;
             // Hand-written assembly: as above, rows walked downward.
-            __asm {
-                pushf
-                push edi
-                push esi
-                cld
-                mov edi, destination
-                mov esi, source
-                mov eax, height
-                mov ebx, destination_stride
-                sub ebx, width
-                mov edx, source_stride
-                sub edx, width
-                mov ecx, width
-                push ebp
-                mov ebp, ecx
-                shr ebp, 2
-                and ecx, 3
-                mov BufferCopyRemainder, ecx
-            copy_down_row:
-                mov ecx, ebp
-                rep movsd
-                mov ecx, BufferCopyRemainder
-                rep movsb
-                add esi, edx
-                add edi, ebx
-                dec eax
-                jne copy_down_row
-                pop ebp
-                pop esi
-                pop edi
-                popf
-            }
+            #include "buffer_copy_down.inc"
         } else {
             destination = buffer->get_data(clipped.left, clipped.top + height - 1);
             if (destination == 0) {
@@ -6484,38 +6191,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
             source_stride = stride_;
             destination_stride = buffer->stride_;
             // Hand-written assembly: as above, rows walked upward.
-            __asm {
-                pushf
-                push edi
-                push esi
-                cld
-                mov edi, destination
-                mov esi, source
-                mov eax, height
-                mov ebx, destination_stride
-                add ebx, width
-                mov edx, source_stride
-                add edx, width
-                mov ecx, width
-                push ebp
-                mov ebp, ecx
-                shr ebp, 2
-                and ecx, 3
-                mov BufferCopyRemainder, ecx
-            copy_up_row:
-                mov ecx, ebp
-                rep movsd
-                mov ecx, BufferCopyRemainder
-                rep movsb
-                sub esi, edx
-                sub edi, ebx
-                dec eax
-                jne copy_up_row
-                pop ebp
-                pop esi
-                pop edi
-                popf
-            }
+            #include "buffer_copy_up.inc"
         }
     } else if (wy < yCoord) {
         if (width < 4) {
@@ -6536,41 +6212,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         source_stride = stride_;
         // Hand-written assembly: std/rep movsd/movsb walks each row
         // right to left; the direction flag is cleared again after popf.
-        __asm {
-            pushf
-            push edi
-            push esi
-            std
-            mov edi, destination
-            mov esi, source
-            mov eax, height
-            mov ebx, destination_stride
-            add ebx, width
-            mov edx, source_stride
-            add edx, width
-            mov ecx, width
-            push ebp
-            mov ebp, ecx
-            shr ebp, 2
-            and ecx, 3
-            mov BufferCopyRemainder, ecx
-            add esi, ecx
-            add edi, ecx
-        copy_back_down_row:
-            mov ecx, ebp
-            rep movsd
-            mov ecx, BufferCopyRemainder
-            rep movsb
-            add esi, edx
-            add edi, ebx
-            dec eax
-            jne copy_back_down_row
-            pop ebp
-            pop esi
-            pop edi
-            popf
-            cld
-        }
+        #include "buffer_copy_back_down.inc"
     } else {
         if (width < 4) {
             destination = buffer->get_data(clipped.left + width - 1, clipped.top + height - 1);
@@ -6589,41 +6231,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         destination_stride = buffer->stride_;
         source_stride = stride_;
         // Hand-written assembly: as above, rows walked upward.
-        __asm {
-            pushf
-            push edi
-            push esi
-            std
-            mov edi, destination
-            mov esi, source
-            mov eax, height
-            mov ebx, destination_stride
-            sub ebx, width
-            mov edx, source_stride
-            sub edx, width
-            mov ecx, width
-            push ebp
-            mov ebp, ecx
-            shr ebp, 2
-            and ecx, 3
-            mov BufferCopyRemainder, ecx
-            add esi, ecx
-            add edi, ecx
-        copy_back_up_row:
-            mov ecx, ebp
-            rep movsd
-            mov ecx, BufferCopyRemainder
-            rep movsb
-            sub esi, edx
-            sub edi, ebx
-            dec eax
-            jne copy_back_up_row
-            pop ebp
-            pop esi
-            pop edi
-            popf
-            cld
-        }
+        #include "buffer_copy_back_up.inc"
     }
     free_data(1);
     buffer->free_data(1);
@@ -6741,14 +6349,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
     if (x2 < x1) {
         // Hand-written assembly: xchg with a memory operand swaps the
         // endpoints in their parameter slots.
-        __asm {
-            mov eax, x1
-            xchg x2, eax
-            mov x1, eax
-            mov eax, y1
-            xchg y2, eax
-            mov y1, eax
-        }
+        #include "buffer_swap_ends.inc"
         // Mac order (line__6BufferFiiiiiiiii 0x229854): the pattern pair is
         // swapped before the colour pair (the image's interleaved xor run).
         pattern_on ^= pattern_off;
@@ -7122,102 +6723,11 @@ void Buffer::hline(int x1, int x2, int y, int first_color, int second_color,
     // Hand-written assembly: `and edx,edx`/js phase test, mov ah/al colour pair; each
     // colour case is its own block with its own register-save order.
     if (first_color == -1) {
-        __asm {
-            push edi
-            push esi
-            mov ecx, x2
-            sub ecx, x1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pattern_on
-            mov esi, pattern_off
-            mov edi, bits
-            mov edx, phase
-        second_only_next:
-            and edx, edx
-            js second_only_gap
-            mov [edi], al
-            dec edx
-            jne second_only_step
-            mov edx, ebx
-            jmp second_only_step
-        second_only_gap:
-            inc edx
-            jne second_only_step
-            mov edx, esi
-        second_only_step:
-            inc edi
-            dec ecx
-            jne second_only_next
-            pop esi
-            pop edi
-        }
+        #include "buffer_hline_second.inc"
     } else if (second_color == -1) {
-        __asm {
-            push esi
-            push edi
-            mov ecx, x2
-            sub ecx, x1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pattern_on
-            mov esi, pattern_off
-            mov edi, bits
-            mov edx, phase
-        first_only_next:
-            and edx, edx
-            js first_only_first
-            dec edx
-            jne first_only_step
-            mov edx, ebx
-            jmp first_only_step
-        first_only_first:
-            mov [edi], ah
-            inc edx
-            jne first_only_step
-            mov edx, esi
-        first_only_step:
-            inc edi
-            dec ecx
-            jne first_only_next
-            pop edi
-            pop esi
-        }
+        #include "buffer_hline_first.inc"
     } else {
-        __asm {
-            push esi
-            push edi
-            mov ecx, x2
-            sub ecx, x1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pattern_on
-            mov esi, pattern_off
-            mov edi, bits
-            mov edx, phase
-        both_next:
-            and edx, edx
-            js both_first
-            mov [edi], al
-            dec edx
-            jne both_step
-            mov edx, ebx
-            jmp both_step
-        both_first:
-            mov [edi], ah
-            inc edx
-            jne both_step
-            mov edx, esi
-        both_step:
-            inc edi
-            dec ecx
-            jne both_next
-            pop edi
-            pop esi
-        }
+        #include "buffer_hline_both.inc"
     }
     free_data(1);
 }
@@ -7293,99 +6803,11 @@ void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
     // Hand-written assembly: `and edx,edx`/js phase test, mov ah/al colour pair; each
     // colour case is its own block with its own register-save order.
     if (first_color == -1) {
-        __asm {
-            push esi
-            push edi
-            mov ecx, y2
-            sub ecx, y1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pitch
-            mov edi, bits
-            mov edx, phase
-        second_only_next:
-            and edx, edx
-            js second_only_gap
-            mov [edi], al
-            dec edx
-            jne second_only_step
-            mov edx, pattern_on
-            jmp second_only_step
-        second_only_gap:
-            inc edx
-            jne second_only_step
-            mov edx, pattern_off
-        second_only_step:
-            add edi, ebx
-            dec ecx
-            jne second_only_next
-            pop edi
-            pop esi
-        }
+        #include "buffer_vline_second.inc"
     } else if (second_color == -1) {
-        __asm {
-            push edi
-            push esi
-            mov ecx, y2
-            sub ecx, y1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pitch
-            mov edi, bits
-            mov edx, phase
-        first_only_next:
-            and edx, edx
-            js first_only_first
-            dec edx
-            jne first_only_step
-            mov edx, pattern_on
-            jmp first_only_step
-        first_only_first:
-            mov [edi], ah
-            inc edx
-            jne first_only_step
-            mov edx, pattern_off
-        first_only_step:
-            add edi, ebx
-            dec ecx
-            jne first_only_next
-            pop esi
-            pop edi
-        }
+        #include "buffer_vline_first.inc"
     } else {
-        __asm {
-            push edi
-            push esi
-            mov ecx, y2
-            sub ecx, y1
-            inc ecx
-            mov ah, byte ptr first_color
-            mov al, byte ptr second_color
-            mov ebx, pitch
-            mov edi, bits
-            mov edx, phase
-        both_next:
-            and edx, edx
-            js both_first
-            mov [edi], al
-            dec edx
-            jne both_step
-            mov edx, pattern_on
-            jmp both_step
-        both_first:
-            mov [edi], ah
-            inc edx
-            jne both_step
-            mov edx, pattern_off
-        both_step:
-            add edi, ebx
-            dec ecx
-            jne both_next
-            pop esi
-            pop edi
-        }
+        #include "buffer_vline_both.inc"
     }
     free_data(1);
 }
@@ -7415,14 +6837,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
     if (x2 < x1) {
         // Hand-written assembly: xchg with a memory operand swaps the
         // endpoints in their parameter slots.
-        __asm {
-            mov eax, x1
-            xchg x2, eax
-            mov x1, eax
-            mov eax, y1
-            xchg y2, eax
-            mov y1, eax
-        }
+        #include "buffer_swap_ends.inc"
     }
     if (get_data() == 0) {
         return;
@@ -7741,20 +7156,7 @@ void Buffer::vline(int x, int y1, int y2, int color) {
     }
     const int pitch = stride_;
     // Hand-written assembly: explicit edi save, mov ah/[edi],ah and `loop` column fill.
-    __asm {
-        push edi
-        mov ecx, y2
-        sub ecx, y1
-        inc ecx
-        mov ah, byte ptr color
-        mov ebx, pitch
-        mov edi, pixel
-    column_fill:
-        mov [edi], ah
-        add edi, ebx
-        loop column_fill
-        pop edi
-    }
+    #include "buffer_vline.inc"
     free_data(1);
 }
 
@@ -7812,20 +7214,7 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
         return;
     }
     // Hand-written assembly: explicit edi save, mov ah/[edi],ah and `loop` over every other byte.
-    __asm {
-        push edi
-        mov ecx, x2
-        sub ecx, x1
-        inc ecx
-        mov ah, byte ptr color
-        mov edi, dest
-        shr ecx, 1
-    dot_fill:
-        mov [edi], ah
-        add edi, 2
-        loop dot_fill
-        pop edi
-    }
+    #include "buffer_dotted_hline.inc"
     free_data(1);
 }
 
@@ -7882,22 +7271,7 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
     }
     const int pitch = stride_;
     // Hand-written assembly: explicit edi save, mov ah/[edi],ah and `loop` over every other row.
-    __asm {
-        push edi
-        mov ecx, y2
-        sub ecx, y1
-        inc ecx
-        mov ah, byte ptr color
-        mov ebx, pitch
-        mov edi, dest
-        shr ecx, 1
-        shl ebx, 1
-    dot_fill:
-        mov [edi], ah
-        add edi, ebx
-        loop dot_fill
-        pop edi
-    }
+    #include "buffer_dotted_vline.inc"
     free_data(1);
 }
 
@@ -7936,31 +7310,7 @@ int Buffer::change_color(int area_x, int area_y, int area_width, int area_height
         area_height = rect.bottom - rect.top;
         const int remainder = stride_ - area_width;
         // Hand-written assembly: explicit edi/esi saves, mov ah/al color pair, nested dec/jne loops.
-        __asm {
-            push edi
-            push esi
-            mov ah, byte ptr old_color
-            mov al, byte ptr new_color
-            mov edi, pixel
-            mov ebx, area_width
-            mov ecx, area_height
-            mov edx, remainder
-        next_row:
-            mov esi, ebx
-        next_pixel:
-            cmp [edi], ah
-            jne keep_pixel
-            mov [edi], al
-        keep_pixel:
-            inc edi
-            dec esi
-            jne next_pixel
-            add edi, edx
-            dec ecx
-            jne next_row
-            pop esi
-            pop edi
-        }
+        #include "buffer_change_color.inc"
         free_data(1);
         return 0;
     }
@@ -8391,111 +7741,7 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     MaskDestRowTail = write_stride - cols;
     // Hand-written assembly: computed `jmp edx` into an unrolled masked copy, `lea edx` of
     // code labels, mov ah,[esi]. The remainder picks each row's entry point.
-    __asm {
-        push esi
-        push edi
-        mov esi, src_ptr
-        mov edi, dest_pixels
-        mov ecx, BufferMaskGroupCount
-        mov ebx, blit_lines
-        mov al, byte ptr color
-        mov edx, cols
-        and edx, 3
-        je entry_0
-        dec edx
-        je entry_1
-        dec edx
-        je entry_2
-        dec edx
-        je entry_3
-    entry_0:
-        lea edx, skip_0
-        jmp skip_0
-    entry_1:
-        lea edx, skip_3
-        inc ecx
-        mov BufferMaskGroupCount, ecx
-        jmp skip_3
-    entry_2:
-        lea edx, skip_2
-        inc ecx
-        mov BufferMaskGroupCount, ecx
-        jmp skip_2
-    entry_3:
-        lea edx, skip_1
-        inc ecx
-        mov BufferMaskGroupCount, ecx
-        jmp skip_1
-    row_start:
-        jmp edx
-    copy_0:
-        cmp [edi], al
-        jne next_0
-    store_0:
-        mov ah, [esi]
-        mov [edi], ah
-        inc esi
-        inc edi
-    copy_1:
-        cmp [edi], al
-        jne next_1
-    store_1:
-        mov ah, [esi]
-        mov [edi], ah
-        inc esi
-        inc edi
-        cmp [edi], al
-        jne next_2
-    store_2:
-        mov ah, [esi]
-        mov [edi], ah
-        inc esi
-        inc edi
-        cmp [edi], al
-        jne next_3
-    store_3:
-        mov ah, [esi]
-        mov [edi], ah
-        inc esi
-        inc edi
-        dec ecx
-        jne copy_0
-        jmp row_end
-    skip_0:
-        cmp [edi], al
-        je store_0
-    next_0:
-        inc esi
-        inc edi
-    skip_1:
-        cmp [edi], al
-        je store_1
-    next_1:
-        inc esi
-        inc edi
-    skip_2:
-        cmp [edi], al
-        je store_2
-    next_2:
-        inc esi
-        inc edi
-    skip_3:
-        cmp [edi], al
-        je store_3
-    next_3:
-        inc esi
-        inc edi
-        dec ecx
-        jne skip_0
-    row_end:
-        mov ecx, BufferMaskGroupCount
-        add esi, BufferMaskSourceRowGap
-        add edi, MaskDestRowTail
-        dec ebx
-        jne row_start
-        pop edi
-        pop esi
-    }
+    #include "buffer_copy_mask.inc"
     free_data(1);
     dest->free_data(1);
     return 0;

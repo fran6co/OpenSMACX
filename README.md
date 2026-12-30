@@ -85,8 +85,9 @@ cmake --build build-linux
 ```
 
 What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md). These builds
-turn on `OPENSMACX_PORTABLE_LIBS` (`libs/CMakeLists.txt`): the voxel renderer and the film decoder then come from
-`libs/caviar/portable/` and `libs/uv/portable/`, which say in C++ what the assembly files say.
+turn on `OPENSMACX_PORTABLE` (`cmake/Portable.cmake`): what the original has in assembly then comes from the `portable/`
+folders, which say the same in C++. Only the textures and sprites (`libs/jackal/texture.cpp`, `sprite.cpp`) still use
+their assembly.
 
 ## The source
 

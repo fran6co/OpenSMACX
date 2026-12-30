@@ -23,7 +23,7 @@ set(CAVIAR_RENDERERS
     caviar_shadow_contained.asm
     caviar_part_s2o_clipped.asm
     caviar_part_s2o_contained.asm)
-if(OPENSMACX_PORTABLE_LIBS)
+if(OPENSMACX_PORTABLE)
     foreach(sources CAVIAR_BLIT CAVIAR_CPU CAVIAR_RENDERERS)
         list(TRANSFORM ${sources} REPLACE "(.*)[.](asm|cpp)$" "portable/\\1.cpp")
     endforeach()

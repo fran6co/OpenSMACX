@@ -24,6 +24,10 @@ ROOT_OPTION = "--repro-root="
 # instead of the real ones. Changing a length here can change the executable.
 VIEW_NAMES = {"libs/jackal": "src/jackal", "libs/caviar": "src/caviar", "libs/uv": "src/uv",
               "libs/zlib": "src/vendor/zlib-1.0.2", "game": "src"}
+# Blocks of assembly in files of their own. VC6 sees them beside the file that
+# includes them: one more folder to search would change the order as well.
+BLOCKS = {"libs/jackal/assembly": "src/jackal", "libs/uv/assembly": "src/uv", "game/assembly": "src"}
+VIEW_NAMES = {**BLOCKS, **VIEW_NAMES}
 SDK_NAME = "sdkinc"
 
 
@@ -62,7 +66,8 @@ def _link_view(root, view):
             target = view / _view_name(relative)
             if child == view:
                 continue
-            if child.is_dir() and (relative.as_posix() in divided or _view_name(relative) in shared):
+            if child.is_dir() and (relative.as_posix() in BLOCKS or relative.as_posix() in divided
+                                   or _view_name(relative) in shared):
                 link(child)
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -279,6 +284,8 @@ class ReproducibleCompile:
                 continue
             elif word in ("/I" + str(self.root / SEARCHED_FIRST[1]), "/I" + str(self.root / "libs")):
                 continue  # already there; the view shows the libraries inside the game folder
+            elif word in ["/I" + str(self.root / folder) for folder in BLOCKS]:
+                continue
             elif sdk_include is not None and word == "/I" + str(sdk_include):
                 word = "/I" + SDK_NAME
             elif word.startswith("/I") and Path(word[2:]).is_relative_to(self.root):

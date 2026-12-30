@@ -35,6 +35,7 @@ target_compile_definitions(game_options INTERFACE $<$<COMPILE_LANGUAGE:C>:STDC>)
 
 file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp")
 add_library(game OBJECT ${sources} "${SDL_FOLDER}/service_list.cpp")
+opensmacx_inline_assembly(game game)
 add_subdirectory("${ROOT}/libs" libs)
 foreach(target game jackal uv caviar zlib)
     target_link_libraries(${target} PRIVATE game_options)

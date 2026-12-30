@@ -59,16 +59,7 @@ extern "C" int __cdecl media_refpack_decode(unsigned short *samples, unsigned ch
 // loads the DWORD that ends at p+2 and keeps its high word, i.e. the
 // little-endian 16-bit value at p. ECX is saved around the block.
 static inline DWORD movie_packet_read16(const unsigned char *p) {
-    __asm {
-        push ecx
-        mov eax, p
-        mov ecx, 2
-        mov eax, dword ptr [eax + ecx - 4]
-        neg ecx
-        lea ecx, [ecx*8 + 0x20]
-        shr eax, cl
-        pop ecx
-    }
+    #include "media_read_word.inc"
 }
 
 int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *packet) {

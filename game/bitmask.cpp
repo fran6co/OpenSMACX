@@ -80,17 +80,6 @@ Status: Complete
 */
 // Hand-written assembly: shr/adc carry-count loop, result stored back to the parameter.
 int __cdecl bit_count(int bitfield) {
-    __asm {
-        xor eax, eax
-        mov ebx, bitfield
-    count_loop:
-        shr ebx, 1
-        je count_done
-        adc eax, 0
-        jmp count_loop
-    count_done:
-        adc eax, 0
-        mov bitfield, eax
-    }
+    #include "bit_count.inc"
     return bitfield;
 }

@@ -30,8 +30,8 @@ Network games use TCP/IP and Microsoft's DirectPlay 4 protocol, so Windows versi
 outside the local network, enter the address of its host; an empty address searches the local network. Every player
 connects to every other one, so each must be reachable on TCP ports 2300 to 2400, and the host on UDP port 47624 too.
 
-The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws with 32-bit inline
-assembly; the voxel renderer and the film decoder are in C++ already. The source of the game is compiled unchanged.
+The result is a 32-bit program, because the source keeps pointers in 32-bit numbers and draws textures and sprites
+with 32-bit inline assembly; the rest of the assembly is in C++ already. The source of the game is compiled unchanged.
 
 - `../sdl/` does with SDL3, FreeType and mpg123 what the game asks of Windows. The [version for
   Windows](../windows/README.md) uses it too. The files here do the rest: file names, threads, the C library. Only the

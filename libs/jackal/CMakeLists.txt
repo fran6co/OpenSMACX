@@ -39,6 +39,10 @@ add_library(jackal STATIC
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
     trig.cpp net_session_picker.cpp video_queue.cpp)
 target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
+opensmacx_inline_assembly(jackal libs/jackal)
+if(OPENSMACX_PORTABLE)
+    target_sources(jackal PRIVATE portable/fpu.cpp)
+endif()
 
 # The other builds set their options in runtime/sdl/game.cmake.
 if(OPENSMACX_HISTORICAL_RECONSTRUCTION)

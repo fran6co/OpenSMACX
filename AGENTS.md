@@ -23,10 +23,11 @@ identical to the original game.
 - Inline assembly (user decision, 2026-11-07) is only for functions that were clearly written in assembly: they use
   instructions or shapes that VC6 never emits. A C++ function keeps its C++ around a minimal `__asm` block; a whole
   assembly routine is a `__declspec(naked)` function. Write real mnemonics, never `_emit` or copied machine code, and
-  name the evidence in a short comment.
-- `libs/caviar/portable/` and `libs/uv/portable/` are the assembly files of those libraries in C++, for every build but
-  the VC6 one (`OPENSMACX_PORTABLE_LIBS`, `libs/CMakeLists.txt`). They follow the assembly block by block and keep its
-  names and its bugs. A change in one belongs in the other.
+  name the evidence in a short comment. Put the block in a file in `assembly/` and include it where it belongs; the
+  evidence stays in the C++ file. `libs/jackal/texture.cpp` and `sprite.cpp` still have theirs inside.
+- The `portable/` folders say in C++ what the assembly says, for every build but the VC6 one (`OPENSMACX_PORTABLE`,
+  `cmake/Portable.cmake`): whole assembly files, and the blocks in `assembly/` under the same names. They follow the
+  assembly block by block and keep its bugs. A change in one belongs in the other.
 - `libs/uv/unrecovered/` and `libs/caviar/unrecovered/` hold invented filler for library code that the original link
   dropped (user decision, 2026-12-24). It makes LINK choose as the original did. Keep it labelled as not recovered,
   without recovery markers, and never count it.

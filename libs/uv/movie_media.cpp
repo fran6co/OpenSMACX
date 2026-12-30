@@ -48,16 +48,7 @@ extern "C" void __cdecl media_audio_thread(void *runtime);
 // inlined from an asm helper that returns EAX.
 #pragma warning(disable : 4035)
 inline int media_fixed_mul(int factor, int value) {
-  __asm {
-    push edx
-    mov edx, factor
-    mov eax, value
-    imul edx
-    shl edx, 16
-    shr eax, 16
-    adc eax, edx
-    pop edx
-  }
+  #include "media_fixed_mul.inc"
 }
 #pragma warning(default : 4035)
 
@@ -2265,16 +2256,7 @@ extern "C" void __cdecl media_fill_block_16(
 #pragma warning(disable : 4035)
 inline DWORD media_read_word(const BYTE *bytes) {
   const BYTE *p = bytes;
-  __asm {
-    push ecx
-    mov eax, p
-    mov ecx, 2
-    mov eax, [eax+ecx-4]
-    neg ecx
-    lea ecx, [8*ecx+0x20]
-    shr eax, cl
-    pop ecx
-  }
+  #include "media_read_word.inc"
 }
 #pragma warning(default : 4035)
 

@@ -164,18 +164,7 @@ unsigned char __cdecl checksum_file(char *file_path) {
     }
     unsigned int file_size = GetFileSize(fm.get_handle(), 0);
     // Hand-written assembly: lodsb/xor ah,al/loop XOR scan with explicit esi save.
-    __asm {
-        push esi
-        mov esi, data
-        mov ecx, file_size
-        mov ah, sum
-    sum_loop:
-        lodsb
-        xor ah, al
-        loop sum_loop
-        mov sum, ah
-        pop esi
-    }
+    #include "checksum_file.inc"
     fm.close();
     return sum;
 }
@@ -207,18 +196,7 @@ unsigned char __cdecl checksum(char *buffer, int buffer_size, unsigned char seed
     if (!buffer_size) {
         return seed;
     }
-    __asm {
-        push esi
-        mov esi, buffer
-        mov ecx, buffer_size
-        mov ah, seed
-    sum_loop:
-        lodsb
-        xor ah, al
-        loop sum_loop
-        mov seed, ah
-        pop esi
-    }
+    #include "checksum.inc"
     return seed;
 }
 
