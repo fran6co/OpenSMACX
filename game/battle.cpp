@@ -18,7 +18,6 @@
 #include "stdafx.h"
 #include "strings.h"
 #include "apopup.h"
-#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 #include "veh_stack.h"
 #include "technology.h"
 #include "popup.h"
@@ -612,50 +611,22 @@ Status: Complete
 */
 int __cdecl psi_factor(int combat_ratio, int faction_id, BOOL is_attack, BOOL is_fungal_twr) {
     int rule_psi = Players[faction_id].rule_psi;
-    int factor = rule_psi ? ((rule_psi + 100) * combat_ratio) / 100 : combat_ratio;
-    BOOL add_half;
-    if (is_attack) {
-        add_half = has_project(SP_DREAM_TWISTER, faction_id); // Psi Attack +50%
-    } else {
-        add_half = has_project(SP_NEURAL_AMPLIFIER, faction_id);
-        if (add_half) {
-            factor += factor / 2; // Psi Defense +50%s
-        }
-        add_half = is_fungal_twr; // SMACX only: likely +50% Fungal Tower defense bonus
-    }
-    if (add_half) {
-        factor += factor / 2;
-    }
-    return factor;
-}
-
-// WORKAROUND(inline): get_basic_offense (0x501877..) and get_basic_defense
-// (0x501CA7..) expand psi_factor with the factor already holding
-// combat_ratio and a conditional overwrite (`mov edi, eax` before the
-// rule_psi test), while the out-of-line body at 0x501500 keeps the
-// ternary's two-arm `mov ecx, edx; jmp` shape. No single spelling gives
-// both; the cleanup pass should find the original header context.
-static inline int psi_factor_expanded(int combat_ratio, int faction_id, BOOL is_attack,
-                                      BOOL is_fungal_twr) {
-    int rule_psi = Players[faction_id].rule_psi;
-    int factor = combat_ratio;
     if (rule_psi) {
-        factor = ((rule_psi + 100) * factor) / 100;
+        combat_ratio = ((rule_psi + 100) * combat_ratio) / 100;
     }
-    BOOL add_half;
     if (is_attack) {
-        add_half = has_project(SP_DREAM_TWISTER, faction_id); // Psi Attack +50%
-    } else {
-        add_half = has_project(SP_NEURAL_AMPLIFIER, faction_id);
-        if (add_half) {
-            factor += factor / 2; // Psi Defense +50%s
+        if (has_project(SP_DREAM_TWISTER, faction_id)) { // Psi Attack +50%
+            combat_ratio += combat_ratio / 2;
         }
-        add_half = is_fungal_twr; // SMACX only: likely +50% Fungal Tower defense bonus
+    } else {
+        if (has_project(SP_NEURAL_AMPLIFIER, faction_id)) { // Psi Defense +50%
+            combat_ratio += combat_ratio / 2;
+        }
+        if (is_fungal_twr) { // SMACX only: likely +50% Fungal Tower defense bonus
+            combat_ratio += combat_ratio / 2;
+        }
     }
-    if (add_half) {
-        factor += factor / 2;
-    }
-    return factor;
+    return combat_ratio;
 }
 
 /*
@@ -737,7 +708,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
     int morale_factor = morale + 6;
     int offense = offense_proto(Vehs[veh_id_atk].proto_id, veh_id_def, is_bombard);
     if (psi_combat_type) {
-        offense = psi_factor_expanded(offense, faction_id_atk, true, false);
+        offense = psi_factor(offense, faction_id_atk, true, false);
     }
     VehBattleInitialMorale[is_defender != 0] = morale;
     return offense * morale_factor * 4;
@@ -826,7 +797,7 @@ int __cdecl get_basic_defense(int veh_id_def, int veh_id_atk, int psi_combat_typ
     }
     int defense = armor_proto(proto_id_def, veh_id_atk, is_bombard);
     if (psi_combat_type) {
-        defense = psi_factor_expanded(defense, faction_id_def, false, Vehs[veh_id_def].proto_id == BSC_FUNGAL_TOWER);
+        defense = psi_factor(defense, faction_id_def, false, Vehs[veh_id_def].proto_id == BSC_FUNGAL_TOWER);
     }
     return defense * morale_factor;
 }
