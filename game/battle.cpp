@@ -2654,9 +2654,9 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // the withdraw candidate y is `intercepted` itself ([ebp-0x34] in the image, both roles)
     int kill_count;         // [ebp-0x38] battle_kill 2nd out
     int nerve_gas;          // [ebp-0x3c] nerve-gas flag; 0x50AE3D reuses it as the
-                            //   citizens-killed count (the same nonzero test follows)
+    //   citizens-killed count (the same nonzero test follows)
     int stack_id;           // [ebp-0x40] copy of best_defender(), then the target
-                            //   stack (0x50AC08), then the neighbour walker (0x50B276)
+    //   stack (0x50AC08), then the neighbour walker (0x50B276)
     int single;             // [ebp-0x48] one-exchange duel flag
     int att_bit;            // [ebp-0x4c] 1 << att_faction
     int captor;             // [ebp-0x50] attacker faction during the capture (0x509758)
@@ -2665,7 +2665,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int def_hp;             // [ebp-0x5c] defender HP before combat
     int att_hp;             // [ebp-0x60] attacker HP before combat
     int def_step;           // [ebp-0x68] 1, or the defender's reactor (psi combat):
-                            //   HP per hit to the defender and the attacker's odds factor
+    //   HP per hit to the defender and the attacker's odds factor
     int round_div;          // [ebp-0x6c] 3, or 0 for missiles / net game
     int atk_step;           // [ebp-0x70] 1, or the attacker's reactor (psi combat); also the interceptor() faction (0x506CD8)
     int best_dir;           // [ebp-0x74] withdraw direction (-1 none)
@@ -2676,7 +2676,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int att_proto;          // [ebp-0x90] Vehs[veh_id].proto_id snapshot
     int def_proto;          // [ebp-0x94] Vehs[def_id].proto_id snapshot
     char nerve_base_name[0x50];  // [ebp-0x138] up to -0xE9; base name for NERVEGAS
-                                 //   ([ebp-0xE8] is the inlined say_num() buffer)
+    //   ([ebp-0xE8] is the inlined say_num() buffer)
     int target_veh;         // esi: veh_at(target), then stack_fix()
     unsigned int nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
     // display (show this battle on screen) is allow_interceptor's [ebp+0x1c] home itself
@@ -3017,24 +3017,26 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x507B85: its own test of att_faction, as in the Mac twin (0x91B68 re-tests
     // att_faction after the alien block); VC6 threads the first test past it, so
     // the code is identical to the nested form.
-    if (att_faction == 0 && base_id >= 0) {
-        if (def_faction == ConsoleGlobal.faction_id_) {
-            local_base = 1;
-        }
-        if (PlayersData[def_faction].current_num_bases <= 1) {
-            att_strength /= 2;
-        }
-        if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
-            att_strength /= 2;
-        }
-        // 0x507BCF: inlined has_fac (its bitmask() out-params use [ebp+0x1c]/[ebp+0x20]).
-        // A plain test: the value form `(.. && ..) != 0` gave the frame 0x138 only
-        // by keeping base_id in esi from 0x507B85 to 0x507C5C, which the image
-        // never does (an extra join at 0x507C1F). The frame now comes from the
-        // memory-resident scan locals below.
-        if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
-            if (PlayersData[def_faction].current_num_bases < 4) {
+    if (att_faction == 0) {
+        if (base_id >= 0) {
+            if (def_faction == ConsoleGlobal.faction_id_) {
+                local_base = 1;
+            }
+            if (PlayersData[def_faction].current_num_bases <= 1) {
                 att_strength /= 2;
+            }
+            if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
+                att_strength /= 2;
+            }
+            // 0x507BCF: inlined has_fac (its bitmask() out-params use [ebp+0x1c]/[ebp+0x20]).
+            // A plain test: the value form `(.. && ..) != 0` gave the frame 0x138 only
+            // by keeping base_id in esi from 0x507B85 to 0x507C5C, which the image
+            // never does (an extra join at 0x507C1F). The frame now comes from the
+            // memory-resident scan locals below.
+            if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                if (PlayersData[def_faction].current_num_bases < 4) {
+                    att_strength /= 2;
+                }
             }
         }
     }
@@ -3643,7 +3645,7 @@ resolve_nerve_gas:
                     } else if (last_hit != 2 && !IsMultiplayerNet) {
                         // 0x509B2E falls into 0x509B44, the duel arm jumps to it:
                         // one copy in the image (one inline site)
-                    boom_target:
+boom_target:
                         boom(target_x, target_y,
                              (veh_health(def_id) ? 1 : 2) | 8);
                     } else if (IsMultiplayerNet ||
@@ -3772,262 +3774,260 @@ resolve_nerve_gas:
     booty_count = 0;
     husk_energy = 0;
     bombard_boomed = 0;
-    if (captured != 0 || disengaged != 0) {
-        goto collect_husk_energy;
-    }
-    if (atk_left != 0) {
-        // 0x50A478: the attacker won
-        PlayersData[att_faction].diplo_combat_total[def_faction]++;
-        PlayersData[att_faction].diplo_combat_recent[def_faction]++;
-        FactionTurnCombatWins[att_faction]++;
-        FactionTurnCombatLosses[def_faction]++;
-        if (IsMultiplayerNet && def_faction == ConsoleGlobal.faction_id_) {
-            // 0x50A4E5 (clear/say_stats_3/get_adjective/veh_battle_msg inlined here)
-            parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[def_id].proto_id);
-            parse_says(1, StringTemp, -1, -1);
-            parse_says(2, get_adjective(att_faction), -1, -1);
-            parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[veh_id].proto_id);
-            parse_says(4, StringTemp, -1, -1);
-            report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
-            if (report_base >= 0) {
-                parse_says(5, Bases[report_base].name_string, -1, -1);
+    if (captured == 0 && disengaged == 0) {
+        if (atk_left != 0) {
+            // 0x50A478: the attacker won
+            PlayersData[att_faction].diplo_combat_total[def_faction]++;
+            PlayersData[att_faction].diplo_combat_recent[def_faction]++;
+            FactionTurnCombatWins[att_faction]++;
+            FactionTurnCombatLosses[def_faction]++;
+            if (IsMultiplayerNet && def_faction == ConsoleGlobal.faction_id_) {
+                // 0x50A4E5 (clear/say_stats_3/get_adjective/veh_battle_msg inlined here)
+                parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[def_id].proto_id);
+                parse_says(1, StringTemp, -1, -1);
+                parse_says(2, get_adjective(att_faction), -1, -1);
+                parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[veh_id].proto_id);
+                parse_says(4, StringTemp, -1, -1);
+                report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
+                if (report_base >= 0) {
+                    parse_says(5, Bases[report_base].name_string, -1, -1);
+                }
+                veh_battle_msg("COMBATLOSS", 0);
+            } else if (IsMultiplayerPBEM &&
+                       (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
+                // 0x50A61D
+                parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[def_id].proto_id);
+                parse_says(1, StringTemp, -1, -1);
+                parse_says(2, get_adjective(att_faction), -1, -1);
+                parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[veh_id].proto_id);
+                parse_says(4, StringTemp, -1, -1);
+                report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
+                if (report_base >= 0) {
+                    parse_says(5, Bases[report_base].name_string, -1, -1);
+                }
+                POP3("COMBATLOSS", def_faction, target_x, target_y);   // inlined to POP3(s, 0, f, x, y)
             }
-            veh_battle_msg("COMBATLOSS", 0);
-        } else if (IsMultiplayerPBEM &&
-                   (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
-            // 0x50A61D
-            parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[def_id].proto_id);
-            parse_says(1, StringTemp, -1, -1);
-            parse_says(2, get_adjective(att_faction), -1, -1);
-            parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[veh_id].proto_id);
-            parse_says(4, StringTemp, -1, -1);
-            report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
-            if (report_base >= 0) {
-                parse_says(5, Bases[report_base].name_string, -1, -1);
-            }
-            POP3("COMBATLOSS", def_faction, target_x, target_y);   // inlined to POP3(s, 0, f, x, y)
-        }
 
-        // 0x50A730: kill the defender alone, or damage the whole stack
-        if (((base_id >= 0
-             || (map_loc(target_x, target_y)->bit & BIT_BUNKER)
-             || get_triad(def_id) == TRIAD_AIR
-             || get_triad(veh_id) == TRIAD_AIR
-             || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
-             || VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_NAVAL_SUPERIORITY
-             || (stack_check(def_id, 2, PLAN_COLONIZATION, -1, -1) != 0
-                 && !is_ocean(target_x, target_y)))
-            && VehPrototypes[Vehs[def_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
-            && (att_faction == 0
-                || ((veh_cargo(def_id) == 0 || base_id >= 0
-                     || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE)
-                    && (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
-                        || (stack_check(def_id, 1, -1, -1, -1) - stack_check(def_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1) - stack_check(def_id, 2, PLAN_COLONIZATION, -1, -1) - stack_check(def_id, 2, PLAN_INFO_WARFARE, -1, -1) - stack_check(def_id, 2, PLAN_SUPPLY_CONVOY, -1, -1)) > 1)))) != 0) {
-            // 0x50A8DC: kill just the defender
-            battle_kill(def_id, &kill_count, &booty_count, &husk_energy, veh_id, att_faction);
-        } else {
-            // 0x50A904: damage the whole defending stack
-            stack_veh(def_id, 0);
-            // veh_top(def_id) inlined; the first prev-link read goes through [ebp-0x08]
-            for (stack_id = veh_top(def_id); stack_id >= 0; stack_id = veh_down(stack_id)) {   // next inlined at 0x50AACD
-                int v_proto = Vehs[stack_id].proto_id;
-                // 0x50A94B: the triad test reads proto_id in place (a temporary in eax, the
-                // prototype row in esi, stack_id in edi); v_proto serves the plan tests
-                if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_LAND
-                    && is_ocean(target_x, target_y)   // sea tile
-                    && base_who(target_x, target_y) < 0                        // inlined
-                    && !(Vehs[stack_id].order == ORDER_SENTRY_BOARD
-                         && Vehs[stack_id].waypoint_x[0] != def_id
-                         && Vehs[stack_id].waypoint_x[0] >= 0)) {
-                    // 0x50A9E0: a land unit carried at sea takes all its HP (byte add)
-                    Vehs[stack_id].dmg_incurred += veh_health(stack_id);
-                } else if (stack_id != def_id) {
-                    // 0x50AA4C: plan byte compared directly (cmp al); stack_id is the loop variable, slot apart from def_id
-                    if (VehPrototypes[v_proto].plan == PLAN_ALIEN_ARTIFACT || VehPrototypes[v_proto].plan == PLAN_COLONIZATION
-                        || VehPrototypes[v_proto].plan == PLAN_INFO_WARFARE || VehPrototypes[v_proto].plan == PLAN_SUPPLY_CONVOY) {
-                        continue;   // 0x50AACD
+            // 0x50A730: kill the defender alone, or damage the whole stack
+            if (((base_id >= 0
+                 || (map_loc(target_x, target_y)->bit & BIT_BUNKER)
+                 || get_triad(def_id) == TRIAD_AIR
+                 || get_triad(veh_id) == TRIAD_AIR
+                 || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
+                 || VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_NAVAL_SUPERIORITY
+                 || (stack_check(def_id, 2, PLAN_COLONIZATION, -1, -1) != 0
+                     && !is_ocean(target_x, target_y)))
+                && VehPrototypes[Vehs[def_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
+                && (att_faction == 0
+                    || ((veh_cargo(def_id) == 0 || base_id >= 0
+                         || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE)
+                        && (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
+                            || (stack_check(def_id, 1, -1, -1, -1) - stack_check(def_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1) - stack_check(def_id, 2, PLAN_COLONIZATION, -1, -1) - stack_check(def_id, 2, PLAN_INFO_WARFARE, -1, -1) - stack_check(def_id, 2, PLAN_SUPPLY_CONVOY, -1, -1)) > 1)))) != 0) {
+                // 0x50A8DC: kill just the defender
+                battle_kill(def_id, &kill_count, &booty_count, &husk_energy, veh_id, att_faction);
+            } else {
+                // 0x50A904: damage the whole defending stack
+                stack_veh(def_id, 0);
+                // veh_top(def_id) inlined; the first prev-link read goes through [ebp-0x08]
+                for (stack_id = veh_top(def_id); stack_id >= 0; stack_id = veh_down(stack_id)) {   // next inlined at 0x50AACD
+                    int v_proto = Vehs[stack_id].proto_id;
+                    // 0x50A94B: the triad test reads proto_id in place (a temporary in eax, the
+                    // prototype row in esi, stack_id in edi); v_proto serves the plan tests
+                    if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_LAND
+                        && is_ocean(target_x, target_y)   // sea tile
+                        && base_who(target_x, target_y) < 0                        // inlined
+                        && !(Vehs[stack_id].order == ORDER_SENTRY_BOARD
+                             && Vehs[stack_id].waypoint_x[0] != def_id
+                             && Vehs[stack_id].waypoint_x[0] >= 0)) {
+                        // 0x50A9E0: a land unit carried at sea takes all its HP (byte add)
+                        Vehs[stack_id].dmg_incurred += veh_health(stack_id);
+                    } else if (stack_id != def_id) {
+                        // 0x50AA4C: plan byte compared directly (cmp al); stack_id is the loop variable, slot apart from def_id
+                        if (VehPrototypes[v_proto].plan == PLAN_ALIEN_ARTIFACT || VehPrototypes[v_proto].plan == PLAN_COLONIZATION
+                            || VehPrototypes[v_proto].plan == PLAN_INFO_WARFARE || VehPrototypes[v_proto].plan == PLAN_SUPPLY_CONVOY) {
+                            continue;   // 0x50AACD
+                        }
+                    }
+                    // 0x50AA62: collateral damage. Psi weapons use the victim's reactor
+                    int reactor = (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0)
+                                      ? VehPrototypes[Vehs[stack_id].proto_id].reactor_id
+                                      : VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
+                    Vehs[stack_id].dmg_incurred += reactor * 3;   // 8-bit imul/add
+                    Vehs[stack_id].state |= VSTATE_FOUGHT_THIS_TURN;
+                    bombard_boomed++;
+                }
+
+                // 0x50AAE0: remove the stack's dead units
+                battle_kill_chaff(def_id, &kill_count, &booty_count, &husk_energy,
+                                  veh_id, att_faction);
+                // 0x50ABD3 (sets/dec/and idiom): a store into bombard_boomed, then the clamp.
+                // Written as `t = bombard_boomed - (booty + kill)` it compiles to
+                // `sub eax,booty; sub eax,kill`. With the store, kill and booty are loaded and
+                // added first and bombard_boomed is loaded last (0x50ABD3..0x50ABDE), the
+                // reloaded-member order of MATCHING_GUIDE's sum-order rule (sg 2026-12-10)
+                {
+                    bombard_boomed -= booty_count + kill_count;
+                    bombard_boomed = max(0, bombard_boomed);
+                }
+                stack_id = stack_fix(veh_at(target_x, target_y));
+                if (stack_id >= 0) {
+                    if ((stack_check(stack_id, 1, -1, -1, -1) - stack_check(stack_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1) - stack_check(stack_id, 2, PLAN_COLONIZATION, -1, -1) - stack_check(stack_id, 2, PLAN_INFO_WARFARE, -1, -1) - stack_check(stack_id, 2, PLAN_SUPPLY_CONVOY, -1, -1)) == 0) {
+                        // only non-combat units are left
+                        battle_kill_stack(stack_id, &kill_count, &booty_count, &husk_energy,
+                                          veh_id, att_faction);
+                        bombard_boomed = 0;
                     }
                 }
-                // 0x50AA62: collateral damage. Psi weapons use the victim's reactor
-                int reactor = (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0)
-                                  ? VehPrototypes[Vehs[stack_id].proto_id].reactor_id
-                                  : VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
-                Vehs[stack_id].dmg_incurred += reactor * 3;   // 8-bit imul/add
-                Vehs[stack_id].state |= VSTATE_FOUGHT_THIS_TURN;
-                bombard_boomed++;
             }
 
-            // 0x50AAE0: remove the stack's dead units
-            battle_kill_chaff(def_id, &kill_count, &booty_count, &husk_energy,
-                              veh_id, att_faction);
-            // 0x50ABD3 (sets/dec/and idiom): a store into bombard_boomed, then the clamp.
-            // Written as `t = bombard_boomed - (booty + kill)` it compiles to
-            // `sub eax,booty; sub eax,kill`. With the store, kill and booty are loaded and
-            // added first and bombard_boomed is loaded last (0x50ABD3..0x50ABDE), the
-            // reloaded-member order of MATCHING_GUIDE's sum-order rule (sg 2026-12-10)
-            {
-                bombard_boomed -= booty_count + kill_count;
-                bombard_boomed = max(0, bombard_boomed);
-            }
-            stack_id = stack_fix(veh_at(target_x, target_y));
-            if (stack_id >= 0) {
-                if ((stack_check(stack_id, 1, -1, -1, -1) - stack_check(stack_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1) - stack_check(stack_id, 2, PLAN_COLONIZATION, -1, -1) - stack_check(stack_id, 2, PLAN_INFO_WARFARE, -1, -1) - stack_check(stack_id, 2, PLAN_SUPPLY_CONVOY, -1, -1)) == 0) {
-                    // only non-combat units are left
-                    battle_kill_stack(stack_id, &kill_count, &booty_count, &husk_energy,
-                                      veh_id, att_faction);
-                    bombard_boomed = 0;
+            // 0x50AC8B: base consequences (EDI = stack_id on both entries)
+            if (base_id >= 0) {
+                Bases[base_id].state |= BSTATE_COMBAT_LOSS_LAST_TURN;
+                if (!is_ocean(src_x, src_y)
+                    && (!is_objective(base_id) || Bases[base_id].population_size > 1)
+                    && !has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)
+                    && !has_fac(FAC_TACHYON_FIELD, base_id, 0)
+                    && !has_project(SP_CITIZENS_DEFENSE_FORCE, def_faction)
+                    && Weapon[VehPrototypes[Vehs[stack_id].proto_id].weapon_id].offense_rating != 0
+                    && att_faction != 0
+                    && veh_who(target_x, target_y) < 0) {
+                    if (PlayersData[def_faction].diff_level != 0
+                            || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
+                        // 0x50AD8E
+                        if (--Bases[base_id].population_size <= 0) {
+                            nerve_gas = 0;
+                            base_kill(base_id);
+                            base_id = -1;
+                            for (int i = 0; i < 8; i++) {
+                                synch_bit(target_x, target_y, i);
+                            }
+                            draw_map(1);
+                            // 0x50ADDC (shared with 0x50AEAD)
+                            if (eliminate_player(def_faction, att_faction)) {
+                                pact_report = 0;
+                            }
+                            goto check_invasion;
+                        }
+                        // 0x50ADF8
+                        Bases[base_id].faction_pop_size_intel[att_faction] = Bases[base_id].population_size;
+                    }
                 }
-            }
-        }
-
-        // 0x50AC8B: base consequences (EDI = stack_id on both entries)
-        if (base_id >= 0) {
-            Bases[base_id].state |= BSTATE_COMBAT_LOSS_LAST_TURN;
-            if (!is_ocean(src_x, src_y)
-                && (!is_objective(base_id) || Bases[base_id].population_size > 1)
-                && !has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)
-                && !has_fac(FAC_TACHYON_FIELD, base_id, 0)
-                && !has_project(SP_CITIZENS_DEFENSE_FORCE, def_faction)
-                && Weapon[VehPrototypes[Vehs[stack_id].proto_id].weapon_id].offense_rating != 0
-                && att_faction != 0
-                && veh_who(target_x, target_y) < 0) {
-                if (PlayersData[def_faction].diff_level != 0
-                        || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
-                    // 0x50AD8E
-                    if (--Bases[base_id].population_size <= 0) {
-                        nerve_gas = 0;
+                // 0x50AE02
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
+                    base_reset(base_id, 0);
+                }
+                if (nerve_gas != 0) {
+                    // 0x50AE2B: nerve_gas becomes the number of citizens killed.
+                    // pop is a byte temporary: the image loads it into cl and widens
+                    // a copy (`mov cl; movsx eax,cl; inc eax`); an int local widens at
+                    // the load (`movsx ecx; lea eax,[ecx+1]`).
+                    signed char pop = Bases[base_id].population_size;
+                    nerve_gas = (pop + 1) / 2;
+                    Bases[base_id].population_size = pop - nerve_gas;   // byte
+                    if (is_objective(base_id)) {
+                        // 0x50AE52: byte compare, movsx only in the keep arm; unconditional store
+                        Bases[base_id].population_size = max(1, Bases[base_id].population_size);
+                    }
+                    // 0x50AE6C
+                    if (Bases[base_id].population_size <= 0) {
                         base_kill(base_id);
                         base_id = -1;
                         for (int i = 0; i < 8; i++) {
                             synch_bit(target_x, target_y, i);
                         }
                         draw_map(1);
-                        // 0x50ADDC (shared with 0x50AEAD)
+                        // cross-jumps to 0x50ADDC
                         if (eliminate_player(def_faction, att_faction)) {
                             pact_report = 0;
                         }
                         goto check_invasion;
+                    } else {
+                        // 0x50AEB2
+                        spot_base(base_id, att_faction);
                     }
-                    // 0x50ADF8
-                    Bases[base_id].faction_pop_size_intel[att_faction] = Bases[base_id].population_size;
                 }
-            }
-            // 0x50AE02
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
-                base_reset(base_id, 0);
-            }
-            if (nerve_gas != 0) {
-                // 0x50AE2B: nerve_gas becomes the number of citizens killed.
-                // pop is a byte temporary: the image loads it into cl and widens
-                // a copy (`mov cl; movsx eax,cl; inc eax`); an int local widens at
-                // the load (`movsx ecx; lea eax,[ecx+1]`).
-                signed char pop = Bases[base_id].population_size;
-                nerve_gas = (pop + 1) / 2;
-                Bases[base_id].population_size = pop - nerve_gas;   // byte
-                if (is_objective(base_id)) {
-                    // 0x50AE52: byte compare, movsx only in the keep arm; unconditional store
-                    Bases[base_id].population_size = max(1, Bases[base_id].population_size);
-                }
-                // 0x50AE6C
-                if (Bases[base_id].population_size <= 0) {
-                    base_kill(base_id);
-                    base_id = -1;
-                    for (int i = 0; i < 8; i++) {
-                        synch_bit(target_x, target_y, i);
-                    }
-                    draw_map(1);
-                    // cross-jumps to 0x50ADDC
-                    if (eliminate_player(def_faction, att_faction)) {
-                        pact_report = 0;
-                    }
-                    goto check_invasion;
-                } else {
-                    // 0x50AEB2
-                    spot_base(base_id, att_faction);
-                }
-            }
 check_invasion:
-            // 0x50AEBF
-            if (veh_who(target_x, target_y) < 0
-                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
-                if (base_id >= 0) {
-                    invasions(base_id);
+                // 0x50AEBF
+                if (veh_who(target_x, target_y) < 0
+                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
+                    if (base_id >= 0) {
+                        invasions(base_id);
+                    }
+                }
+            }
+            // 0x50AEF3
+            if (att_faction != 0) {
+                if (def_faction != 0) {
+                    mon_enemy_destroyed(att_faction, def_faction);   // shared call at 0x50B1B4
+                }
+            }
+        } else {
+            // 0x50AF13: the defender won (helpers are called here, not inlined)
+            FactionTurnCombatWins[def_faction]++;
+            FactionTurnCombatLosses[att_faction]++;
+            if (IsMultiplayerNet && def_faction == ConsoleGlobal.faction_id_) {
+                // 0x50AF50
+                parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[def_id].proto_id);
+                parse_says(1, StringTemp, -1, -1);
+                parse_says(2, get_adjective(att_faction), -1, -1);
+                parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[veh_id].proto_id);
+                parse_says(4, StringTemp, -1, -1);
+                report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
+                if (report_base >= 0) {
+                    parse_says(5, Bases[report_base].name_string, -1, -1);
+                }
+                veh_battle_msg("COMBATWIN", 0);
+            } else if (IsMultiplayerPBEM &&
+                       (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
+                // 0x50B068
+                parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[def_id].proto_id);
+                parse_says(1, StringTemp, -1, -1);
+                parse_says(2, get_adjective(att_faction), -1, -1);
+                parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                clear();
+                say_stats_3(Vehs[veh_id].proto_id);
+                parse_says(4, StringTemp, -1, -1);
+                report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
+                if (report_base >= 0) {
+                    parse_says(5, Bases[report_base].name_string, -1, -1);
+                }
+                POP3("COMBATWIN", def_faction, target_x, target_y);   // 0x50B8D0
+            }
+            // 0x50B157
+            stack_veh(veh_id, 1);
+            battle_kill_stack(veh_id, &kill_count, &booty_count, &husk_energy, -1, def_faction);
+            PlayersData[def_faction].diplo_combat_total[att_faction]++;
+            PlayersData[def_faction].diplo_combat_recent[att_faction]++;
+            if (att_faction != 0) {
+                if (def_faction != 0) {
+                    mon_enemy_destroyed(def_faction, att_faction);
                 }
             }
         }
-        // 0x50AEF3
-        if (att_faction != 0) {
-            if (def_faction != 0) {
-                mon_enemy_destroyed(att_faction, def_faction);   // shared call at 0x50B1B4
-            }
-        }
-    } else {
-        // 0x50AF13: the defender won (helpers are called here, not inlined)
-        FactionTurnCombatWins[def_faction]++;
-        FactionTurnCombatLosses[att_faction]++;
-        if (IsMultiplayerNet && def_faction == ConsoleGlobal.faction_id_) {
-            // 0x50AF50
-            parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[def_id].proto_id);
-            parse_says(1, StringTemp, -1, -1);
-            parse_says(2, get_adjective(att_faction), -1, -1);
-            parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[veh_id].proto_id);
-            parse_says(4, StringTemp, -1, -1);
-            report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
-            if (report_base >= 0) {
-                parse_says(5, Bases[report_base].name_string, -1, -1);
-            }
-            veh_battle_msg("COMBATWIN", 0);
-        } else if (IsMultiplayerPBEM &&
-                   (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
-            // 0x50B068
-            parse_says(0, VehPrototypes[Vehs[def_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[def_id].proto_id);
-            parse_says(1, StringTemp, -1, -1);
-            parse_says(2, get_adjective(att_faction), -1, -1);
-            parse_says(3, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-            clear();
-            say_stats_3(Vehs[veh_id].proto_id);
-            parse_says(4, StringTemp, -1, -1);
-            report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
-            if (report_base >= 0) {
-                parse_says(5, Bases[report_base].name_string, -1, -1);
-            }
-            POP3("COMBATWIN", def_faction, target_x, target_y);   // 0x50B8D0
-        }
-        // 0x50B157
-        stack_veh(veh_id, 1);
-        battle_kill_stack(veh_id, &kill_count, &booty_count, &husk_energy, -1, def_faction);
-        PlayersData[def_faction].diplo_combat_total[att_faction]++;
-        PlayersData[def_faction].diplo_combat_recent[att_faction]++;
-        if (att_faction != 0) {
-            if (def_faction != 0) {
-                mon_enemy_destroyed(def_faction, att_faction);
-            }
+
+        // 0x50B1BC
+        if (booty_count != 0
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))
+            && !has_treaty(att_faction, def_faction, DTREATY_VENDETTA)) {   // called (0x5002F0)
+            cause_friction(def_faction, att_faction, 5);
+            treaty_on(att_faction, def_faction, DTREATY_WANT_TO_TALK);
         }
     }
 
-    // 0x50B1BC
-    if (booty_count != 0
-        && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))
-        && !has_treaty(att_faction, def_faction, DTREATY_VENDETTA)) {   // called (0x5002F0)
-        cause_friction(def_faction, att_faction, 5);
-        treaty_on(att_faction, def_faction, DTREATY_WANT_TO_TALK);
-    }
-
-collect_husk_energy:
     // 0x50B203: energy from native kills, and angering neighbouring natives
     if (atk_left != 0 && husk_energy != 0) {
         PlayersData[att_faction].energy_reserves += husk_energy;
