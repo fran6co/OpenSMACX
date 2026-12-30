@@ -7111,10 +7111,6 @@ void ReportIF::close_projects() {
     }
 }
 
-// WORKAROUND(inline): identity inline level found by the vc6alloc search
-// (cw_gt probe); the original helper at this site is unknown.
-template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
-
 // RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66267 0x004AA970
 // RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66268 0x004AA970
 // RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66306 0x004AA970
@@ -7163,7 +7159,8 @@ void ReportIF::draw_sat() {
                     break;
                 }
                 if (*text == 0) {
-                    if (cw_gt(strlen(paragraph), 0)) MainInterfaceGlobal.wrap_flying(paragraph);
+                    unsigned int length = strlen(paragraph);
+                    if (length > 0) MainInterfaceGlobal.wrap_flying(paragraph);
                     MainInterfaceGlobal.wrap_flying_flush();
                     text_close();
                     break;
