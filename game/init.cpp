@@ -3778,13 +3778,6 @@ do_cleanup:
 
 
 
-static inline void apply_dialog_preference() {
-    if (~DefaultPrefs.ini.preferences & 0x20000000u)
-        DialogStyleDefaults[17] |= 4u;
-    else
-        DialogStyleDefaults[17] &= ~4u;
-}
-
 // top_menu's string operands, each read from the image's push operand and
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
@@ -3822,7 +3815,11 @@ int __cdecl top_menu(int mode) {
         g_TOP_MENU_WAVE.load("fx\\opening menu.wav", 2);
         g_TOP_MENU_WAVE.play();
     }
-    apply_dialog_preference();
+    if (~DefaultPrefs.ini.preferences & 0x20000000u) {
+        DialogStyleDefaults[17] |= 4u;
+    } else {
+        DialogStyleDefaults[17] &= ~4u;
+    }
 
     if (ExpansionEnabled) {
         init_opening(Win::screen_width_ == 800 ? "xopeningb.pcx" : "xopeninga.pcx");

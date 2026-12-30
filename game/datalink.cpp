@@ -2387,15 +2387,6 @@ void Datalink::draw_weapon() {
     soft_update(&description_rect_);
 }
 
-// Inferred: as an inline it lets draw_defense's StringList teardown expand as in the image. The name is ours.
-static inline void say_defense_mode(int armor_id) {
-    if (Armor[armor_id].defense_rating < 0) {
-        say_label(196);
-    } else {
-        says(table_text(DefenseModes[Armor[armor_id].mode].name));
-    }
-}
-
 // ORIGINAL: 0x0042E8E0 ?draw_defense@Datalink@@QAEXXZ 0x0042E8E0-0x0042EE26;0x006537E2-0x00653816 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/recovered/units/0042e8e0.cpp"], "reason": "The Datalink owner implements this original topic renderer through typed rules, real Buffer/Caviar members and constructed Popup/StringList lifetimes; original intervals and seed provenance remain restoration inputs."}
 void Datalink::draw_defense() {
@@ -2427,7 +2418,11 @@ void Datalink::draw_defense() {
     write_cent_l(StringTemp, &title_rect_);
     text.left += illustration_rect_.right - illustration_rect_.left + 3;
     clear();
-    say_defense_mode(armor_id);
+    if (Armor[armor_id].defense_rating < 0) {
+        say_label(196);
+    } else {
+        says(table_text(DefenseModes[Armor[armor_id].mode].name));
+    }
     parse_says(1, StringTemp, -1, -1);
     parse_num(0, Armor[armor_id].defense_rating);
     const int technology = Armor[armor_id].preq_tech;

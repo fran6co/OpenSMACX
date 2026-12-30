@@ -378,16 +378,6 @@ char *FileWin::load() {
     return dialog_result_ == 0x12C ? 0 : selected_path_;
 }
 
-// WORKAROUND(decl): the image forms the list's Dialog base once (add eax,
-// edi) and reads window_x_/window_y_ through it after loading the parent:
-// the shape of an inline ListBox::attach overload that supplies its own
-// position. Its header declaration is unknown; this stand-in carries it.
-static inline int filewin_attach_list(ListBox *list, GraphicWin *parent,
-                                      int flags) {
-    return list->ListBox::attach(parent, list->window_x_, list->window_y_,
-                                 flags);
-}
-
 /*
 Purpose: Append one default extension to FileWin's four-slot extension
          table at 0x518: five bytes per slot, the count at 0x514.
@@ -584,7 +574,7 @@ int FileWin::populate_directory(char *directory) {
     }
 
     const int attach_or_refresh_result = !list_box_.has_dib_bits()
-        ? filewin_attach_list(list, modal_window(),
+        ? list->ListBox::attach(modal_window(), list->window_x_, list->window_y_,
               FileWinCreateParameters.field_00_ != 0
                   ? FileWinCreateParameters.field_00_
                   : 0x80060)
