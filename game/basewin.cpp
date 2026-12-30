@@ -2364,14 +2364,6 @@ void BaseWin::draw_garrison(int update_mode) {
     MainInterfaceGlobal.set_clip(&saved_clip);
 }
 
-// WORKAROUND(inline): one inline level on the first row's colour read in
-// draw_commerce (0x410DF8): the image loads `this` into ecx before it reads
-// ChatItemIdTable[partner] at the faction-name row and after it at the
-// partner-income row (0x410F81); the plain subscript schedules the first
-// like the second (accobj.py probe, 25 -> 11 rows; the probe at the second
-// row costs 45). The original helper or accessor is unidentified.
-static inline int commerce_color(int faction) { return ChatItemIdTable[faction]; }
-
 // The partner rows are drawn at `y + row * row_pitch` with a drawn-row counter
 // (a2 r1, BACKEND 108.1): the image's [ebp-0x14] store between the loop's P
 // setup and the slot-offset setup is strength reduction's round-2 temporary
@@ -2467,7 +2459,8 @@ void BaseWin::draw_commerce(int update_mode) {
             const int row_y = y + row * row_pitch;
             clear();
             says(get_noun(partner));
-            set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
+            const int color = ChatItemIdTable[partner];
+            set_text_color(color, -1, 1, 1);
             CharUpperA(StringTemp);
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
