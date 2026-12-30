@@ -1524,7 +1524,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     } else {
         height_adjustment = 0;
     }
-    draw_y = draw_y + height_adjustment;
+    draw_y += height_adjustment;
     territory_faction = viewer_faction;
     if (viewer_faction < 0) {
         territory_faction = MapTiles[MapLongitude * tile_y + half_tile_x].val3 & 7;
@@ -1561,7 +1561,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
          (1 << viewer_faction)) == 0) {
         tile_rainfall = 0;
         rockiness = 0;
-        tile_improvements = tile_improvements & 0xffffffdf;
+        tile_improvements &= 0xffffffdf;
         is_unexplored = 1;
         in_sight = 0;
     } else {
@@ -1673,9 +1673,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // THE CORNER MASKS: which corners of a land tile touch ocean (the
     // coastline gate), and the three 8-neighbour texture masks.
     if (in_sight != 0) {
-        *tile_bit2_ptr = *tile_bit2_ptr & 0xffdfffff;
+        *tile_bit2_ptr &= 0xffdfffff;
     } else {
-        *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
+        *tile_bit2_ptr |= 0x200000;
     }
     moisture_mask = 0;
     fungus_mask = 0;
@@ -1753,8 +1753,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // Reuse the scan index for the doubled width. Inlining the shift lets
     // VC6 spill this product across the readouts and grows the frame by four.
     dir_index = quarter_width << 1;
-    draw_x = draw_x + dir_index;
-    draw_y = draw_y + quarter_width;
+    draw_x += dir_index;
+    draw_y += quarter_width;
 
     // THE WIREFRAME EXIT: a far-out zoom or an unexplored tile draws only
     // the tile's diamond outline. The image places this block at
@@ -2254,8 +2254,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             }
             // 0x464D23..0x464D42 doubles the width before subtracting it
             // and stores X first, as in the earlier coordinate update.
-            draw_x = draw_x - (quarter_width << 1);
-            draw_y = draw_y - (height_adjustment + quarter_width);
+            draw_x -= (quarter_width << 1);
+            draw_y -= (height_adjustment + quarter_width);
             // 0x464D45: the positive-scale block is the fall-through.
             if (MapWinCaptionScale > 0) {
                 Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -2903,7 +2903,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     // 0x4665BA: the rainfall bits are read before tile_value moves.
                     dir_index = (MapTiles[MapLongitude * tile_y + half_tile_x].climate >> 3) & 3;
                     if (tile_value != 0 && draw_resources != 0) {
-                        tile_value = tile_value + 1;
+                        tile_value += 1;
                     }
                     MapBottomLeftTileImages[tile_value + dir_index * 3].draw(
                         buffer,
@@ -6575,22 +6575,22 @@ void MapWin::on_nc_left_down(int x_coord, int y_coord) {
         return;
     }
 
-    rect.left = rect.left + 0x15;
-    rect.right = rect.right + 0x15;
+    rect.left += 0x15;
+    rect.right += 0x15;
     if (in_box(x_coord, y_coord, &rect)) {
         on_button_clicked(2);
         return;
     }
 
-    rect.left = rect.left + 0x15;
-    rect.right = rect.right + 0x15;
+    rect.left += 0x15;
+    rect.right += 0x15;
     if (in_box(x_coord, y_coord, &rect)) {
         on_button_clicked(1);
         return;
     }
 
-    rect.left = rect.left + 0x15;
-    rect.right = rect.right + 0x15;
+    rect.left += 0x15;
+    rect.right += 0x15;
     if (in_box(x_coord, y_coord, &rect)) {
         on_button_clicked(0);
     }
@@ -7638,7 +7638,7 @@ void __cdecl terrain_fixup(MapWin * window) {
             window->owned_[count2].terrain_bits = 0;
             const unsigned char first_climate = MapTiles[0].climate;
             window->owned_[count2].terrain_bits |= first_climate & 0xd0;
-            count2 = count2 + 1;
+            count2 += 1;
         }
     }
 }

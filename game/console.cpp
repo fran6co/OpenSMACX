@@ -333,7 +333,7 @@ Console ConsoleGlobal;
 // had, is what forced the load to schedule early. BYTE_EXACT 80 of 80.
 
 void __cdecl auto_play_callback(int) {
-    AutoPlayCounter = AutoPlayCounter + 1;
+    AutoPlayCounter += 1;
     if (AutoPlayCounter > 100) {
         if (Win::modal_depth_ == 0) {
             unsigned char state = GameDataStateStorage.fields_.game_state_;
@@ -3822,7 +3822,7 @@ void Console::set_tech(int faction_id) {
     int picked = tech_pick(faction_id, 0, -1, 0);
     if (picked >= 0) {
         if (*researching >= 0 && picked != *researching) {
-            *research = *research / 2;
+            *research /= 2;
         }
         *researching = picked;
     }

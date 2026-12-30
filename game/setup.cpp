@@ -234,7 +234,7 @@ void __cdecl crash_landing(int faction_id) {
             x_step = (target_x - x) * (1.0f / 30.0f);
             y_step = (target_y - y) * (1.0f / 30.0f);
         }
-        y = y + 15.0f;
+        y += 15.0f;
 
         RECT previous_rect;
         // The image converts y first (0x5AE62C) but stores the top after the

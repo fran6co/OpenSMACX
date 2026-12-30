@@ -1740,10 +1740,10 @@ void Win::nonscreen_to_client(RECT * rect) {
     int localX = 0;
     int localY = 0;
     screen_to_nonclient(&localX, &localY);
-    rect->left = rect->left + localX;
-    rect->right = rect->right + localX;
-    rect->top = rect->top + localY;
-    rect->bottom = rect->bottom + localY;
+    rect->left += localX;
+    rect->right += localX;
+    rect->top += localY;
+    rect->bottom += localY;
 }
 
 // ORIGINAL: 0x005ED170 ?nonclient_to_screen@Win@@QAEXPAURECT@@@Z 0x005ED170-0x005ED236 FILE BYTE_EXACT
@@ -1793,8 +1793,8 @@ void Win::client_to_screen(int *x, int *y) {
     if ((iFlags_ & 0x8000U) == 0) {
         return;
     }
-    *x = *x - win_parent_->outer_rect_.left;
-    *y = *y - win_parent_->outer_rect_.top;
+    *x -= win_parent_->outer_rect_.left;
+    *y -= win_parent_->outer_rect_.top;
 }
 
 /*
@@ -2668,7 +2668,7 @@ void Win::release_modal() {
             do {
                 modal_stack_[i] = modal_stack_[i + 1];
                 focus_stack_[i] = focus_stack_[i + 1];
-                i = i + 1;
+                i += 1;
             } while (i < last);
             return;
         }
@@ -3455,10 +3455,10 @@ void Win::nonclient_to_client(RECT * rect) {
             }
         }
         if ((iFlags_ & 0x10) != 0) {
-            rect->top = rect->top + (caption_height_ - border_thickness_);
+            rect->top += (caption_height_ - border_thickness_);
         }
         if (menu_ != 0) {
-            rect->top = rect->top + menu_->requested_height();
+            rect->top += menu_->requested_height();
         }
     }
 }
@@ -4376,7 +4376,7 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
     }
     HDC hdc;
     if (hdc_ref_count_ != 0) {
-        hdc_ref_count_ = hdc_ref_count_ + 1;
+        hdc_ref_count_ += 1;
         hdc = shared_hdc_;
     } else {
         IDirectDrawSurface2 *surface = DirectDrawSurface;
@@ -8075,7 +8075,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
     } else {
         line_height = font->line_height_;
     }
-    line_height = line_height * line_count;
+    line_height *= line_count;
     int y = rect->top - line_height;
     if (y < 0) {
         y = rect->bottom;

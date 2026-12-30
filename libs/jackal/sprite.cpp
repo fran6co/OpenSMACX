@@ -9996,7 +9996,7 @@ int *Sprite::get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_s
     }
     if (extent < 0) {
         --output;
-        *output = *output + extent;
+        *output += extent;
     }
     *source_count = count;
     return SpriteRasterXDeltas;
@@ -10055,7 +10055,7 @@ int *Sprite::get_clipped_y_table_expand(RECT *full, RECT *clipped, int *source_s
     }
     if (extent < 0) {
         --output;
-        *output = *output + extent;
+        *output += extent;
     }
     *source_count = count;
     return SpriteRasterYDeltas;
@@ -10430,7 +10430,7 @@ void Sprite::fill_scaling_table() {
     // Original integer error accumulation wraps at 32 bits before its signed
     // branch. Positive scale operands alone do not guarantee no overflow.
     if (quotient & 1)
-        error = error + larger;
+        error += larger;
     int i = 0;
     if (smaller == 1) {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
@@ -10438,10 +10438,10 @@ void Sprite::fill_scaling_table() {
         }
     } else {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
-            error = error + twice_remainder;
+            error += twice_remainder;
             SpriteScalingDeltas[i] = quotient;
             if (error > 0) {
-                error = error - twice_divisor;
+                error -= twice_divisor;
                 SpriteScalingDeltas[i] = quotient + 1u;
             }
         }

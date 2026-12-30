@@ -463,7 +463,7 @@ Return Value: 0, always
 Status: Complete
 */
 int __cdecl Time::init_class() {
-    TimeInitCount = TimeInitCount + 1;
+    TimeInitCount += 1;
     return 0;
 }
 
@@ -482,5 +482,5 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl Time::close_class() {
-    TimeInitCount = TimeInitCount - 1U;
+    TimeInitCount -= 1U;
 }

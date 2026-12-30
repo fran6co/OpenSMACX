@@ -740,10 +740,10 @@ void BaseButton::on_mouse_move(int x, int y) {
     RECT area = rect2_;
     const unsigned int dy = 0u - area.top;
     const unsigned int dx = 0u - area.left;
-    area.left = area.left + dx;
-    area.right = area.right + dx;
-    area.top = area.top + dy;
-    area.bottom = area.bottom + dy;
+    area.left += dx;
+    area.right += dx;
+    area.top += dy;
+    area.bottom += dy;
 
     Win *active = pointer_owner1_;
     if (active == 0) {
@@ -904,10 +904,10 @@ void BaseButton::timer_callback(int stage) {
             client_to_screen(&x, &stage);
             const unsigned int dy = stage - area.top;
             const unsigned int dx = x - area.left;
-            area.left = area.left + dx;
-            area.right = area.right + dx;
-            area.top = area.top + dy;
-            area.bottom = area.bottom + dy;
+            area.left += dx;
+            area.right += dx;
+            area.top += dy;
+            area.bottom += dy;
             Win::set_bubble_text(bubble_text_, &area);
         }
     } else if (stage == 1) {

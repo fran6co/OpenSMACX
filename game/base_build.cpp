@@ -827,7 +827,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
     if (has_fac_built(FAC_BROOD_PIT) * 2
             + PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::POLICE] <= -5) {
-        naval_units_wanted = naval_units_wanted / 2;
+        naval_units_wanted /= 2;
     }
 
     // Base radius: enemy units nearby and farmable special tiles.
@@ -3093,7 +3093,7 @@ next_unit_candidate:;
                            + (4 - wealth_priority) * 2 + power_priority) * 2 - BaseCurrent->population_size,
                           2, 16);
             if (facility_id == FAC_SKY_HYDRO_LAB && has_project(SP_CLONING_VATS, own_faction)) {
-                value = value / 2;
+                value /= 2;
             }
         }
     }

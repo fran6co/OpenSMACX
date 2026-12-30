@@ -1366,7 +1366,7 @@ int NetDaemon::game_checksum(int *results) {
         for (k = 0; k < 0x10; ++k) {
             int recIdx = k * div;
             if (k == 0xf && remainder != 0) {
-                div = div + remainder;
+                div += remainder;
             }
             cs = 0;
             {

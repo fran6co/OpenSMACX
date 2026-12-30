@@ -754,7 +754,7 @@ int ListBox::on_key_down(int key) {
         if (selected_position_ == 0) {
             return 1;
         }
-        selected_position_ = selected_position_ - 1;
+        selected_position_ -= 1;
         if ((int)visible_count_ < count
             && selected_position_ < first_visible_) {
             if (column_count_ == 1) {
@@ -800,7 +800,7 @@ int ListBox::on_key_down(int key) {
             return 0;
         }
         if (selected_position_ >= row_count_) {
-            selected_position_ = selected_position_ - row_count_;
+            selected_position_ -= row_count_;
         }
         if ((int)visible_count_ < count
             && selected_position_ < first_visible_) {

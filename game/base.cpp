@@ -3227,7 +3227,7 @@ void __cdecl base_minerals() {
     BaseCurrent->surplus[RSC_MINERALS] = (BaseCurrent->surplus[RSC_MINERALS] - BaseCurrent->inefficiency[RSC_MINERALS]); // ?
     BaseCurrent->mineral_surplus_final = BaseCurrent->surplus[RSC_MINERALS];
     // Native SAR rounds negative values down, not toward zero like /8.
-    BaseCurrent->eco_damage = BaseCurrent->eco_damage >> 3;
+    BaseCurrent->eco_damage >>= 3;
     int planet_eco_factor = (PlayersData[faction_id].planet_ecology + 16);
     if (BaseCurrent->eco_damage > 0) {
         int planet_modifier = BaseCurrent->eco_damage;
@@ -5382,8 +5382,7 @@ int __cdecl base_growth() {
         }
     }
 
-    BaseCurrent->nutrients_accumulated =
-        BaseCurrent->nutrients_accumulated + BaseCurrent->surplus[RSC_NUTRIENTS];
+    BaseCurrent->nutrients_accumulated += BaseCurrent->surplus[RSC_NUTRIENTS];
     // Low-nutrient warning: starving within five turns.
     if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0
         && BaseCurrent->nutrients_accumulated - BaseCurrent->surplus[RSC_NUTRIENTS] >= 0

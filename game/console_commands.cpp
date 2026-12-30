@@ -5591,10 +5591,10 @@ void Console::editor_fast() {
         base[i].bit &= 0xfffffffc;
     }
     unsigned int flag80 = GameDataStateStorage.fields_.game_state_ & 0x80;
-    GameDataStateStorage.fields_.game_state_ = GameDataStateStorage.fields_.game_state_ & 0xffffff7f;
+    GameDataStateStorage.fields_.game_state_ &= 0xffffff7f;
     world_build();
     if (flag80 != 0) {
-        GameDataStateStorage.fields_.game_state_ = GameDataStateStorage.fields_.game_state_ | 0x80;
+        GameDataStateStorage.fields_.game_state_ |= 0x80;
     }
     update_editor_button();
     ::draw_map(1);
@@ -5795,7 +5795,7 @@ void Console::editor_fungus() {
                 faction_id_ = 1;
                 do {
                     tile->visible[faction_id_] = tile->bit;
-                    faction_id_ = faction_id_ + 1;
+                    faction_id_ += 1;
                 } while (faction_id_ < 8);
                 i++;
                 tile++;

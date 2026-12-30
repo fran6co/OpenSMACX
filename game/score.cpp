@@ -552,7 +552,7 @@ void __cdecl rankings(int apply_ranks) {
                 // has_tech_call: the image CALLS 0x005B9F20 twice from here.
                 if (has_tech(tech_id, faction_id)) {
                     if (tech_id >= MaxTechnologyNum) {
-                        FactionRankingScores[faction_id] = FactionRankingScores[faction_id] + 4;
+                        FactionRankingScores[faction_id] += 4;
                     } else {
                         FactionRankingScores[faction_id] = FactionRankingScores[faction_id]
                             + (Technology[tech_id].growth_value

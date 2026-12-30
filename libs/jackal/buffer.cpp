@@ -4704,7 +4704,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
                              strlen(str));
             }
         }
-        field_18_ = field_18_ + 1;
+        field_18_ += 1;
         if (this->fonts_[0] == 0) {
             this->fonts_[0] = FontDefault;
         }
@@ -4715,7 +4715,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
         } else {
             advance = font->line_height_;
         }
-        yPos = yPos + advance;
+        yPos += advance;
         str = nextStr;
     } while (nextStr != 0);
     return yPos;
@@ -4757,7 +4757,7 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
                               strlen(text));
             }
         }
-        field_18_ = field_18_ + 1;
+        field_18_ += 1;
         if (fonts_[0] == 0) {
             fonts_[0] = FontDefault;
         }
@@ -4768,12 +4768,12 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
         } else {
             lineH = font->line_height_;
         }
-        current_y = current_y + lineH;
+        current_y += lineH;
         text = next;
         int f14 = field_14_;
         if (f14 != 0) {
             field_14_ = 0;
-            max_width = max_width - f14;
+            max_width -= f14;
         }
     } while (next != 0);
     return current_y;
@@ -4823,7 +4823,7 @@ int Buffer::wrap_right(char *text, RECT *area) {
                                   (int)strlen(cur));
                 }
             }
-            field_18_ = field_18_ + 1;
+            field_18_ += 1;
             if (fonts_[0] == 0) {
                 fonts_[0] = FontDefault;
             }
@@ -4834,12 +4834,12 @@ int Buffer::wrap_right(char *text, RECT *area) {
             } else {
                 heightAdd = f->line_height_;
             }
-            total = total + heightAdd;
+            total += heightAdd;
             cur = found;
             int oldField14 = field_14_;
             if (oldField14 != 0) {
                 field_14_ = 0;
-                width = width - oldField14;
+                width -= oldField14;
             }
         } while (found != 0);
         return total;
@@ -4921,12 +4921,12 @@ int Buffer::wrap_height_flying(char *text) {
         if (next == 0) {
             break;
         }
-        field_18_ = field_18_ + 1;
+        field_18_ += 1;
         int lineAdvance = text_line_height();
         str_height_ = 0;
-        flying_y_ = flying_y_ + lineAdvance;
+        flying_y_ += lineAdvance;
         if (field_14_ != 0) {
-            flying_width_ = flying_width_ - field_14_;
+            flying_width_ -= field_14_;
             field_14_ = 0;
         }
         line = next;
@@ -5087,11 +5087,11 @@ int Buffer::wrap_flying(char *text) {
         write_multi_font_raw(BufferStringWork, flying_x_, flying_y_);
         clear(BufferStringWork);
         str_height_ = 0;
-        field_18_ = field_18_ + 1;
-        flying_y_ = flying_y_ + text_line_height();
+        field_18_ += 1;
+        flying_y_ += text_line_height();
         if (field_14_ != 0) {
-            flying_width_ = flying_width_ - field_14_;
-            flying_x_ = flying_x_ + field_14_;
+            flying_width_ -= field_14_;
+            flying_x_ += field_14_;
             field_14_ = 0;
         }
         line = next;
@@ -5114,8 +5114,8 @@ int Buffer::wrap_flying_flush() {
     if (text[0] != '\0') {
         write_multi_font_raw((char *)text, flying_x_, flying_y_);
         int lineAdvance = text_line_height();
-        flying_y_ = flying_y_ + lineAdvance;
-        field_18_ = field_18_ + 1;
+        flying_y_ += lineAdvance;
+        field_18_ += 1;
     }
     *BufferStringWork = 0;
     flying_width_ = 0;
@@ -5193,7 +5193,7 @@ int Buffer::wrap_cent_flying(char *text) {
         write_cent(BufferStringWork, Buffer::flying_x_, Buffer::flying_y_, Buffer::flying_width_);
         clear(BufferStringWork);
         Buffer::str_height_ = 0;
-        field_18_ = field_18_ + 1;
+        field_18_ += 1;
         Buffer::flying_y_ += text_line_height();
         text = next;
     }

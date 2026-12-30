@@ -2300,7 +2300,7 @@ void Midi::advance_trackset_transposition() {
             if (MidiTracksetTransposition == 0) {
                 MidiTracksetTransposition = -0x4B0;
             }
-            MidiTracksetTransposition = MidiTracksetTransposition + 0x12C;
+            MidiTracksetTransposition += 0x12C;
             xpose_trackset(1, MidiTracksetTransposition);
             play_trackset(1);
             return;

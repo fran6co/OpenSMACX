@@ -1174,7 +1174,7 @@ void __cdecl world_rivers() {
                     }
                     int ts = RiverStepX[river_dir] + cur_x;
                     cur_x = wrap_map_x(ts);
-                    cur_y = cur_y + RiverStepY[river_dir];
+                    cur_y += RiverStepY[river_dir];
                     // The new band is stored before the compare (0x5C3DD5): a
                     // separate `alt` compared first is a candidate of its own.
                     const int old_band = band;

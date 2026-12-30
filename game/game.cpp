@@ -165,8 +165,8 @@ int __cdecl encrypt_write(void *data, unsigned int size, unsigned int count,
     unsigned char key1 = 0x80;
     unsigned char key2 = 0x80;
     for (unsigned int i = 0; i < padded / 2; ++i) {
-        key2 = key2 + 1;
-        key1 = key1 - 1;
+        key2 += 1;
+        key1 -= 1;
         unsigned char byte1 = *src++;
         unsigned char byte2;
         if (i < raw_size) {
@@ -230,8 +230,8 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
     unsigned char key2;
     unsigned int i;
     for (i = padded / 2, key1 = 0x80, key2 = 0x80; i != 0; --i) {
-        key2 = key2 + 1;
-        key1 = key1 - 1;
+        key2 += 1;
+        key1 -= 1;
         unsigned char byte1 = *src;
         unsigned char byte2 = *++src;
         src++;

@@ -1202,10 +1202,10 @@ void Flic::decode_delta_flc_trans() {
                 }
                 fread(&run, 1, 1, file_);
                 if ((signed char)run > 0) {
-                    run = run * 2;
+                    run *= 2;
                     for (int i = 0; i < run; i++) {
                         fread(&value, 1, 1, file_);
-                        value = value + palette_offset_;
+                        value += palette_offset_;
                         if (transparent_index_ != value) {
                             *out = value;
                         } else {
@@ -1340,7 +1340,7 @@ void Flic::decode_fli_copy_trans() {
         for (int i = 0; i < decoded_width_; i++) {
             unsigned char value;
             fread(&value, 1, 1, file_);
-            value = value + palette_offset_;
+            value += palette_offset_;
             if (value != transparent_index_) {
                 *dst = value;
             } else {

@@ -522,10 +522,10 @@ void FlatButton::on_mouse_move(int x, int y) {
     RECT hit_rect = this->rect2_;
     const unsigned int dy = 0u - hit_rect.top;
     const unsigned int dx = 0u - hit_rect.left;
-    hit_rect.left = hit_rect.left + dx;
-    hit_rect.right = hit_rect.right + dx;
-    hit_rect.top = hit_rect.top + dy;
-    hit_rect.bottom = hit_rect.bottom + dy;
+    hit_rect.left += dx;
+    hit_rect.right += dx;
+    hit_rect.top += dy;
+    hit_rect.bottom += dy;
     if (in_box(x, y, &hit_rect) == 0) {
         if (is_hovered_ == 1) {
             time1_.stop();
