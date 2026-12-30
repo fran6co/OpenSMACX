@@ -1953,7 +1953,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                         convoy_weight *= 2;
                     }
                     if (Vehs[i].order != ORDER_CONVOY) {
-                        goto next_unit_candidate;
+                        quiet_or_convoys = 0;
+                        break;
                     }
                     if (quiet_or_convoys) {
                         quiet_or_convoys--;
@@ -2436,7 +2437,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (item_id >= 64 && !(VehPrototypes[item_id].flags & 4)) {
                     mask |= 0x80000;
                 }
-                if ((BaseCurrent->governor & mask) != mask) goto next_unit_candidate;
+                if ((BaseCurrent->governor & mask) != mask) continue;
             }
             // Mac 0x1FD420-0x1FD448: the copy s (r22) is passed and incremented.
             if (out_score && base_claimed(item_id, s, focus_growth, focus_tech, focus_wealth, focus_power)) {
