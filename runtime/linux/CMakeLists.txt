@@ -11,6 +11,10 @@ set(CMAKE_CXX_COMPILER clang++ CACHE STRING "")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "")
 endif()
+set(CMAKE_C_FLAGS_INIT -m32)
+set(CMAKE_CXX_FLAGS_INIT -m32)
+set(VCPKG_TARGET_TRIPLET x86-linux-opensmacx)
+include(SetupVcpkg.cmake)
 project(OpenSMACXLinux LANGUAGES CXX C)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -36,11 +40,9 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/include/windef.h" CONTENT "@t
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_program(OBJCOPY NAMES llvm-objcopy REQUIRED)
-find_path(FREETYPE_HEADERS ft2build.h PATHS /usr/include/freetype2 REQUIRED)
-find_library(FREETYPE NAMES freetype libfreetype.so.6 PATHS /usr/lib/i386-linux-gnu NO_DEFAULT_PATH REQUIRED)
-find_path(MPG123_HEADERS mpg123.h PATHS /usr/include/i386-linux-gnu REQUIRED)
-find_library(MPG123 NAMES mpg123 libmpg123.so.0 PATHS /usr/lib/i386-linux-gnu NO_DEFAULT_PATH REQUIRED)
-find_library(SDL3 NAMES SDL3 PATHS /usr/lib/i386-linux-gnu NO_DEFAULT_PATH REQUIRED)
+find_package(SDL3 CONFIG REQUIRED)
+find_package(freetype CONFIG REQUIRED)
+find_package(mpg123 CONFIG REQUIRED)
 
 file(GLOB sources CONFIGURE_DEPENDS "${ROOT}/game/*.cpp" "${ROOT}/libs/jackal/*.cpp" "${ROOT}/libs/uv/*.cpp"
     "${ROOT}/libs/caviar/*.cpp" "${ROOT}/libs/caviar/*.c" "${ROOT}/libs/zlib/*.c")
@@ -60,7 +62,7 @@ foreach(source IN LISTS assembly)
     list(APPEND assembled "${object}")
 endforeach()
 
-add_compile_options(-m32 -march=pentium4 -fdeclspec -fno-pic
+add_compile_options(-march=pentium4 -fdeclspec -fno-pic
     -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
 
 add_library(game OBJECT ${sources} service_list.cpp)
@@ -90,7 +92,8 @@ file(GLOB win32 CONFIGURE_DEPENDS win32/*.cpp)
 add_library(win32 OBJECT ${win32})
 target_include_directories(win32 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/include")
 target_compile_options(win32 PRIVATE -frtti -Wall)
-target_include_directories(win32 SYSTEM PRIVATE "${WINE_HEADERS}" "${FREETYPE_HEADERS}" "${MPG123_HEADERS}")
+target_include_directories(win32 SYSTEM PRIVATE "${WINE_HEADERS}")
+target_link_libraries(win32 PRIVATE SDL3::SDL3 freetype MPG123::libmpg123)
 
 # Uses the headers of the game, but is written in today's C++.
 add_library(soundx OBJECT soundx.cpp)
@@ -98,10 +101,13 @@ target_compile_options(soundx PRIVATE -Wall -Wno-overloaded-virtual -Wno-unused-
     "-iquote${ROOT}/game" "-iquote${ROOT}/libs/jackal")
 target_include_directories(soundx PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/include")
 target_include_directories(soundx SYSTEM PRIVATE "${WINE_HEADERS}")
+target_link_libraries(soundx PRIVATE SDL3::SDL3)
 
 # The game's global objects still use win32/ while the program ends. What comes first here is destroyed last.
 add_executable(opensmacx $<TARGET_OBJECTS:win32> $<TARGET_OBJECTS:soundx> $<TARGET_OBJECTS:game> ${assembled})
-target_link_options(opensmacx PRIVATE -m32 -no-pie -fuse-ld=lld -Wl,-z,notext
+target_link_options(opensmacx PRIVATE -no-pie -fuse-ld=lld -Wl,-z,notext
+    # The system then needs no 32-bit C++ library.
+    -static-libstdc++ -static-libgcc
     # File names: win32/files.cpp
     -Wl,--wrap=fopen,--wrap=open,--wrap=remove,--wrap=rename)
-target_link_libraries(opensmacx PRIVATE "${SDL3}" "${FREETYPE}" "${MPG123}" m)
+target_link_libraries(opensmacx PRIVATE SDL3::SDL3 freetype MPG123::libmpg123 m)

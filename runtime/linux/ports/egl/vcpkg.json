@@ -1,0 +1,8 @@
+{
+  "name": "egl",
+  "version-date": "2022-12-04",
+  "port-version": 1,
+  "description": "What SDL3 needs on Linux beyond the dependencies that vcpkg knows: headers of EGL and OpenGL, and libXcursor",
+  "license": null,
+  "dependencies": ["egl-registry", "libxcursor"]
+}

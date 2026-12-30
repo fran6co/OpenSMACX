@@ -4,13 +4,25 @@ Single-player and network games work, with sound, music and films. Missing: talk
 (the backslash key), because its codec is in the game's `soundx.dll`.
 
 ```sh
-sudo apt install clang lld llvm cmake ninja-build gcc-multilib g++-multilib libsdl3-dev:i386 \
-    libfreetype-dev:i386 libmpg123-dev:i386 libwine-dev
+sudo apt install clang lld llvm cmake ninja-build gcc-multilib g++-multilib libwine-dev git curl zip unzip \
+    pkg-config python3-venv autoconf autoconf-archive automake libtool autopoint gettext bison flex gperf xsltproc
 cmake -S runtime/linux -B build-linux -G Ninja
 cmake --build build-linux
 ```
 
-Configure the normal build once before: it installs UASM (with `clang-cl.cmake`) and generates the lookup tables.
+Configure the normal build and the one with `clang-cl.cmake` once before: they generate the lookup tables and install
+UASM. The first configuration takes several minutes: it gets vcpkg, or uses the one in `VCPKG_ROOT`, which then builds
+FreeType, mpg123 (LGPL), SDL3 and what SDL3 needs, in the versions that `vcpkg.json` fixes. After a change there,
+configure with `--fresh`.
+
+To run, the game needs the 32-bit libraries of the desktop, which SDL3 loads: X11 or Wayland, OpenGL, and PulseAudio
+(also for PipeWire) or ALSA. On Ubuntu:
+
+```sh
+sudo apt install libx11-6:i386 libxext6:i386 libxcursor1:i386 libxi6:i386 libxfixes3:i386 libxrandr2:i386 \
+    libwayland-client0:i386 libwayland-cursor0:i386 libwayland-egl1:i386 libxkbcommon0:i386 \
+    libgl1:i386 libegl1:i386 libpulse0:i386 libasound2t64:i386 libdbus-1-3:i386
+```
 
 Start `build-linux/opensmacx` in the folder of the game. It fills the screen; `OPENSMACX_WINDOW=1024x768` in front of
 the command plays in a window of that size.

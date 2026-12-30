@@ -1,0 +1,17 @@
+{
+  "dependencies": [
+    { "name": "freetype", "default-features": false },
+    "mpg123",
+    { "name": "sdl3", "default-features": false },
+    {
+      "name": "sdl3",
+      "default-features": false,
+      "features": ["alsa", "dbus", "pulseaudio", "wayland", "x11"],
+      "platform": "linux"
+    },
+    { "name": "wayland", "features": ["force-build"], "platform": "linux" },
+    { "name": "dbus", "default-features": false, "platform": "linux" },
+    { "name": "glib", "default-features": false, "platform": "linux" }
+  ],
+  "builtin-baseline": "b16320d6606c9262dfa04b051be7fa16ebefd4ec"
+}
