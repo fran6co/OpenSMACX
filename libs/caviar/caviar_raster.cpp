@@ -28,7 +28,7 @@ extern const float CaviarProjectionAngleLimit;
 extern "C" int abs(int);
 extern "C" double acos(double);
 extern "C" double atan2(double, double);
-extern "C" void *memcpy(void *, const void *, unsigned int);
+extern "C" void *memcpy(void *, const void *, size_t);
 #pragma intrinsic(memcpy, abs, acos, atan2)
 
 // Three-component voxel array operations of the geometry unit.
