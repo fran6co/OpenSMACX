@@ -392,8 +392,8 @@ void __cdecl brush(int x, int y, int altitude) {
         if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW && altitude > 3) {
             temp_set(x_radius, y_radius, 1);
         }
-        BrushCount += 1;
-        WorldLandBrushCount += 1;
+        BrushCount++;
+        WorldLandBrushCount++;
     }
     if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW && use_draw_radius) {
         draw_radius(x, y, 2, 2);

@@ -1016,7 +1016,7 @@ void __cdecl enemy_strategy(int faction_id) {
             int few_sites = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
             value = PlayersData[faction_id].region_good_tiles[region];
             j = value - PlayersData[faction_id].region_good_tiles_in_radius[region];
-            settle = (PlayersData[faction_id].region_flags[region] & 8) | (best_value >= 20) | (4 > j) | few_sites;
+            settle = (PlayersData[faction_id].region_flags[region] & 8) | (best_value >= 20) | (j < 4) | few_sites;
             // BUG(original): adds faction 0's count for the region.
             value = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
                             * best_value * 2
@@ -1324,7 +1324,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 0x18) {
                 continue;
             }
-            if (((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+            if ((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
                 if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                     continue;
                 }
@@ -5081,8 +5081,8 @@ check_tile_owner:
                     synch_veh(veh_id);
                     return 1;
                 }
-                if (((has_fac(FAC_NETWORK_NODE, home_base, 0) && !(Bases[home_base].state & 0x400))
-                     || base_project(SP_UNIVERSAL_TRANSLATOR) == home_base)) {
+                if ((has_fac(FAC_NETWORK_NODE, home_base, 0) && !(Bases[home_base].state & 0x400))
+                     || base_project(SP_UNIVERSAL_TRANSLATOR) == home_base) {
                     if (study_artifact(veh_id)) {
                         return 1;
                     }

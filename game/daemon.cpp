@@ -2135,7 +2135,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
     if (veh_locked_ == 0) {
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
-      if (1 < move_requests_) {
+      if (move_requests_ > 1) {
         // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG66499 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }

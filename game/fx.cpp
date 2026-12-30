@@ -1859,7 +1859,7 @@ void SAmbience::hostility() {
     if (is_trackset_playing(hostility_trackset_)) {
         return;
     }
-    hostility_trackset_ += 1;
+    hostility_trackset_++;
     if (hostility_trackset_ > 0x67) {
         hostility_trackset_ = 0x65;
     }
@@ -2038,7 +2038,7 @@ void BAmbience::hostility() {
 // symbol    ?new_base@BAmbience@@UAEXXZ
 void BAmbience::new_base() {
     const int reported = transpose_;
-    base_count_ += 1;
+    base_count_++;
     xpose_trackset(0x0D, reported);
     play_trackset(0x0D);
 }

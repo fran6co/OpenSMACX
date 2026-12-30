@@ -2983,7 +2983,7 @@ int Buffer::wrap_cent(Font * font_override, char * text, int x_coord,
                     write_cent_l(str, x_coord, y, width, strlen(str));
                 }
             }
-            field_18_ += 1;
+            field_18_++;
             if (fonts_[0] == 0) {
                 fonts_[0] = FontDefault;
             }
@@ -4704,7 +4704,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
                              strlen(str));
             }
         }
-        field_18_ += 1;
+        field_18_++;
         if (this->fonts_[0] == 0) {
             this->fonts_[0] = FontDefault;
         }
@@ -4757,7 +4757,7 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
                               strlen(text));
             }
         }
-        field_18_ += 1;
+        field_18_++;
         if (fonts_[0] == 0) {
             fonts_[0] = FontDefault;
         }
@@ -4823,7 +4823,7 @@ int Buffer::wrap_right(char *text, RECT *area) {
                                   (int)strlen(cur));
                 }
             }
-            field_18_ += 1;
+            field_18_++;
             if (fonts_[0] == 0) {
                 fonts_[0] = FontDefault;
             }
@@ -4921,7 +4921,7 @@ int Buffer::wrap_height_flying(char *text) {
         if (next == 0) {
             break;
         }
-        field_18_ += 1;
+        field_18_++;
         int lineAdvance = text_line_height();
         str_height_ = 0;
         flying_y_ += lineAdvance;
@@ -5087,7 +5087,7 @@ int Buffer::wrap_flying(char *text) {
         write_multi_font_raw(BufferStringWork, flying_x_, flying_y_);
         clear(BufferStringWork);
         str_height_ = 0;
-        field_18_ += 1;
+        field_18_++;
         flying_y_ += text_line_height();
         if (field_14_ != 0) {
             flying_width_ -= field_14_;
@@ -5115,7 +5115,7 @@ int Buffer::wrap_flying_flush() {
         write_multi_font_raw((char *)text, flying_x_, flying_y_);
         int lineAdvance = text_line_height();
         flying_y_ += lineAdvance;
-        field_18_ += 1;
+        field_18_++;
     }
     *BufferStringWork = 0;
     flying_width_ = 0;
@@ -5193,7 +5193,7 @@ int Buffer::wrap_cent_flying(char *text) {
         write_cent(BufferStringWork, Buffer::flying_x_, Buffer::flying_y_, Buffer::flying_width_);
         clear(BufferStringWork);
         Buffer::str_height_ = 0;
-        field_18_ += 1;
+        field_18_++;
         Buffer::flying_y_ += text_line_height();
         text = next;
     }

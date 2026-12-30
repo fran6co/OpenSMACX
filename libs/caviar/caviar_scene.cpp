@@ -170,7 +170,7 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
         // here and `cmp al,bl; jbe` in init_class - an unsigned `<= 0`
         // comparison, not an equality test. Spelled `== 0`, VC6 emits `je`
         // and the byte differs.
-        if (g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank) {
+        if (g_vox_renderer_rank <= 0 || g_vox_renderer_rank > 5) {
             VOX_SetErrorMessage("CPU not supported");
             return 1;
         }
@@ -392,7 +392,7 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
         VOX_MakeBufStrAddrTab(record) != 0) {
         return 0;
     }
-    vox_record_count += 1;
+    vox_record_count++;
     return record;
 }
 

@@ -1234,7 +1234,7 @@ void __cdecl call_council(int faction_id) {
         says(table_text(Proposal[proposal].description));
         popup.dialogs().item(StringTemp, proposal);
         rendered_count++;
-        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
             continue;
         }
         // Source fields named council_bought_vote/council_vote_buyer are independently anchored at
@@ -1273,7 +1273,7 @@ void __cdecl call_council(int faction_id) {
         return;
     }
     int selection;
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+    if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
         selection = popup.exec(0, 0);
     } else {
         selection = selected_proposal;

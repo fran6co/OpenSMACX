@@ -5511,7 +5511,7 @@ void BaseWin::base_editor_proj() {
         says("|");
         const int owner_base = *owner;
         if (owner_base == -2) {
-            says(StringTemp, label_get((853)));
+            says(StringTemp, label_get(853));
         } else if (owner_base == -1) {
             if (has_tech(Facility[FacilitySPStart + project_index].preq_tech,
                          BaseCurrent->faction_id_current)) {

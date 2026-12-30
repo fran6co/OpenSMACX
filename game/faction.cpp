@@ -6513,7 +6513,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     for (i = 1; i < MaxPlayerNum; i++) {
         if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
             && i != faction_id && i != faction_id_with) {
-            if ((PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)) {
+            if (PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK) {
                 contact_count++;
             }
             if (!(PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)

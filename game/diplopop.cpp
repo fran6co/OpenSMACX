@@ -979,8 +979,8 @@ void DiploPop::init() {
     flatButtons_[2].init(StringTable.get(Labels.strings_ptr[939]), 2,
                          right_panel_button_rect_.left,
                          right_panel_button_rect_.top,
-                         rect_width((&right_panel_button_rect_)),
-                         rect_height((&right_panel_button_rect_)),
+                         rect_width(&right_panel_button_rect_),
+                         rect_height(&right_panel_button_rect_),
                          &MainInterfaceGlobal, 0);
 
     clear();

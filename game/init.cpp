@@ -650,9 +650,9 @@ BOOL __cdecl read_tech() {
         Technology[i].flags = text_item_binary();
         if (Technology[i].preq_tech[0] >= NoneValue
             && Technology[i].preq_tech[1] >= NoneValue) {
-            TechValidCount += 1;
+            TechValidCount++;
             if (Technology[i].flags & TFLAG_INC_COMMERCE) {
-                TechCommerceCount += 1;
+                TechCommerceCount++;
             }
         }
     }

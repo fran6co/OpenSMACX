@@ -856,7 +856,7 @@ int Wave_Device::pull_from_group(Wave *removed_wave) {
             group.tail = prev;
         }
         operator delete(node);
-        group.count -= 1;
+        group.count--;
     }
     removed_wave->group_slot_ = 0x10;
     return 0;
@@ -2312,10 +2312,10 @@ inline void WaveGroupList::insert(Wave *wave) {
         tail->next = node;
         node->prev = this->tail;
         this->tail = node;
-        this->count += 1;
+        this->count++;
     } else {
         this->head = node;
         this->tail = node;
-        this->count += 1;
+        this->count++;
     }
 }

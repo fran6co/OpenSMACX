@@ -5795,7 +5795,7 @@ void Console::editor_fungus() {
                 faction_id_ = 1;
                 do {
                     tile->visible[faction_id_] = tile->bit;
-                    faction_id_ += 1;
+                    faction_id_++;
                 } while (faction_id_ < 8);
                 i++;
                 tile++;

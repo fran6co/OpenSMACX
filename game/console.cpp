@@ -333,7 +333,7 @@ Console ConsoleGlobal;
 // had, is what forced the load to schedule early. BYTE_EXACT 80 of 80.
 
 void __cdecl auto_play_callback(int) {
-    AutoPlayCounter += 1;
+    AutoPlayCounter++;
     if (AutoPlayCounter > 100) {
         if (Win::modal_depth_ == 0) {
             unsigned char state = GameDataStateStorage.fields_.game_state_;
@@ -1720,10 +1720,10 @@ void Console::cursor_next(int x_coord, int y_coord) {
                   y_coord, 0);
         }
         if ((x_coord & 1) != 0) {
-            x_coord -= 1;
+            x_coord--;
         }
         if ((y_coord & 1) != 0) {
-            x_coord += 1;
+            x_coord++;
         }
     }
     ConsoleStatusWin.set_loc(x_coord, y_coord);
@@ -6880,7 +6880,7 @@ void Console::close() {
     // Slots 1..31 and the history head survive close().
     int count = 0x20;
     do {
-        count -= 1;
+        count--;
         int idx1 = cursor_history_index_;
         cursor_history_x_[idx1] = 0;
         int idx2 = cursor_history_index_;

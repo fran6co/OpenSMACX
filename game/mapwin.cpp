@@ -1762,7 +1762,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // exit 0x466C32 (VC6's layout); the Mac twin (get_alt 0x13EDE0, line
     // 0x13EEC4) has it here in source order, which is written in place
     // (1122 -> 1119 rows against the former goto target at the end).
-    if (0x15 < radius_index ||
+    if (radius_index > 0x15 ||
         ((GameDataStateStorage.fields_.game_rules_ & 0x100) == 0 && viewer_faction >= 0 &&
          (PlayersData[viewer_faction].flags & 0x200) == 0 &&
          (MapTiles[MapLongitude * tile_y + half_tile_x].visibility & (1 << viewer_faction)) == 0)) {
@@ -1983,7 +1983,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 return 1;
             }
             if (is_ocean_tile == 0) {
-                if (draw_territory != 0 && 0 < territory_faction) {
+                if (draw_territory != 0 && territory_faction > 0) {
                     buffer->poly(TileVertices, 4, InfoFactionTextColors[territory_faction]);
                     TextureLightFloor = 0xffffff00;
                     TextureLightCeiling = 0x100;
@@ -2903,7 +2903,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     // 0x4665BA: the rainfall bits are read before tile_value moves.
                     dir_index = (MapTiles[MapLongitude * tile_y + half_tile_x].climate >> 3) & 3;
                     if (tile_value != 0 && draw_resources != 0) {
-                        tile_value += 1;
+                        tile_value++;
                     }
                     MapBottomLeftTileImages[tile_value + dir_index * 3].draw(
                         buffer,
@@ -2971,7 +2971,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         }
     }
     // THE COMMON EXIT.
-    if (0 < MapWinCaptionScale && window != 0) {
+    if (MapWinCaptionScale > 0 && window != 0) {
         window->field_8_ = 99999;
     }
     Sprite::set_global_scale(1, 1);
@@ -7638,7 +7638,7 @@ void __cdecl terrain_fixup(MapWin * window) {
             window->owned_[count2].terrain_bits = 0;
             const unsigned char first_climate = MapTiles[0].climate;
             window->owned_[count2].terrain_bits |= first_climate & 0xd0;
-            count2 += 1;
+            count2++;
         }
     }
 }

@@ -3250,7 +3250,7 @@ void __cdecl base_minerals() {
     if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) {
         eco_dmg_reduction++;
     }
-    BaseCurrent->eco_damage = (BaseCurrent->eco_damage + ((((BaseCurrent->intake_2[RSC_MINERALS] - planet_eco_factor)) - (range(PlayersData[faction_id].satellites_[1],
+    BaseCurrent->eco_damage = (BaseCurrent->eco_damage + (((BaseCurrent->intake_2[RSC_MINERALS] - planet_eco_factor) - (range(PlayersData[faction_id].satellites_[1],
                 0, BaseCurrent->population_size))) / eco_dmg_reduction));
     if (is_human(faction_id)) {
         BaseCurrent->eco_damage = (BaseCurrent->eco_damage + ((PlayersData[faction_id].major_atrocities * 5)
@@ -6073,7 +6073,7 @@ production_again:
     }
     // Constant-left: same `cmp`, but it gives the image's frame-slot order for
     // the production locals (cmpflip, 208 -> 188 rows).
-    if (0 <= BaseCurrent->queue_production_id[0]) {
+    if (BaseCurrent->queue_production_id[0] >= 0) {
         // ---- Unit production ----
         int proto_id = BaseCurrent->queue_production_id[0];
         int cost = cost_factor(BaseCurrent->faction_id_current, RSC_MINERALS, -1)

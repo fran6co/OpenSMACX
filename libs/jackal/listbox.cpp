@@ -444,7 +444,7 @@ int ListBox::calculate_dimensions() {
     visible_count_ = total_bits;
     int total = total_bits;
     if ((int)content_extent_ > total) {
-        if (1 < column_count_) {
+        if (column_count_ > 1) {
             if ((iFlags_ & 0x40) == 0)
                 laid_out_height_ += ScrollBarThickness;
             scroll_axes_ |= 1;
@@ -754,7 +754,7 @@ int ListBox::on_key_down(int key) {
         if (selected_position_ == 0) {
             return 1;
         }
-        selected_position_ -= 1;
+        selected_position_--;
         if ((int)visible_count_ < count
             && selected_position_ < first_visible_) {
             if (column_count_ == 1) {

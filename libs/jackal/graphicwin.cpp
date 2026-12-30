@@ -1651,7 +1651,7 @@ void GraphicWin::load_nc_sprites_from_defs() {
 // symbol    ?load_all_nc_sprites_from_defs@GraphicWin@@SAXXZ
 void GraphicWin::load_all_nc_sprites_from_defs() {
     int index = 0;
-    if (0 < z_order_count_) {
+    if (z_order_count_ > 0) {
         Win **cursor = z_stacking_;
         do {
             if ((*cursor)->is_graphicwin() != NULL) {

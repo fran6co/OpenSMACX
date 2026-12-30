@@ -1013,7 +1013,7 @@ void __cdecl action_go_to(int veh_id) {
                         Vehs[veh_id].waypoint_y[i] = Vehs[veh_id].waypoint_y[i + 1];
                     }
                     Vehs[veh_id].order = ORDER_MOVE_TO;
-                    Vehs[veh_id].waypoint_count -= 1;
+                    Vehs[veh_id].waypoint_count--;
                     if (Vehs[veh_id].waypoint_count == 0) {
                         Vehs[veh_id].state &= 0xfdfefdff;
                     }

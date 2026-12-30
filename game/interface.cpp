@@ -966,7 +966,7 @@ void MainInterface::timer_callback_daemon(int timer_id) {
             time2_.stop();
             return;
         }
-        alert_ += 1;
+        alert_++;
         UnionRect(&local,
                   &menu_animation_bounds_, &multiplayer_animation_bounds_);
         soft_update(&local);
@@ -1000,7 +1000,7 @@ void __cdecl main_interface_timer_callback(int timer_id, void *context) {
             self->time2_.stop();
             return;
         }
-        self->alert_ += 1;
+        self->alert_++;
 
         RECT rc;
         UnionRect(&rc, &self->menu_animation_bounds_,
@@ -1046,7 +1046,7 @@ void MainInterface::restore_back(int reset_clip) {
     MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
     r = MainInterfaceTileFlag ? lower_animation_bounds_ : lower_frame_rect_;
     expand_rect(&r, -1, -1);
-    r.left -= 1;
+    r.left--;
     MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, rect_width(&r), rect_height(&r));
     r = MainInterfaceTileFlag ? rect1_ : info_panel_frame_;
     expand_rect(&r, -1, -1);

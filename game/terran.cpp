@@ -841,7 +841,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
                     }
                 }
             }
-        } else if (ExpansionEnabled != 0 && 0 < PopupDialogFactionID &&
+        } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                   PopupDialogFactionID < 8 &&
                   (Players[PopupDialogFactionID].rule_flags &
                    RFLAG_ALIEN) != 0) {

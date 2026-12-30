@@ -975,7 +975,7 @@ confirm_action:
     }
 
     // L_5a074b
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
+    if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction)) {
     success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
     {
         if (faction == ConsoleGlobal.faction_id_
@@ -1224,7 +1224,7 @@ confirm_action:
                 || (Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
                     * cost * 4;
-                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))) {
+                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt)) {
                     score /= 2;
                 }
                 int weap = weap_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id, faction);
@@ -1293,7 +1293,7 @@ confirm_action:
             if (!mode) {
                 return 1; // 5a1da9 falls into the 5a1e28 epilogue
             }
-            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction)) {
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_num(0, cost);
@@ -1401,7 +1401,7 @@ confirm_action:
         }
 
     // ---- 5a2ab0: thought control ----
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
+    if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction)) {
         if (faction == ConsoleGlobal.faction_id_
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -2131,7 +2131,7 @@ check_incident:
         }
         framed_faction = -framed_faction;
     }
-    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt))) {
+    if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt)) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_pact_hood(faction, faction_tgt), -1, -1);

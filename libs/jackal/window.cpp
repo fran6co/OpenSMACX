@@ -2668,14 +2668,14 @@ void Win::release_modal() {
             do {
                 modal_stack_[i] = modal_stack_[i + 1];
                 focus_stack_[i] = focus_stack_[i + 1];
-                i += 1;
+                i++;
             } while (i < last);
             return;
         }
     } else {
         modal_stack_[last] = 0;
         focus_stack_[last] = 0;
-        if (0 < last) {
+        if (last > 0) {
             modal_window_ = focus_stack_[last - 1];
             focus_window_ = modal_stack_[last - 1];
             return;
@@ -4376,7 +4376,7 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
     }
     HDC hdc;
     if (hdc_ref_count_ != 0) {
-        hdc_ref_count_ += 1;
+        hdc_ref_count_++;
         hdc = shared_hdc_;
     } else {
         IDirectDrawSurface2 *surface = DirectDrawSurface;

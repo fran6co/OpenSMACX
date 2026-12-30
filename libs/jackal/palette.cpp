@@ -1222,7 +1222,7 @@ int Palette::make_remap_table(Palette *source, unsigned char *table, int start,
         do {
             table[idx] = (char)source->get_nearest_palette_index(
                 entries_[idx].peRed, entries_[idx].peGreen, entries_[idx].peBlue, 1);
-            idx += 1;
+            idx++;
         } while (idx < end);
     }
     return 0;

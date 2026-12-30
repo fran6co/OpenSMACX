@@ -179,7 +179,7 @@ int NetFifo::add_head(const void *data, unsigned int size, unsigned int key, int
         this->head_->data_size_ = size;
     }
 
-    this->count_ += 1;
+    this->count_++;
     LeaveCriticalSection(&this->lock_);
     return 0;
 }
@@ -243,7 +243,7 @@ int NetFifo::remove_key_caller(void *payload_buffer, unsigned int key, int calle
         previous->next_ = node->next_;
     }
     free_if_set(node);
-    this->count_ -= 1;
+    this->count_--;
     LeaveCriticalSection(&this->lock_);
     return result;
 }
@@ -374,7 +374,7 @@ int NetFifo::remove_caller(void *payload_buffer, unsigned int *key_out, int call
     }
     const int result = node->result_;
     free_if_set(node);
-    this->count_ -= 1;
+    this->count_--;
     LeaveCriticalSection(&this->lock_);
     return result;
 }

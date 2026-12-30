@@ -831,7 +831,7 @@ resume_move:
                         // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
                         // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
                         // the counter unscaled (ap r90).
-                        if (9 > ring_i)
+                        if (ring_i < 9)
                             chance /= 4;
                         else
                             chance /= 2;
