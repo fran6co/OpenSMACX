@@ -26,10 +26,11 @@ read them:
 git show bb0c95272:recovery/tools/analysis/vc6alloc/BACKEND.md
 ```
 
-Four tables in `docs/recovery/` were removed on 2026-12-27 too, because the finished source replaces them:
-`ghidra-functions.csv`, `ida9-functions.csv`, `derived-prototypes.csv` and `agent-structure-observations.csv`.
-Annotations still cite them as evidence, some with a line number. To read one:
+The tables in `docs/recovery/` were removed on 2026-12-27 and 2026-12-30 too, because the finished source replaces
+them. Comments in the source still name them as evidence. `ghidra-functions.csv`, `ida9-functions.csv`,
+`derived-prototypes.csv` and `agent-structure-observations.csv` are in commit `bb0c95272`, the others in `540dc259b`:
 
 ```sh
 git show bb0c95272:docs/recovery/ghidra-functions.csv
+git show 540dc259b:docs/recovery/member-accesses.csv
 ```
