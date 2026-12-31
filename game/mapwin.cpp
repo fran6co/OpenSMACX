@@ -1141,7 +1141,7 @@ void MapWin::calculate_dimensions() {
     }
     fog_height_ = fog_height;
     altitude_scale_ = 0x19;
-    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) {
+    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FLAT_TERRAIN) {
         fog_width_ /= 3;
         fog_height_ /= 3;
         altitude_scale_ /= 3;
@@ -1522,7 +1522,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     tile_altitude = MapTiles[MapLongitude * tile_y + half_tile_x].climate >> 5;
     tile_rainfall = (MapTiles[MapLongitude * tile_y + half_tile_x].climate >> 3) & 3;
     rockiness = MapTiles[MapLongitude * tile_y + half_tile_x].val3 >> 6;
-    if (viewer_faction >= 0 && (PlayersData[viewer_faction].flags & 0x200) == 0) {
+    if (viewer_faction >= 0 && (PlayersData[viewer_faction].flags & PFLAG_MAP_REVEALED) == 0) {
         // 0x463529 indexes `+0xC + 4 * viewer_faction` with no faction-zero branch:
         // visible[0] is the landmark word.
         tile_value = MapTiles[MapLongitude * tile_y + half_tile_x].visible[viewer_faction];
@@ -1537,11 +1537,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         rockiness = 0;
         tile_improvements = 0;
         in_sight = is_unexplored = 1;
-    } else if ((GameDataStateStorage.fields_.game_rules_ & 0x100) != 0 &&
+    } else if ((GameDataStateStorage.fields_.game_rules_ & RULES_NO_UNITY_SURVEY) != 0 &&
         omniscient_view() == 0 &&
         // 0x4635C4: no observer guard; viewer_faction == -1 reads the byte
         // before PlayersData[0] like the shipped code.
-        (PlayersData[viewer_faction].flags & 0x200) == 0 &&
+        (PlayersData[viewer_faction].flags & PFLAG_MAP_REVEALED) == 0 &&
         (MapTiles[MapLongitude * tile_y + half_tile_x].visibility &
          (1 << viewer_faction)) == 0) {
         tile_rainfall = 0;
@@ -1552,7 +1552,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     } else {
         is_unexplored = 0;
         if (omniscient_view() != 0 || viewer_faction < 1 ||
-            (GameDataStateStorage.fields_.game_more_preferences_ & 1) == 0 ||
+            (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) == 0 ||
             draw_zoom <= -8) {
             in_sight = 1;
         } else {
@@ -1576,7 +1576,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             in_sight = 1;
                             break;
                         }
-                        if (has_treaty(viewer_faction, owner, 1) != 0) {
+                        if (has_treaty(viewer_faction, owner, DTREATY_PACT) != 0) {
                             for (veh_or_neighbor_x = veh_at((int)scan_x_or_flag, j); veh_or_neighbor_x >= 0;
                                  veh_or_neighbor_x = veh_down(veh_or_neighbor_x)) {
                                 if (Vehs[veh_or_neighbor_x].faction_id == viewer_faction) {
@@ -1618,7 +1618,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     // 0x463943: the no-owner -1 row is read unguarded as well.
                     const int veh_owner = veh_who((int)scan_x_or_flag, j);
                     if (veh_owner == viewer_faction ||
-                        (PlayersData[veh_owner].diplo_treaties[viewer_faction] & 1) != 0) {
+                        (PlayersData[veh_owner].diplo_treaties[viewer_faction] & DTREATY_PACT) != 0) {
                         for (veh_or_neighbor_x = veh_top(veh_at((int)scan_x_or_flag, j));
                              veh_or_neighbor_x >= 0; veh_or_neighbor_x = veh_down(veh_or_neighbor_x)) {
                             if (Vehs[veh_or_neighbor_x].faction_id == viewer_faction &&
@@ -1748,8 +1748,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // 0x13EEC4) has it here in source order, which is written in place
     // (1122 -> 1119 rows against the former goto target at the end).
     if (radius_index > 0x15 ||
-        ((GameDataStateStorage.fields_.game_rules_ & 0x100) == 0 && viewer_faction >= 0 &&
-         (PlayersData[viewer_faction].flags & 0x200) == 0 &&
+        ((GameDataStateStorage.fields_.game_rules_ & RULES_NO_UNITY_SURVEY) == 0 && viewer_faction >= 0 &&
+         (PlayersData[viewer_faction].flags & PFLAG_MAP_REVEALED) == 0 &&
          (MapTiles[MapLongitude * tile_y + half_tile_x].visibility & (1 << viewer_faction)) == 0)) {
         if (scan_x_or_flag == 0) {
             for (int tri = 0; tri < 4; ++tri) {
@@ -1857,10 +1857,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             draw_territory = 0;
             territory_flag = draw_flags & 0x10000;
             if (territory_flag != 0 &&
-                ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200) != 0 ||
+                ((PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED) != 0 ||
                  (MapTiles[MapLongitude * tile_y + half_tile_x].visibility &
                   (1 << ConsoleGlobal.faction_id_)) != 0 ||
-                 (GameDataStateStorage.fields_.game_state_ & 0x80) != 0) &&
+                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) &&
                 scan_x_or_flag != 0) {
                 draw_territory = 1;
                 territory_faction = whose_territory(ConsoleGlobal.faction_id_, tile_x, tile_y, 0, 0);
@@ -2192,12 +2192,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             // tile's corners and its west/north neighbours' (site: Buffer::line
             // at 0x464CB3). The image re-indexes this tile from tile_y/half_tile_x each
             // time (0x464B8B, 0x464C67) and masks altitude as a dword.
-            if ((((GameDataStateStorage.fields_.game_preferences_ & 0x100) != 0 &&
+            if ((((GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_GRID) != 0 &&
                   scan_x_or_flag == 0) ||
                  (draw_flags & 0x4000000) != 0) &&
                 ((MapTiles[MapLongitude * tile_y + half_tile_x].climate & ~0x1F) >= 0x60 ||
                  scan_x_or_flag != 0 ||
-                 (GameDataStateStorage.fields_.game_more_preferences_ & 0x800000) != 0)) {
+                 (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_GRID_OCEAN_SQ) != 0)) {
                 dir_index = wrap_map_x(tile_x - 1);
                 for (int edge = 0; edge < 2; edge++) {
                     veh_or_neighbor_x = tile_y - 1;
@@ -2208,7 +2208,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             ~0x1F;
                         if (altitude >= 0x60 || scan_x_or_flag != 0 ||
                             (GameDataStateStorage.fields_.game_more_preferences_ &
-                             0x800000) != 0) {
+                             MPREF_MAP_SHOW_GRID_OCEAN_SQ) != 0) {
                             // 0x464C62 re-tests the neighbour before the centre;
                             // spelled `0x60 > altitude`, the outer test's mirror
                             // (`altitude < 0x60`) is jump-threaded away, and
@@ -2342,10 +2342,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             // THE TERRITORY BORDER (site 14): the per-corner faction bytes the
             // 8-neighbour walk collected, remapped through the shared table.
             if (territory_flag != 0 &&
-                ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200) != 0 ||
+                ((PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED) != 0 ||
                  (MapTiles[MapLongitude * tile_y + half_tile_x].visibility &
                   (1 << ConsoleGlobal.faction_id_)) != 0 ||
-                 (GameDataStateStorage.fields_.game_state_ & 0x80) != 0) &&
+                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) &&
                 scan_x_or_flag == 0) {
                 territory_faction =
                     whose_territory(ConsoleGlobal.faction_id_, tile_x, tile_y, 0, 0);
@@ -2501,9 +2501,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             Sprite::set_global_scale(draw_zoom + 0x10, 0x10);
         }
     if ((scan_x_or_flag == 0 || skip_terrain != 0) && (viewer_faction < 0
-        || (PlayersData[viewer_faction].flags & 0x200) != 0
+        || (PlayersData[viewer_faction].flags & PFLAG_MAP_REVEALED) != 0
         || (MapTiles[MapLongitude * tile_y + half_tile_x].visibility & (1 << viewer_faction)) != 0)) {
-            if ((GameDataStateStorage.fields_.game_preferences_ & 0x200) != 0 && scan_x_or_flag == 0) {
+            if ((GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) != 0 && scan_x_or_flag == 0) {
                 moisture_or_visible = MapTiles[MapLongitude * tile_y + half_tile_x].val3 & 7;
                 // 0x4656D5: the image keeps the dead `< 0` clamp on the masked
                 // owner (`and ebx, 7; jge`).
@@ -2511,7 +2511,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     moisture_or_visible = 0;
                 }
                 if (viewer_faction >= 0 && (int)moisture_or_visible != viewer_faction &&
-                    has_treaty(viewer_faction, moisture_or_visible, 8) == 0) {
+                    has_treaty(viewer_faction, moisture_or_visible, DTREATY_COMMLINK) == 0) {
                     moisture_or_visible = 0;
                 }
                 // 0x4656FF-0x46580E: a sign expansion that evaluates its argument
@@ -2530,7 +2530,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             radius_index = 0;
                         }
                         if (viewer_faction >= 0 && radius_index != viewer_faction &&
-                            (PlayersData[viewer_faction].diplo_treaties[radius_index] & 8) == 0) {
+                            (PlayersData[viewer_faction].diplo_treaties[radius_index] & DTREATY_COMMLINK) == 0) {
                             radius_index = 0;
                         }
                         moisture_or_visible = (vector_dist(dir_index, neighbor_y, MapFocusX, MapFocusY) <= 2) +
@@ -2978,7 +2978,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
     int cursor_tile_x;
     int cursor_tile_y;
     if (MapBaseDisplayOverride == 0 && ControlTurnPhase == 0 &&
-        (GameDataStateStorage.fields_.game_rules_ & 0x80) == 0) {
+        (GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP) == 0) {
         return;
     }
     const unsigned int window_flags = view_flags_;
@@ -3025,14 +3025,14 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
             tile_y == Vehs[ConsoleGlobal.selected_vehicle_].y &&
             is_human(Vehs[ConsoleGlobal.selected_vehicle_].faction_id) &&
             veh_selectable(ConsoleGlobal.selected_vehicle_) != 0 &&
-            (Vehs[ConsoleGlobal.selected_vehicle_].state & 0x4200U) == 0) {
+            (Vehs[ConsoleGlobal.selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) == 0) {
             target = ConsoleGlobal.selected_vehicle_;
             if (ConsoleGlobal.cursor_active_ != 0 &&
                 ConsoleGlobal.cursor_blink_phase_ != 0 &&
                 ConsoleGlobal.field_23BE4_ != 0 &&
-                Vehs[target].order == 0 && ConsoleGlobal.survey_mode_ == 0 &&
+                Vehs[target].order == ORDER_NONE && ConsoleGlobal.survey_mode_ == 0 &&
                 (IsMultiplayerNet == 0 || ConsoleControlTurnActive == 0)) {
-                if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x200U) != 0) return;
+                if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_WHOLE_VEH_BLINKS) != 0) return;
                 get_mouse_pos(&mouse_x, &mouse_y);
                 pixel_to_tile(mouse_x, mouse_y, &cursor_tile_x, &cursor_tile_y);
                 if (cursor_dist(cursor_tile_x, cursor_tile_y,
@@ -3058,7 +3058,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
 
         if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
             if (Vehs[target].faction_id != ConsoleGlobal.faction_id_ ||
-                (Vehs[target].flags & 0x440U) == 0x440U) {
+                (Vehs[target].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) == (VFLAG_LURKER | VFLAG_INVISIBLE)) {
                 if ((Vehs[target].visibility & (1U << ConsoleGlobal.faction_id_)) == 0)
                     return;
             }
@@ -3068,7 +3068,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
             if (base_who(tile_x, tile_y) >= 0) {
                 if (ConsoleGlobal.cursor_active_ == 0 ||
                     target != ConsoleGlobal.selected_vehicle_ ||
-                    veh_ready(target) == 0 || (Vehs[target].state & 0x4200U) != 0 ||
+                    veh_ready(target) == 0 || (Vehs[target].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0 ||
                     ConsoleGlobal.field_23BE4_ == 0) {
                     return;
                 }
@@ -3088,7 +3088,7 @@ void MapWin::draw_bases(int tile_x, int tile_y, int pixel_x, int pixel_y,
         return;
     }
     if (MapBaseDisplayOverride == 0 && ControlTurnPhase == 0 &&
-        (GameDataStateStorage.fields_.game_rules_ & 0x80) == 0) {
+        (GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP) == 0) {
         return;
     }
     const int base_id = base_at(tile_x, tile_y);
@@ -3269,8 +3269,8 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
                 break;
             }
             if (!is_known(x, y, faction) &&
-                (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
-                (GameDataStateStorage.fields_.game_rules_ & 0x100) == 0) {
+                (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
+                (GameDataStateStorage.fields_.game_rules_ & RULES_NO_UNITY_SURVEY) == 0) {
                 fallback = 1;
             }
             if (++steps > MapLongitudeBounds * 2) {
@@ -3357,7 +3357,7 @@ void MapWin::draw_base_dest(int draw_type) {
             if (faction != ConsoleGlobal.faction_id_) {
                 continue;
             }
-            const unsigned int state = Vehs[veh_id].state & 0x01000200U;
+            const unsigned int state = Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL);
             if (!((state == 0x01000200U && (view_flags_ & 0x400000U)) ||
                   (Vehs[veh_id].order == ORDER_MOVE_TO && (view_flags_ & 0x800000U)))) {
                 continue;
@@ -3371,18 +3371,18 @@ void MapWin::draw_base_dest(int draw_type) {
                               Vehs[veh_id].waypoint_x[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
                               Vehs[veh_id].waypoint_y[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
                               Vehs[veh_id].proto_id, Vehs[veh_id].faction_id, direction,
-                              (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 3, 5, 0);
+                              (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL), 3, 5, 0);
                 }
             } else {
                 dest_line(Vehs[veh_id].x, Vehs[veh_id].y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0],
-                          proto_id, faction, direction, (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 2, 2, 0);
+                          proto_id, faction, direction, (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL), 2, 2, 0);
                 if (Vehs[veh_id].state & VSTATE_UNK_2000000) {
                     for (int point = 0; point < Vehs[veh_id].waypoint_count; ++point) {
                         dest_line(Vehs[veh_id].waypoint_x[point], Vehs[veh_id].waypoint_y[point],
                                   Vehs[veh_id].waypoint_x[point + 1],
                                   Vehs[veh_id].waypoint_y[point + 1], Vehs[veh_id].proto_id,
                                   Vehs[veh_id].faction_id, direction,
-                                  (Vehs[veh_id].state & 0x01000200U) == 0x01000200U,
+                                  (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL),
                                   2, 2, 0);
                     }
                 }
@@ -3402,7 +3402,7 @@ void MapWin::draw_base_dest(int draw_type) {
 // TRIED: Ghidra transcription with `this` restored on every Buffer/ Strings call Ghidra dropped (set_clip/set_font/set_text_color/ write_cent_l via a virtual-base offset `*(int*)(*(int*)this+4)`, Strings::get via fixed g_009b90d8); diverges at insn #6 (mov vs push), i.e. within the vtable/vbase-offset prologue read.
 void MapWin::draw_base_names() {
     if (MapBaseDisplayOverride == 0 && ControlTurnPhase == 0 &&
-        (GameDataStateStorage.fields_.game_rules_ & 0x80U) == 0) {
+        (GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP) == 0) {
         return;
     }
 
@@ -3492,7 +3492,7 @@ void MapWin::draw_base_names() {
                         MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES) == 0 &&
                        (view_flags_ & 0x08000000U) == 0) {
                 if (is_objective(base_id) &&
-                    (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
+                    (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ) == 0) {
                     text[0] = '\0';
                     says(text, label_get(898));
                     CharUpperA(text);
@@ -3503,7 +3503,7 @@ void MapWin::draw_base_names() {
             } else if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_ &&
                        !spying(Bases[base_id].faction_id_current)) {
                 if (is_objective(base_id) &&
-                    (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
+                    (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ) == 0) {
                     text[0] = '\0';
                     says(text, label_get(898));
                     CharUpperA(text);
@@ -3515,7 +3515,7 @@ void MapWin::draw_base_names() {
                 text[0] = '\0';
                 paren_on(text);
                 if (is_objective(base_id) &&
-                    (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
+                    (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ) == 0) {
                     says(text, label_get(898));
                     strcat_colon(text);
                     CharUpperA(text);
@@ -4106,7 +4106,7 @@ void MapWin::gen_bases_only() {
         for (int i = 0; i < count; ++i) {
             const int wrapped_x = wrap_map_x(start_x + i * 2);
             if (on_map(wrapped_x, tile_y)) {
-                if ((bit_at(wrapped_x, tile_y) & 1) != 0) {
+                if ((bit_at(wrapped_x, tile_y) & BIT_BASE_IN_TILE) != 0) {
                     const int owner = owner_at(wrapped_x, tile_y);
                     if (owner < 8) {
                         if (owner >= 0) {
@@ -4281,7 +4281,7 @@ void MapWin::gen_map(int viewer_faction, int skip_units) {
 // ORIGINAL: 0x0046A2A0 ?draw_radius@MapWin@@QAEXHHHH@Z 0x0046A2A0-0x0046A496 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original46A2A0..46A496; retired seed git:5605e9af:src/recovered/units/0046a2a0.cpp records this identity and exact span.", "Original46A437 passes shared7D3BE8 vertices to the selected genuine radius Texture; signed zoom selects the texture. Console state is observed after generation and soft_update precedes optional do_all_draws."], "reason": "This unadjusted MapWin receiver owns radius generation, the live console cursor-overlay decision and the bounded update. It consumes the same four copied vertices as the terrain producer and scroll controller."}
 void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
-    const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0 ? -1 : ConsoleGlobal.faction_id_;
+    const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ? -1 : ConsoleGlobal.faction_id_;
     gen_radius(x, y, radius, faction, draw_type < 0);
 
     if (ConsoleGlobal.cursor_active_ == 0) {
@@ -4549,19 +4549,19 @@ void MapWin::draw_map(int draw_type) {
     // Clearing may have disabled incremental rendering. Full rendering
     // inherits the current clip and skips the incremental feedback/reset.
     if (incremental_scroll_ == 0) {
-        const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+        const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                                 ? -1 : ConsoleGlobal.faction_id_;
         gen_map(faction, draw_type < 0);
     } else {
         if (IsRectEmpty(&vertical_pixels)) {
             set_clip(&horizontal_pixels);
-            const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+            const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                                     ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
         } else if (IsRectEmpty(&horizontal_pixels)) {
             vertical_pixels.top -= 10;
             set_clip(&vertical_pixels);
-            const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+            const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                                     ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
         } else {
@@ -4569,7 +4569,7 @@ void MapWin::draw_map(int draw_type) {
             rect = vertical_damage_;
             vertical_damage_.left = horizontal_damage_.right;
             set_clip(&horizontal_pixels);
-            int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+            int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                               ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
             vertical_damage_ = rect;
@@ -4579,7 +4579,7 @@ void MapWin::draw_map(int draw_type) {
             rect = horizontal_damage_;
             horizontal_damage_.left = horizontal_damage_.right;
             set_clip(&vertical_pixels);
-            faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+            faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                           ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
             horizontal_damage_ = rect;
@@ -4921,7 +4921,7 @@ void MapWin::set_center(int x, int y, int draw_type) {
         if (destination >= 0 &&
             (Vehs[destination].faction_id == ConsoleGlobal.faction_id_ ||
              (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) &&
-            !(GameDataStateStorage.fields_.game_more_preferences_ & 0x2000000)) {
+            !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH)) {
             ConsoleGlobal.cover_window_.fill(9);
         }
     } else {
@@ -5401,7 +5401,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
             spying(Bases[base_id].faction_id_current) != 0 ||
-            has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1U) != 0) {
+            has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, DTREATY_PACT) != 0) {
             menu.add_item(5, label_text(549));
         }
         // 0x0046C632: owner is tested before the omniscient bit, and the
@@ -5484,7 +5484,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
                         Vehs[selected_vehicle].y) <= 1) {
             menu.add_item(0x65, label_text(563));
-            if (VehPrototypes[Vehs[selected_vehicle].proto_id].plan == 9) {
+            if (VehPrototypes[Vehs[selected_vehicle].proto_id].plan == PLAN_TERRAFORMING) {
                 menu.add_item(0x66, label_text(564));
             }
         }
@@ -5573,7 +5573,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         Vehs[selected_vehicle].order = ORDER_MOVE_TO;
         Vehs[selected_vehicle].waypoint_x[0] = tile_x;
         Vehs[selected_vehicle].waypoint_y[0] = tile_y;
-        Vehs[selected_vehicle].state &= ~0x00010000U;
+        Vehs[selected_vehicle].state &= ~VSTATE_HAS_FACING;
         synch_veh(selected_vehicle);
         NetDaemonNet.unlock_veh();
         break;
@@ -5896,7 +5896,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             Vehs[vehicle_id].order = 0x18;
             Vehs[vehicle_id].state |= 0x02000200U;
             add_waypoint(vehicle_id, tile_x, tile_y);
-            Vehs[vehicle_id].state &= ~0x00010000U;
+            Vehs[vehicle_id].state &= ~VSTATE_HAS_FACING;
         } else {
             Vehs[vehicle_id].order = 0x18;
             set_waypoint(vehicle_id, tile_x, tile_y);
@@ -5964,7 +5964,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                 ConsoleInfoWin.set_state(-1, 0);
                 return;
             }
-            if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x100) == 0 &&
+            if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU) == 0 &&
                 ConsoleControlTurnActive == 0) {
                 right_menu(tile_x, tile_y, pixel_x, pixel_y);
             } else {
@@ -5976,7 +5976,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             }
             return;
         }
-        if (((GameDataStateStorage.fields_.game_more_preferences_ & 0x100) != 0 ||
+        if (((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU) != 0 ||
              map_view_index_ == 1) &&
             ConsoleControlTurnActive == 0) {
             right_menu(tile_x, tile_y, pixel_x, pixel_y);
@@ -6004,7 +6004,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
              Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
              spying(Bases[base_id].faction_id_current) != 0 ||
              (PlayersData[ConsoleGlobal.faction_id_]
-                  .diplo_treaties[Bases[base_id].faction_id_current] & 1) != 0)) {
+                  .diplo_treaties[Bases[base_id].faction_id_current] & DTREATY_PACT) != 0)) {
             set_center(tile_x, tile_y, 0);
             if (map_view_index_ != 0 && (view_flags_ & 0x40000000U) != 0)
                 MapWinTable[0]->set_center(tile_x, tile_y, 0);
@@ -6142,7 +6142,7 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
 
     if ((HIBYTE(GetAsyncKeyState(VK_SHIFT)) && HIBYTE(GetAsyncKeyState(VK_CONTROL))) ||
         ((GetKeyState(VK_SCROLL) & 1) && !HIBYTE(GetAsyncKeyState(VK_CONTROL)))) {
-        if (GameDataStateStorage.fields_.game_state_ & 0x40) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
             this->editor_drag_ = 2;
             this->editor_last_y_ = -1;
             this->editor_last_x_ = -1;
@@ -6195,7 +6195,7 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
     // Shift+Ctrl, or Scroll Lock without Ctrl, is the undo click.
     if ((HIBYTE(GetAsyncKeyState(VK_SHIFT)) && HIBYTE(GetAsyncKeyState(VK_CONTROL))) ||
         ((GetKeyState(VK_SCROLL) & 1) && !HIBYTE(GetAsyncKeyState(VK_CONTROL)))) {
-        if (GameDataStateStorage.fields_.game_state_ & 0x40) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
             auto_undo();
             editor_drag_ = 1;
             editor_last_y_ = -1;
@@ -6227,7 +6227,7 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
     }
     MapWinSelectedSlot = map_view_index_;
     if (HIBYTE(GetAsyncKeyState(VK_SHIFT)) &&
-        (GameDataStateStorage.fields_.game_state_ & 0x40) == 0) {
+        (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0) {
         go_timer(3);
         return;
     }

@@ -496,7 +496,7 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
     case 0x13: {
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             say_faction_file(Bases[base_id].faction_id_current);
-            if (has_fac(1, base_id, 0)
+            if (has_fac(FAC_HEADQUARTERS, base_id, 0)
                 && (Players[Bases[base_id].faction_id_current].rule_flags & RFLAG_ALIEN) == 0
                 && strcmp(StringTemp, "FUNGBOY") != 0) {
                 spot_loc(Bases[base_id].x, Bases[base_id].y, faction_id);

@@ -715,7 +715,7 @@ static inline BOOL compute_score_has_project(int project_id, int faction_id) {
 void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     int other_items[9];
     int other_total;
-    if ((GameDataStateStorage.fields_.game_state_ & 8) && !recursive) return;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) && !recursive) return;
     if (!total) total = &PlayersData[faction].score_total;
     if (!items) items = PlayersData[faction].score_items_;
     *total = 0;
@@ -729,11 +729,11 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
                 const unsigned int treaty = PlayersData[owner].diplo_treaties[faction];
                 if (treaty & 0x2000000) {
                     if (treaty & 1) items[0] += Bases[base].population_size;
-                } else if ((treaty & 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+                } else if ((treaty & 1) && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)) {
                     items[0] += Bases[base].population_size / 2;
                 }
-            } else if (has_treaty(faction, owner, 1)
-                       && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+            } else if (has_treaty(faction, owner, DTREATY_PACT)
+                       && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)) {
                 items[0] += Bases[base].population_size;
             } else {
                 items[0] += Bases[base].population_size / 2;
@@ -744,7 +744,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             base_compute(0);
             for (int other = 1; other < MaxPlayerNum; ++other) {
                 // Original tests raw rule flags, not ExpansionEnabled.
-                if (!(Players[faction].rule_flags & 0x80) && !(Players[other].rule_flags & 0x80)) {
+                if (!(Players[faction].rule_flags & RFLAG_ALIEN) && !(Players[other].rule_flags & RFLAG_ALIEN)) {
                     items[1] += (!PlayersData[faction].sanction_turns
                                  && !PlayersData[other].sanction_turns)
                         ? BaseCommerceReceipts[other] : 0;
@@ -757,7 +757,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     items[3] = PlayersData[faction].theory_of_everything * 10;
     int objective_points = ScenarioSave.objective_achieve_points;
     if (objective_points < 1) objective_points = 1;
-    items[6] = objective_points * num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
+    items[6] = objective_points * num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
     for (int project = 0; project < 64; ++project) {
         if (compute_score_has_project(project, faction)) items[4] += 25;
     }
@@ -786,7 +786,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
         for (int other = 1; other < 8; ++other) {
             // Invalid/no leader leaves index -1, as in the original. Do not
             // hide that malformed-state access or the possible zero divisor.
-            if (leader != other && has_treaty(other, leader, 1)) {
+            if (leader != other && has_treaty(other, leader, DTREATY_PACT)) {
                 aggregate += PlayersData[other].pop_total;
                 GameDataStateStorage.fields_.transcendence_score_weights_[other] = PlayersData[other].pop_total;
                 if (other == faction) own_weight += PlayersData[other].pop_total;
@@ -799,16 +799,16 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
 
     // Clamp written on the expression itself (sub; shl; sets; dec; and).
     items[7] = max(0, (500 - GameDataStateStorage.fields_.turn_current_num_) * 2);
-    if (!(GameDataStateStorage.fields_.game_rules_ & 2)) items[7] = 0;
-    if ((GameDataStateStorage.fields_.game_state_ & 0x2000) && (GameDataStateStorage.fields_.game_rules_ & 2) && items[7]) {
+    if (!(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST)) items[7] = 0;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_CONQUER) && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST) && items[7]) {
         int matching_population = 0;
         int total_population = 0;
         for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
             const int population = Bases[base].population_size;
             total_population += population;
             const int owner = Bases[base].faction_id_current;
-            if (owner == faction || (has_treaty(owner, faction, 1)
-                && has_treaty(owner, faction, 0x2000000)))
+            if (owner == faction || (has_treaty(owner, faction, DTREATY_PACT)
+                && has_treaty(owner, faction, DTREATY_HAVE_SURRENDERED)))
                 matching_population += population;
         }
         if (total_population)
@@ -830,14 +830,14 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             items[7] = bonus;
         } else {
             for (int other = 1; other < 8; ++other) {
-                if (PlayersData[other].flags & 0x20000) {
-                    if (has_treaty(faction, other, 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+                if (PlayersData[other].flags & PFLAG_COUNCIL_VICTOR) {
+                    if (has_treaty(faction, other, DTREATY_PACT) && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)) {
                         int bonus = 600 - GameDataStateStorage.fields_.turn_current_num_;
                         if (bonus < 100) bonus = 100;
                         items[7] = bonus;
                     }
                 } else if (PlayersData[other].flags & 0x40000) {
-                    if (has_treaty(faction, other, 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+                    if (has_treaty(faction, other, DTREATY_PACT) && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)) {
                         int bonus = 600 - GameDataStateStorage.fields_.turn_current_num_;
                         if (bonus < 100) bonus = 100;
                         items[7] = bonus;
@@ -853,7 +853,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
 
     int required = ScenarioSave.objective_req_victory;
     if ((required < 9000 || ScenarioSave.objectives_sudden_death_victory < 9000)
-        && !(GameDataStateStorage.fields_.game_state_ & 0x80000)) {
+        && !(GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS)) {
         // Intentionally clears the faction's GLOBAL score cache even when
         // caller supplied a separate local items array in recursive mode.
         for (int item = 0; item < 9; ++item)
@@ -864,22 +864,22 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             int best = most_objectives(0, 0);
             if (best < 1) best = 1;
             else best = most_objectives(0, 0); // Original calls twice here.
-            if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000) >= best)
+            if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) >= best)
                 items[7] = ScenarioSave.victory_achieve_bonus_points;
         } else {
-            const int mine = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
+            const int mine = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
             required = ScenarioSave.objective_req_victory; // Original re-reads after call.
             if (mine >= required) items[7] = ScenarioSave.victory_achieve_bonus_points;
         }
     }
     for (int total_item = 0; total_item < 9; ++total_item)
         *total += items[total_item];
-    if (MapNativeLifeForms != 1 && !(GameDataStateStorage.fields_.game_state_ & 0x10)) {
+    if (MapNativeLifeForms != 1 && !(GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO)) {
         const int difference = (MapNativeLifeForms - 1) * *total / 4;
         items[5] = difference;
         *total += difference;
     }
-    if (GameDataStateStorage.fields_.game_state_ & 0x80000) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS) {
         if (recursive) return;
         int best = 0;
         for (int other = 1; other < 8; ++other) {
@@ -892,6 +892,6 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     } else if (recursive) return;
     const int score = *total;
     PlayersData[faction].extension_words_[PD_SCORE] = score;
-    if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !(GameDataStateStorage.fields_.game_state_ & 0x20))
+    if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) && !(GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_CHEATED_FLAG))
         PlayersData[faction].extension_words_[PD_SCORE] = score * 2;
 }

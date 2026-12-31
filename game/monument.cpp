@@ -935,12 +935,12 @@ int MonuWin::on_key_click(int key, int state) {
 // TRIED: literal 0 store to the count slot before the loop and the vtable-cast placement are what reach MNEMONIC_ONLY; the rest is register allocation not reproduced.
 void __cdecl monument(int from_load) {
     const int faction = ConsoleGlobal.faction_id_;
-    if ((Players[faction].rule_flags & 0x80) != 0 || IsMultiplayerNet != 0)
+    if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0 || IsMultiplayerNet != 0)
         return;
     if (from_load != 0 &&
-        ((GameDataStateStorage.fields_.game_more_preferences_ & 0x1000000) != 0 ||
-         (GameDataStateStorage.fields_.game_state_ & 0x10) != 0 ||
-         ((GameDataStateStorage.fields_.game_state_ & 1) != 0 && (GameDataStateStorage.fields_.game_state_ & 8) != 0)))
+        ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_MONUMENTS_DISABLED) != 0 ||
+         (GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0 ||
+         ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) != 0 && (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) != 0)))
         return;
 
     MonumentWindowCount = 0;
@@ -1643,7 +1643,7 @@ Status: Coverage transcription - unclaimed body
 void __cdecl mon_winning_unify(int faction_id, int counterpart) {
     const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[13];
-    if ((Players[faction_id].rule_flags & 0x80) != 0) {
+    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
         return;
     }
     if (record.achieved_ != 0) {
@@ -1681,7 +1681,7 @@ Status: Coverage transcription - unclaimed body
 void __cdecl mon_winning_trans(int faction_id, int counterpart) {
     const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[14];
-    if ((Players[faction_id].rule_flags & 0x80) != 0) {
+    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
         return;
     }
     if (record.achieved_ != 0) {
@@ -1738,7 +1738,7 @@ void __cdecl mon_killed_faction(int faction_id, int counterpart) {
     record.achieved_ = 1;
     record.owner_faction_ = faction_id;
     FactionMonuments[faction_id].latest_type_ = chosen;
-    if ((Players[faction_id].rule_flags & 0x80) == 0
+    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0
         && faction_id == ConsoleGlobal.faction_id_) {
         monument(1);
     }

@@ -861,7 +861,7 @@ void __cdecl random_events(int mode) {
             if (is_human(column)) {
                 for (int row = 1; row < 8; row++) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << row))
-                        && !has_treaty(row, column, 0x30)) {
+                        && !has_treaty(row, column, DTREATY_VENDETTA | DTREATY_WANT_REVENGE)) {
                         set_treaty(row, column, 0xC00, 0);
                     }
                 }
@@ -882,9 +882,9 @@ void __cdecl random_events(int mode) {
                 }
             }
         }
-        if (GameDataStateStorage.fields_.game_state_ & 0x100000) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) {
             if (!(((int)game_year(GameDataStateStorage.fields_.turn_current_num_) - 2210) % 80)) {
-                GameDataStateStorage.fields_.game_state_ &= ~0x100000;
+                GameDataStateStorage.fields_.game_state_ &= ~STATE_PERIHELION_ACTIVE;
                 POP2("PERIHELIONENDS", "stars_sm.pcx", -1);
                 return;
             }
@@ -892,12 +892,12 @@ void __cdecl random_events(int mode) {
     }
     if (GameDataStateStorage.fields_.turn_current_num_ > 50 && !mode) {
         if (!(((int)game_year(GameDataStateStorage.fields_.turn_current_num_) - 2190) % 80)) {
-            GameDataStateStorage.fields_.game_state_ |= 0x100000;
+            GameDataStateStorage.fields_.game_state_ |= STATE_PERIHELION_ACTIVE;
             POP2("PERIHELION", "heat_sm.pcx", -1);
             return;
         }
     }
-    if (GameDataStateStorage.fields_.game_rules_ & 0x8000) {
+    if (GameDataStateStorage.fields_.game_rules_ & RULES_BELL_CURVE) {
         return;
     }
     if (GameDataStateStorage.fields_.turn_current_num_ < 75 - GameDataStateStorage.fields_.diff_level_current_ * 10) {
@@ -1361,7 +1361,7 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].current_num_bases < 8) {
             return;
         }
-        if (GameDataStateStorage.fields_.game_state_ & 0x10) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) {
             return;
         }
         if (!on_map(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)) {
@@ -1447,7 +1447,7 @@ void __cdecl random_events(int mode) {
         if (PlayersData[faction].current_num_bases < 8) {
             return;
         }
-        if (GameDataStateStorage.fields_.game_state_ & 0x10) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) {
             return;
         }
         if (near_landmark(x, y)) {
@@ -2077,7 +2077,7 @@ void __cdecl alien_fauna() {
                 // paths jump past it (MATCHING_GUIDE 2.7 rule 8a).
                 if (veh_id >= 0 &&
                     ((Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_ &&
-                      (Vehs[veh_id].flags & 0x440) != 0x440) ||
+                      (Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE)) ||
                      (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_)))) {
                     draw_tile(x2, y2, 2);
                 }
@@ -2222,15 +2222,15 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
         if ((1 << (id - 32)) & GameDataStateStorage.fields_.game_interlude_flags_) return;
         if (!(Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN)) return;
     }
-    if (GameDataStateStorage.fields_.game_state_ & 0x10) return;
-    if (GameDataStateStorage.fields_.game_rules_ & 0x200000) return;
+    if (GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) return;
+    if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) return;
     clear();
     says(Players[ConsoleGlobal.faction_id_].filename);
     CharUpperA(StringTemp);
     if (!strcmp(StringTemp, "FUNGBOY")) return;
     if (id < 32) set_interlude(id);
     if (id == 6) GameDataStateStorage.fields_.game_interlude_flags_ |= 0x12;
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x40000) return;
+    if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_INTERLUDES_DISABLED) return;
 
     const int turn = GameDataStateStorage.fields_.turn_current_num_;
     parse_num(0, game_year(turn));
@@ -2996,7 +2996,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerGeneratorWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason16;
-                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, 1) != 0 &&
+                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason16) {
                         EndgameExitReason = EndgameReason17;
@@ -3018,7 +3018,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerConquestWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason12;
-                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, 1) != 0 &&
+                } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason12) {
                         EndgameExitReason = EndgameReason13;
@@ -3081,7 +3081,7 @@ int __cdecl end_of_game(int check_victory) {
         }
         if ((flags & PlayerEndgameFlagB) != 0 &&
             (winner == 0 ||
-             has_treaty(winner, ConsoleGlobal.faction_id_, 1) != 0 ||
+             has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 ||
              winner == ConsoleGlobal.faction_id_)) {
             winner = faction_id;
         }
@@ -3155,7 +3155,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason11:
         parse_player_identity(winner);
-        popp(has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
+        popp(has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
         break;
     case EndgameReason12:
         popp("ECONOMICVICTORY", "econwin_sm.pcx", 0);
@@ -3166,7 +3166,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason14:
         parse_player_identity(winner);
-        popp(has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
+        popp(has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
         break;
     case EndgameReason9:
         // The sudden-death text names the selected faction, not the winner.
@@ -3345,12 +3345,12 @@ void __cdecl turn_upkeep() {
             // Bases building the Ascent to Transcendence.
             if (Bases[base_id].queue_production_id[0] == -0x66) {
                 int owner = Bases[base_id].faction_id_current;
-                if (!(PlayersData[caretaker].diplo_treaties[owner] & 0x10)) {
-                    if (PlayersData[owner].diplo_treaties[caretaker] & 1) {
+                if (!(PlayersData[caretaker].diplo_treaties[owner] & DTREATY_VENDETTA)) {
+                    if (PlayersData[owner].diplo_treaties[caretaker] & DTREATY_PACT) {
                         pact_ends(owner, caretaker);
                     }
-                    treaty_on(caretaker, owner, 0x18);
-                    set_treaty(caretaker, owner, 0x40, 1);
+                    treaty_on(caretaker, owner, DTREATY_COMMLINK | DTREATY_VENDETTA);
+                    set_treaty(caretaker, owner, DTREATY_HOSTILE_INTENT, 1);
                     PlayersData[owner].diplo_spoke[caretaker] = GameDataStateStorage.fields_.turn_current_num_;
                     if (owner == ConsoleGlobal.faction_id_) {
                         X_pops("NOTRANSCEND", 0x100000, FactionDiplomacyPortraits[caretaker], pop_wait);
@@ -3907,7 +3907,7 @@ void __cdecl production_phase(int faction_id) {
         }
         TechAchievedGate = 0;
     }
-    if ((!(GameDataStateStorage.fields_.game_state_ & 1) || GameDataStateStorage.fields_.game_state_ & 8)
+    if ((!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)
         && PlayersData[faction_id].sanction_turns) {
         if (!--PlayersData[faction_id].sanction_turns && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
@@ -4526,7 +4526,7 @@ void __cdecl net_upkeep() {
             ++NetUpkeepPhase;
         }
         TurnUpkeepPhase = 0;
-        if ((flags & 2u) != 0 && (GameDataStateStorage.fields_.game_rules_ & 0x200u) != 0) {
+        if ((flags & 2u) != 0 && (GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) != 0) {
             ConsoleGlobal.set_ai(ConsoleGlobal.faction_id_);
         }
     }
@@ -4546,7 +4546,7 @@ void __cdecl net_upkeep() {
                     flags = 1;
                     VehPrototypes[i].flags = proto_flags & 0xFEFFu;
                     if (faction == ConsoleGlobal.faction_id_ &&
-                        (GameDataStateStorage.fields_.game_more_preferences_ & 0x100000u) != 0) {
+                        (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_BSC_AUTO_PRUNE_OBS_VEH) != 0) {
                         upgrade_prototypes(ConsoleGlobal.faction_id_,
                                            i);
                     }
@@ -4601,7 +4601,7 @@ void __cdecl net_upkeep() {
     }
     do_checksums(4);
 
-    if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_AUTOSAVE_EACH_TURN) != 0) {
         if (BaseAtDebugPopupFlag != 0) {
             clear();
 // RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG69812 0x005290A0
@@ -4931,7 +4931,7 @@ void __cdecl net_end_of_turn() {
     mash_planes();
     do_checksums(0);
 
-    if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0 && BaseAtDebugPopupFlag != 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_AUTOSAVE_EACH_TURN) != 0 && BaseAtDebugPopupFlag != 0) {
         clear();
 // RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG69989 0x00529F30
         says("k:\\breynolds\\multisaves\\");
@@ -5247,7 +5247,7 @@ void __cdecl control_game() {
                 GameDataStateStorage.fields_.game_preferences_ = DefaultPrefs.ini.preferences;
                 movie_disabled = prefs_get("DisableOpeningMovie", 0, 0);
                 prefs_put("DisableOpeningMovie", movie_disabled, 0);
-                if (movie_disabled == 0 && (GameDataStateStorage.fields_.game_preferences_ & 0x10000000) != 0) {
+                if (movie_disabled == 0 && (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES) != 0) {
                     amovie_project("openingx");
                 }
             }

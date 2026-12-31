@@ -2153,7 +2153,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
     if (base_id >= 0) {
         const int base_faction = Bases[base_id].faction_id_current;
         if (base_faction != faction &&
-            has_treaty(faction, base_faction, 1U) == 0) {
+            has_treaty(faction, base_faction, DTREATY_PACT) == 0) {
             if (veh_who(x, y) < 0 || Bases[base_id].population_size <= 1) {
                 good_base = 1;
             }
@@ -2163,7 +2163,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
     if (planet_buster(veh_id) != 0) {
         const int fixed_vehicle = stack_fix(veh_at(x, y));
         if (fixed_vehicle >= 0 && Vehs[fixed_vehicle].faction_id != faction &&
-            has_treaty(faction, Vehs[fixed_vehicle].faction_id, 1U) == 0) {
+            has_treaty(faction, Vehs[fixed_vehicle].faction_id, DTREATY_PACT) == 0) {
             good_base = 1;
         }
     }
@@ -2198,7 +2198,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                 return 0;
             }
         } else if (base_id >= 0 && Bases[base_id].population_size <= 1
-            && (Vehs[veh_id].state & 0x80000U) != 0 && !good_base && add_global() != 0) {
+            && (Vehs[veh_id].state & VSTATE_USED_NERVE_GAS) != 0 && !good_base && add_global() != 0) {
             if (veh_locked_ != 0) {
                 Vehs[veh_id].order = 0;
                 Vehs[veh_id].state &= 0xFCFFBDFFU;
@@ -2226,7 +2226,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                     if ((tile.bit & 3U) != 0) {
                         const int other_faction = tile.val2 & 0x0F;
                         if (other_faction < 8 && other_faction >= 0 && other_faction != ConsoleGlobal.faction_id_ &&
-                            has_treaty(other_faction, ConsoleGlobal.faction_id_, 0x10U) != 0 &&
+                            has_treaty(other_faction, ConsoleGlobal.faction_id_, DTREATY_VENDETTA) != 0 &&
                             is_human(other_faction)) {
                             // The image keeps this walk in the veh_id
                             // parameter's frame slot ([ebp+8]).
@@ -2293,7 +2293,7 @@ int NetDaemon::veh_drop(int veh_id, int x, int y) {
 
     int base_id = base_at(x, y);
     if (base_id >= 0 && Bases[base_id].faction_id_current != Vehs[veh_id].faction_id
-        && !has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, 1U)
+        && !has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)
         && veh_who(x, y) < 0 && add_global() != 0) {
         if (veh_locked_ != 0) {
             Vehs[veh_id].order = 0;
@@ -4862,7 +4862,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         if ((!spying(packet->payload_10_) && !spying(packet->payload_14_)
-            && !(GameDataStateStorage.fields_.game_state_ & 0x80)) != 0) {
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) != 0) {
             break;
         }
         parse_says(0, get_noun(packet->payload_10_), -1, -1);
@@ -4875,7 +4875,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             NetMsgPrimary.pop("ENEMYTREATY", 0, 0, 0);
         } else if ((flags & 4)
                    && (!(flags & 0x10000)
-                       || has_treaty(packet->payload_10_, packet->payload_14_, 0x10))) {
+                       || has_treaty(packet->payload_10_, packet->payload_14_, DTREATY_VENDETTA))) {
             NetMsgPrimary.pop("ENEMYTRUCE", 0, 0, 0);
         } else if (flags & 0x10) {
             NetMsgPrimary.pop("ENEMYWAR", 0, 0, 0);

@@ -240,14 +240,14 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (base_id < 0) {
         MapFocusX = x;
         MapFocusY = y;
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         int answer = X_pop_ask("NEWBASE", 0x17, base_name, NULL, 0);
         MapFocusY = -99;
         MapFocusX = -99;
         if (answer) {
-            if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+            if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
                 ::draw_map(1);
             }
             return;
@@ -258,13 +258,13 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     ambience(0xD1);
     if (not_my_turn()) {
         veh_battle_msg("SIMULNO", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
     }
     if (NetDaemonNet.lock_veh(&vehicle_id, 4, -1, -1, 0)) {
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -272,7 +272,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan != PLAN_COLONIZATION) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("NEEDCOLONISTS", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -280,7 +280,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (is_ocean(x, y) != (get_triad(vehicle_id) == TRIAD_SEA)) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("NOTINTRIAD", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -289,7 +289,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         altitude_at(x, y) >= 0x40) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("FUNGUSDANGUS", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -297,7 +297,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (bit_at(x, y) & BIT_MONOLITH) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("NOTONMONOLITH", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -305,7 +305,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (!veh_ready(vehicle_id)) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("UNITMOVED", NULL);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
             ::draw_map(1);
         }
         return;
@@ -329,7 +329,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         if (on_map(x2, y2) && base_who(x2, y2) >= 0) {
             NetDaemonNet.unlock_veh();
             veh_battle_msg("BASETOONEAR", NULL);
-            if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
+            if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
                 ::draw_map(1);
             }
             return;
@@ -399,11 +399,11 @@ void Console::unload(int veh_id) {
         return;
     }
     if (veh_cargo(veh_id) == 0 &&
-        has_abil(Vehs[veh_id].proto_id, 0x80) == 0) {
+        has_abil(Vehs[veh_id].proto_id, ABL_CARRIER) == 0) {
         NetDaemonNet.unlock_veh();
         return;
     }
-    const int wanted_triad = has_abil(Vehs[veh_id].proto_id, 0x80) ? 2 : 0;
+    const int wanted_triad = has_abil(Vehs[veh_id].proto_id, ABL_CARRIER) ? 2 : 0;
     int first_cargo = veh_id;
     if (first_cargo < 0) {
         first_cargo = -1;
@@ -414,14 +414,14 @@ void Console::unload(int veh_id) {
     }
     veh_id = first_cargo;
     while (veh_id >= 0) {
-        if (Vehs[veh_id].order == 1) {
+        if (Vehs[veh_id].order == ORDER_SENTRY_BOARD) {
             Vehs[veh_id].order = 0;
             synch_veh(veh_id);
         }
         const RulesChassis &chassis = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id];
         if (chassis.triad == wanted_triad) {
             flags |= 1;
-            if (veh_unmoved(veh_id) != 0 && Vehs[veh_id].order == 0) {
+            if (veh_unmoved(veh_id) != 0 && Vehs[veh_id].order == ORDER_NONE) {
                 ConsoleGlobal.selected_vehicle_ = veh_id;
                 flags |= 2;
             }
@@ -513,10 +513,10 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             && Vehs[veh_id].proto_id != 15)) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             int proto_id = faction_id * MaxVehProtoFactionNum + i;
-            if (!(VehPrototypes[proto_id].flags & 1)) {
+            if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
                 continue;
             }
-            if (!(VehPrototypes[proto_id].flags & 4)) {
+            if (!(VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE)) {
                 // WORKAROUND(decl): the reference keeps the saved faction bit
                 // ahead of the human mask in the byte test at 0x4D0D11.
                 const unsigned int &faction_bit = 1u << faction_id;
@@ -544,7 +544,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 != VehPrototypes[Vehs[veh_id].proto_id].chassis_id) {
                 continue;
             }
-            if (has_abil(proto_id, 0x8000) != has_abil(Vehs[veh_id].proto_id, 0x8000)) {
+            if (has_abil(proto_id, ABL_ARTILLERY) != has_abil(Vehs[veh_id].proto_id, ABL_ARTILLERY)) {
                 continue;
             }
             int human = GameDataStateStorage.fields_.lock_masks_.human_mask_
@@ -587,7 +587,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 }
                 choice -= threshold;
                 if (choice < PlayersData[faction_id].energy_reserves
-                        / ((VehPrototypes[proto_id].plan != 2)
+                        / ((VehPrototypes[proto_id].plan != PLAN_DEFENSIVE)
                            - PlayersData[faction_id].ai_power
                            + PlayersData[faction_id].current_num_bases
                            + PlayersData[faction_id].ai_wealth + 1)) {
@@ -622,7 +622,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             char cost_text[80];
             itoa(choice, cost_text, 10);
             says(cost_text);
-            if (!(VehPrototypes[proto_id].flags & 4)) {
+            if (!(VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE)) {
                 says("*");
             }
             count++;
@@ -688,7 +688,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
     parse_num(1, PlayersData[faction_id].energy_reserves);
     if (cost <= PlayersData[faction_id].energy_reserves) {
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (popp((VehPrototypes[choice].flags & 4) ? "THISUPGRADE" : "THISUPGRADE2",
+            if (popp((VehPrototypes[choice].flags & PROTO_TYPED_COMPLETE) ? "THISUPGRADE" : "THISUPGRADE2",
                      get_proto_triad(choice) == TRIAD_AIR
                          ? "alair_sm.pcx"
                          : get_proto_triad(choice) == TRIAD_SEA
@@ -701,10 +701,10 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 ++PlayersData[faction_id].proto_id_active[choice];
                 // The prototype was already replaced, so both morale adjustments
                 // compare the new design with itself and never fire.
-                if (has_abil(choice, 0x4000) && !has_abil(Vehs[veh_id].proto_id, 0x4000)) {
+                if (has_abil(choice, ABL_TRAINED) && !has_abil(Vehs[veh_id].proto_id, ABL_TRAINED)) {
                     Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
                 }
-                if (!has_abil(choice, 0x4000) && has_abil(Vehs[veh_id].proto_id, 0x4000)) {
+                if (!has_abil(choice, ABL_TRAINED) && has_abil(Vehs[veh_id].proto_id, ABL_TRAINED)) {
                     Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale - 1, 0, 6);
                 }
                 veh_skip(veh_id);
@@ -727,7 +727,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 }
             }
         } else {
-            if (popp((VehPrototypes[choice].flags & 4) ? "THISUPGRADE" : "THISUPGRADE2",
+            if (popp((VehPrototypes[choice].flags & PROTO_TYPED_COMPLETE) ? "THISUPGRADE" : "THISUPGRADE2",
                      get_proto_triad(choice) == TRIAD_AIR
                          ? "air_sm.pcx"
                          : get_proto_triad(choice) == TRIAD_SEA
@@ -738,10 +738,10 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 --PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id];
                 Vehs[veh_id].proto_id = (short)choice;
                 ++PlayersData[faction_id].proto_id_active[choice];
-                if (has_abil(choice, 0x4000) && !has_abil(Vehs[veh_id].proto_id, 0x4000)) {
+                if (has_abil(choice, ABL_TRAINED) && !has_abil(Vehs[veh_id].proto_id, ABL_TRAINED)) {
                     Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
                 }
-                if (!has_abil(choice, 0x4000) && has_abil(Vehs[veh_id].proto_id, 0x4000)) {
+                if (!has_abil(choice, ABL_TRAINED) && has_abil(Vehs[veh_id].proto_id, ABL_TRAINED)) {
                     Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale - 1, 0, 6);
                 }
                 veh_skip(veh_id);
@@ -767,13 +767,13 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             unsigned char triad = get_proto_triad(choice);
             popp(ScriptPopupFile,
-                 (VehPrototypes[choice].flags & 4) ? "COSTTHISUPGRADE" : "COSTTHISUPGRADE2", 0,
+                 (VehPrototypes[choice].flags & PROTO_TYPED_COMPLETE) ? "COSTTHISUPGRADE" : "COSTTHISUPGRADE2", 0,
                  triad == TRIAD_AIR ? "alair_sm.pcx" : triad == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx",
                  pop_wait);
         } else {
             unsigned char triad = get_proto_triad(choice);
             popp(ScriptPopupFile,
-                 (VehPrototypes[choice].flags & 4) ? "COSTTHISUPGRADE" : "COSTTHISUPGRADE2", 0,
+                 (VehPrototypes[choice].flags & PROTO_TYPED_COMPLETE) ? "COSTTHISUPGRADE" : "COSTTHISUPGRADE2", 0,
                  triad == TRIAD_AIR ? "air_sm.pcx" : triad == TRIAD_SEA ? "navun_sm.pcx" : "unit_sm.pcx",
                  pop_wait);
         }
@@ -797,7 +797,7 @@ void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
         for (int stack_id = veh_top(vehicle_id); stack_id >= 0;
              stack_id = Vehs[stack_id].next_veh_id_stack) {
             if (get_triad(stack_id) == TRIAD_AIR
-                && VehPrototypes[Vehs[stack_id].proto_id].plan == 7) {
+                && VehPrototypes[Vehs[stack_id].proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
                     if (!popp("AIRLOAD", "alair_sm.pcx", NULL)) {
                         return;
@@ -976,7 +976,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
 
 
 void Console::disband(int veh_id) {
-    if ((Vehs[veh_id].flags & 0x20) && !(GameDataStateStorage.fields_.game_state_ & 0x40)) {
+    if ((Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE) && !(GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)) {
         veh_battle_msg("DISBANDOBJ", NULL);
         return;
     }
@@ -984,7 +984,7 @@ void Console::disband(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 4, -1, -1, 0)) return;
 
     if (Vehs[veh_id].faction_id != faction_id_ &&
-        (IsMultiplayerNet || !(GameDataStateStorage.fields_.game_state_ & 0x80))) {
+        (IsMultiplayerNet || !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))) {
         NetDaemonNet.unlock_veh();
         return;
     }
@@ -1000,14 +1000,14 @@ void Console::disband(int veh_id) {
 
     int answer;
     if (Players[faction_id_].rule_flags & 0x80u) {
-        answer = popp(StringTemp, get_triad(veh_id) == 2
+        answer = popp(StringTemp, get_triad(veh_id) == TRIAD_AIR
                 ? "alair_sm.pcx"
-                : get_triad(veh_id) == 1
+                : get_triad(veh_id) == TRIAD_SEA
                     ? "navun_sm.pcx" : "alunit_sm.pcx", NULL);
     } else {
-        answer = popp(StringTemp, get_triad(veh_id) == 2
+        answer = popp(StringTemp, get_triad(veh_id) == TRIAD_AIR
                 ? "air_sm.pcx"
-                : get_triad(veh_id) == 1
+                : get_triad(veh_id) == TRIAD_SEA
                     ? "navun_sm.pcx" : "unit_sm.pcx", NULL);
     }
     if (!answer) {
@@ -1053,12 +1053,12 @@ void Console::disband(int x_coord, int y_coord) {
         disband(vehicle);
         return;
     }
-    if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0 || IsMultiplayerNet) return;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0 || IsMultiplayerNet) return;
     auto_undo();
     const int base = base_at(x_coord, y_coord);
     if (base < 0) return;
     parse_says(0, Bases[base].name_string, -1, -1);
-    if (Players[Bases[base].faction_id_current].rule_flags & 0x80) {
+    if (Players[Bases[base].faction_id_current].rule_flags & RFLAG_ALIEN) {
         if (!popp("DISBAND", "al_col_sm.pcx", NULL)) return;
     } else {
         if (!popp("DISBAND", "colfoun_sm.pcx", NULL)) return;
@@ -1118,9 +1118,9 @@ void Console::activate(int x, int y, int current_selection) {
             return;
         }
         if (stack_check(vehicle, 1, -1, -1, -1) == 1 &&
-            (veh_selectable(vehicle) || Vehs[vehicle].order || (Vehs[vehicle].state & 0x4200))) {
+            (veh_selectable(vehicle) || Vehs[vehicle].order || (Vehs[vehicle].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))) {
             log_say("VEH ORDERS", vehicle, 0, 0);
-            if (Vehs[vehicle].order > 2 && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x40000)) {
+            if (Vehs[vehicle].order > 2 && !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_CLICK_VEH_CANCELS_ORDERS)) {
                 parse_veh_name(0, vehicle);
                 ::clear();
                 say_orders(vehicle);
@@ -1134,7 +1134,7 @@ void Console::activate(int x, int y, int current_selection) {
                 const int answer = X_pop(StringTemp, NULL);
                 if (!answer) return;
                 if (answer == 2) {
-                    GameDataStateStorage.fields_.game_more_preferences_ |= 0x40000;
+                    GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_CLICK_VEH_CANCELS_ORDERS;
                     prefs_save(0);
                 }
             }
@@ -1545,7 +1545,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
             const int target_faction = whose_territory(faction_id_, affected_x, affected_y,
                                                        NULL, 0);
             if (target_faction < 0 || target_faction == faction_id_ ||
-                !has_treaty(faction_id_, target_faction, 7)) {
+                !has_treaty(faction_id_, target_faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                 continue;
             }
             // A failed lock refunds without unlocking.
@@ -2058,7 +2058,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 veh_battle_msg("GATENOGATE", 0);
                 goto finish;
             }
-            if (Bases[gate_base].state & 0x20000000) {
+            if (Bases[gate_base].state & BSTATE_PSI_GATE_USED) {
                 parse_says(0, Bases[gate_base].name_string, -1, -1);
                 veh_battle_msg("GATEUSED", 0);
                 goto finish;
@@ -2170,14 +2170,14 @@ void Console::go_to(int subject, int order, int grouped) {
             const int id = ids[i];
             if (Bases[id].faction_id_current != faction) {
                 if (order == 128) {
-                    if (!has_treaty(faction, Bases[id].faction_id_current, 0x10)) {
+                    if (!has_treaty(faction, Bases[id].faction_id_current, DTREATY_VENDETTA)) {
                         continue;
                     }
                 } else {
                     if (order < 0) {
                         continue;
                     }
-                    if (!(PlayersData[faction].diplo_treaties[Bases[id].faction_id_current] & 1)) {
+                    if (!(PlayersData[faction].diplo_treaties[Bases[id].faction_id_current] & DTREATY_PACT)) {
                         continue;
                     }
                 }
@@ -2226,7 +2226,7 @@ void Console::go_to(int subject, int order, int grouped) {
             }
             if (faction != Bases[id].faction_id_current
                 && !(Bases[id].visibility & (1 << faction))
-                && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+                && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 continue;
             }
             ::clear();
@@ -2244,7 +2244,7 @@ void Console::go_to(int subject, int order, int grouped) {
                     paren_on();
                     says(table_text(Facility[FAC_UNIVERSAL_TRANSLATOR].name));
                     paren_off();
-                } else if (has_fac(FAC_NETWORK_NODE, id, 0) && !(Bases[id].state & 0x400)) {
+                } else if (has_fac(FAC_NETWORK_NODE, id, 0) && !(Bases[id].state & BSTATE_ARTIFACT_LINKED)) {
                     space();
                     paren_on();
                     say_label(305);
@@ -2253,7 +2253,7 @@ void Console::go_to(int subject, int order, int grouped) {
             }
             if (order == -3) {
                 space();
-                if (Bases[id].state & 0x20000000) {
+                if (Bases[id].state & BSTATE_PSI_GATE_USED) {
                     say_label(530);
                 } else {
                     say_label(529);
@@ -2347,7 +2347,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 if (order == ORDER_MOVE_TO) {
                     Vehs[subject].waypoint_x[0] = Bases[selected].x;
                     Vehs[subject].waypoint_y[0] = Bases[selected].y;
-                    Vehs[subject].state &= ~0x10000u;
+                    Vehs[subject].state &= ~VSTATE_HAS_FACING;
                     if (grouped) {
                         group(subject);
                     }
@@ -2387,7 +2387,7 @@ finish:
 void Console::road_to(int veh_id, int cursor_mode) {
     const Veh &vehicle = Vehs[veh_id];
     const int prototype_id = Vehs[veh_id].proto_id;
-    if (VehPrototypes[prototype_id].plan != 9) {
+    if (VehPrototypes[prototype_id].plan != PLAN_TERRAFORMING) {
         veh_battle_msg("NEEDTERRAFORMERS", 0);
         return;
     }
@@ -2438,7 +2438,7 @@ void Console::designate(int veh_id) {
             NetDaemonNet.unlock_veh();
             short proto = Vehs[veh_id].proto_id;
             parse_says(0, VehPrototypes[proto].veh_name, -1, -1);
-            if ((Vehs[veh_id].state & 0x80) != 0) {
+            if ((Vehs[veh_id].state & VSTATE_DESIGNATE_DEFENDER) != 0) {
                 veh_battle_msg("DESIGNATED", 0);
                 return;
             }
@@ -2546,7 +2546,7 @@ void Console::use_ability(int vehicle_id) {
     }
 
     int ability =
-        VehPrototypes[Vehs[vehicle_id].proto_id].ability_flags & 0x10;
+        VehPrototypes[Vehs[vehicle_id].proto_id].ability_flags & ABL_DROP_POD;
     const int missile_former =
         Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].missile != 0 &&
         (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_TECTONIC_MISSILE ||
@@ -2598,7 +2598,7 @@ void Console::use_ability(int vehicle_id) {
             const int target_faction = whose_territory(
                 entry_faction, target_x, target_y, NULL, 0);
             if (target_faction < 0 || target_faction == entry_faction ||
-                has_treaty(entry_faction, target_faction, 7u) == 0) {
+                has_treaty(entry_faction, target_faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE) == 0) {
                 continue;
             }
 
@@ -2662,7 +2662,7 @@ void Console::use_ability(int vehicle_id) {
             X_pop("DROPBASE", NULL);
             return;
         }
-        if ((Vehs[vehicle_id].state & 0x20u) != 0) {
+        if ((Vehs[vehicle_id].state & VSTATE_MADE_AIRDROP) != 0) {
             X_pop("DROPALREADY", NULL);
             return;
         }
@@ -2688,7 +2688,7 @@ void Console::use_ability(int vehicle_id) {
 // ORIGINAL: 0x004D8A70 ?automate@Console@@QAEXHH@Z 0x004D8A70-0x004D8CC9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8a70.cpp"], "reason": "Seed 004d8a70 identifies the automation order and extent; typed Veh, prototype, chassis, terrain and NetDaemon owners match its accessed records."}
 void Console::automate(int veh_id, int order) {
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING) {
         if ((order == 2 || order == 1) &&
             (get_triad(veh_id) != TRIAD_LAND ||
              is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))) {
@@ -2830,7 +2830,7 @@ void Console::explore(int veh_id) {
     int result = NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0);
     if (result == 0) {
         Vehs[veh_id].order = 0;
-        Vehs[veh_id].state |= 0x4000;
+        Vehs[veh_id].state |= VSTATE_EXPLORE;
         synch_veh(veh_id);
         NetDaemonNet.await_synch();
         NetDaemonNet.unlock_veh();
@@ -2908,7 +2908,7 @@ void Console::arty(int vehicle) {
     }
     Map *const tile = map_loc(Vehs[vehicle].x, Vehs[vehicle].y);
     if ((tile->climate & ~0x1F) < 0x60 &&
-        get_triad(vehicle) != 1 &&
+        get_triad(vehicle) != TRIAD_SEA &&
         base_who(Vehs[vehicle].x, Vehs[vehicle].y) < 0) {
         veh_battle_msg("SEAARTY", NULL);
         return;
@@ -2938,10 +2938,10 @@ void Console::group(int vehicle_id) {
         }
         const int region = region_at(Vehs[i].x, Vehs[i].y);
         if (region != destination_region) {
-            if (get_triad(i) != 2) {
+            if (get_triad(i) != TRIAD_AIR) {
                 if ((region < 0x40) == (destination_region < 0x40) ||
-                    get_triad(i) == 0) continue;
-                if (get_triad(i) == 1) {
+                    get_triad(i) == TRIAD_LAND) continue;
+                if (get_triad(i) == TRIAD_SEA) {
                     const int destination = base_at(Vehs[vehicle_id].waypoint_x[0],
                                                     Vehs[vehicle_id].waypoint_y[0]);
                     const int source = base_at(Vehs[i].x, Vehs[i].y);
@@ -3015,12 +3015,12 @@ void Console::assemble() { // 0x004D95F0
         }
 
         if ((active_filters & 2) != 0 &&
-            (Vehs[vehicle_id].order == 1 || Vehs[vehicle_id].order == 2)) {
+            (Vehs[vehicle_id].order == ORDER_SENTRY_BOARD || Vehs[vehicle_id].order == ORDER_HOLD)) {
             continue;
         }
         if ((active_filters & 4) != 0 &&
-            (((Vehs[vehicle_id].state & 0x01000200u) == 0x01000200u) ||
-             (Vehs[vehicle_id].state & 0x4200u) != 0)) {
+            (((Vehs[vehicle_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) ||
+             (Vehs[vehicle_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0)) {
             continue;
         }
         if ((active_filters & 8) != 0 &&
@@ -3036,27 +3036,27 @@ void Console::assemble() { // 0x004D95F0
             continue;
         }
         if ((active_filters & 0x40) != 0 &&
-            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0 ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 1 ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 5 ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 6)) {
+            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_OFFENSIVE ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_COMBAT ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_PLANET_BUSTER ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_NAVAL_SUPERIORITY)) {
             continue;
         }
         if ((active_filters & 0x80) != 0 &&
-            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 2 ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 4)) {
+            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_DEFENSIVE ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_AIR_SUPERIORITY)) {
             continue;
         }
-        if ((active_filters & 0x100) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == 9) {
+        if ((active_filters & 0x100) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_TERRAFORMING) {
             continue;
         }
         if ((active_filters & 0x200) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xB) {
             continue;
         }
         if ((active_filters & 0x400) != 0 &&
-            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 8 ||
+            (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_COLONIZATION ||
              VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xA ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 7 ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_NAVAL_TRANSPORT ||
              VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xC)) {
             continue;
         }
@@ -3098,28 +3098,28 @@ void Console::assemble() { // 0x004D95F0
 // RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG66383 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
-        !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
-        !(GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+        !(GameDataStateStorage.fields_.game_state_ & (STATE_GAME_DONE | STATE_SCENARIO_CHEATED_FLAG | STATE_SCENARIO_EDITOR)) &&
+        !(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
         veh_battle_msg("EDITORNET", NULL);
         return;
     }
-    if (!(GameDataStateStorage.fields_.game_state_ & 0x60) && !X_pop("SCENEDITOR", NULL)) return;
+    if (!(GameDataStateStorage.fields_.game_state_ & (STATE_SCENARIO_CHEATED_FLAG | STATE_SCENARIO_EDITOR)) && !X_pop("SCENEDITOR", NULL)) return;
     GameDataStateStorage.fields_.game_state_ = (GameDataStateStorage.fields_.game_state_ ^ 0x40) | 0x20;
-    if (GameDataStateStorage.fields_.game_rules_ & 0x400) auto_save();
-    if (GameDataStateStorage.fields_.game_state_ & 0x40) {
+    if (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) auto_save();
+    if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
         veh_battle_msg("EDITORON", NULL);
-        GameDataStateStorage.fields_.game_state_ |= 0x80;
+        GameDataStateStorage.fields_.game_state_ |= STATE_OMNISCIENT_VIEW;
     } else {
         veh_battle_msg("EDITOROFF", NULL);
-        GameDataStateStorage.fields_.game_state_ &= ~0x80u;
+        GameDataStateStorage.fields_.game_state_ &= ~STATE_OMNISCIENT_VIEW;
     }
-    if (((GameDataStateStorage.fields_.game_state_ & 0x80) != 0 &&
-         (GameDataStateStorage.fields_.game_state_ & 0x40) != 0) && !SubInterfaceSlots[ActiveIfaceIdStorage])
+    if (((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
+         (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0) && !SubInterfaceSlots[ActiveIfaceIdStorage])
         MainInterfaceGlobal.flat_button(2).show(0);
     else MainInterfaceGlobal.flat_button(2).hide();
     alpha_menu_.check(selected_vehicle_);
-    if ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0 &&
-        (GameDataStateStorage.fields_.game_state_ & 0x80) != 0) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0 &&
+        (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) {
         MainInterfaceGlobal.button_group(0).set(1002, 1);
     } else {
         MainInterfaceGlobal.button_group(0).set(1001, 1);
@@ -4069,17 +4069,17 @@ void Console::editor_personality() {
     popup_set_write_check_bit(3, PlayersData[faction].ai_power);
     popup_set_write_check_bit(4, PlayersData[faction].ai_fight > 0);
     popup_set_write_check_bit(5, PlayersData[faction].ai_fight < 0);
-    popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00800000u);
-    popup_set_write_check_bit(7, PlayersData[faction].flags & 0x00400000u);
-    popup_set_write_check_bit(8, PlayersData[faction].flags & 0x01000000u);
-    popup_set_write_check_bit(9, PlayersData[faction].flags & 0x02000000u);
+    popup_set_write_check_bit(6, PlayersData[faction].flags & PFLAG_TEAM_UP_VS_HUMAN);
+    popup_set_write_check_bit(7, PlayersData[faction].flags & PFLAG_COOP_WITH_HUMAN);
+    popup_set_write_check_bit(8, PlayersData[faction].flags & PFLAG_COMMIT_ATROCIT_WANTONLY);
+    popup_set_write_check_bit(9, PlayersData[faction].flags & PFLAG_OBLIT_CAPTURED_BASES);
     popup_set_write_check_bit(10, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x20u);
 
     if (X_pop("AIEDITOR", 0x41, NULL) < 0) {
         return;
     }
 
-    PlayersData[faction].flags &= ~0x03C00000u;
+    PlayersData[faction].flags &= ~(PFLAG_COOP_WITH_HUMAN | PFLAG_TEAM_UP_VS_HUMAN | PFLAG_COMMIT_ATROCIT_WANTONLY | PFLAG_OBLIT_CAPTURED_BASES);
     PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x20u;
     PlayersData[faction].ai_growth = popup_get_check_bit(0) != 0;
     PlayersData[faction].ai_tech = popup_get_check_bit(1) != 0;
@@ -4092,10 +4092,10 @@ void Console::editor_personality() {
     } else {
         PlayersData[faction].ai_fight = 0;
     }
-    if (popup_get_check_bit(6)) PlayersData[faction].flags |= 0x00800000u;
-    if (popup_get_check_bit(7)) PlayersData[faction].flags |= 0x00400000u;
-    if (popup_get_check_bit(8)) PlayersData[faction].flags |= 0x01000000u;
-    if (popup_get_check_bit(9)) PlayersData[faction].flags |= 0x02000000u;
+    if (popup_get_check_bit(6)) PlayersData[faction].flags |= PFLAG_TEAM_UP_VS_HUMAN;
+    if (popup_get_check_bit(7)) PlayersData[faction].flags |= PFLAG_COOP_WITH_HUMAN;
+    if (popup_get_check_bit(8)) PlayersData[faction].flags |= PFLAG_COMMIT_ATROCIT_WANTONLY;
+    if (popup_get_check_bit(9)) PlayersData[faction].flags |= PFLAG_OBLIT_CAPTURED_BASES;
     if (popup_get_check_bit(10)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x20u;
 }
 
@@ -4113,13 +4113,13 @@ void Console::editor_strategy() {
     parse_says(1, get_name(faction), -1, -1);
     parse_says(2, get_noun(faction), -1, -1);
 
-    popup_set_write_check_bit(0, PlayersData[faction].flags & 0x04000000u);
-    popup_set_write_check_bit(1, PlayersData[faction].flags & 0x08000000u);
-    popup_set_write_check_bit(2, PlayersData[faction].flags & 0x10000000u);
-    popup_set_write_check_bit(3, PlayersData[faction].flags & 0x80000000u);
-    popup_set_write_check_bit(4, PlayersData[faction].flags & 0x40000000u);
-    popup_set_write_check_bit(5, PlayersData[faction].flags & 0x20000000u);
-    popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00200000u);
+    popup_set_write_check_bit(0, PlayersData[faction].flags & PFLAG_EMPHASIZE_LAND_POWER);
+    popup_set_write_check_bit(1, PlayersData[faction].flags & PFLAG_EMPHASIZE_SEA_POWER);
+    popup_set_write_check_bit(2, PlayersData[faction].flags & PFLAG_EMPHASIZE_AIR_POWER);
+    popup_set_write_check_bit(3, PlayersData[faction].flags & PFLAG_STRAT_ATK_OBJECTIVES);
+    popup_set_write_check_bit(4, PlayersData[faction].flags & PFLAG_STRAT_DEF_OBJECTIVES);
+    popup_set_write_check_bit(5, PlayersData[faction].flags & PFLAG_STRAT_SEARCH_OBJECTIVES);
+    popup_set_write_check_bit(6, PlayersData[faction].flags & PFLAG_STRAT_ATK_ENEMY_HQ);
     popup_set_write_check_bit(7, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 1u);
     popup_set_write_check_bit(8, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 2u);
     popup_set_write_check_bit(9, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 4u);
@@ -4133,13 +4133,13 @@ void Console::editor_strategy() {
     }
     PlayersData[faction].flags &= ~0xFC200000u;
     PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x5Fu;
-    if (popup_get_check_bit(0)) PlayersData[faction].flags |= 0x04000000u;
-    if (popup_get_check_bit(1)) PlayersData[faction].flags |= 0x08000000u;
-    if (popup_get_check_bit(2)) PlayersData[faction].flags |= 0x10000000u;
-    if (popup_get_check_bit(3)) PlayersData[faction].flags |= 0x80000000u;
-    if (popup_get_check_bit(4)) PlayersData[faction].flags |= 0x40000000u;
-    if (popup_get_check_bit(5)) PlayersData[faction].flags |= 0x20000000u;
-    if (popup_get_check_bit(6)) PlayersData[faction].flags |= 0x00200000u;
+    if (popup_get_check_bit(0)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_LAND_POWER;
+    if (popup_get_check_bit(1)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_SEA_POWER;
+    if (popup_get_check_bit(2)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_AIR_POWER;
+    if (popup_get_check_bit(3)) PlayersData[faction].flags |= PFLAG_STRAT_ATK_OBJECTIVES;
+    if (popup_get_check_bit(4)) PlayersData[faction].flags |= PFLAG_STRAT_DEF_OBJECTIVES;
+    if (popup_get_check_bit(5)) PlayersData[faction].flags |= PFLAG_STRAT_SEARCH_OBJECTIVES;
+    if (popup_get_check_bit(6)) PlayersData[faction].flags |= PFLAG_STRAT_ATK_ENEMY_HQ;
     if (popup_get_check_bit(7)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 1u;
     if (popup_get_check_bit(8)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2u;
     if (popup_get_check_bit(9)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4u;
@@ -4154,26 +4154,26 @@ void Console::editor_strategy() {
 void Console::editor_rules() {
     auto_undo();
     for (;;) {
-        GameDataStateStorage.fields_.game_state_ &= ~0x01800000u;
+        GameDataStateStorage.fields_.game_state_ &= ~(STATE_RAND_FAC_LEADER_PERSONALITIES | STATE_RAND_FAC_LEADER_SOCIAL_AGENDA);
         PopupWriteCheckState = 0;
-        popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x800u);
-        popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x2u);
-        popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_rules_ & 0x8u);
-        popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x4u);
-        popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x1000u);
-        popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_rules_ & 0x1u);
-        popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_rules_ & 0x10u);
-        popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_rules_ & 0x20u);
-        popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_rules_ & 0x4000u);
-        popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_rules_ & 0x200u);
-        popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_rules_ & 0x40u);
-        popup_set_write_check_bit(11, !(GameDataStateStorage.fields_.game_rules_ & 0x100u));
-        popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_rules_ & 0x2000u);
-        popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_rules_ & 0x8000u);
-        popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_rules_ & 0x80u);
-        popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & 0x400u);
-        popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000u);
-        popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000u);
+        popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_TRANSCENDENCE);
+        popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST);
+        popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_DIPLOMATIC);
+        popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_ECONOMIC);
+        popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
+        popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_rules_ & RULES_DO_OR_DIE);
+        popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_rules_ & RULES_LOOK_FIRST);
+        popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_rules_ & RULES_TECH_STAGNATION);
+        popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_rules_ & RULES_SPOILS_OF_WAR);
+        popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH);
+        popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY);
+        popup_set_write_check_bit(11, !(GameDataStateStorage.fields_.game_rules_ & RULES_NO_UNITY_SURVEY));
+        popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_rules_ & RULES_NO_UNITY_SCATTERING);
+        popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_rules_ & RULES_BELL_CURVE);
+        popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP);
+        popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN);
+        popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & STATE_RAND_FAC_LEADER_PERSONALITIES);
+        popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & STATE_RAND_FAC_LEADER_SOCIAL_AGENDA);
         PopupStylePreset = 6;
         const int result = X_pop("RULES", 0x41, NULL);
         PopupStylePreset = 0;
@@ -4181,34 +4181,34 @@ void Console::editor_rules() {
             return;
         }
         GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000u;
-        GameDataStateStorage.fields_.game_state_ &= ~0x01800000u;
+        GameDataStateStorage.fields_.game_state_ &= ~(STATE_RAND_FAC_LEADER_PERSONALITIES | STATE_RAND_FAC_LEADER_SOCIAL_AGENDA);
         if (ConsoleGroupAction == 0) {
             break;
         }
         GameDataStateStorage.fields_.game_rules_ |= default_rules();
         DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
-        DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000u;
+        DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & (STATE_RAND_FAC_LEADER_PERSONALITIES | STATE_RAND_FAC_LEADER_SOCIAL_AGENDA);
     }
-    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800u;
-    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x2u;
-    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x8u;
-    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x4u;
-    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x1000u;
-    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x1u;
-    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x10u;
-    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x20u;
-    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x4000u;
-    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= 0x200u;
-    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= 0x40u;
-    if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x100u;
-    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x2000u;
-    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= 0x8000u;
-    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= 0x80u;
-    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= 0x400u;
-    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= 0x00800000u;
-    if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= 0x01000000u;
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= RULES_VICTORY_TRANSCENDENCE;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= RULES_VICTORY_CONQUEST;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= RULES_VICTORY_DIPLOMATIC;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= RULES_VICTORY_ECONOMIC;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= RULES_VICTORY_COOPERATIVE;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= RULES_DO_OR_DIE;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= RULES_LOOK_FIRST;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= RULES_TECH_STAGNATION;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= RULES_SPOILS_OF_WAR;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= RULES_BLIND_RESEARCH;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= RULES_INTENSE_RIVALRY;
+    if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= RULES_NO_UNITY_SURVEY;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= RULES_NO_UNITY_SCATTERING;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= RULES_BELL_CURVE;
+    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= RULES_TIME_WARP;
+    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= RULES_IRONMAN;
+    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= STATE_RAND_FAC_LEADER_PERSONALITIES;
+    if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= STATE_RAND_FAC_LEADER_SOCIAL_AGENDA;
     DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
-    DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000u;
+    DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & (STATE_RAND_FAC_LEADER_PERSONALITIES | STATE_RAND_FAC_LEADER_SOCIAL_AGENDA);
     prefs_save(0);
 }
 
@@ -4218,19 +4218,19 @@ void Console::editor_rules() {
 void Console::editor_scen_rules() {
     Popup popup;
     auto_undo();
-    popup_set_write_check_bit(0, (GameDataStateStorage.fields_.game_rules_ & 0x200000u) != 0);
-    popup_set_write_check_bit(1, (GameDataStateStorage.fields_.game_rules_ & 0x400000u) != 0);
-    popup_set_write_check_bit(2, (GameDataStateStorage.fields_.game_rules_ & 0x800000u) != 0);
-    popup_set_write_check_bit(3, (GameDataStateStorage.fields_.game_rules_ & 0x4000000u) != 0);
-    popup_set_write_check_bit(4, (GameDataStateStorage.fields_.game_rules_ & 0x2000000u) != 0);
-    popup_set_write_check_bit(5, (GameDataStateStorage.fields_.game_rules_ & 0x80000000u) != 0);
-    popup_set_write_check_bit(6, (GameDataStateStorage.fields_.game_rules_ & 0x40000u) != 0);
-    popup_set_write_check_bit(7, (GameDataStateStorage.fields_.game_rules_ & 0x20000u) != 0);
-    popup_set_write_check_bit(8, (GameDataStateStorage.fields_.game_rules_ & 0x10000u) != 0);
+    popup_set_write_check_bit(0, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) != 0);
+    popup_set_write_check_bit(1, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_COLONY_PODS) != 0);
+    popup_set_write_check_bit(2, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TERRAFORMING) != 0);
+    popup_set_write_check_bit(3, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TECH_ADVANCES) != 0);
+    popup_set_write_check_bit(4, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TECH_TRADING) != 0);
+    popup_set_write_check_bit(5, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_BUILDING_SP) != 0);
+    popup_set_write_check_bit(6, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_ARTIFACTS) != 0);
+    popup_set_write_check_bit(7, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_MONOLITHS) != 0);
+    popup_set_write_check_bit(8, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_RESOURCES) != 0);
     popup_set_write_check_bit(9, (GameDataStateStorage.fields_.net_turn_flags_ & 0x1u) != 0);
     popup_set_write_check_bit(10, (GameDataStateStorage.fields_.net_turn_flags_ & 0x2u) != 0);
-    popup_set_write_check_bit(11, (GameDataStateStorage.fields_.game_rules_ & 0x1000000u) != 0);
-    popup_set_write_check_bit(12, (GameDataStateStorage.fields_.game_rules_ & 0x100000u) != 0);
+    popup_set_write_check_bit(11, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL) != 0);
+    popup_set_write_check_bit(12, (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_PLAYER_PLAY_CURRENT_FACT) != 0);
     popup_set_write_check_bit(13, (GameDataStateStorage.fields_.net_turn_flags_ & 0x4u) != 0);
     popup_set_write_check_bit(14, (GameDataStateStorage.fields_.net_turn_flags_ & 0x8u) != 0);
 
@@ -4240,19 +4240,19 @@ void Console::editor_scen_rules() {
 
     GameDataStateStorage.fields_.game_rules_ &= 0x7808FFFFu;
     GameDataStateStorage.fields_.net_turn_flags_ &= 0xFFFFFFF0u;
-    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x00200000u;
-    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x00400000u;
-    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x00800000u;
-    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x04000000u;
-    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x02000000u;
-    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x80000000u;
-    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x00040000u;
-    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x00020000u;
-    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x00010000u;
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_NATIVE_LIFE;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_COLONY_PODS;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_TERRAFORMING;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_TECH_ADVANCES;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_TECH_TRADING;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_NO_BUILDING_SP;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_UNITY_PODS_NO_ARTIFACTS;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_UNITY_PODS_NO_MONOLITHS;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_UNITY_PODS_NO_RESOURCES;
     if (popup_get_check_bit(9)) GameDataStateStorage.fields_.net_turn_flags_ |= 1u;
     if (popup_get_check_bit(10)) GameDataStateStorage.fields_.net_turn_flags_ |= 2u;
-    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x01000000u;
-    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x00100000u;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_FORCE_CURRENT_DIFF_LEVEL;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_FORCE_PLAYER_PLAY_CURRENT_FACT;
     if (popup_get_check_bit(13)) GameDataStateStorage.fields_.net_turn_flags_ |= 4u;
     if (popup_get_check_bit(14)) GameDataStateStorage.fields_.net_turn_flags_ |= 8u;
 }
@@ -4263,19 +4263,19 @@ void Console::editor_scen_rules() {
 void Console::editor_scen_victory() {
     Popup popup;
     auto_undo();
-    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x08000000u);
-    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x10000000u);
-    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_state_ & 0x00040000u);
-    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x40000000u);
-    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x20000000u);
-    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_state_ & 0x02000000u);
-    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_state_ & 0x04000000u);
-    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_state_ & 0x00008000u);
-    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_state_ & 0x80000000u);
-    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_state_ & 0x20000000u);
-    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_state_ & 0x40000000u);
-    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_rules_ & 0x00080000u);
-    popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_state_ & 0x00080000u);
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_OBJ_BASE);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_HQ_BASE);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_ALL_ARTIFACTS_OBJ_UNIT);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SP_COUNT_OBJ);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_TERRAIN_ENH_COUNT_OBJ);
+    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_BASE_FACIL_COUNT_OBJ);
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_TERRITORY_COUNT_OBJ);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_CREDITS_COUNT_OBJ);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_POPULATION_COUNT_OBJ);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_TECH_COUNT_OBJ);
+    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SOLO_MISSION);
+    popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS);
 
     if (X_pop("SCENVICTORY", 0x41, NULL) < 0) {
         return;
@@ -4283,21 +4283,21 @@ void Console::editor_scen_victory() {
 
     GameDataStateStorage.fields_.game_rules_ &= 0x87F7FFFFu;
     GameDataStateStorage.fields_.game_state_ &= 0x19F37FFFu;
-    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x08000000u;
-    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x10000000u;
-    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_state_ |= 0x00040000u;
-    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x40000000u;
-    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x20000000u;
-    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_state_ |= 0x02000000u;
-    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_state_ |= 0x04000000u;
-    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_state_ |= 0x00008000u;
-    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_state_ |= 0x80000000u;
-    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_state_ |= 0x20000000u;
-    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_state_ |= 0x40000000u;
-    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x00080000u;
-    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_state_ |= 0x00080000u;
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_OBJ_BASE;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_HQ_BASE;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_ALL_ARTIFACTS_OBJ_UNIT;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_VICT_SP_COUNT_OBJ;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_VICT_ALL_BASE_COUNT_OBJ;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_TERRAIN_ENH_COUNT_OBJ;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_BASE_FACIL_COUNT_OBJ;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_TERRITORY_COUNT_OBJ;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_CREDITS_COUNT_OBJ;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_POPULATION_COUNT_OBJ;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_TECH_COUNT_OBJ;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= RULES_SCN_VICT_SOLO_MISSION;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_state_ |= STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
 
-    if (GameDataStateStorage.fields_.game_state_ & 0x04000000u) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_BASE_FACIL_COUNT_OBJ) {
         popup.start("FACOBJ", 0);
         for (int facility = 1; facility < FacilityRepStart; ++facility) {
             char *name = StringTable.get(Facility[facility].name);
@@ -4385,7 +4385,7 @@ void Console::custom_my_faction() {
     char name_buf[0x100];
     int faction_idx;
 
-    if ((GameDataStateStorage.fields_.game_state_ & 0x40) && (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         faction_idx = editor_who(ConsoleGlobal.faction_id_, 1);
         if (faction_idx < 0) {
             return;
@@ -4513,9 +4513,9 @@ void Console::editor_edit_veh(int vehicle_id) {
     }
 
     popup_set_write_check_bit(0, (Vehs[vehicle_id].flags & VFLAG_IS_OBJECTIVE) != 0);
-    popup_set_write_check_bit(1, (Vehs[vehicle_id].flags & 0x0080) != 0);
-    popup_set_write_check_bit(2, (Vehs[vehicle_id].flags & 0x0100) != 0);
-    popup_set_write_check_bit(3, (Vehs[vehicle_id].flags & 0x0200) != 0);
+    popup_set_write_check_bit(1, (Vehs[vehicle_id].flags & VFLAG_START_RAND_LOCATION) != 0);
+    popup_set_write_check_bit(2, (Vehs[vehicle_id].flags & VFLAG_START_RAND_MONOLITH) != 0);
+    popup_set_write_check_bit(3, (Vehs[vehicle_id].flags & VFLAG_START_RAND_FUNGUS) != 0);
     popup_set_write_check_bit(4, (Vehs[vehicle_id].flags & VFLAG_LURKER) != 0);
     popup_set_write_check_bit(5, (Vehs[vehicle_id].flags & VFLAG_INVISIBLE) != 0);
     popup_set_write_check_bit(6, Vehs[vehicle_id].state & VSTATE_MONOLITH_UPGRADED);
@@ -4536,13 +4536,13 @@ void Console::editor_edit_veh(int vehicle_id) {
         Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
     }
     if (popup_get_check_bit(1)) {
-        Vehs[vehicle_id].flags |= 0x0080;
+        Vehs[vehicle_id].flags |= VFLAG_START_RAND_LOCATION;
     }
     if (popup_get_check_bit(2)) {
-        Vehs[vehicle_id].flags |= 0x0100;
+        Vehs[vehicle_id].flags |= VFLAG_START_RAND_MONOLITH;
     }
     if (popup_get_check_bit(3)) {
-        Vehs[vehicle_id].flags |= 0x0200;
+        Vehs[vehicle_id].flags |= VFLAG_START_RAND_FUNGUS;
     }
     if (popup_get_check_bit(4)) {
         Vehs[vehicle_id].flags |= VFLAG_LURKER;
@@ -4714,7 +4714,7 @@ void Console::editor_veh() {
         PopupStylePreset = 6;
         popup.start("EDITORUNIT", 0x40);
         for (int proto_idx = 0; proto_idx < MaxVehProtoNum; ++proto_idx) {
-            if (!(VehPrototypes[proto_idx].flags & 1u)) continue;
+            if (!(VehPrototypes[proto_idx].flags & PROTO_ACTIVE)) continue;
             if (ScenarioVehicleMode || veh_avail(proto_idx, ScenarioVehicleFaction, -1) ||
                 proto_idx < MaxVehProtoFactionNum) {
                 ::clear();
@@ -4755,7 +4755,7 @@ void Console::editor_veh() {
         if (selected_prototype == 0x13) {
             ScenarioVehicleFaction = 0;
             bit_set(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
-                    ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 0x20, 1);
+                    ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], BIT_FUNGUS, 1);
             bit_set(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                     ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 0x0028805C, 0);
             synch_bit(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -4867,14 +4867,14 @@ void Console::editor_view() {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
                 GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFEu;
         }
-        GameDataStateStorage.fields_.game_state_ |= 0x80u;
+        GameDataStateStorage.fields_.game_state_ |= STATE_OMNISCIENT_VIEW;
         PopupStylePreset = 0;
         ::draw_map(1);
         desktop_update();
         return;
     }
 
-    GameDataStateStorage.fields_.game_state_ &= ~0x80u;
+    GameDataStateStorage.fields_.game_state_ &= ~STATE_OMNISCIENT_VIEW;
     desktop_update();
     update_editor_button();
     if (!is_human(selected)) {
@@ -5494,12 +5494,12 @@ void Console::editor_generate() {
     MapWinTable[0]->zoom_offset_ = -14;
     MapWinTable[0]->draw_map(1);
 
-    const int was_set = GameDataStateStorage.fields_.game_state_ & 0x80;
-    GameDataStateStorage.fields_.game_state_ |= 0x80;
+    const int was_set = GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW;
+    GameDataStateStorage.fields_.game_state_ |= STATE_OMNISCIENT_VIEW;
     world_build();
     ::draw_map(1);
     if (was_set == 0) {
-        GameDataStateStorage.fields_.game_state_ &= ~0x80;
+        GameDataStateStorage.fields_.game_state_ &= ~STATE_OMNISCIENT_VIEW;
         ::draw_map(1);
     }
 
@@ -5544,11 +5544,11 @@ void Console::editor_fast() {
     for (int i = 0; i < MapArea; i++) {
         base[i].bit &= 0xfffffffc;
     }
-    unsigned int flag80 = GameDataStateStorage.fields_.game_state_ & 0x80;
+    unsigned int flag80 = GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW;
     GameDataStateStorage.fields_.game_state_ &= 0xffffff7f;
     world_build();
     if (flag80 != 0) {
-        GameDataStateStorage.fields_.game_state_ |= 0x80;
+        GameDataStateStorage.fields_.game_state_ |= STATE_OMNISCIENT_VIEW;
     }
     update_editor_button();
     ::draw_map(1);
@@ -6066,7 +6066,7 @@ void Console::editor_lock2() {
 // ORIGINAL: 0x004E2000 ?corner_the_market@Console@@QAEXXZ 0x004E2000-0x004E2235 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004E2000; retained seed src/recovered/units/004e2000.cpp", "Native4E20BB..20DA formats amount/deadline before already-cornered and affordability checks. Native4E219F reloads current turn/rules after lock; message and final formatting read source-owned faction state after callbacks.", "recovery/tasks/console-scenario-owner-wave.json; native scope expansions retain the original task baseline"], "reason": "Recover the complete Console command into its genuine owner using typed state and existing lifecycle/network APIs. Preserve original spans and retained seed evidence; this binding is not a byte, reference or runtime acceptance claim."}
 void Console::corner_the_market() { // 0x004E2000
-    if ((GameDataStateStorage.fields_.game_rules_ & 4) == 0) {
+    if ((GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_ECONOMIC) == 0) {
         return;
     }
 

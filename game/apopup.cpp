@@ -857,7 +857,7 @@ int __cdecl POP2(const char *label, const char *picture, int base_id) {
 
     MainInterfaceGlobal.set_message(
         StringTemp, 0x5F, 0, 1, 1);
-    if ((GameDataStateStorage.fields_.game_warnings_ & 0x20000) == 0) return 0;
+    if ((GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_RANDOM_EVENT) == 0) return 0;
 
     if (picture != 0) popup_load_picture(pop, picture);
     return pop.exec();

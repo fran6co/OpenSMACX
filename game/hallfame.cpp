@@ -550,7 +550,7 @@ void FameWin::on_group_clicked(int, int, int) {
 // once into a block-local index (the image recomputes the row per block).
 void FameWin::try_to_add_me() {
   // Native 0x44A666/0x44A922 test game_state_ (0x9A64C0) throughout.
-  if ((GameDataStateStorage.fields_.game_state_ & 0x20) != 0) return;
+  if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_CHEATED_FLAG) != 0) return;
 
   factionID_ = ConsoleGlobal.faction_id_;
   compute_score(factionID_, NULL, NULL, 0);
@@ -609,16 +609,16 @@ void FameWin::try_to_add_me() {
   }
 
   record.difficulty = PlayersData[factionID_].diff_level;
-  if ((GameDataStateStorage.fields_.game_rules_ & 0x400) != 0) record.present |= 2;
-  if ((GameDataStateStorage.fields_.game_state_ & 0x2000) != 0) {
+  if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0) record.present |= 2;
+  if ((GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_CONQUER) != 0) {
     record.present |= 8;
-  } else if ((GameDataStateStorage.fields_.game_state_ & 0x400000) != 0) {
+  } else if ((GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_ECONOMIC) != 0) {
     record.present |= 0x10;
-  } else if ((GameDataStateStorage.fields_.game_state_ & 0x200000) != 0) {
+  } else if ((GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_DIPLOMATIC) != 0) {
     record.present |= 0x20;
   } else if (PlayersData[factionID_].score_items_[6] != 0) {
     record.present |= 4;
-  } else if ((GameDataStateStorage.fields_.game_state_ & 0x10) != 0) {
+  } else if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0) {
     record.present |= 0x40;
   }
 

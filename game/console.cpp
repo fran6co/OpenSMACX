@@ -479,7 +479,7 @@ void __cdecl blink_timer(int timer_id) {
     if (ConsoleGlobal.splitter_y1_ == -1) return;
     if (ConsoleGlobal.splitter_y2_ == -1) return;
 
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x1000) == 0 && blink_col == 0
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_MOUSE_EDGE_SCROLL_VIEW) == 0 && blink_col == 0
         && Win::modal_depth_ == 0) {
         return;
     }
@@ -851,16 +851,16 @@ void __cdecl go_timer(int selection_mode) {
             if (vehicle < 0 ||
                 Vehs[vehicle].x != ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] ||
                 Vehs[vehicle].y != ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] ||
-                veh_selectable(vehicle) == 0 || Vehs[vehicle].order != 0 ||
-                (Vehs[vehicle].state & 0x4200U) != 0) {
+                veh_selectable(vehicle) == 0 || Vehs[vehicle].order != ORDER_NONE ||
+                (Vehs[vehicle].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0) {
                 vehicle = veh_find(
                     ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                     ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
                     ConsoleGlobal.faction_id_, -1);
                 if (vehicle < 0 || veh_selectable(vehicle) == 0 ||
-                    Vehs[vehicle].order != 0 ||
-                    (Vehs[vehicle].state & 0x200U) != 0 ||
-                    (Vehs[vehicle].state & 0x4000U) == 0) {
+                    Vehs[vehicle].order != ORDER_NONE ||
+                    (Vehs[vehicle].state & VSTATE_AUTOMATED) != 0 ||
+                    (Vehs[vehicle].state & VSTATE_EXPLORE) == 0) {
                     go_reset();
                     return;
                 }
@@ -1899,9 +1899,9 @@ void Console::ready() {
         ConsoleInfoWin.change(0);
         ConsoleStatusWin.redraw();
         MapWinTable[0]->main_caption();
-        if (!(GameDataStateStorage.fields_.game_preferences_ & 0x80000) ||
-            (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & 0x200) &&
-             (Vehs[selected_vehicle_].state & 0x1000200) != 0x1000200)) {
+        if (!(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_NO_CENTER_VEH_ORDERS) ||
+            (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & VSTATE_AUTOMATED) &&
+             (Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL))) {
             if (!focus(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y,
                        Vehs[selected_vehicle_].faction_id)) {
                 if (!tile_in_view(Vehs[selected_vehicle_].x,
@@ -1915,9 +1915,9 @@ void Console::ready() {
         Vehs[selected_vehicle_].move_stall_count = 0;
     }
     const int base = base_at(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
-    if (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & 0x200) &&
-        (Vehs[selected_vehicle_].state & 0x1000200) != 0x1000200 &&
-        !(Vehs[selected_vehicle_].state & 0x4000) && base >= 0) {
+    if (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & VSTATE_AUTOMATED) &&
+        (Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL) &&
+        !(Vehs[selected_vehicle_].state & VSTATE_EXPLORE) && base >= 0) {
         const short destination = Bases[base].auto_forward_slots[
             get_triad(selected_vehicle_)];
         if (destination >= 0 && destination != base) {
@@ -1928,7 +1928,7 @@ void Console::ready() {
     }
     if (Vehs[selected_vehicle_].faction_id == ConsoleGlobal.faction_id_ &&
         (Vehs[selected_vehicle_].flags & 0x1000) && !Vehs[selected_vehicle_].order &&
-        !(Vehs[selected_vehicle_].state & 0x200)) {
+        !(Vehs[selected_vehicle_].state & VSTATE_AUTOMATED)) {
         Vehs[selected_vehicle_].flags &= ~0x1000;
         const int prototype = Vehs[selected_vehicle_].proto_id;
         switch (get_proto_triad(prototype)) {
@@ -2169,7 +2169,7 @@ void Console::give_hints() {
     int best_site;
     // 0x511BBE tests the selected vehicle's state before any other work.
     const int entry_vehicle = selected_vehicle_;
-    if ((Vehs[entry_vehicle].state & 0x4200u) != 0 || IsMultiplayerNet != 0 ||
+    if ((Vehs[entry_vehicle].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0 || IsMultiplayerNet != 0 ||
         TutWinBaseWindow.is_visible() != 0 ||
         TutWinSocWindow.is_visible() != 0) {
         return;
@@ -2270,7 +2270,7 @@ void Console::give_hints() {
                 if (!is_known(x, y, faction_id_)) {
                     continue;
                 }
-                if ((bit_at(x, y) & 0x20u) != 0 &&
+                if ((bit_at(x, y) & BIT_FUNGUS) != 0 &&
                     alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
@@ -2289,7 +2289,7 @@ void Console::give_hints() {
             ::clear();
             say_base(StringTemp, Vehs[selected_vehicle_].home_base_id);
             parse_says(0, StringTemp, -1, -1);
-            if ((Players[ConsoleGlobal.faction_id_].rule_flags & 0x100u) == 0) {
+            if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_AQUATIC) == 0) {
                 TutorialWindow.tut_map("NEWCOLONIST", cursor_x, cursor_y,
                                        selected_vehicle_, 0, 0x1000000,
                                        best_x, best_y);
@@ -2597,7 +2597,7 @@ void Console::give_hints() {
     // local with the int mask (`xor ecx,ecx; mov cl; mov eax,ecx; and al,0E0h`,
     // the short encoding of `and eax,-20h`, then dword compares; `& 0xE0`
     // loads without the zero extension); the land arm comes first.
-    if ((bit_at(cursor_x, cursor_y) & 0x20u) != 0) {
+    if ((bit_at(cursor_x, cursor_y) & BIT_FUNGUS) != 0) {
         const int altitude = altitude_at(cursor_x, cursor_y);
         if (altitude >= 0x40) {
             if (altitude >= 0x60) {
@@ -2862,8 +2862,8 @@ int Console::veh_turn() { // 0x00513B90
     int n = 0;
     field_23BE4_ = 1;
 
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x20u) != 0 &&
-        Vehs[selected_vehicle_].order == 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) != 0 &&
+        Vehs[selected_vehicle_].order == ORDER_NONE) {
         give_hints();
     }
 
@@ -2871,7 +2871,7 @@ int Console::veh_turn() { // 0x00513B90
     for (;;) {
         if (!veh_selectable(selected_vehicle_) ||
             veh_ready(selected_vehicle_) != first_ready ||
-            (first_ready == 0 && Vehs[selected_vehicle_].order != 0)) {
+            (first_ready == 0 && Vehs[selected_vehicle_].order != ORDER_NONE)) {
             if (ConsoleGlobal.cursor_active_ != 0) {
                 break;
             }
@@ -2905,10 +2905,10 @@ int Console::veh_turn() { // 0x00513B90
         }
 
         if (field_23D24_ != 0 &&
-            (Vehs[selected_vehicle_].state & 0x200u) == 0 &&
-            (Vehs[selected_vehicle_].state & 0x01000200u) != 0x01000200u &&
-            (Vehs[selected_vehicle_].state & 0x4000u) == 0 &&
-            Vehs[selected_vehicle_].order == 0) {
+            (Vehs[selected_vehicle_].state & VSTATE_AUTOMATED) == 0 &&
+            (Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL) &&
+            (Vehs[selected_vehicle_].state & VSTATE_EXPLORE) == 0 &&
+            Vehs[selected_vehicle_].order == ORDER_NONE) {
             field_23D24_ = 0;
             selected_vehicle_ = -1;
             break;
@@ -2918,7 +2918,7 @@ int Console::veh_turn() { // 0x00513B90
             if (veh_ready(selected_vehicle_) != 0) {
                 if (TutWinBaseWindow.is_visible() == 0 &&
                     ReportWinGlobal.is_visible() == 0) {
-                    if ((Vehs[selected_vehicle_].state & 0x4200u) == 0) {
+                    if ((Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) == 0) {
                         const unsigned char order = Vehs[selected_vehicle_].order;
                         if (order == 0) {
                             n = 0;
@@ -2938,7 +2938,7 @@ int Console::veh_turn() { // 0x00513B90
                         if (NetDaemonNet.action(selected_vehicle_, 0) != 0) {
                             continue;
                         }
-                        Vehs[selected_vehicle_].state |= 0x04000000u;
+                        Vehs[selected_vehicle_].state |= VSTATE_CRAWLING;
                     } else {
                         // Native target 0x00531150 is NetDaemon::automated_lock(int *, int).
                         if (NetDaemonNet.automated_lock(&selected_vehicle_, 4) != 0) {
@@ -2967,8 +2967,8 @@ int Console::veh_turn() { // 0x00513B90
                         continue;
                     }
                 }
-            } else if (Vehs[selected_vehicle_].order != 0 ||
-                       (Vehs[selected_vehicle_].state & 0x4200u) != 0) {
+            } else if (Vehs[selected_vehicle_].order != ORDER_NONE ||
+                       (Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0) {
                 selected_vehicle_ = -1;
                 break;
             }
@@ -3062,8 +3062,8 @@ void Console::human_turn() {
         if (!refresh) {
             // Native reloads selected_vehicle_ after veh_ready returns.
             const int current_selected = selected_vehicle_;
-            refresh = (Vehs[current_selected].state & 0x4200u) != 0 ||
-                      Vehs[current_selected].order != 0;
+            refresh = (Vehs[current_selected].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0 ||
+                      Vehs[current_selected].order != ORDER_NONE;
         }
         if (refresh && ConsoleGlobal.cursor_active_ != 0) {
             set_view(1);
@@ -3076,13 +3076,13 @@ void Console::human_turn() {
     ControlTurnPhase = 0;
 
     do {
-        if ((GameDataStateStorage.fields_.game_state_ & 0x2000u) != 0 && (GameDataStateStorage.fields_.game_state_ & 1u) == 0 &&
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_CONQUER) != 0 && (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0 &&
             (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST) != 0) {
             parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
             parse_says(1, get_name(ConsoleGlobal.faction_id_), -1, -1);
             parse_says(2, get_noun(ConsoleGlobal.faction_id_), -1, -1);
             X_pop("CONQUERPLANET", NULL);
-            GameDataStateStorage.fields_.game_state_ |= 1u;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
         }
 
         if (ConsoleGlobal.cursor_active_ != 0) {
@@ -3321,7 +3321,7 @@ void Console::quit_game() {
             ~(1u << ConsoleGlobal.faction_id_);
         save_game(0);
     }
-    if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
+    if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
 // RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG66923 0x00514990
@@ -3840,7 +3840,7 @@ void Console::zoom(int zoom_command, int window_index) {
                                                &tile_x, &tile_y) == 0 &&
             on_map(tile_x, tile_y) &&
             (is_known(tile_x, tile_y, ConsoleGlobal.faction_id_) ||
-             (GameDataStateStorage.fields_.game_state_ & 0x80U) != 0)) {
+             (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0)) {
             MapWinTable[0]->center_x_ = tile_x;
             MapWinTable[0]->center_y_ = tile_y;
             // Constant 0 (the Mac's form): VC6 keeps it in ebx, so this store
@@ -3864,7 +3864,7 @@ void Console::zoom(int zoom_command, int window_index) {
                     continue;
                 }
                 if (is_known(tile_x, tile_y, ConsoleGlobal.faction_id_) ||
-                    (GameDataStateStorage.fields_.game_state_ & 0x80U) != 0) {
+                    (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) {
                     MapWinTable[slot]->center_x_ = tile_x;
                     MapWinTable[slot]->center_y_ = tile_y;
                     window_index = slot;
@@ -4062,7 +4062,7 @@ void Console::base_names() {
 
 void Console::toggle_flatten() {
     GameDataStateStorage.fields_.game_more_preferences_ ^= 0x10000;
-    if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) != 0) {
+    if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FLAT_TERRAIN) != 0) {
         alpha_menu_.check_menu_item(2, 0x209);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x209);
@@ -4083,7 +4083,7 @@ void Console::toggle_flatten() {
 
 void Console::toggle_grid() {
     GameDataStateStorage.fields_.game_preferences_ ^= 0x100;
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x100) != 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_GRID) != 0) {
         alpha_menu_.check_menu_item(2, 0x20A);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x20A);
@@ -4104,7 +4104,7 @@ void Console::toggle_grid() {
 
 void Console::toggle_base_grid() {
     GameDataStateStorage.fields_.game_preferences_ ^= 0x200;
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x200) != 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) != 0) {
         alpha_menu_.check_menu_item(2, 0x20B);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x20B);
@@ -4355,7 +4355,7 @@ void Console::name_landmark(int x, int y) {
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
     }
     const int landmark = find_landmark(x, y, 1);
-    if (!(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         const int valid = landmark >= 0
             ? valid_landmark(MapLandmark[landmark].x, MapLandmark[landmark].y,
                              ConsoleGlobal.faction_id_)
@@ -4414,7 +4414,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
         veh_battle_msg("LANDMARKNONE", NULL);
         return;
     }
-    if ((GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
         valid_landmark(x_coord, y_coord, ConsoleGlobal.faction_id_) == 0) {
         veh_battle_msg("LANDMARKNO", NULL);
         return;
@@ -4470,7 +4470,7 @@ void Console::cursor_key(int, int character, int) {
         const int i = ConsoleGlobal.cursor_history_index_;
         const int base = base_at(ConsoleGlobal.cursor_history_x_[i],
                                  ConsoleGlobal.cursor_history_y_[i]);
-        if (base >= 0 && ((GameDataStateStorage.fields_.game_state_ & 0x80) ||
+        if (base >= 0 && ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) ||
             Bases[base].faction_id_current == ConsoleGlobal.faction_id_ ||
             ((Bases[base].visibility & (1u << ConsoleGlobal.faction_id_)) &&
              spying(Bases[base].faction_id_current)))) {
@@ -4507,7 +4507,7 @@ void Console::cursor_key(int, int character, int) {
 // ORIGINAL: 0x00516930 ?menu_detail@Console@@QAEXXZ 0x00516930-0x00516961 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The 0x00516930 seed sets GameMorePreferences bit 0x200000, calls the Console member at +0x22A2C using its current vehicle, and passes the image string at 0x0068A9C0 to X_pop.", "src/console.h identifies alpha_menu_ at Console +0x22A2C and selected_vehicle_; src/console.cpp binds the MENUDETAIL literal, and alpha.h names GameMorePreferences."], "reason": "Express menu detail activation through the existing preference flag, typed AlphaMenu member, Console selection state and established string binding."}
 void Console::menu_detail() {
-    GameDataStateStorage.fields_.game_more_preferences_ |= 0x200000;
+    GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_ADV_DETAIL_MAIN_MENUS;
     menu_update();
     X_pop("MENUDETAIL", 0);
 }
@@ -4655,7 +4655,7 @@ void Console::end_my_turn() {
 void Console::show_scen_objectives() {
     parse_num(0, ScenarioSave.objective_req_victory);
     parse_num(1, ScenarioSave.objectives_sudden_death_victory);
-    parse_num(2, num_objectives(ConsoleGlobal.faction_id_, GameDataStateStorage.fields_.game_rules_ & 0x1000));
+    parse_num(2, num_objectives(ConsoleGlobal.faction_id_, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE));
     parse_num(3, ScenarioSave.ending_mission_year);
 
     parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
@@ -4720,23 +4720,23 @@ void Console::governor_directives() { // 0x00516DA0
             case 2:
             case 3:
             case 4:
-                BaseCurrent->governor |= 0x80000000u;
+                BaseCurrent->governor |= GOV_ACTIVE;
                 BaseCurrent->governor &= 0xF0FFFFFFu;
                 switch (directive) {
                 case 1:
-                    BaseCurrent->governor |= 0x01000000u;
+                    BaseCurrent->governor |= GOV_PRIORITY_EXPLORE;
                     say_label(521);
                     break;
                 case 2:
-                    BaseCurrent->governor |= 0x02000000u;
+                    BaseCurrent->governor |= GOV_PRIORITY_DISCOVER;
                     say_label(522);
                     break;
                 case 3:
-                    BaseCurrent->governor |= 0x04000000u;
+                    BaseCurrent->governor |= GOV_PRIORITY_BUILD;
                     say_label(523);
                     break;
                 case 4:
-                    BaseCurrent->governor |= 0x08000000u;
+                    BaseCurrent->governor |= GOV_PRIORITY_CONQUER;
                     say_label(524);
                     break;
                 }
@@ -4836,15 +4836,15 @@ void Console::veh_key(int key, int character, int command) {
     case 'b': {
         const int vehicle_id = selected_vehicle_;
         const unsigned char triad = get_triad(vehicle_id);
-        if (triad == TRIAD_AIR && VehPrototypes[Vehs[vehicle_id].proto_id].plan != 8 &&
+        if (triad == TRIAD_AIR && VehPrototypes[Vehs[vehicle_id].proto_id].plan != PLAN_COLONIZATION &&
             get_offense_rating(vehicle_id) != 0) {
             automate(vehicle_id, 10);
         } else if (get_offense_rating(vehicle_id) != 0 &&
                    triad != TRIAD_AIR) {
             oblit(vehicle_id);
-        } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 9) {
+        } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_TERRAFORMING) {
             terraform(vehicle_id, 14);
-        } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 8) {
+        } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_COLONIZATION) {
             // Both arms found a base; the image keeps the dead plan compare.
             new_base(vehicle_id);
         } else {
@@ -4871,7 +4871,7 @@ void Console::veh_key(int key, int character, int command) {
     case 'I': go_to(selected_vehicle_, -3, 0); break;
     case 'n': terraform(selected_vehicle_, 12); break;
     case 'o':
-        if (VehPrototypes[Vehs[selected_vehicle_].proto_id].plan == 10) {
+        if (VehPrototypes[Vehs[selected_vehicle_].proto_id].plan == PLAN_SUPPLY_CONVOY) {
             convoy(selected_vehicle_);
         } else {
             terraform(selected_vehicle_, 9);
@@ -5165,7 +5165,7 @@ int Console::on_key_click(int typed_char, int key_code) {
         // bare `if (a || b)` arm ending in `return` is laid after the clear.
         int go = normalized == 'g' || normalized == ' ';
         if (go) {
-            if ((Vehs[selected_vehicle_].state & 0x01000200) == 0x01000200) {
+            if ((Vehs[selected_vehicle_].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) {
                 if (Vehs[selected_vehicle_].waypoint_count < 3) {
                     ++Vehs[selected_vehicle_].waypoint_count;
                 } else {
@@ -5394,7 +5394,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             }
             break;
         case '=':
-            if ((GameDataStateStorage.fields_.game_state_ & 0x10) != 0 ||
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0 ||
                 ScenarioSave.objective_req_victory < 0x2328 ||
                 ScenarioSave.objectives_sudden_death_victory < 0x2328) {
                 show_scen_objectives();
@@ -5440,7 +5440,7 @@ int Console::on_key_click(int typed_char, int key_code) {
                 go_to(selected_vehicle_, 0x18, 1);
                 break;
             case 'R':
-                if ((GameDataStateStorage.fields_.game_rules_ & 0x200) != 0) {
+                if ((GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) != 0) {
                     set_ai(ConsoleGlobal.faction_id_);
                 } else {
                     set_tech(ConsoleGlobal.faction_id_);
@@ -5472,7 +5472,7 @@ int Console::on_key_click(int typed_char, int key_code) {
 
         switch (normalized) {
         case '~':
-            if ((GameDataStateStorage.fields_.game_state_ & 0x60) == 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & (STATE_SCENARIO_CHEATED_FLAG | STATE_SCENARIO_EDITOR)) == 0) {
                 if ((ConsoleKeyCycleState != -1 || IsMultiplayerNet == 0)
                     && (ConsoleKeyCycleState == -1 || ConsoleKeyCycleState < 4)) {
                     ++ConsoleKeyCycleState;
@@ -5484,8 +5484,8 @@ int Console::on_key_click(int typed_char, int key_code) {
             GameDataStateStorage.fields_.game_state_ ^= STATE_DEBUG_MODE;
             if (IsMultiplayerNet != 0 &&
                 (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0 &&
-                (GameDataStateStorage.fields_.game_state_ & 0x20) == 0) {
-                GameDataStateStorage.fields_.game_state_ |= 0xA0;
+                (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_CHEATED_FLAG) == 0) {
+                GameDataStateStorage.fields_.game_state_ |= STATE_SCENARIO_CHEATED_FLAG | STATE_OMNISCIENT_VIEW;
             }
             set_dirty();
             ::draw_map(1);
@@ -6029,7 +6029,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             }
             if (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK) != 0 ||
                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
-                has_project(4, ConsoleGlobal.faction_id_) ||
+                has_project(SP_EMPATH_GUILD, ConsoleGlobal.faction_id_) ||
                 (is_human(faction) && auto_contact() != 0)) {
                 commlink_attempt(faction);
             }
@@ -6093,7 +6093,7 @@ int Console::on_key_click(int typed_char, int key_code) {
     case 0x79: hall_of_fame(0); break;
     case 0x78: monument(0); break;
     case 0x7A:
-        if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x200000) != 0) {
+        if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS) != 0) {
             menu_simple();  // 0x516970 expanded
         } else {
             menu_detail();  // 0x516930 expanded
@@ -6380,10 +6380,10 @@ Purpose: Load a saved game: leave the base window, refuse outside an active
 */
 void Console::load_proc(int save_slot, int faction_id) {
     TutWinBaseWindow.exit();
-    if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x1000) == 0) {
+    if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) == 0) {
         return;
     }
-    if (IsMultiplayerPBEM != 0 && (GameDataStateStorage.fields_.game_state_ & 0x1000) == 0) {
+    if (IsMultiplayerPBEM != 0 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) == 0) {
         return;
     }
     if (load_game(save_slot, faction_id) != 0) {
@@ -6397,7 +6397,7 @@ void Console::load_proc(int save_slot, int faction_id) {
         desktop_init(0);
     }
     if (save_slot != 0) {
-        GameDataStateStorage.fields_.game_state_ |= 0xE0;
+        GameDataStateStorage.fields_.game_state_ |= STATE_SCENARIO_CHEATED_FLAG | STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW;
         do_all_draws();
         ::draw_map(1);
         WorldClimateWorldWin.redraw_flags_ |= 4;
@@ -6485,12 +6485,12 @@ void Console::menu_proc(int command) {
     case 0x105: social_select(ConsoleGlobal.faction_id_); break;
     case 0x106:
         // 0x514F50 expanded under the AI-priorities rule.
-        if ((GameDataStateStorage.fields_.game_rules_ & 0x200) != 0) {
+        if ((GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) != 0) {
             set_ai(ConsoleGlobal.faction_id_);
         }
         break;
     case 0x107:
-        if ((GameDataStateStorage.fields_.game_rules_ & 0x200) == 0) {
+        if ((GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) == 0) {
             set_tech(ConsoleGlobal.faction_id_);
         }
         break;
@@ -6686,13 +6686,13 @@ base_grid_done:
 base_names_done:
     ;
 
-    if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0) return;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0) return;
 
     switch (command) {
     case 0x601:
         GameDataStateStorage.fields_.game_state_ ^= 0x80;
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0 &&
-            (GameDataStateStorage.fields_.game_state_ & 0x40) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
+            (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0) {
             MainInterfaceGlobal.flat_button_[2].show(0);
         } else {
             MainInterfaceGlobal.flat_button_[2].hide();

@@ -244,9 +244,9 @@ void MultiWin::on_right_click(int x, int y) {
     menu.add_item(1, StringTemp);
     menu.add_item(2, label_text(637));
 
-    if (has_treaty(ConsoleGlobal.faction_id_, faction, 7)) {
+    if (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
         menu.add_separator(0x63);
-        if (has_treaty(ConsoleGlobal.faction_id_, faction, 1))
+        if (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT))
             menu.add_item(8, label_text(904));
         else
             menu.add_item(9, label_text(905));
@@ -408,7 +408,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
       // waiting tests), and every no-call path jumps past the treaty block's
       // flag test with ConsoleGlobal.faction_id_ still in ecx (0x478B26).
       if (in_turn && (ConsoleControlTurnActive ||
-                      (GameDataStateStorage.fields_.game_state_ & 0x80) ||
+                      (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) ||
                       (selected_turn_word & (1 << ConsoleGlobal.faction_id_)))) {
         if (ConsoleControlTurnActive) {
           say_label(267);
@@ -433,7 +433,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
         }
       } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
         if ((selected_turn_word & (1 << ConsoleGlobal.faction_id_)) ||
-            (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+            (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
           if (!in_turn) {
             says("(*)");
           } else if (NetDaemonNet.primary_state_.leading_words_[0]) {
@@ -687,8 +687,8 @@ void MultiWin::draw(int draw_type) {
     for (int faction = 1; faction < 8; ++faction) {
       if (ConsoleGlobal.faction_id_ == faction) continue;
       if (!is_alive(faction)) continue;
-      if (!(GameDataStateStorage.fields_.game_state_ & 0x80) &&
-          !has_treaty(ConsoleGlobal.faction_id_, faction, 8) &&
+      if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) &&
+          !has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK) &&
           !has_project(SP_EMPATH_GUILD, ConsoleGlobal.faction_id_) &&
           !(is_human(faction) && auto_contact())) continue;
 
@@ -721,7 +721,7 @@ void MultiWin::draw(int draw_type) {
     const int votes = council_votes(ConsoleGlobal.faction_id_);
     say_num(votes);
     set_text_color(0xff, -1, 1, 1);
-    if (!(Players[ConsoleGlobal.faction_id_].rule_flags & 0x80)) {
+    if (!(Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN)) {
       write_cent_text(StringTemp, 0, y + 10, 0x8a);
       y += sprite5_.height();
     }
@@ -781,12 +781,12 @@ void MultiWin::show() {
   // Publish only the original child visibility bits; show() also changes
   // z-order/focus and invokes callbacks which do not belong at this point.
   if (ExpansionEnabled == 0 ||
-      (Players[ConsoleGlobal.faction_id_].rule_flags & 0x80) == 0) {
+      (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) == 0) {
     flat_button1_.mark_visible();
   }
   if (IsMultiplayerNet != 0) flat_button2_.mark_visible();
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.play();
+  if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) MultiplayerSound.play();
   MainInterfaceGlobal.multiwin_visibility_state_ = 2;
   panel_open_ = 1;
   MultiWindowRedrawSuppressed = 1;
@@ -804,7 +804,7 @@ void MultiWin::show() {
   const int slide = (position - screen_rect.top) / 5;
   frame_image_.set_clip(&screen_rect);
 
-  if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
+  if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0 && IsMultiplayerNet == 0) {
     flip_clipped_ = 1;
     for (int frame = 0; frame < 6; ++frame) {
       const DWORD start = timeGetTime();
@@ -820,7 +820,7 @@ void MultiWin::show() {
     flip_clipped_ = 0;
   }
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
+  if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) MultiplayerSound.fade(50);
   if (IsMultiplayerNet == 0) Win::show(3);
 }
 
@@ -833,7 +833,7 @@ void MultiWin::show() {
 void MultiWin::hide() {
   Buffer background;
   if (IsMultiplayerNet != 0 || panel_open_ != 0) {
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.play();
+    if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) MultiplayerSound.play();
     hovered_spot_ = -1;
     MainInterfaceGlobal.multiwin_visibility_state_ = 0;
 
@@ -860,7 +860,7 @@ void MultiWin::hide() {
     int limit = screen_rect.bottom - sprite3_.height();
     if (IsMultiplayerNet != 0) limit -= 14 + sprite4_.height();
 
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0 && IsMultiplayerNet == 0) {
       flip_clipped_ = 1;
       for (int frame = 0; frame < 6; ++frame) {
         const DWORD start = timeGetTime();
@@ -885,7 +885,7 @@ void MultiWin::hide() {
       flip_clipped_ = 0;
     }
 
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
+    if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) MultiplayerSound.fade(50);
     panel_open_ = 0;
     if (IsMultiplayerNet == 0) {
       Win::hide();

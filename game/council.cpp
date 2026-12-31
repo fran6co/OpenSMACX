@@ -204,7 +204,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             if (GameDataStateStorage.fields_.governor_faction_ == faction) {
                 score += 2;
             } else if (GameDataStateStorage.fields_.governor_faction_ >= 0 &&
-                       has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 0x70u) != 0) {
+                       has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT) != 0) {
                 score++;
             }
         } else {
@@ -228,7 +228,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                 if (has_treaty(faction, option, DTREATY_VENDETTA)) {
                     score--;
                 }
-                if (has_treaty(faction, option, 0x60u)) {
+                if (has_treaty(faction, option, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)) {
                     score--;
                 }
                 if (has_treaty(faction, option, DTREATY_ATROCITY_VICTIM)) {
@@ -271,7 +271,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             score -= 2;
                             flag = 2;
                         }
-                        if (has_treaty(faction, option, 2u) != 0 &&
+                        if (has_treaty(faction, option, DTREATY_TREATY) != 0 &&
                             !wants_to_attack(faction, option, 0) &&
                             !wants_to_attack(option, faction, 0)) {
                             score++;
@@ -293,7 +293,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                                 // counter lives in [ebp+0x10]; ends at -1 when no rank breaks
                                 for (i = 7; i >= 0; i--) {
                                     if ((humans & (1 << GameDataStateStorage.fields_.faction_rankings_[i])) == 0 &&
-                                        has_treaty(faction, i, 0x70u) == 0) {
+                                        has_treaty(faction, i, DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT) == 0) {
                                         break;
                                     }
                                 }
@@ -312,14 +312,14 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             has_treaty(faction, option, DTREATY_PACT) == 0) {
                             score -= 2;
                         }
-                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 2u) != 0 &&
-                            has_treaty(faction, option, 2u) == 0) {
+                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_TREATY) != 0 &&
+                            has_treaty(faction, option, DTREATY_TREATY) == 0) {
                             score--;
                         }
                         if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_VENDETTA)) {
                             score++;
                         }
-                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, 0x60u)) {
+                        if (has_treaty(faction, GameDataStateStorage.fields_.governor_faction_, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)) {
                             score += 2;
                         }
                     }
@@ -337,7 +337,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             score--;
                         }
                         if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)
-                            && (GameDataStateStorage.fields_.game_rules_ & 0x40) != 0 && score > -2) {
+                            && (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) != 0 && score > -2) {
                             score--;
                         }
                     }
@@ -473,7 +473,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                 if (PlayersData[other].tech_commerce_bonus > PlayersData[faction].tech_commerce_bonus) {
                     trade--;
                 }
-                trade += bit_count(has_treaty(faction, other, 3));
+                trade += bit_count(has_treaty(faction, other, DTREATY_PACT | DTREATY_TREATY));
             }
         }
         score = trade;
@@ -601,7 +601,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             if (Bases[i].faction_id_current == faction) {
                 sum += value * 2;
             } else {
-                sum -= bit_count(has_treaty(faction, Bases[i].faction_id_current, 0xC0030)) * value;
+                sum -= bit_count(has_treaty(faction, Bases[i].faction_id_current, DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM | DTREATY_MAJOR_ATROCITY_VICTIM)) * value;
             }
         }
         // range() inline (general.h): <1 -> 1, >99999 -> 99999; the three
@@ -875,8 +875,8 @@ void __cdecl council_action(int proposal, int faction_id) {
                         || !(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST)) {
                         continue;
                     }
-                    if (!has_treaty(candidate, faction_id, 0x000C0000u)
-                        && !has_treaty(faction_id, candidate, 0x00080000u)
+                    if (!has_treaty(candidate, faction_id, DTREATY_ATROCITY_VICTIM | DTREATY_MAJOR_ATROCITY_VICTIM)
+                        && !has_treaty(faction_id, candidate, DTREATY_MAJOR_ATROCITY_VICTIM)
                         && !(PlayersData[candidate].diplo_agenda[faction_id] & 0x00000800u)
                         && !(PlayersData[candidate].diplo_agenda[faction_id] & DAGENDA_FIGHT_TO_DEATH)) {
                         continue;
@@ -886,7 +886,7 @@ void __cdecl council_action(int proposal, int faction_id) {
                     council_parse_leader(candidate);
                     popp("DEFIES", "dipvic_sm.pcx", 0);
                     treaty_on(candidate, faction_id, DTREATY_VENDETTA);
-                    agenda_on(candidate, faction_id, 0x2008);
+                    agenda_on(candidate, faction_id, DAGENDA_FIGHT_TO_DEATH | DAGENDA_DIPLO_PERMANENT);
                 }
 
                 if (candidate_found) {
@@ -896,7 +896,7 @@ void __cdecl council_action(int proposal, int faction_id) {
                                 & DAGENDA_FIGHT_TO_DEATH)) {
                             continue;
                         }
-                        treaty_on(other, faction_id, 0x43);
+                        treaty_on(other, faction_id, DTREATY_PACT | DTREATY_TREATY | DTREATY_HOSTILE_INTENT);
                         treaty_off(other, faction_id, 0xC20);
                         agenda_off(other, faction_id, 0xC00);
                         set_treaty(other, faction_id, DTREATY_HAVE_SURRENDERED, TRUE);
@@ -950,7 +950,7 @@ void __cdecl council_action(int proposal, int faction_id) {
                     continue;
                 }
 
-                treaty_on(other, ConsoleGlobal.faction_id_, 0x50);
+                treaty_on(other, ConsoleGlobal.faction_id_, DTREATY_VENDETTA | DTREATY_HOSTILE_INTENT);
                 if (other != faction_id) {
                     treaty_on(other, faction_id, DTREATY_PACT);
                     agenda_on(other, faction_id, DAGENDA_DIPLO_PERMANENT);
@@ -990,13 +990,13 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052c670.cpp retained.
 */
 int __cdecl can_call_council(int faction_id, int announce) {
-    if ((Players[faction_id].rule_flags & 0x80) != 0) {
+    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
         return 0;
     }
 
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 4) != 0) {
-        if (!(GameDataStateStorage.fields_.game_state_ & 0x40)
-            || !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+        if (!(GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
+            || !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             return 0;
         }
     }
@@ -1022,9 +1022,9 @@ int __cdecl can_call_council(int faction_id, int announce) {
     }
 
     for (int i = 1; i < 8; ++i) {
-        if (!(Players[i].rule_flags & 0x80) && is_alive(i) && i != faction_id
+        if (!(Players[i].rule_flags & RFLAG_ALIEN) && is_alive(i) && i != faction_id
             && !has_treaty(faction_id, i, 0x8000008)) {
-            if ((GameDataStateStorage.fields_.game_state_ & 0x80) && is_human(faction_id)
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) && is_human(faction_id)
                 && faction_id == ConsoleGlobal.faction_id_) {
                 continue;
             }
@@ -1088,7 +1088,7 @@ void __cdecl call_council(int faction_id) {
         return;
     }
     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-        && (GameDataStateStorage.fields_.game_state_ & 1)) {
+        && (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)) {
         return;
     }
     if (IsMultiplayerNet
@@ -1121,8 +1121,8 @@ void __cdecl call_council(int faction_id) {
 
     for (int proposal = 0; proposal < MaxProposalNum; proposal++) {
         if (!has_tech(Proposal[proposal].preq_tech, faction_id)) {
-            if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
-                    || !(GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+            if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                    || !(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                 continue;
             }
         }
@@ -1176,8 +1176,8 @@ void __cdecl call_council(int faction_id) {
             }
             break;
         case PROP_UNITE_SUPREME_LEADER:
-            if (!(GameDataStateStorage.fields_.game_rules_ & 8)
-                    || (GameDataStateStorage.fields_.game_state_ & 1)
+            if (!(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_DIPLOMATIC)
+                    || (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
                     || GameDataStateStorage.fields_.council_resolution_count_[PROP_UNITE_SUPREME_LEADER]) {
                 continue;
             }
@@ -1290,8 +1290,8 @@ void __cdecl call_council(int faction_id) {
     }
 
     if (selection) {
-        if (!((GameDataStateStorage.fields_.game_state_ & 0x80)
-                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)
+        if (!((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)
                  && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))) {
             int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? Rules.min_turns_councils / 2 : Rules.min_turns_councils;
             if (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[faction_id].council_call_turn < due) {
@@ -1308,8 +1308,8 @@ void __cdecl call_council(int faction_id) {
     }
     int last_turn = GameDataStateStorage.fields_.council_last_resolution_turn_[selection];
     if (GameDataStateStorage.fields_.turn_current_num_ - last_turn < Rules.min_turns_councils) {
-        if (!((GameDataStateStorage.fields_.game_state_ & 0x80)
-                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)
+        if (!((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)
                  && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))) {
             if (faction_id == ConsoleGlobal.faction_id_
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {

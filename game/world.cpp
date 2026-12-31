@@ -797,9 +797,9 @@ void __cdecl world_rocky() {
             }
             if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                 || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
-                bit_set(x, y, 0x10000, true);
+                bit_set(x, y, BIT_ENERGY_RSC, true);
             } else if (altitude_at(x, y) > 0x80 || climate_at(x, y) > 1) {
-                bit_set(x, y, 0x20000, true);
+                bit_set(x, y, BIT_MINERAL_RSC, true);
             }
         }
         do_all_non_input();
@@ -3466,7 +3466,7 @@ void __cdecl world_build() {
             + WorldBuilder.land_base) * MapArea) / 3200;
         int island_target = WorldBuilder.islands * MapArea / 3200;
 
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) {
             MapWinTable[0]->clear_terrain();
             draw_map(1);
         }
@@ -3500,7 +3500,7 @@ void __cdecl world_build() {
         }
 
         world_shorelines();
-    } while ((GameDataStateStorage.fields_.game_state_ & 0x80) == 0 && world_validate() != 0
+    } while ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 && world_validate() != 0
              && (++attempt, attempt < 4));
 
     world_temperature();

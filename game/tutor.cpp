@@ -86,7 +86,7 @@ int tut_check(int flag) {
     if (IsMultiplayerNet != 0) {
         return 0;
     }
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x20) == 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) == 0) {
         return 0;
     }
     if ((flag & GameDataStateStorage.fields_.tutorial_flags_) != 0) {
@@ -114,7 +114,7 @@ int tut_check2(int flag) {
     if (IsMultiplayerNet != 0) {
         return 0;
     }
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x20) == 0) {
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) == 0) {
         return 0;
     }
     if ((flag & GameDataStateStorage.fields_.tutorial_flags_2_) != 0) {
@@ -966,7 +966,7 @@ void TutWin::tour() {
                 continue;
             }
             if (!is_known(x, y, ConsoleGlobal.faction_id_)
-                && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+                && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 continue;
             }
             if (is_ocean(x, y)) {

@@ -317,7 +317,7 @@ void ReplayWin::make_bases() {
             Bases[base_id].y = base_sites_[i].y;
             Bases[base_id].population_size = 1;
             Bases[base_id].faction_id_current = base_sites_[i].faction_id;
-            bit_set(Bases[base_id].x, Bases[base_id].y, 1, 1);
+            bit_set(Bases[base_id].x, Bases[base_id].y, BIT_BASE_IN_TILE, 1);
             owner_set(Bases[base_id].x, Bases[base_id].y, Bases[base_id].faction_id_current);
             base_id++;
             GameDataStateStorage.fields_.base_current_count_++;
@@ -520,7 +520,7 @@ void __cdecl show_replay() {
     ReplayWin replay;
     WorldClimateSkipTerrainClear = 2;
     save_daemon("Alpha Centauri Autosave 1");
-    GameDataStateStorage.fields_.game_state_ |= 0x80;
+    GameDataStateStorage.fields_.game_state_ |= STATE_OMNISCIENT_VIEW;
 
     replay.init();
     replay.close();

@@ -290,7 +290,7 @@ void AlphaMenu::on_adjust_pulldown_pos(int *x, int *y) {
 void AlphaMenu::show() {
   if (is_visible()) return;
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_ALPHAMENU_WAVE.play();
+  if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) g_ALPHAMENU_WAVE.play();
   on_redraw();
 
   RECT screen_rect = *buffer_working_rect();
@@ -300,7 +300,7 @@ void AlphaMenu::show() {
   const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);
 
-  if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
+  if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0 && IsMultiplayerNet == 0) {
     flip_clipped_ = 1;
     for (int frame = 0; frame != 6; ++frame) {
       const DWORD started = timeGetTime();
@@ -329,7 +329,7 @@ void AlphaMenu::show() {
 void AlphaMenu::hide() {
   if (!is_visible()) return;
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_ALPHAMENU_WAVE.play();
+  if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) g_ALPHAMENU_WAVE.play();
   MenuSelection = -1;
   MainInterfaceGlobal.field_216E8_ = 0;
   on_redraw();
@@ -353,7 +353,7 @@ void AlphaMenu::hide() {
   const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);
   const int target_y = screen_rect.bottom - sprite1_.height();
-  if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
+  if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0 && IsMultiplayerNet == 0) {
     flip_clipped_ = 1;
     for (int frame = 0; frame != 6; ++frame) {
       const DWORD started = timeGetTime();

@@ -249,7 +249,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             char *label;
             if (Vehs[veh_id].order_auto_type == 11) {
                 label = label_get(445);
-            } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+            } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
                        && Vehs[veh_id].order_auto_type != 0) {
                 label = label_get(395 + Vehs[veh_id].order_auto_type);
             } else {
@@ -661,7 +661,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
         if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
              || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-             || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1))
+             || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, DTREATY_PACT))
             && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
             clear();
             say_label(1042);
@@ -672,7 +672,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
+            || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, DTREATY_PACT)) {
             clear();
             say_orders(vehicle_id);
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
@@ -792,7 +792,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)
+            || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, DTREATY_PACT)
             || spying(Bases[base_id].faction_id_current)) {
             clear();
             say_label(486);
@@ -946,7 +946,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 // neighbour scan is guarded by `if (!seen)`; this form lays
                 // the shared flags_or_seen = 1 block inside the loop as the image does
                 // (0x004B681B/0x004B6821).
-                flags_or_seen = has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1)
+                flags_or_seen = has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, DTREATY_PACT)
                     || spying(Bases[base_id].faction_id_current);
                 if (!flags_or_seen) {
                     // The image homes the base x in col's slot [ebp-0x14] (0x4B67E9)
@@ -1435,7 +1435,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         if (Vehs[v].order >= 4 && Vehs[v].order < 0x18
             && (Vehs[v].faction_id == ConsoleGlobal.faction_id_
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-                || has_treaty(ConsoleGlobal.faction_id_, Vehs[v].faction_id, 1))) {
+                || has_treaty(ConsoleGlobal.faction_id_, Vehs[v].faction_id, DTREATY_PACT))) {
             int turns = action_terraform(v, Vehs[v].order - 4, 0);
             say_num(turns + 1);
             space();
@@ -1668,7 +1668,7 @@ void StatusWin::on_left_click(int x, int y) {
             if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                 || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                 || spying(Bases[base_id].faction_id_current)
-                || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1) != 0) {
+                || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, DTREATY_PACT) != 0) {
                 TutWinBaseWindow.zoom(base_id, 0);
                 return;
             }
@@ -1772,7 +1772,7 @@ void StatusWin::on_right_click(int x, int y, int) {
                 if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                     || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                     || spying(Bases[base_id].faction_id_current)
-                    || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)) {
+                    || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, DTREATY_PACT)) {
                     menu.add_item(5, label_text(549));
                 }
                 if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_

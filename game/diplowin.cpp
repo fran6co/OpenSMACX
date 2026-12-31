@@ -533,9 +533,9 @@ void DiploWin::on_button_clicked(int button_id) {
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
         if (!is_alive(faction)) continue;
-        if (has_treaty(faction_id_, faction, 8) == 0)
+        if (has_treaty(faction_id_, faction, DTREATY_COMMLINK) == 0)
           continue;
-        if (has_treaty(faction_id_with_, faction, 8) != 0)
+        if (has_treaty(faction_id_with_, faction, DTREATY_COMMLINK) != 0)
           continue;
 
         const int tech_id = faction + 0x59;
@@ -590,7 +590,7 @@ void DiploWin::on_button_clicked(int button_id) {
       parse_says(1, get_name(faction_id_with_), -1, -1);
       parse_says(2, get_noun(faction_id_with_), -1, -1);
 
-      if (has_treaty(faction_id_, faction_id_with_, 1) == 0) {
+      if (has_treaty(faction_id_, faction_id_with_, DTREATY_PACT) == 0) {
         X_pop("DONTHAVEPACT", 0);
         break;
       }
@@ -621,9 +621,9 @@ void DiploWin::on_button_clicked(int button_id) {
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
         if (!is_alive(faction)) continue;
-        if (has_treaty(faction_id_, faction, 8) == 0)
+        if (has_treaty(faction_id_, faction, DTREATY_COMMLINK) == 0)
           continue;
-        if (has_treaty(faction_id_with_, faction, 8) != 0) continue;
+        if (has_treaty(faction_id_with_, faction, DTREATY_COMMLINK) != 0) continue;
 
         const int tech_id = faction + 0x59;
         int ok = 1;
@@ -646,8 +646,8 @@ void DiploWin::on_button_clicked(int button_id) {
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
-        if (has_treaty(faction_id_, faction, 8) == 0
-            && has_treaty(faction_id_with_, faction, 8) == 0
+        if (has_treaty(faction_id_, faction, DTREATY_COMMLINK) == 0
+            && has_treaty(faction_id_with_, faction, DTREATY_COMMLINK) == 0
             && !is_human(faction))
           continue;
 
@@ -778,9 +778,9 @@ void DiploWin::do_it() {
                     int giver = side ? faction_id_with_ : faction_id_;
                     int recipient = side ? faction_id_ : faction_id_with_;
                     switch (offer_type_[side][i]) {
-                    case 2: net_treaty_on(giver, recipient, 1, 1); break;
-                    case 3: net_treaty_on(giver, recipient, 2, 1); break;
-                    case 4: net_treaty_on(giver, recipient, 4, 1); break;
+                    case 2: net_treaty_on(giver, recipient, DTREATY_PACT, 1); break;
+                    case 3: net_treaty_on(giver, recipient, DTREATY_TREATY, 1); break;
+                    case 4: net_treaty_on(giver, recipient, DTREATY_TRUCE, 1); break;
                     case 0: {
                         int tech = offer_value_[side][i];
                         if (tech < 89 && has_tech(tech, recipient)) break;
@@ -801,10 +801,10 @@ void DiploWin::do_it() {
                     case 5: {
                         int target = offer_value_[side][i];
                         if (is_human(target) != 0
-                            && !has_treaty(giver, target, 0x10)) {
+                            && !has_treaty(giver, target, DTREATY_VENDETTA)) {
                             message_data(0x150F, target, giver, recipient, 0, 0);
                         }
-                        net_treaty_on(giver, target, 8, 0);
+                        net_treaty_on(giver, target, DTREATY_COMMLINK, 0);
                         net_double_cross(giver, target, recipient, 1);
                         break;
                     }

@@ -1748,7 +1748,7 @@ void DesignWin::draw_vehicle(int redraw) {
     if (protoID_ < 0x40 && matches_prototype(protoID_)) {
         says(VehPrototypes[protoID_].veh_name);
     } else if (strlen(prototype_name_) != 0
-               && (VehPrototypes[protoID_].flags & 2) != 0) {
+               && (VehPrototypes[protoID_].flags & PROTO_CUSTOM_NAME_SET) != 0) {
         says(prototype_name_);
     } else {
         // 0x4364c3
@@ -1756,7 +1756,7 @@ void DesignWin::draw_vehicle(int redraw) {
                    protoWeaponType_, protoArmorType_, protoAbilityFlags_,
                    protoReactorType_);
         says(ability_names);
-        VehPrototypes[protoID_].flags &= ~2;              // and byte ptr [..+0x30], -3
+        VehPrototypes[protoID_].flags &= ~PROTO_CUSTOM_NAME_SET;              // and byte ptr [..+0x30], -3
     }
     // 0x436528
     CharUpperA(StringTemp);
@@ -1802,7 +1802,7 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     // 0x4367e1
     if (Weapon[protoWeaponType_].offense_rating > 1
-        && Chassis[protoChassisType_].triad == 0
+        && Chassis[protoChassisType_].triad == TRIAD_LAND
         && Chassis[protoChassisType_].speed == 1
         && Rules.combat_pct_infantry_vs_base != 0            // [0x949804]
         && (protoAbilityFlags_ & 0x8000) == 0) {
@@ -1818,7 +1818,7 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     // 0x436912
     if (Weapon[protoWeaponType_].offense_rating > 0
-        && Chassis[protoChassisType_].triad == 0
+        && Chassis[protoChassisType_].triad == TRIAD_LAND
         && Chassis[protoChassisType_].speed > 1
         && Rules.combat_pct_mobile_open_ground != 0          // [0x9497f4]
         && (protoAbilityFlags_ & 0x8000) != 0) {
@@ -1861,7 +1861,7 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     // 0x436c12
     if (Chassis[protoChassisType_].speed > 1
-        && Chassis[protoChassisType_].triad == 0
+        && Chassis[protoChassisType_].triad == TRIAD_LAND
         && Armor[protoArmorType_].defense_rating > 1
         && Weapon[protoWeaponType_].cost > 1) {
         says("!");                          // 0x683584
@@ -1886,14 +1886,14 @@ void DesignWin::draw_vehicle(int redraw) {
             if (jj != j) {
                 jj += factionID_ * 64;                        // shl 6
             }
-            if (!(VehPrototypes[jj].flags & 1)) {             // cx loaded once, test cl,1
+            if (!(VehPrototypes[jj].flags & PROTO_ACTIVE)) {             // cx loaded once, test cl,1
                 continue;
             }
             if (jj < 0x40) {
                 if (!has_tech(VehPrototypes[jj].preq_tech, factionID_)) {
                     continue;
                 }
-            } else if (!(VehPrototypes[jj].flags & 4)) {      // reuses cx: test cl,4
+            } else if (!(VehPrototypes[jj].flags & PROTO_TYPED_COMPLETE)) {      // reuses cx: test cl,4
                 continue;
             }
             if (protoWeaponType_ == VehPrototypes[jj].weapon_id) {
@@ -2420,7 +2420,7 @@ void DesignWin::on_button_clicked(int button_id) {
         break;
 
     case 2:
-        if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0) {
             break;
         }
         design_result_ = design_it();
@@ -2431,11 +2431,11 @@ void DesignWin::on_button_clicked(int button_id) {
         break;
 
     case 3: {
-        if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0) {
             break;
         }
         int answer;
-        if (Players[factionID_].rule_flags & 0x80) {
+        if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
             answer = popp("RETIREALL", "alunit_sm.pcx", 0);
         } else {
             answer = popp("RETIREALL", "unit_sm.pcx", 0);
@@ -2449,7 +2449,7 @@ void DesignWin::on_button_clicked(int button_id) {
                 for (int slot = 0; slot < MaxVehProtoFactionNum; ++slot) {
                     VehPrototypes[slot].obsolete_factions &= ~(1 << faction);
                     VehPrototypes[faction * MaxVehProtoFactionNum + slot].flags
-                        &= ~1;
+                        &= ~PROTO_ACTIVE;
                 }
                 clear_bunglist(faction);
             }
@@ -2463,7 +2463,7 @@ void DesignWin::on_button_clicked(int button_id) {
     case 0: {
         parse_says(0, VehPrototypes[protoID_].veh_name, -1, -1);
         int answer;
-        if (Players[factionID_].rule_flags & 0x80) {
+        if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
             if (PlayersData[factionID_].proto_id_active[protoID_]) {
                 parse_num(0, PlayersData[factionID_].proto_id_active[protoID_]);
                 answer = popp("RETIRETYPE", "alunit_sm.pcx", pop_wait);
@@ -2542,7 +2542,7 @@ void DesignWin::on_button_clicked(int button_id) {
             if (id == protoID_) {
                 continue;
             }
-            if (!(VehPrototypes[id].flags & 1)) {
+            if (!(VehPrototypes[id].flags & PROTO_ACTIVE)) {
                 continue;
             }
             if (VehPrototypes[id].obsolete_factions & (1 << factionID_)) {
@@ -2553,7 +2553,7 @@ void DesignWin::on_button_clicked(int button_id) {
                 continue;
             }
             if ((VehPrototypes[id].ability_flags
-                 ^ VehPrototypes[protoID_].ability_flags) & 0x8000) {
+                 ^ VehPrototypes[protoID_].ability_flags) & ABL_ARTILLERY) {
                 continue;
             }
             if (VehPrototypes[id].plan != VehPrototypes[protoID_].plan
@@ -2590,8 +2590,8 @@ void DesignWin::on_button_clicked(int button_id) {
             ::says(VehPrototypes[id].veh_name);
             ::says("|");
             say_stats_3(id);
-            if (!(VehPrototypes[id].flags & 4)
-                && (VehPrototypes[protoID_].flags & 4)) {
+            if (!(VehPrototypes[id].flags & PROTO_TYPED_COMPLETE)
+                && (VehPrototypes[protoID_].flags & PROTO_TYPED_COMPLETE)) {
                 ::says(" *");
             }
             popup.item(StringTemp, id);
@@ -2604,7 +2604,7 @@ void DesignWin::on_button_clicked(int button_id) {
             // each NOUPGRADE pair (0x683788-0x6837D8): a popp arm the compiler
             // folded away. Its real condition is unknown; any test VC6 proves
             // false here (match_count is 0) folds the same way.
-            if (Players[factionID_].rule_flags & 0x80) {
+            if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
                 if (match_count) {
                     popp("BADUPGRADE", "alunit_sm.pcx", pop_wait);
                 } else {
@@ -2637,7 +2637,7 @@ void DesignWin::on_button_clicked(int button_id) {
             center_stack(protoID_, 1);
             redraw();
         }
-        if (Players[factionID_].rule_flags & 0x80) {
+        if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
             if (selected) {
                 popp("YESUPGRADE", "alunit_sm.pcx", pop_wait);
             }
@@ -2697,7 +2697,7 @@ void DesignWin::on_button_clicked(int button_id) {
         if (AutoDesignOverride > 1) {
             SoundFX.play(0x2B);
         } else {
-            if (Players[factionID_].rule_flags & 0x80) {
+            if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
                 popp("NOPRESET", "alunit_sm.pcx", pop_wait);
             } else {
                 popp("NOPRESET", "unit_sm.pcx", pop_wait);
@@ -2943,7 +2943,7 @@ void DesignWin::check_abil() {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00439d30.cpp", "src/veh.h:RulesAbility and abil_index", "src/faction.h:Player faction bonus members", "src/game.h:GamePreferences", "src/alpha.h:Rules.tech_two_spec_abilities", "src/console.h:ConsoleGlobal.faction_id_"], "reason": "Suggest a valid researched ability through the real design selection and faction bonus records, retaining the original seed's anomalous bonus scan as a restoration obligation."}
 void DesignWin::suggest_abil(int ability) {
     check_abil();
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x4000) == 0) return;
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_AUTO_DESIGN_VEH) == 0) return;
     if (!has_tech(Ability[abil_index(ability)].preq_tech,
                   factionID_)) {
         return;
@@ -3050,9 +3050,9 @@ void DesignWin::select_chassis() {
     }
 
     if (Chassis[next_chassis].triad != previous_kind) {
-        if (Chassis[next_chassis].triad != 0) {
+        if (Chassis[next_chassis].triad != TRIAD_LAND) {
             suggest_abil(2);
-            if (Chassis[protoChassisType_].triad == 2) {
+            if (Chassis[protoChassisType_].triad == TRIAD_AIR) {
                 if (Weapon[protoWeaponType_].mode == 0x0b) {
                     protoWeaponType_ = 0;
                 }
@@ -3105,7 +3105,7 @@ void DesignWin::select_weapon() {
     const int previous_weapon = protoWeaponType_;
     protoWeaponType_ = selected_weapon;
 
-    if (Chassis[protoChassisType_].triad == 2) {
+    if (Chassis[protoChassisType_].triad == TRIAD_AIR) {
         if (Weapon[selected_weapon].mode == 0x0b) {
             protoWeaponType_ = previous_weapon;
         }
@@ -3425,7 +3425,7 @@ void DesignWin::select_special(int which) {
             }
         } else if (ability->flags & 0x400) {
             // Cost scales with the triad: one more on land.
-            if (Chassis[protoChassisType_].triad == 0) {
+            if (Chassis[protoChassisType_].triad == TRIAD_LAND) {
                 say_num(ability->cost_factor + 1);
             } else {
                 say_num(ability->cost_factor);
@@ -3508,7 +3508,7 @@ void DesignWin::select_name() {
     if (strlen(name) == 0) {
         name_proto(name, protoID_, factionID_, protoChassisType_, protoWeaponType_,
                    protoArmorType_, protoAbilityFlags_, protoReactorType_);
-        VehPrototypes[protoID_].flags &= ~2;
+        VehPrototypes[protoID_].flags &= ~PROTO_CUSTOM_NAME_SET;
     }
     name[31] = 0;
     // The original prompt token at 0x006838F4 is DESIGNNAME.
@@ -3518,11 +3518,11 @@ void DesignWin::select_name() {
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             clear(prototype_name_);
-            VehPrototypes[protoID_].flags &= ~2;
+            VehPrototypes[protoID_].flags &= ~PROTO_CUSTOM_NAME_SET;
         } else if (strcmp(name, ParseStrBuffer[0].str) != 0) {
             strncpy(prototype_name_, ParseStrBuffer[0].str, sizeof(prototype_name_));
             prototype_name_[31] = 0;
-            VehPrototypes[protoID_].flags |= 2;
+            VehPrototypes[protoID_].flags |= PROTO_CUSTOM_NAME_SET;
         }
         draw_vehicle(0);
         on_update();
@@ -4109,7 +4109,7 @@ void DesignWin::on_status(int mode) {
             ++button;
             --count;
         } while (count != 0);
-        if ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0) {
             flatButtons_[2].show(0);
             flatButtons_[3].show(0);
         } else {
@@ -4586,8 +4586,8 @@ void DesignWin::draw_stack() {
             // registers (0x0043DC3B onward) by one.
             const int stats_proto_id = Vehs[unit_id].proto_id;
             say_stats_3(stats_proto_id);
-            if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
+                && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                 ::space();
                 paren_on();
                 say_num(proto_id);
@@ -4762,14 +4762,14 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
     // Original E496 reads the FIRST argument as the prototype index; the
     // retained seed reversed the formals and also used byte-array flags
     // with half the real VehPrototype stride. The image uses 0x34 throughout.
-    if (proto_id < 0 || !(VehPrototypes[proto_id].flags & 1) ||
+    if (proto_id < 0 || !(VehPrototypes[proto_id].flags & PROTO_ACTIVE) ||
         (proto_id < 64 &&
          (get_proto_offense_rating(proto_id) < 0 ||
           proto_id == 15))) {
         proto_sort_2(factionID_);
         int row = 0;
         while (row < ProtoSortCount &&
-               (VehPrototypes[ProtoSortIds[row]].flags & 1)) ++row;
+               (VehPrototypes[ProtoSortIds[row]].flags & PROTO_ACTIVE)) ++row;
         if (row == ProtoSortCount) {
             protoID_ = factionID_ << 6;
         } else {
@@ -4780,7 +4780,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
     }
     proto_id = protoID_;
     protoReactorType_ = best_reactor(factionID_);
-    if (VehPrototypes[proto_id].flags & 1) {
+    if (VehPrototypes[proto_id].flags & PROTO_ACTIVE) {
         VehPrototypes[proto_id].flags &= ~0x80;
         protoChassisType_ = VehPrototypes[proto_id].chassis_id;
         protoWeaponType_ = VehPrototypes[proto_id].weapon_id;
@@ -4799,7 +4799,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
                 }
             }
         }
-        if ((VehPrototypes[proto_id].flags & 2) && proto_id >= 64) {
+        if ((VehPrototypes[proto_id].flags & PROTO_CUSTOM_NAME_SET) && proto_id >= 64) {
             strcpy(prototype_name_, VehPrototypes[proto_id].veh_name);
             char generated_name[80];
             name_proto(generated_name, proto_id, factionID_, protoChassisType_,
@@ -4807,12 +4807,12 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
                        protoReactorType_);
             if (strcmp(prototype_name_, generated_name) == 0) {
                 strcpy(prototype_name_, "");
-                VehPrototypes[proto_id].flags &= ~2;
+                VehPrototypes[proto_id].flags &= ~PROTO_CUSTOM_NAME_SET;
             }
             field_14210_ = 0;
             return;
         }
-        VehPrototypes[proto_id].flags &= ~2;
+        VehPrototypes[proto_id].flags &= ~PROTO_CUSTOM_NAME_SET;
         strcpy(prototype_name_, "");
         field_14210_ = 0;
         return;
@@ -4826,7 +4826,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
         for (protoChassisType_ = 0; protoChassisType_ < 9;
              ++protoChassisType_) {
             if (has_tech(Chassis[protoChassisType_].preq_tech, factionID_) &&
-                Chassis[protoChassisType_].triad == 0 &&
+                Chassis[protoChassisType_].triad == TRIAD_LAND &&
                 Chassis[protoChassisType_].speed >= rating) {
                 rating = Chassis[protoChassisType_].speed;
                 best = protoChassisType_;

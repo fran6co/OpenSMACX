@@ -483,7 +483,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     }
 
     for (int proto_id = 0; proto_id < MaxVehProtoFactionNum; ++proto_id) {
-        if ((VehPrototypes[proto_id].flags & 1u) != 0 && VehPrototypes[proto_id].preq_tech == tech) {
+        if ((VehPrototypes[proto_id].flags & PROTO_ACTIVE) != 0 && VehPrototypes[proto_id].preq_tech == tech) {
             clear();
             // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59493 0x00484C60
             says("{");
@@ -679,12 +679,12 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
     faction_id_ = faction;
 
     // One flag first marks automated research, then counts the candidates.
-    int flag = (GameDataStateStorage.fields_.game_rules_ & 0x200u) && count <= 0;
+    int flag = (GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) && count <= 0;
     if (flag) {
         if (faction == ConsoleGlobal.faction_id_ && IsMultiplayerNet == 0 &&
             (((PlayersData[faction].tech_ranking >> 1) % 5) == 1 ||
              GameDataStateStorage.fields_.turn_current_num_ <= 11) && TechAchievedGate == 0) {
-            if ((GameDataStateStorage.fields_.game_preferences_ & 0x20u) != 0 && tut_check2(1))
+            if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) != 0 && tut_check2(1))
                 popt(TutorialPopupCaption, "TECHNOLOGY", -1, 0, 0);
             ConsoleGlobal.set_ai(faction);
         }
@@ -696,7 +696,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         count < 0) {
         return tech_ai(faction);
     }
-    if ((GameDataStateStorage.fields_.game_preferences_ & 0x20u) != 0 && TechAchievedGate == 0 &&
+    if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) != 0 && TechAchievedGate == 0 &&
         flag == 0 && faction == ConsoleGlobal.faction_id_ && tut_check2(1)) {
         popt(TutorialPopupCaption, "TECHNOLOGY", -1, 0, 0);
     }
@@ -794,7 +794,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     }
                 }
                 for (i = 0; i < MaxVehProtoFactionNum; ++i) {
-                    if ((VehPrototypes[i].flags & 1u) != 0 &&
+                    if ((VehPrototypes[i].flags & PROTO_ACTIVE) != 0 &&
                         VehPrototypes[i].preq_tech == tech_id) {
                         if (noted != 0) {
                             says("+");

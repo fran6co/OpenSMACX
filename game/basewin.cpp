@@ -286,7 +286,7 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
     }
     random.reseed(timeGetTime());
     int i;
-    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
+    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & RFLAG_ALIEN)) {
         for (i = 0; i < talents; i++) {
             AlienPopSmallCursorSymbols[0].draw(this, x, y);
             x += spacing;
@@ -625,7 +625,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                         if (VehPrototypes[proto].category != category
                             || (VehPrototypes[proto].obsolete_factions & (1 << faction))) {
                             for (int k = 0; k < 64; ++k) {
-                                if ((VehPrototypes[faction * 64 + k].flags & 1)
+                                if ((VehPrototypes[faction * 64 + k].flags & PROTO_ACTIVE)
                                     && !(VehPrototypes[faction * 64 + k].obsolete_factions & (1 << faction))
                                     && VehPrototypes[faction * 64 + k].category == category)
                                     entry = faction * 64 + k;
@@ -658,7 +658,7 @@ void BaseWin::farm_click(int x, int y, int) {
     else if (previous == 0) return;
     if (position < 0 || NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     log_say("Farm Click", BaseCurrent->name_string, position, 0, 0);
-    if (BaseCurrent->governor & 0x40u) BaseCurrent->governor &= ~0x40u;
+    if (BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS) BaseCurrent->governor &= ~GOV_MANAGES_CITIZENS_SPECS;
     // The unchanged exit (recompute, unlock) is written out at all five
     // rejections, as the Mac build (2000-05-03) shows; the first is the else
     // arm after the specialist loop (Mac lays it there). The image jumps to
@@ -708,7 +708,7 @@ void BaseWin::farm_click(int x, int y, int) {
             if (BaseCurrent->specialist_total == 0) {
                 int fight, growth, tech, wealth, power;
                 if (is_human(faction)
-                    && (BaseCurrent->governor & 0x80000000u)) {
+                    && (BaseCurrent->governor & GOV_ACTIVE)) {
                     growth = (BaseCurrent->governor >> 24) & 1;
                     tech = (BaseCurrent->governor >> 25) & 1;
                     wealth = (BaseCurrent->governor >> 26) & 1;
@@ -897,9 +897,9 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) return;
     if (IsMultiplayerNet && (NetDaemonNet.lock_held_
         || NetDaemonNet.automated_lock_active_ || ConsoleControlTurnActive)) return;
-    if (!right && (GameDataStateStorage.fields_.game_more_preferences_ & 0x40000u)) {
+    if (!right && (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_CLICK_VEH_CANCELS_ORDERS)) {
         if (IsMultiplayerNet && veh_selectable(vehicle_id)
-            && Vehs[vehicle_id].order == 0
+            && Vehs[vehicle_id].order == ORDER_NONE
             && !(Vehs[vehicle_id].state & 0x8004200u)) {
             ConsoleGlobal.selected_vehicle_ = vehicle_id;
             ConsoleGlobal.set_move(1);
@@ -928,13 +928,13 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     else if (ReportWinGlobal.is_visible()) ReportWinGlobal.client_to_screen(&x, &y);
     if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) return;
     menu.init(0);
-    if (Vehs[vehicle_id].order != 0 || (Vehs[vehicle_id].state & 0x4200u)
-        || (Vehs[vehicle_id].state & 0x1000200u) == 0x1000200u
+    if (Vehs[vehicle_id].order != ORDER_NONE || (Vehs[vehicle_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
+        || (Vehs[vehicle_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)
         || ((Vehs[vehicle_id].state & 0x2000200u) == 0x2000200u
             && Vehs[vehicle_id].patrol_current_point < Vehs[vehicle_id].waypoint_count))
         menu.add_item(1, StringTable.get(Labels.strings_ptr[731]));
     menu.add_item(2, StringTable.get(Labels.strings_ptr[598]));
-    if (GameDataStateStorage.fields_.game_state_ & 0x40u) menu.add_item(90, StringTable.get(Labels.strings_ptr[895]));
+    if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) menu.add_item(90, StringTable.get(Labels.strings_ptr[895]));
     menu.add_separator(99);
     menu.add_item(10, StringTable.get(Labels.strings_ptr[732]));
     menu.add_item(11, StringTable.get(Labels.strings_ptr[733]));
@@ -950,7 +950,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         && (Vehs[vehicle_id].x != BaseCurrent->x || Vehs[vehicle_id].y != BaseCurrent->y)) {
         if (region_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y)
                 == region_at(BaseCurrent->x, BaseCurrent->y)
-            || get_triad(vehicle_id) != 0) {
+            || get_triad(vehicle_id) != TRIAD_LAND) {
             menu.add_separator(99);
             menu.add_item(30, StringTable.get(Labels.strings_ptr[737]));
         }
@@ -1069,7 +1069,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
         parse_says(0, BaseCurrent->name_string, -1, -1);
         parse_say(1, Facility[facility].name, -1, -1);
         int selection;
-        if (Players[faction].rule_flags & 0x80) {
+        if (Players[faction].rule_flags & RFLAG_ALIEN) {
             selection = popp("FACMENU", "alfacblt_sm.pcx", 0);
         } else {
             selection = popp("FACMENU", "facblt_sm.pcx", 0);
@@ -1088,7 +1088,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 return;
             }
             if (!has_fac_built(facility)) {
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("DONTHAVEFAC", "alfacblt_sm.pcx", 0);
                     return;
                 }
@@ -1101,7 +1101,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
             }
             if ((BaseCurrent->state & BSTATE_FACILITY_SCRAPPED) && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 parse_says(0, BaseCurrent->name_string, -1, -1);
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("ONERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
@@ -1109,7 +1109,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 return;
             }
             if (facility == 1) {
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("HQRECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
@@ -1117,7 +1117,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 return;
             }
             if (facility == 26 && is_ocean(BaseCurrent->x, BaseCurrent->y)) {
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("PRESSURERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
@@ -1140,7 +1140,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
             }
             if (free_facility) {
                 parse_say(1, Facility[facility].name, -1, -1);
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("FREERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
@@ -1176,7 +1176,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                     proceeds = 0;
                     says("0");
                 }
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     if (!popp(StringTemp, "alfacblt_sm.pcx", 0)) {
                         BaseComputedID = -1;
                         base_compute(0);
@@ -1304,15 +1304,15 @@ void BaseWin::draw_supported(int update_mode) {
         // from the veh_draw push on (0x40CD4B), which leaves edi to faction.
         int icon_x = x;
         int support, total = 0, convoy_yield; // native yield only read in convoy arm
-        if (Vehs[vehicle_id].state & 0x10u) {
+        if (Vehs[vehicle_id].state & VSTATE_REQUIRES_SUPPORT) {
             const int level = PlayersData[faction].soc_effect_pending.values_[SocialEffect::SUPPORT];
-            support = has_abil(Vehs[vehicle_id].proto_id, 0x10000)
+            support = has_abil(Vehs[vehicle_id].proto_id, ABL_CLEAN_REACTOR)
                 ? 0 : (level <= -4 ? 2 : 1);  // Mac 0x7309C ternary; code-identical
             total = support;
         } else {
             support = 0;
         }
-        if (Vehs[vehicle_id].state & 0x600000u) {
+        if (Vehs[vehicle_id].state & (VSTATE_PACIFISM_DRONE | VSTATE_PACIFISM_FREE_SKIP)) {
             // RESOLVED (w2n r127): icon_x = x before the totals is the esi piece below.
             // PARKED (w2b r43): the image homes has_fac's base id across bitmask's call
             // ([ebp-0x40] store/reload) and the convoy's y for the resource_yield push
@@ -1324,10 +1324,10 @@ void BaseWin::draw_supported(int update_mode) {
             // b100 (#9a) keep pieces, and the veh_draw push (b52) and the has_fac /
             // convoy blocks go to memory. The image's esi piece runs from the push
             // to the latch's `add esi` (0x40CF5E); icon_x#4b holds esi at b76/b92/b95.
-            const int facility = has_fac_built(35);
+            const int facility = has_fac_built(FAC_BROOD_PIT);
             total += (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE] + 2 * facility <= -5) ? 2 : 1;
         }
-        if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 10 && Vehs[vehicle_id].order == 3) {
+        if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_SUPPLY_CONVOY && Vehs[vehicle_id].order == ORDER_CONVOY) {
             // A supply convoy on a base square: the image inlines base_who and
             // keeps its signed owner < 8 and >= 0 tests (0x0040CEDA..0x0040CEEE).
             if (base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) >= 0) { convoy_yield = 1; ++total; }
@@ -1338,16 +1338,16 @@ void BaseWin::draw_supported(int update_mode) {
             }
         }
         if (total != 0) {
-            if (Vehs[vehicle_id].state & 0x400000u) {
+            if (Vehs[vehicle_id].state & VSTATE_PACIFISM_FREE_SKIP) {
                 UiPeaceSignIcons[0].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
-            } else if (Vehs[vehicle_id].state & 0x200000u) {
+            } else if (Vehs[vehicle_id].state & VSTATE_PACIFISM_DRONE) {
                 // The original recomputes this live helper and police value
                 // on every iteration, including the terminating test; the Mac
                 // twin (0x73224..0x732B8) spells the bound as the same 2 : 1
                 // ternary as the support total above (code-identical here).
                 for (int i = 0; i < ((PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                         + 2 * has_fac_built(35) <= -5) ? 2 : 1); ++i) {
+                         + 2 * has_fac_built(FAC_BROOD_PIT) <= -5) ? 2 : 1); ++i) {
                     UiPeaceSignIcons[1].draw(&MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
                 }
@@ -1358,7 +1358,7 @@ void BaseWin::draw_supported(int update_mode) {
                 TerIconSprites[5].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
             }
-            if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 10 && Vehs[vehicle_id].order == 3) {
+            if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_SUPPLY_CONVOY && Vehs[vehicle_id].order == ORDER_CONVOY) {
                 if (base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) >= 0) {
                     TerIconSprites[1 + 4 * Vehs[vehicle_id].order_auto_type].draw(
                         &MainInterfaceGlobal, icon_x, icon_y);
@@ -1476,19 +1476,19 @@ void BaseWin::draw_flash(int redraw_mode) {
     paren_off();
     y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, rect_width(&area));
     if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
-        || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 11
+        || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
             && morale_veh(vehicle_id, 1, 0) > 1)) {
         clear();
         say_morale(vehicle_id, 0);
         if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
-            && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, rect_width(&area));
         } else {
             y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
         }
     }
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-        || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         clear();
         // 0x0040D885: `movsx eax, word; test eax, eax` - the home base is tested and indexed as an int.
         // 0x0040D885: `movsx eax, word; test eax, eax` - the home base is tested and indexed as an int.
@@ -1589,8 +1589,8 @@ void BaseWin::draw_flash(int redraw_mode) {
     }
     MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-        || (GameDataStateStorage.fields_.game_state_ & 0x80)
-        || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
+        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+        || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, DTREATY_PACT)) {
         clear();
         say_orders(vehicle_id);
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, rect_width(&area));
@@ -2099,32 +2099,32 @@ draw_map:
         const int text_top = rect1_.top + 2;
         set_font(font, 0, 0, 0);
         clear();
-        if (BaseCurrent->event & 0x200) {
+        if (BaseCurrent->event & BEVENT_BUMPER) {
             say_label(760);
             say_colon();
             say_label(758);
             set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
-        } else if (BaseCurrent->event & 0x400) {
+        } else if (BaseCurrent->event & BEVENT_FAMINE) {
             say_label(761);
             say_colon();
             say_label(759);
             set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
-        } else if (BaseCurrent->event & 0x800) {
+        } else if (BaseCurrent->event & BEVENT_INDUSTRY) {
             say_label(762);
             say_colon();
             say_label(758);
             set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
-        } else if (BaseCurrent->event & 0x1000) {
+        } else if (BaseCurrent->event & BEVENT_BUST) {
             say_label(763);
             say_colon();
             say_label(759);
             set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
-        } else if (BaseCurrent->event & 0x2000) {
+        } else if (BaseCurrent->event & BEVENT_HEAT_WAVE) {
             say_label(764);
             say_colon();
             say_label(758);
             set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
-        } else if (BaseCurrent->event & 0x4000) {
+        } else if (BaseCurrent->event & BEVENT_CLOUD_COVER) {
             say_label(765);
             say_colon();
             say_label(759);
@@ -2202,7 +2202,7 @@ void BaseWin::draw_facilities(int update_mode) {
             set_text_color(TextColourTable[124], TextColourTable[125], 1, 1);
         } else set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
         says(table_text(Facility[facility].name));
-        if (facility == 8 && (BaseCurrent->state & 0x400u)) {
+        if (facility == 8 && (BaseCurrent->state & BSTATE_ARTIFACT_LINKED)) {
             space(); paren_on();
             say_label(232); paren_off();
         }
@@ -2315,8 +2315,8 @@ void BaseWin::draw_garrison(int update_mode) {
             clear();
             const int proto = Vehs[vehicle].proto_id;
             say_stats_3(proto);
-            if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
+                && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                 space();
                 paren_on();
                 say_num(vehicle);
@@ -3499,7 +3499,7 @@ void BaseWin::draw_pop(int update_mode) {
     int i;
     int mood;
     int specialist;
-    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
+    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & RFLAG_ALIEN)) {
         for (i = 0; i < BaseCurrent->population_size; i++) {
             if (i < BaseCurrent->population_size - BaseCurrent->specialist_total) {
                 mood = 0;
@@ -3947,7 +3947,7 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
     focus();
     const int faction = BaseCurrent->faction_id_current;
     if (faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !has_treaty(ConsoleGlobal.faction_id_, faction, 1)
+        && !has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT)
         && type != 6) return;
     if (is_double) return;
     if (press_spot_type_ == 0 && type == 1) {
@@ -4024,7 +4024,7 @@ void BaseWin::click(int x, int y, int right, int is_double) {
             return;
         }
         if (in_box(x, y, &commerce_outer_rect_)) {
-            if (Players[Bases[focusedBaseID_].faction_id_current].rule_flags & 0x80) {
+            if (Players[Bases[focusedBaseID_].faction_id_current].rule_flags & RFLAG_ALIEN) {
                 bubble_me_elmo2(StringTable.get(Labels.strings_ptr[1124]), x, y);
                 return;
             }
@@ -4075,7 +4075,7 @@ void BaseWin::click(int x, int y, int right, int is_double) {
     focus();
     const int faction = BaseCurrent->faction_id_current;
     if (faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !has_treaty(ConsoleGlobal.faction_id_, faction, 1)
+        && !has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT)
         && type != 6) return;
     if (is_double) return;
     switch (type) {
@@ -4217,7 +4217,7 @@ void BaseWin::production(int queue_slot, int from_network) {
 
     focus();
     if (Bases[focusedBaseID_].faction_id_current != ConsoleGlobal.faction_id_
-        && (GameDataStateStorage.fields_.game_state_ & 0x80u) == 0)
+        && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0)
         return;
 
     const int saved_queue_size = BaseCurrent->queue_size;
@@ -4227,7 +4227,7 @@ void BaseWin::production(int queue_slot, int from_network) {
     const int old_queue_id = BaseCurrent->queue_production_id[queue_slot];
     displayed_production_id_ = BaseCurrent->production_id_last;
     const int faction = BaseCurrent->faction_id_current;
-    if (queue_slot == 0) BaseCurrent->state &= ~0x00800000u;
+    if (queue_slot == 0) BaseCurrent->state &= ~BSTATE_PRODUCTION_DONE;
 
     if (from_network == 0 && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1))
         return;
@@ -4424,7 +4424,7 @@ setup:
             draw_radius(BaseCurrent->x, BaseCurrent->y, 2, 2);
             if (BaseCurrent->queue_production_id[0] <= -0x46
                 || (BaseCurrent->queue_production_id[0] > 0x40
-                    && !(VehPrototypes[BaseCurrent->queue_production_id[0]].flags & 4))) {
+                    && !(VehPrototypes[BaseCurrent->queue_production_id[0]].flags & PROTO_TYPED_COMPLETE))) {
                 for (int veh_id = veh_at(BaseCurrent->x, BaseCurrent->y); veh_id >= 0;
                      veh_id = veh_down(veh_id)) {
                     if (Vehs[veh_id].faction_id == BaseCurrent->faction_id_current) {
@@ -4510,7 +4510,7 @@ void BaseWin::hurry() {
     Popup popup;
     focus();
     if (Bases[focusedBaseID_].faction_id_current != ConsoleGlobal.faction_id_
-        && (GameDataStateStorage.fields_.game_state_ & 0x80u) == 0) return;
+        && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) return;
 
     faction_id = BaseCurrent->faction_id_current;
     int production_id = BaseCurrent->queue_production_id[0];
@@ -4541,7 +4541,7 @@ void BaseWin::hurry() {
     parse_num(0, cost);
     parse_num(1, PlayersData[faction_id].energy_reserves - PlayersData[faction_id].hurry_cost_total);
     popup.start("HURRY");
-    if ((BaseCurrent->state & 2u) != 0
+    if ((BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE) != 0
         && (BaseCurrent->queue_production_id[0] >= 0 || BaseCurrent->queue_production_id[0] <= -0x41)) {
         popup.start("HURRYDRONE", 0x80);
         popup.set_wave(0x1C);
@@ -4567,7 +4567,7 @@ void BaseWin::hurry() {
         if (lock_held) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
     }
-    if ((BaseCurrent->state & 0x40000000u) != 0) {
+    if ((BaseCurrent->state & BSTATE_PRODUCTION_HURRIED) != 0) {
         X_pop("PARTIALONCE", 0);
         if (lock_held) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -4583,7 +4583,7 @@ void BaseWin::hurry() {
         mineral_cost = (mineral_cost - BaseCurrent->minerals_accumulated) * payment / cost
             + BaseCurrent->minerals_accumulated;
         cost = payment;
-        BaseCurrent->state |= 0x40000000u;
+        BaseCurrent->state |= BSTATE_PRODUCTION_HURRIED;
     }
     if (IsMultiplayerNet && ConsoleControlTurnActive) {
         PlayersData[faction_id].hurry_cost_total += cost;
@@ -4612,55 +4612,55 @@ int BaseWin::governor(int settings_only) {
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return 1;
     const int faction = BaseCurrent->faction_id_current;
     PopupWriteCheckState = 0;
-    popup_set_write_check_bit(0, BaseCurrent->governor & 0x80000000u);
-    popup_set_write_check_bit(1, BaseCurrent->governor & 0x200000u);
-    popup_set_write_check_bit(2, BaseCurrent->governor & 0x80u);
-    popup_set_write_check_bit(3, BaseCurrent->governor & 0x40u);
-    popup_set_write_check_bit(4, BaseCurrent->governor & 0x1u);
-    popup_set_write_check_bit(5, BaseCurrent->governor & 0x400000u);
-    popup_set_write_check_bit(6, BaseCurrent->governor & 0x200u);
-    popup_set_write_check_bit(7, BaseCurrent->governor & 0x400u);
-    popup_set_write_check_bit(8, BaseCurrent->governor & 0x800u);
-    popup_set_write_check_bit(9, BaseCurrent->governor & 0x1000u);
-    popup_set_write_check_bit(10, BaseCurrent->governor & 0x2000u);
-    popup_set_write_check_bit(11, BaseCurrent->governor & 0x80000u);
-    popup_set_write_check_bit(12, BaseCurrent->governor & 0x800000u);
-    popup_set_write_check_bit(13, BaseCurrent->governor & 0x100000u);
-    popup_set_write_check_bit(14, BaseCurrent->governor & 0x8000u);
-    popup_set_write_check_bit(15, BaseCurrent->governor & 0x20000u);
-    popup_set_write_check_bit(16, BaseCurrent->governor & 0x10000u);
-    popup_set_write_check_bit(17, BaseCurrent->governor & 0x40000u);
-    popup_set_write_check_bit(18, BaseCurrent->governor & 0x20u);
+    popup_set_write_check_bit(0, BaseCurrent->governor & GOV_ACTIVE);
+    popup_set_write_check_bit(1, BaseCurrent->governor & GOV_MULTI_PRIORITIES);
+    popup_set_write_check_bit(2, BaseCurrent->governor & GOV_NEW_VEH_FULLY_AUTO);
+    popup_set_write_check_bit(3, BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS);
+    popup_set_write_check_bit(4, BaseCurrent->governor & GOV_MANAGES_PRODUCTION);
+    popup_set_write_check_bit(5, BaseCurrent->governor & GOV_MAY_PROD_EXPLR_VEH);
+    popup_set_write_check_bit(6, BaseCurrent->governor & GOV_MAY_PROD_LAND_COMBAT);
+    popup_set_write_check_bit(7, BaseCurrent->governor & GOV_MAY_PROD_NAVAL_COMBAT);
+    popup_set_write_check_bit(8, BaseCurrent->governor & GOV_MAY_PROD_AIR_COMBAT);
+    popup_set_write_check_bit(9, BaseCurrent->governor & GOV_MAY_PROD_LAND_DEFENS);
+    popup_set_write_check_bit(10, BaseCurrent->governor & GOV_MAY_PROD_AIR_DEFENS);
+    popup_set_write_check_bit(11, BaseCurrent->governor & GOV_MAY_PROD_PROTOTYPE);
+    popup_set_write_check_bit(12, BaseCurrent->governor & GOV_MAY_PROD_TRANSPORT);
+    popup_set_write_check_bit(13, BaseCurrent->governor & GOV_MAY_PROD_PROBES);
+    popup_set_write_check_bit(14, BaseCurrent->governor & GOV_MAY_PROD_TERRAFORMS);
+    popup_set_write_check_bit(15, BaseCurrent->governor & GOV_MAY_PROD_COLONY_POD);
+    popup_set_write_check_bit(16, BaseCurrent->governor & GOV_MAY_PROD_FACILITIES);
+    popup_set_write_check_bit(17, BaseCurrent->governor & GOV_MAY_PROD_SP);
+    popup_set_write_check_bit(18, BaseCurrent->governor & GOV_MAY_HURRY_PRODUCTION);
     parse_says(0, BaseCurrent->name_string, -1, -1);
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return 1;
     if (X_pop("GOVOPTIONS", 0x41, NULL) < 0) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return 1;
     }
-    BaseCurrent->governor &= 0x0F000000u;
-    if (popup_get_check_bit(0)) BaseCurrent->governor |= 0x80000000u;
-    if (popup_get_check_bit(1)) BaseCurrent->governor |= 0x200000u;
-    if (popup_get_check_bit(2)) BaseCurrent->governor |= 0x80u;
-    if (popup_get_check_bit(3)) BaseCurrent->governor |= 0x40u;
-    if (popup_get_check_bit(4)) BaseCurrent->governor |= 0x1u;
-    if (popup_get_check_bit(5)) BaseCurrent->governor |= 0x400000u;
-    if (popup_get_check_bit(6)) BaseCurrent->governor |= 0x200u;
-    if (popup_get_check_bit(7)) BaseCurrent->governor |= 0x400u;
-    if (popup_get_check_bit(8)) BaseCurrent->governor |= 0x800u;
-    if (popup_get_check_bit(9)) BaseCurrent->governor |= 0x1000u;
-    if (popup_get_check_bit(10)) BaseCurrent->governor |= 0x2000u;
-    if (popup_get_check_bit(11)) BaseCurrent->governor |= 0x80000u;
-    if (popup_get_check_bit(12)) BaseCurrent->governor |= 0x800000u;
-    if (popup_get_check_bit(13)) BaseCurrent->governor |= 0x100000u;
-    if (popup_get_check_bit(14)) BaseCurrent->governor |= 0x8000u;
-    if (popup_get_check_bit(15)) BaseCurrent->governor |= 0x20000u;
-    if (popup_get_check_bit(16)) BaseCurrent->governor |= 0x10000u;
-    if (popup_get_check_bit(17)) BaseCurrent->governor |= 0x40000u;
-    if (popup_get_check_bit(18)) BaseCurrent->governor |= 0x20u;
+    BaseCurrent->governor &= GOV_PRIORITY_EXPLORE | GOV_PRIORITY_DISCOVER | GOV_PRIORITY_BUILD | GOV_PRIORITY_CONQUER;
+    if (popup_get_check_bit(0)) BaseCurrent->governor |= GOV_ACTIVE;
+    if (popup_get_check_bit(1)) BaseCurrent->governor |= GOV_MULTI_PRIORITIES;
+    if (popup_get_check_bit(2)) BaseCurrent->governor |= GOV_NEW_VEH_FULLY_AUTO;
+    if (popup_get_check_bit(3)) BaseCurrent->governor |= GOV_MANAGES_CITIZENS_SPECS;
+    if (popup_get_check_bit(4)) BaseCurrent->governor |= GOV_MANAGES_PRODUCTION;
+    if (popup_get_check_bit(5)) BaseCurrent->governor |= GOV_MAY_PROD_EXPLR_VEH;
+    if (popup_get_check_bit(6)) BaseCurrent->governor |= GOV_MAY_PROD_LAND_COMBAT;
+    if (popup_get_check_bit(7)) BaseCurrent->governor |= GOV_MAY_PROD_NAVAL_COMBAT;
+    if (popup_get_check_bit(8)) BaseCurrent->governor |= GOV_MAY_PROD_AIR_COMBAT;
+    if (popup_get_check_bit(9)) BaseCurrent->governor |= GOV_MAY_PROD_LAND_DEFENS;
+    if (popup_get_check_bit(10)) BaseCurrent->governor |= GOV_MAY_PROD_AIR_DEFENS;
+    if (popup_get_check_bit(11)) BaseCurrent->governor |= GOV_MAY_PROD_PROTOTYPE;
+    if (popup_get_check_bit(12)) BaseCurrent->governor |= GOV_MAY_PROD_TRANSPORT;
+    if (popup_get_check_bit(13)) BaseCurrent->governor |= GOV_MAY_PROD_PROBES;
+    if (popup_get_check_bit(14)) BaseCurrent->governor |= GOV_MAY_PROD_TERRAFORMS;
+    if (popup_get_check_bit(15)) BaseCurrent->governor |= GOV_MAY_PROD_COLONY_POD;
+    if (popup_get_check_bit(16)) BaseCurrent->governor |= GOV_MAY_PROD_FACILITIES;
+    if (popup_get_check_bit(17)) BaseCurrent->governor |= GOV_MAY_PROD_SP;
+    if (popup_get_check_bit(18)) BaseCurrent->governor |= GOV_MAY_HURRY_PRODUCTION;
     PlayersData[faction].base_governor_adv = BaseCurrent->governor;
     if (!settings_only) {
         gov_activate();
-        if (!(BaseCurrent->governor & 0x80000000u) || !(BaseCurrent->governor & 1))
+        if (!(BaseCurrent->governor & GOV_ACTIVE) || !(BaseCurrent->governor & GOV_MANAGES_PRODUCTION))
             draw_radius(BaseCurrent->x, BaseCurrent->y, 2, 2);
     }
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -4763,7 +4763,7 @@ void BaseWin::rename() {
             const unsigned int treaty = PlayersData[BaseCurrent->faction_id_former]
                 .diplo_treaties[ConsoleGlobal.faction_id_];
             if ((treaty & 7) && (treaty & 0x20) && random(0, 2) == 0)
-                set_treaty(BaseCurrent->faction_id_former, ConsoleGlobal.faction_id_, 0x400, 1);
+                set_treaty(BaseCurrent->faction_id_former, ConsoleGlobal.faction_id_, DTREATY_SHALL_BETRAY, 1);
         }
     }
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -4901,8 +4901,8 @@ void BaseWin::zoom(int base_id, int wait) {
         TutorialWindow.base_rect(&rect8_, &x, &y);
         TutorialWindow.tut_win(MapWinTable[0], "BASECONTROL", x, y, NULL, 0x100,
                                -1, -1);
-    } else if ((BaseCurrent->state & 2u) != 0 && tut_check2(0x10) != 0
-        && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
+    } else if ((BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE) != 0 && tut_check2(0x10) != 0
+        && (BaseCurrent->governor & (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) != (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) {
         TutorialWindow.set_tour_stage(6);
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.base_rect(&rect8_, &x, &y);
@@ -4910,7 +4910,7 @@ void BaseWin::zoom(int base_id, int wait) {
                                -1, -1);
     } else if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0 && tut_check2(0x20) != 0
         && BaseCurrent->specialist_total != 0
-        && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
+        && (BaseCurrent->governor & (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) != (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) {
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.do_base(&rect1_, "LOWNUTRIENT", 0);
     } else {
@@ -4944,7 +4944,7 @@ void BaseWin::zoom(int base_id, int wait) {
 
         if (!tutorial_popup_opened
             && BaseCurrent->inefficiency[RSC_ENERGY] > BaseCurrent->surplus[RSC_ENERGY]
-            && (BaseCurrent->governor & 0x80000000u) == 0) {
+            && (BaseCurrent->governor & GOV_ACTIVE) == 0) {
             bool has_headquarters = false;
             for (int index = 0;
                  index < GameDataStateStorage.fields_.base_current_count_;
@@ -5267,7 +5267,7 @@ void BaseWin::on_mouse_move(int x, int y) {
             cursor = 1;
         }
     }
-    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
+    if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & RFLAG_ALIEN)) {
         if (cursor >= 4) {
             set_cursor(&MapAlienSpecialistSmallCursorGraphics[cursor - 4], 7, 9);
             MainInterfaceGlobal.set_cursor(&MapAlienSpecialistSmallCursorGraphics[cursor - 4], 7, 9);
@@ -5358,7 +5358,7 @@ void BaseWin::staple_the_bastards() {
     const int faction = BaseCurrent->faction_id_current;
     parse_says(0, BaseCurrent->name_string, -1, -1);
     const int police = PlayersData[faction].soc_effect_active.values_[SocialEffect::POLICE]
-        + has_fac_built(0x23) * 2;
+        + has_fac_built(FAC_BROOD_PIT) * 2;
     // Each original popup arm reads the rule flag and script after the
     // preceding service calls, including the final multiplayer lock.
     if (police < 0) {
@@ -5617,7 +5617,7 @@ void BaseWin::base_editor() {
     menu.add_separator(99);
     // 0x41C906..0x41C937: each arm pushes its own Labels slot and jumps into
     // the other's get/add_item tail (VC6 tail-merges the two calls).
-    if (BaseCurrent->event & 0x8000)
+    if (BaseCurrent->event & BEVENT_OBJECTIVE)
         menu.add_item(8, StringTable.get(Labels.strings_ptr[897]));
     else
         menu.add_item(8, StringTable.get(Labels.strings_ptr[896]));
@@ -5791,7 +5791,7 @@ void BaseWin::on_button_clicked(int button_id) {
     case 8:
         if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return;
-        if (BaseCurrent->governor & 0x80000000u) {
+        if (BaseCurrent->governor & GOV_ACTIVE) {
             BaseCurrent->governor &= 0x7FFFFFFFu;
             redraw();
             MainInterfaceGlobal.redraw();
@@ -5901,21 +5901,21 @@ void BaseWin::on_status(int mode) {
         WorldClimateWorldWin.hide_all();
         on_redraw();
         for (int i = 0; i < 22; ++i) {
-            if (i == 16 && (Players[Bases[focusedBaseID_].faction_id_current].rule_flags & 0x80)) {
+            if (i == 16 && (Players[Bases[focusedBaseID_].faction_id_current].rule_flags & RFLAG_ALIEN)) {
                 flatButton_.show(4);
-            } else if (i != 21 || (GameDataStateStorage.fields_.game_state_ & 0x40)) {
+            } else if (i != 21 || (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)) {
                 flatButtons_[i].show(4);
             }
         }
         MainInterfaceGlobal.update(0);
         drag_state_ = -1;
-        if ((GameDataStateStorage.fields_.game_preferences_ & 0x400) && !BaseWindowWave.is_playing())
+        if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) && !BaseWindowWave.is_playing())
             BaseWindowWave.play();
         ambience(0xCD);
         do_all_draws();
         slide_show(this, 0);
         Win::show(3);
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x400) BaseWindowWave.fade();
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) BaseWindowWave.fade();
     } else {
         for (int j = 0; j < 22; ++j) {
             if (j == 16) flatButton_.hide();
@@ -6280,7 +6280,7 @@ void BaseWin::on_iface_mouse_move(int mouse_x, int mouse_y) {
         }
         // The image keeps two cursor tails (0x41E38B specialists, 0x41E3B8
         // citizens); identically spelled calls are cross-jumped into one.
-        if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
+        if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & RFLAG_ALIEN)) {
             if (cursor >= 4) {
                 set_cursor(&MapAlienSpecialistBigCursorPictures[cursor - 4], 19, 24);
                 MainInterfaceGlobal.set_cursor(&MapAlienSpecialistBigCursorPictures[cursor - 4], 19, 24);

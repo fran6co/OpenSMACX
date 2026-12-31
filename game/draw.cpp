@@ -154,7 +154,7 @@ int __cdecl pick_top_veh(int veh_id) {
                 if (VehDrawSuppressedVehicle == -1 || index != VehDrawSuppressedVehicle) {
                     if (index == ConsoleGlobal.selected_vehicle_
                         && Vehs[index].faction_id == faction
-                        && (Vehs[index].state & 0x4200) == 0
+                        && (Vehs[index].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) == 0
                         && ConsoleGlobal.cursor_active_ != 0
                         && ConsoleGlobal.field_23BE4_ != 0) {
                         return index;
@@ -209,8 +209,8 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
 
     if ((zoom < -8 || (flags & 0x100)) && !(flags & 8) && !(flags & 0x800)) {
         if (faction != ConsoleGlobal.faction_id_
-            && VehPrototypes[Vehs[veh_id].proto_id].plan == 11
-            && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+            && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             return 0;
         }
         if (flags & 0x400) {
@@ -321,7 +321,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
     if ((!((flags & 0x40) || (flags & 0x400)) || no_sprite) && (faction == ConsoleGlobal.faction_id_
-        || VehPrototypes[Vehs[veh_id].proto_id].plan != 11
+        || VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE
         // WORKAROUND(type): the image tests the byte (`test byte [..],0x80`, 0x5599D7) but its IL has
         // no +0x80 constant here. A `& 0x80` joins the const-128 web of L415's test, which then hoists a
         // load into the L330 block (join hoist, BACKEND 101.10), and ConsoleGlobal.faction_id_ outranks
@@ -383,17 +383,17 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             // clears. Preserve its unchecked four-byte scratch, not a safe prefix
             // copy; malformed-label effects on adjacent native storage are unproved.
             strcpy(label, StringTable.get(Order[order].letter));
-            if (Vehs[veh_id].state & 0x4000) {
+            if (Vehs[veh_id].state & VSTATE_EXPLORE) {
                 strcpy(label, "/");
             }
-            if ((Vehs[veh_id].state & 0x1000200) == 0x1000200) {
+            if ((Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) {
                 strcpy(label, "P");
             }
-            if (Vehs[veh_id].state & 0x200) {
+            if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
                 if (Vehs[veh_id].order_auto_type == 11) {
                     strcpy(label, "*");
                 }
-                if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 10) {
+                if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 10) {
                     strcpy(label, "B");
                 }
             }
@@ -404,17 +404,17 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             label[1] = 0;
             if (faction != ConsoleGlobal.faction_id_
                 || !is_human(faction)) {
-                if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
+                if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_
                         & (1 << ConsoleGlobal.faction_id_))) {
                     label[0] = '-';
                 } else {
-                    if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                        && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
+                        && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                         label[0] = Vehs[veh_id].move_to_ai_type;
                     }
-                    if (label[0] != '-' && (Vehs[veh_id].state & 0x40000)) {
-                        if (Vehs[veh_id].state & 0x20000) {
+                    if (label[0] != '-' && (Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
+                        if (Vehs[veh_id].state & VSTATE_MARAUDER) {
                             buffer->set_text_color(0xF8, -1, 1, 1);
                         } else {
                             buffer->set_text_color(0xFB, -1, 1, 1);
@@ -427,13 +427,13 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             }
 
             if (faction == ConsoleGlobal.faction_id_) {
-                if (Vehs[veh_id].state & 0x200) {
+                if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
                     buffer->set_text_color(InfoFactionShadowColors[faction], -1, 1, 1);
                     if (label[0] == '-') {
                         label[0] = 'a';
                     }
-                    if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-                        && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
+                        && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                         label[0] = Vehs[veh_id].move_to_ai_type;
                     }
                 }
@@ -540,9 +540,9 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         draw_tile(tile_x, tile_y, 0);
         draw_tile(next_x, next_y, 0);
         int delay = IsMultiplayerNet ? 10 : 16;
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1)
+        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA)
             delay = delay * 2 / 3;
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2)
+        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR)
             delay /= 3;
         int move_frames = FastUnitAnim < 0 ? 9 : (FastUnitAnim == 0 ? 6 : 3);
         if (IsMultiplayerNet) {
@@ -775,7 +775,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         int hidden = veh_who(x, y) >= 0;
         if (!hidden) {
             int visible =
-                has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1)
+                has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, DTREATY_PACT)
                 || spying(Bases[base_id].faction_id_current)
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                 || (PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED)

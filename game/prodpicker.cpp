@@ -377,7 +377,7 @@ void ProdPicker::calculate() {
         int flags = 0;
         clear(name);
         says(name, VehPrototypes[id].veh_name);
-        if (GameDataStateStorage.fields_.game_state_ & 0x80) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
             paren_on(name);
             say_num(name, PlayersData[picker_faction_].proto_id_active[id]);
             says(name, "/");
@@ -414,7 +414,7 @@ void ProdPicker::calculate() {
             }
             say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
                 / BaseCurrent->surplus[RSC_MINERALS], 0, 999999));
-            if (cost != proto_cost && VehPrototypes[id].plan != 8) {
+            if (cost != proto_cost && VehPrototypes[id].plan != PLAN_COLONIZATION) {
                 paren_on(stats);
                 say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
                     / BaseCurrent->surplus[RSC_MINERALS], 0, 999999));
@@ -527,7 +527,7 @@ void ProdPicker::calculate() {
 // ORIGINAL: 0x00493AF0 ?edbc_unit@ProdPicker@@QAEHH@Z 0x00493AF0-0x00493B4A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2a0f5dd:src/unrecovered/00493af0.cpp", "source:src/veh.h:VehPrototype"], "reason": "Recover prototype category selection through the source-owned prototype array and its named plan/flags members."}
 int ProdPicker::edbc_unit(int prototype_id) {
-    if (prototype_id >= 0x40 && (VehPrototypes[prototype_id].flags & 4) == 0)
+    if (prototype_id >= 0x40 && (VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE) == 0)
         return 1;
     switch (VehPrototypes[prototype_id].plan) {
     case 3: case 7: case 8:
@@ -1099,9 +1099,9 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             button_count_ = 4;
             if (!((1 << factionId)
                     & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                || (GameDataStateStorage.fields_.game_state_ & 0x40
-                    && BaseCurrent->governor & 0x80000000U
-                    && BaseCurrent->governor & 1U)) {
+                || (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR
+                    && BaseCurrent->governor & GOV_ACTIVE
+                    && BaseCurrent->governor & GOV_MANAGES_PRODUCTION)) {
                 // Mac: an increment of the 4 just stored (`lwz; addi 1; stw`).
                 button_count_++;
             }
@@ -1155,9 +1155,9 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         } else {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                     & (1 << BaseCurrent->faction_id_current))
-                || (BaseCurrent->governor & 1U
-                    && BaseCurrent->governor & 0x80000000U
-                    && GameDataStateStorage.fields_.game_state_ & 0x40)) {
+                || (BaseCurrent->governor & GOV_MANAGES_PRODUCTION
+                    && BaseCurrent->governor & GOV_ACTIVE
+                    && GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)) {
                 clear();
                 says(label_text(317));
                 CharUpperA(StringTemp);

@@ -215,7 +215,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         return 0;
     }
     if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO ||
-        Vehs[veh_id].order == ORDER_MOVE || (Vehs[veh_id].state & 0x4000u) != 0) {
+        Vehs[veh_id].order == ORDER_MOVE || (Vehs[veh_id].state & VSTATE_EXPLORE) != 0) {
         return 0;
     }
     if (Vehs[veh_id].order == ORDER_MOVE_TO
@@ -226,7 +226,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
 
     const int base_owner = Bases[base_id].faction_id_current;
     if (owner != base_owner &&
-        !has_treaty(owner, base_owner, 1)) {
+        !has_treaty(owner, base_owner, DTREATY_PACT)) {
         return 0;
     }
 
@@ -252,7 +252,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
     // literals (0x68FC34/0x68FC44 al_col_sm.pcx, 0x68FC54/0x68FC64
     // colfoun_sm.pcx) and two get_pcx_dimensions/init call pairs.
     int picture_width, picture_height;
-    if (Players[owner].rule_flags & 0x80u) {
+    if (Players[owner].rule_flags & RFLAG_ALIEN) {
         LOAD_POPUP_PICTURE(popup, "al_col_sm.pcx", picture_width, picture_height);
     } else {
         LOAD_POPUP_PICTURE(popup, "colfoun_sm.pcx", picture_width, picture_height);
@@ -280,7 +280,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
     production = Bases[base_id].queue_production_id[0];
     if (production >= 0) {
         queued_cost = veh_cost(production, base_id, 0) * cost_factor(owner, 1, -1);
-        if (production >= 64 && (VehPrototypes[production].flags & 4u) == 0) {
+        if (production >= 64 && (VehPrototypes[production].flags & PROTO_TYPED_COMPLETE) == 0) {
             parse_says(0, VehPrototypes[production].veh_name, -1, -1);
             supply_production_item(popup);
             ++item_count;
@@ -479,7 +479,7 @@ resume_move:
 
         // 594a5f: alien artifact entering a friendly base.
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-            && !(Vehs[veh_id].flags & 0x20)
+            && !(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)
             && (NetDaemonNet.action_mode_ & 1)) {
             Vehs[veh_id].terraforming_turns = 0;
             // 0x594AB7 reads the current base owner again after the order checks.
@@ -538,7 +538,7 @@ resume_move:
                     text = text_get();
                     if (Bases[base_id].queue_production_id[0] >= 0
                         && Bases[base_id].queue_production_id[0] >= 64
-                        && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
+                        && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & PROTO_TYPED_COMPLETE)) {
                         StringTemp[0] = 0;
                         parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
                         parse_string(text, StringTemp);
@@ -599,13 +599,13 @@ resume_move:
             goto finish_arrival;
         }
 
-        Vehs[veh_id].state |= 4;
+        Vehs[veh_id].state |= VSTATE_FOUGHT_THIS_TURN;
         do {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
                 && owner >= 0 && faction != owner) {
                 if (NetDaemonNet.action_mode_ & 1) {
                     Vehs[veh_id].flags &= ~VFLAG_PROBE_PACT_OPERATIONS;
-                    if (has_treaty(faction, owner, 1) && !automated
+                    if (has_treaty(faction, owner, DTREATY_PACT) && !automated
                         && faction == ConsoleGlobal.faction_id_) {
                         if (base_id >= 0) {
                             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -625,7 +625,7 @@ resume_move:
                 if (base_id >= 0) {
                     if ((target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
                             && (is_human(faction)
-                                || !has_treaty(faction, owner, 1)
+                                || !has_treaty(faction, owner, DTREATY_PACT)
                                 || (Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
                                     && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y))) {
                         if (owner == ConsoleGlobal.faction_id_) {
@@ -646,7 +646,7 @@ resume_move:
                         }
                         goto done;
                     }
-                } else if (!has_treaty(faction, owner, 1)
+                } else if (!has_treaty(faction, owner, DTREATY_PACT)
                         && (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))) {
                     probed = 1;
                     if (probe(veh_id, -1, target_veh, 1) && IsMultiplayerNet
@@ -736,7 +736,7 @@ resume_move:
                 goto done;
             SoundFX.play(13);
             if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet
-                    && ((GameDataStateStorage.fields_.game_preferences_ & 0x20) != 0
+                    && ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) != 0
                         || (PlayersData[faction].diff_level <= 1
                             && (++tutorial_notice_count & 3) == 1))) {
 
@@ -760,7 +760,7 @@ resume_move:
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
                 if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
-                        && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
+                        && !has_treaty(faction, Vehs[neighbor].faction_id, DTREATY_PACT)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
                     zoc_seen = 1;
@@ -801,7 +801,7 @@ resume_move:
                  && has_project(SP_XENOEMPATYH_DOME, faction))
             && src_ocean == dest_ocean
             && !goody_at(dest_x, dest_y)
-            && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
+            && !(GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE)) {
             base_find(dest_x, dest_y);
             if (BaseFindDist > 1) {
                 chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
@@ -846,7 +846,7 @@ resume_move:
                         Vehs[veh_id].order = ORDER_NONE;
                         spot_stack(target_veh, faction);
                         draw_tile(dest_x, dest_y, 2);
-                        bit_set(dest_x, dest_y, 0x100000, 1);
+                        bit_set(dest_x, dest_y, BIT_SUPPLY_REMOVE, 1);
                         if (faction == ConsoleGlobal.faction_id_) {
                             SoundFX.play(13);
                             parse_says(0, get_adjective(owner), -1, -1);
@@ -866,7 +866,7 @@ check_combat:
         if (target_veh >= 0
                 && ((Vehs[target_veh].flags & VFLAG_INVISIBLE)
                     || (faction != owner
-                        && (!has_treaty(faction, owner, 1)
+                        && (!has_treaty(faction, owner, DTREATY_PACT)
                             || (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
                                 && (Vehs[veh_id].flags & VFLAG_PROBE_PACT_OPERATIONS)))))) {
             if (probed)
@@ -882,7 +882,7 @@ check_combat:
                     NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
                 }
             } else if ((Vehs[target_veh].faction_id != faction
-                 || (Vehs[target_veh].flags & 0x440) == 0x440)
+                 || (Vehs[target_veh].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) == (VFLAG_LURKER | VFLAG_INVISIBLE))
                 && !(faction_bit & Vehs[target_veh].visibility)
                 && is_human(faction)
                 && base_id < 0
@@ -944,8 +944,8 @@ check_combat:
                         if (VehPrototypes[Vehs[target_veh].proto_id].plan == PLAN_INFO_WARFARE
                                 && stack_check(target_veh, 1, -1, -1, -1) == 1
                                 && !IsMultiplayerNet
-                                && has_treaty(faction, owner, 6)
-                                && !has_treaty(faction, owner, 1)) {
+                                && has_treaty(faction, owner, DTREATY_TREATY | DTREATY_TRUCE)
+                                && !has_treaty(faction, owner, DTREATY_PACT)) {
                             int picked;
                             // 5958ab: capturing an enemy probe team.
                             int found_base = base_find(dest_x, dest_y);
@@ -1075,7 +1075,7 @@ check_combat:
                                                 Vehs[v].home_base_id = -1;
                                             veh_skip(v);
                                         }
-                                        bit_set(dest_x, dest_y, 0x100000, 1);
+                                        bit_set(dest_x, dest_y, BIT_SUPPLY_REMOVE, 1);
                                         owner_set(dest_x, dest_y, faction);
                                         if (faction == ConsoleGlobal.faction_id_)
                                             draw_tile_fixup(dest_x, dest_y, 1, 2);
@@ -1302,8 +1302,8 @@ check_terrain:
                                 && !Vehs[veh_id].order
                                 && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
                                 && (NetDaemonNet.action_mode_ & 1)
-                                && !(Vehs[veh_id].state & 0x200)
-                                && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x80)) {
+                                && !(Vehs[veh_id].state & VSTATE_AUTOMATED)
+                                && !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_QUICK_MOVE_ALL_VEH)) {
                             ConsoleGlobal.focus(src_x, src_y, ConsoleGlobal.faction_id_);
                             stack_veh(veh_id, 1);
                             veh_scoot(veh_id, src_x, src_y, direction + 8, 0);
@@ -1373,8 +1373,8 @@ check_terrain:
                 if (is_ocean(src_x, src_y) && !is_ocean(src_x, src_y) && triad == TRIAD_LAND)
                     veh_skip(veh_id);
                 if (base_id >= 0 && owner != faction
-                        && !has_treaty(faction, owner, 1)) {
-                    if (has_treaty(owner, faction, 7)
+                        && !has_treaty(faction, owner, DTREATY_PACT)) {
+                    if (has_treaty(owner, faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
                             && owner == ConsoleGlobal.faction_id_) {
                         // get_title / get_name / get_noun, expanded
                         parse_says(0, get_title(faction), -1, -1);
@@ -1393,11 +1393,11 @@ check_terrain:
                 // 597cce
                 spotted = (faction == ConsoleGlobal.faction_id_
                            || (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_
-                               && (Vehs[veh_id].flags & 0x440) != 0x440)
+                               && (Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE))
                            || (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_))
-                           || (GameDataStateStorage.fields_.game_state_ & 0x80)) ? 1 : 0;
+                           || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) ? 1 : 0;
                 // 597d18
-                if (((GameDataStateStorage.fields_.game_state_ & 0x80)
+                if (((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                         || is_known(dest_x, dest_y, ConsoleGlobal.faction_id_))
                         && !spotted) {
                     for (int i = 0; !spotted && i < 21; i++) {
@@ -1422,13 +1422,13 @@ check_terrain:
                 // 597f26: decide whether to animate the move.
                 if (spotted) {
                     animate = (faction == ConsoleGlobal.faction_id_
-                           || ((GameDataStateStorage.fields_.game_preferences_ & 4)
-                               && !has_treaty(ConsoleGlobal.faction_id_, faction, 1))
-                           || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
-                               && has_treaty(ConsoleGlobal.faction_id_, faction, 1))
+                           || ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH)
+                               && !has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT))
+                           || ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH)
+                               && has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT))
                            || (base_id >= 0
                                && faction != Bases[base_id].faction_id_current
-                               && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
+                               && !has_treaty(faction, Bases[base_id].faction_id_current, DTREATY_PACT)));
                     shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
                     if (shift_down) {
                         animate = 0;
@@ -1440,8 +1440,8 @@ check_terrain:
                                 || (mover_state & VSTATE_AUTOMATED)
                                 || Vehs[veh_id].order == ORDER_MOVE_TO))
                             || shift_down
-                            || (GameDataStateStorage.fields_.game_more_preferences_ & 0x80)
-                            || ((GameDataStateStorage.fields_.game_more_preferences_ & 0x40)
+                            || (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_QUICK_MOVE_ALL_VEH)
+                            || ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_QUICK_MOVE_VEH_ORDERS)
                                 && (faction == ConsoleGlobal.faction_id_
                                     ? (((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
                                        || (mover_state & VSTATE_AUTOMATED)
@@ -1461,7 +1461,7 @@ check_terrain:
                 // else arm then jumps straight to 5980a8 and sits after 598148.
                 if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
                         && (animate
-                            || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
+                            || !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_NO_CENTER_VEH_ORDERS))) {
                     ConsoleGlobal.focus(src_x, src_y, faction);
                 }
             }
@@ -1503,7 +1503,7 @@ check_terrain:
                     && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
                 territory = whose_territory(faction, dest_x, dest_y, NULL, 0);
                 if (territory >= 0 && territory != faction
-                        && !has_treaty(faction, territory, 1)) {
+                        && !has_treaty(faction, territory, DTREATY_PACT)) {
                     veh_skip(veh_id);
                     if (faction == ConsoleGlobal.faction_id_) {
                         NetMsgPrimary.pop("BUNKERCAPTURED", 5000, 0, 0);
@@ -1599,7 +1599,7 @@ check_terrain:
             stack_put(veh_id, dest_x, dest_y);
             if (base_id >= 0) {
                 if (faction != owner
-                        && !has_treaty(faction, owner, 1)) {
+                        && !has_treaty(faction, owner, DTREATY_PACT)) {
                     if (ExpansionEnabled
                             && Vehs[veh_id].proto_id != 16
                             && Vehs[veh_id].proto_id != 17
@@ -1628,9 +1628,9 @@ check_terrain:
                             if (can_arty(Vehs[v].proto_id, 1)
                                     && get_triad(v) == TRIAD_LAND
                                     && Vehs[v].faction_id != faction
-                                    && has_treaty(faction, Vehs[v].faction_id, 0x10)
+                                    && has_treaty(faction, Vehs[v].faction_id, DTREATY_VENDETTA)
                                     && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
-                                         && (Vehs[veh_id].flags & 0x440) != 0x440)
+                                         && (Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE))
                                         || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
                                 artillery_count++;
                                 territory = Vehs[v].faction_id;
@@ -1665,7 +1665,7 @@ check_terrain:
             }
             // 598a84
             if (faction == ConsoleGlobal.faction_id_
-                    && (GameDataStateStorage.fields_.game_preferences_ & 0x80000000)
+                    && (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND)
                     && get_triad(veh_id) == TRIAD_SEA
                     && veh_cargo(veh_id)
                     && dest_ocean
@@ -1755,9 +1755,9 @@ finish_arrival:
                     if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
                         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                 || (faction == ConsoleGlobal.faction_id_
-                                    && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                    && ((GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG)
                                         || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
-                                    && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                    && (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL)
                                     && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
                                         || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
                             action_home(veh_id, 1);
@@ -1780,9 +1780,9 @@ finish_arrival:
                                             >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
                                         && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                             || (faction == ConsoleGlobal.faction_id_
-                                                && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                                && ((GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG)
                                                     || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
-                                                && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                                && (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL)
                                                 && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
                                                     || Vehs[veh_id].patrol_current_point
                                                        >= Vehs[veh_id].waypoint_count)
@@ -1798,7 +1798,7 @@ finish_arrival:
             if ((bit_at(dest_x, dest_y) & BIT_MONOLITH) && triad != TRIAD_AIR
                     && (direction >= 0
                         || (get_offense_rating(veh_id)
-                            && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & 0x100))))
+                            && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED))))
                     && !fought_battle)
                 monolith(veh_id);
             if (goody && triad != TRIAD_AIR && faction && goody_box(veh_id, goody))
@@ -1820,7 +1820,7 @@ finish_arrival:
                     if (stack_id >= 0
                             && Vehs[stack_id].faction_id != faction
                             && Vehs[stack_id].faction_id
-                            && !has_treaty(faction, Vehs[stack_id].faction_id, 1)
+                            && !has_treaty(faction, Vehs[stack_id].faction_id, DTREATY_PACT)
                             // VC6 calls the right operand first (0x5994F5 the
                             // artifact count, then the stack count; cmp eax, ebx; jg).
                             && stack_check(stack_id, 1, -1, -1, -1)
@@ -1933,7 +1933,7 @@ finish_arrival:
                     && (Vehs[veh_id].order == ORDER_MOVE_TO
                         || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))) {
                 Vehs[veh_id].move_stall_count++;
-                if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
+                if ((Vehs[veh_id].state & VSTATE_HAS_FACING) && direction == (Vehs[veh_id].facing ^ 4))
                     Vehs[veh_id].move_stall_count += 8;
                 if (Vehs[veh_id].move_stall_count >= 0x20) {
                     parse_veh_name(0, veh_id);
@@ -1946,9 +1946,9 @@ finish_arrival:
             }
             if (direction >= 0 && direction < 8) {
                 Vehs[veh_id].facing = direction;
-                Vehs[veh_id].state |= 0x10000;
+                Vehs[veh_id].state |= VSTATE_HAS_FACING;
             } else {
-                Vehs[veh_id].state &= ~0x10000;
+                Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
             }
             // falls into done (L_599b1a)
     }
@@ -1973,10 +1973,10 @@ done:
             NetDaemonNet.await_synch();
         }
     } else if ((NetDaemonNet.action_mode_ & 2) != 0) {
-        if (direction >= 0 && direction < 8 && (Vehs[veh_id].state & 8) != 0 &&
+        if (direction >= 0 && direction < 8 && (Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD) != 0 &&
                 Vehs[veh_id].x == dest_x && Vehs[veh_id].y == dest_y &&
                 !zoc_veh(dest_x, dest_y, faction))
-            Vehs[veh_id].state &= ~8U;
+            Vehs[veh_id].state &= ~VSTATE_ATTACKED_IN_FIELD;
         if (IsMultiplayerNet && !ConsoleControlTurnActive &&
                 Vehs[veh_id].order == ORDER_MOVE_TO &&
                 Vehs[veh_id].x == Vehs[veh_id].waypoint_x[0] &&

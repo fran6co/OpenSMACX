@@ -1284,7 +1284,7 @@ void PrefWin::display(int page) {
   show(3);
   set_def_focus(preference_window());
   set_modal(0, pop_wait, NULL);
-  if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000)
+  if (~GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK)
     DialogStyleDefaults[17] |= 4u;
   else
     DialogStyleDefaults[17] &= ~4u;
@@ -2033,8 +2033,8 @@ void PrefWin::change_volume_button_state(int button_id) {
         volumeVoiceToggle_.toggled_ = 0;
         volumeSFXToggle_.toggled_ = 0;
         WaveOutput.disable();
-        GameDataStateStorage.fields_.game_preferences_ &= ~0xC00u;
-        GameDataStateStorage.fields_.game_more_preferences_ &= ~0x4000u;
+        GameDataStateStorage.fields_.game_preferences_ &= ~(PREF_AV_SOUND_EFFECTS | PREF_AV_BACKGROUND_MUSIC);
+        GameDataStateStorage.fields_.game_more_preferences_ &= ~MPREF_AV_VOICEOVER_TECH_FAC;
       } else {
         volumeMainToggle_.toggled_ = 1;
         volumeMusicToggle_.toggled_ = 1;

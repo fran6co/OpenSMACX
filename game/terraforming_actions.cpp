@@ -221,7 +221,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
             if (treaties & 2) {
                 double_cross(faction_id, faction_id_target, -1);
             } else {
-                treaty_on(faction_id, faction_id_target, 0x10);
+                treaty_on(faction_id, faction_id_target, DTREATY_VENDETTA);
             }
         }
     }
@@ -235,8 +235,8 @@ int __cdecl action_build(int veh_id, char *base_name) {
         if (home_base_id >= 0) {
             Bases[base_id].governor = Bases[home_base_id].governor;
         }
-        if (Vehs[veh_id].state & 0x200) {
-            Bases[base_id].governor |= 0x80000000;
+        if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
+            Bases[base_id].governor |= GOV_ACTIVE;
         }
     }
     PlayersData[faction_id].last_turn_new_base = GameDataStateStorage.fields_.turn_current_num_;
@@ -510,7 +510,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         site_radius(x, y, 0);
         break;
     case TERRA_AQUIFER:
-        bit_set(x, y, 0x100, 1);
+        bit_set(x, y, BIT_RIVERBED, 1);
         world_climate();
         draw_map(1);
         break;
@@ -575,9 +575,9 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         if (TerraformAffectedFaction >= 0
             && !is_human(TerraformAffectedFaction)
             && faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_
-            && !has_treaty(faction, TerraformAffectedFaction, 0x11)) {
-            if (has_treaty(TerraformAffectedFaction, faction, 0x20)) {
-                set_treaty(TerraformAffectedFaction, faction, 0x400, 1);
+            && !has_treaty(faction, TerraformAffectedFaction, DTREATY_PACT | DTREATY_VENDETTA)) {
+            if (has_treaty(TerraformAffectedFaction, faction, DTREATY_WANT_REVENGE)) {
+                set_treaty(TerraformAffectedFaction, faction, DTREATY_SHALL_BETRAY, 1);
             } else {
                 cause_friction(TerraformAffectedFaction, faction, 5);
             }
@@ -619,7 +619,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
 
     if (faction == ConsoleGlobal.faction_id_) {
         if (Vehs[veh_id].state & VSTATE_AUTOMATED
-            && GameDataStateStorage.fields_.game_preferences_ & 0x20 && !IsMultiplayerNet) {
+            && GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS && !IsMultiplayerNet) {
             const unsigned int bit = 1 << action;
             if (!(bit & GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean])) {
                 GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] |= bit;
@@ -1400,7 +1400,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if (cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y) > drop_range(faction_id)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             parse_num(0, Rules.max_airdrop_sans_orb_insert);
-            if (Players[faction_id].rule_flags & 0x80u) {
+            if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687E38 0x00687E47 $SG64739 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687E48 0x00687E52 $SG64740 0x004CC360
                 NetMsgPrimary.pop("DROPRANGE", "al_drop_sm.pcx");
@@ -1414,7 +1414,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     }
     if (is_ocean(x, y)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80u) {
+            if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687E70 0x00687E7F $SG64746 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687E80 0x00687E88 $SG64747 0x004CC360
                 NetMsgPrimary.pop("DROPSEA", "al_drop_sm.pcx");
@@ -1430,7 +1430,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if (owner >= 0 && owner != faction_id
         && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80u) {
+            if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687EA0 0x00687EAF $SG64754 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687EB0 0x00687EB9 $SG64755 0x004CC360
                 NetMsgPrimary.pop("DROPUNIT", "al_drop_sm.pcx");
@@ -1444,7 +1444,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     }
     if (!(Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) && zoc_move(x, y, faction_id)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80u) {
+            if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687ED8 0x00687EE7 $SG64761 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687EE8 0x00687EF3 $SG64762 0x004CC360
                 NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
@@ -1461,7 +1461,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
         if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-                if (Players[faction_id].rule_flags & 0x80u) {
+                if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687F10 0x00687F1F $SG64769 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F20 0x00687F2B $SG64770 0x004CC360
                     NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
@@ -1492,7 +1492,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
                         || stack_check(veh_at(x_radius, y_radius), 2, PLAN_AIR_SUPERIORITY, -1, -1))) {
                     if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
                         parse_says(0, Bases[mode].name_string, -1, -1);
-                        if (Players[faction_id].rule_flags & 0x80u) {
+                        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
 // RECOVERY_LITERAL: v1 0x00687F48 0x00687F55 $SG64786 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F58 0x00687F64 $SG64787 0x004CC360
                             NetMsgPrimary.pop("AIRDEFENSES", "alair_sm.pcx");
@@ -1511,7 +1511,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         int goody = goody_at(x, y);
         int is_seen = faction_id == ConsoleGlobal.faction_id_
             || anything_at(x, y) == ConsoleGlobal.faction_id_
-            || GameDataStateStorage.fields_.game_state_ & 0x80;
+            || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW;
         for (i = 0; !is_seen && i < 8; i++) {
             int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
             int y_radius = y + VehMoveDeltaY[i];
@@ -1523,8 +1523,8 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         int is_shown;
         if (is_seen && (faction_id == ConsoleGlobal.faction_id_
                 || (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT)
-                    ? GameDataStateStorage.fields_.game_preferences_ & 0x8000
-                    : GameDataStateStorage.fields_.game_preferences_ & 4))) {
+                    ? GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH
+                    : GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH))) {
             is_shown = true;
         } else {
             is_shown = false;
@@ -1627,7 +1627,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         if (goody) {
             goody_box(veh_id, goody);
         }
-        if (faction_id != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & 0x80)
+        if (faction_id != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             && is_seen && !ConsoleGlobal.vehicle_order_ui_state_ && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
             && !IsMultiplayerNet) {
             clock_wait(is_shown && !ConsoleGlobal.vehicle_order_ui_state_ ? 200 : 50);
@@ -1979,7 +1979,7 @@ void __cdecl action_patrol(int veh_id, int x, int y) {
         Vehs[veh_id].waypoint_count = count + 1;
         Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = Vehs[veh_id].x;
         Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = Vehs[veh_id].y;
-        Vehs[veh_id].state |= 0x1000200;
+        Vehs[veh_id].state |= VSTATE_AUTOMATED | VSTATE_PATROL;
         Vehs[veh_id].patrol_current_point = 0;
     }
 }
@@ -2224,7 +2224,7 @@ Return Value: n/a
 Status: Coverage transcription - unclaimed body
 */
 void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
-    bit_set(x_coord, y_coord, 0x20, 1);
+    bit_set(x_coord, y_coord, BIT_FUNGUS, 1);
     bit_set(x_coord, y_coord, 0x28805C, 0);
     bit_set(x_coord, y_coord, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);
 
@@ -2234,7 +2234,7 @@ void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
 
     const int faction = ConsoleGlobal.faction_id_;
     if (is_known(x_coord, y_coord, faction)
-        || GameDataStateStorage.fields_.game_state_ & 0x80) {
+        || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
         synch_bit(x_coord, y_coord, faction);
         draw_tile(x_coord, y_coord, 2);
     }
@@ -2476,9 +2476,9 @@ Status: MISMATCH.
 void __cdecl action_gate(int veh_id, int base_id) {
     const int gate_base = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
     if (gate_base >= 0) {
-        Bases[gate_base].state |= 0x20000000;
+        Bases[gate_base].state |= BSTATE_PSI_GATE_USED;
     }
-    Bases[base_id].state |= 0x20000000;
+    Bases[base_id].state |= BSTATE_PSI_GATE_USED;
 
     veh_put(veh_id, Bases[base_id].x, Bases[base_id].y);
 
@@ -2496,7 +2496,7 @@ void __cdecl action_gate(int veh_id, int base_id) {
 // ORIGINAL: 0x004CF480 ?action_sat_attack@@YAXHHHH@Z 0x004CF480-0x004CF73E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/004cf480.cpp", "image:0x004CF480-0x004CF73E complete instructions and outcome literals", "source:src/faction.h:PlayerData satellite array", "source:src/reportif.h", "source:src/maininterface.h"], "reason": "Recover orbital attack effects in the vehicle-action domain using real faction diplomacy, grammar, indexed satellite counters and report state. Original CRT randomness, parsing order, unchecked satellite indexing and popup outcomes are retained; existing popup and diplomacy seams remain separate obligations."}
 void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) {
-    if (!has_treaty(attacker, target, 0x10))
+    if (!has_treaty(attacker, target, DTREATY_VENDETTA))
         double_cross(attacker, target, -1);
 
     if (attacker == ConsoleGlobal.faction_id_ || target == ConsoleGlobal.faction_id_) {
@@ -2508,7 +2508,7 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         parse_says(4, get_name(target), -1, -1);
         parse_says(5, get_noun(target), -1, -1);
         if (type == 4) {
-            parse_say(6, Facility[41].name, -1, -1);
+            parse_say(6, Facility[FAC_GEOSYNC_SURVEY_POD].name, -1, -1);
         } else {
             parse_say(6, Facility[65 + type].name, -1, -1);
         }
@@ -2519,7 +2519,7 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
     // Original CRT rand, signed idiv remainder, exactly once after parsing.
     // No random() substitution, counter clamping or invalid-type filtering.
     if ((int)rnd(100, "SAT") < 50) {
-        if (type == 4) set_fac(41, base_id, 0);
+        if (type == 4) set_fac(FAC_GEOSYNC_SURVEY_POD, base_id, 0);
         else --PlayersData[target].satellites_[type];
         ++PlayersData[attacker].sat_odp_deployed;
         if (attacker == ConsoleGlobal.faction_id_)

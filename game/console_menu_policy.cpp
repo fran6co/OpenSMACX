@@ -334,7 +334,7 @@ int MainMenu::check(int veh_id) {
     int turns;
     int avail;
 
-    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x200000) {
+    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS) {
         show_menu_item(0, 0x52);
         hide_menu_item(0, 0x51);
     } else {
@@ -359,7 +359,7 @@ int MainMenu::check(int veh_id) {
             show_menu_item(0, 0x5A);
         }
     }
-    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x200000) {
+    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS) {
         show_menu_item(2, 0x205);
         show_menu_item(2, 0x206);
         show_menu_item(2, 0x207);
@@ -410,7 +410,7 @@ int MainMenu::check(int veh_id) {
         hide_menu_item(8, 0x808);
     }
 
-    if (!(GameDataStateStorage.fields_.game_state_ & 0xC0) &&
+    if (!(GameDataStateStorage.fields_.game_state_ & (STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW)) &&
         (GameDataStateStorage.fields_.net_turn_flags_ & 8)) {
         hide_menu_item(1, 0x105);
     } else {
@@ -709,7 +709,7 @@ int MainMenu::check(int veh_id) {
         }
     }
 
-    if (!(GameDataStateStorage.fields_.game_more_preferences_ & 0x200000)) {
+    if (!(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_DETAIL_MAIN_MENUS)) {
         hide_menu_item(2, 0x205);
         hide_menu_item(2, 0x206);
         hide_menu_item(2, 0x207);

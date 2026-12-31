@@ -1595,8 +1595,8 @@ void MainInterface::on_status(int active) {
     } else {
         flic2_.rewind();
         for (int button = 0; button < InterfaceButtonCount; ++button) {
-            if (button == 2 && !((GameDataStateStorage.fields_.game_state_ & 0x80)
-                    && (GameDataStateStorage.fields_.game_state_ & 0x40)))
+            if (button == 2 && !((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                    && (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)))
                 continue;
             if (button >= 8 && button <= 10) {
                 flat_button_[button].hide();

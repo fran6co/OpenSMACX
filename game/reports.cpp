@@ -757,8 +757,8 @@ void ReportWin::on_left_click(int x, int y) {
         case 2:
             if (selected == 0x29A) {
                 const int tech = PlayersData[ReportIfGlobal.report_faction_id_].tech_id_researching;
-                if (tech >= 0 && ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0
-                        || (GameDataStateStorage.fields_.game_rules_ & 0x200) == 0)) {
+                if (tech >= 0 && ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
+                        || (GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) == 0)) {
                     selected_tech_ = tech;
                     report_selection_ = tech;
                     reset();
@@ -770,7 +770,7 @@ void ReportWin::on_left_click(int x, int y) {
                 }
             }
             if (selected == 0x29A) {
-                if (GameDataStateStorage.fields_.game_rules_ & 0x200) {
+                if (GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) {
                     ConsoleGlobal.set_ai(ConsoleGlobal.faction_id_);
                 } else {
                     ConsoleGlobal.set_tech(ConsoleGlobal.faction_id_);
@@ -799,21 +799,21 @@ void ReportWin::on_left_click(int x, int y) {
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
-                            if ((BaseCurrent->governor & 0x80000000) && (BaseCurrent->governor & 0x8000000)) {
+                            if ((BaseCurrent->governor & GOV_ACTIVE) && (BaseCurrent->governor & GOV_PRIORITY_CONQUER)) {
                                 BaseCurrent->governor &= 0x7FFFFFFF;
                             } else {
                                 int category;
-                                if (BaseCurrent->governor & 0x1000000) category = 0;
-                                else if (BaseCurrent->governor & 0x2000000) category = 1;
-                                else if (BaseCurrent->governor & 0x4000000) category = 2;
+                                if (BaseCurrent->governor & GOV_PRIORITY_EXPLORE) category = 0;
+                                else if (BaseCurrent->governor & GOV_PRIORITY_DISCOVER) category = 1;
+                                else if (BaseCurrent->governor & GOV_PRIORITY_BUILD) category = 2;
                                 else category = 3;
-                                BaseCurrent->governor |= 0x80000000;
+                                BaseCurrent->governor |= GOV_ACTIVE;
                                 BaseCurrent->governor &= 0xF0FFFFFF;
                                 switch (category) {
-                                case 0: BaseCurrent->governor |= 0x2000000u; break;
-                                case 1: BaseCurrent->governor |= 0x4000000u; break;
-                                case 2: BaseCurrent->governor |= 0x8000000u; break;
-                                case 3: BaseCurrent->governor |= 0x1000000u; break;
+                                case 0: BaseCurrent->governor |= GOV_PRIORITY_DISCOVER; break;
+                                case 1: BaseCurrent->governor |= GOV_PRIORITY_BUILD; break;
+                                case 2: BaseCurrent->governor |= GOV_PRIORITY_CONQUER; break;
+                                case 3: BaseCurrent->governor |= GOV_PRIORITY_EXPLORE; break;
                                 }
                                 TutWinBaseWindow.gov_activate();
                             }
@@ -1125,8 +1125,8 @@ void ReportWin::on_right_click(int x, int y) {
         break;
     }
     case 6:
-        if ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0
-            && (GameDataStateStorage.fields_.game_state_ & 0x80) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0
+            && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) {
             sat_edit(ReportIfGlobal.report_faction_id_, payload, spot_id);
         }
         break;
@@ -1391,7 +1391,7 @@ void ReportWin::on_button_clicked(int id) {
                 DatalinkMain.exec(11, topic);
                 return;
             }
-            case 6: DatalinkMain.exec(14, Facility[65].preq_tech); return;
+            case 6: DatalinkMain.exec(14, Facility[FAC_SKY_HYDRO_LAB].preq_tech); return;
             case 7: DatalinkMain.exec(3, 7); return;
             case 8: DatalinkMain.exec(1, 4); return;
             case 0: DatalinkMain.exec(15, ReportIfGlobal.report_selection_); return;
@@ -1571,7 +1571,7 @@ void ReportWin::draw_labs() {
         // 0x498DA0: blind research hides the current technology unless the
         // game-state reveal bit is set. Literal order (0x686F70 before
         // 0x686F74 in the second test below) puts the visible arm first.
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
             || (GameDataStateStorage.fields_.game_rules_
                 & RULES_BLIND_RESEARCH) == 0) {
             // 0x498DFC..0x499079
@@ -1626,7 +1626,7 @@ void ReportWin::draw_labs() {
         }
 
         // 0x4990AF: the image re-reads both globals for a second test.
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
             || (GameDataStateStorage.fields_.game_rules_
                 & RULES_BLIND_RESEARCH) == 0) {
             // 0x499124..0x499175
@@ -2212,7 +2212,7 @@ void ReportWin::draw_labs() {
             // all 64 prototype rows are scanned (0x9AB868..0x9AC568).
             clear();
             for (item = 0; item < 64; item++) {
-                if ((VehPrototypes[item].flags & 1)
+                if ((VehPrototypes[item].flags & PROTO_ACTIVE)
                     && VehPrototypes[item].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         say_label(198);
@@ -2831,7 +2831,7 @@ void ReportWin::draw_energy() {
         // its pop at the join before say_colon, dupscan.py OURS-MERGED); a
         // conditional expression keeps the unit's symbol counter (an if/else
         // costs the ReportIF::on_iface_button_clicked/sat_attack canaries).
-        (Players[faction].rule_flags & 0x80)
+        (Players[faction].rule_flags & RFLAG_ALIEN)
             ? says(label_get(1125))
             : say_label(450);
         say_colon();
@@ -2849,7 +2849,7 @@ void ReportWin::draw_energy() {
 
     // Faction interest rule.
     int have_heading = 0;
-    if (Players[faction].rule_flags & 0x4000) {
+    if (Players[faction].rule_flags & RFLAG_INTEREST) {
         rect1_.top += report_line_height_;
         have_heading = 1;
         const int interest = Players[faction].rule_interest;
@@ -2886,7 +2886,7 @@ void ReportWin::draw_energy() {
         rect1_.top += report_line_height_;
         rect1_.top += report_line_height_;
         clear();
-        if (has_treaty(faction, other, 0x10)) {
+        if (has_treaty(faction, other, DTREATY_VENDETTA)) {
             says("*");
             say_label(385);
             space();
@@ -3348,14 +3348,14 @@ void ReportWin::draw_ops() {
         write_l(StringTemp, rect1_.left, text.top + 5);
         clear();
         if (is_objective(ReportIfGlobal.sort_entries_[list_index].base_id)
-            && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
+            && !(GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ)) {
             // Genuine original: colour indexed by list position, not by the
             // sorted base id (Bases[list_index]).
             int color = InfoFactionTextColors[Bases[list_index].faction_id_current];
             set_text_color(color, -1, 1, 1);
             say_label(898);
             CharUpperA(StringTemp);
-        } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
+        } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & GOV_ACTIVE) {
             for (int status_priority = 0; status_priority < 4; ++status_priority) {
                 if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & (0x1000000u << status_priority)) {
                     set_text_color(mandate_color(status_priority), -1, 1, 1);
@@ -3729,7 +3729,7 @@ void ReportWin::draw_sat() {
     spot_.reset_count();
     int i;
     for (i = 1; i < 8; ++i) {
-        if (has_tech(Facility[65].preq_tech, i)) {
+        if (has_tech(Facility[FAC_SKY_HYDRO_LAB].preq_tech, i)) {
             orbital_tech = 1;
         }
     }
@@ -3765,7 +3765,7 @@ void ReportWin::draw_sat() {
                         for (i = 0;
                              i < GameDataStateStorage.fields_.base_current_count_; ++i) {
                             if (Bases[i].faction_id_current == other
-                                && has_fac(41, i, 0)) {
+                                && has_fac(FAC_GEOSYNC_SURVEY_POD, i, 0)) {
                                 ++elevators;
                             }
                         }
@@ -3810,7 +3810,7 @@ void ReportWin::draw_sat() {
                         clear();
                         says(StringTable.get(
                             ExpansionEnabled && satellite_index_ == 4
-                                ? Facility[41].name : Facility[65 + satellite_index_].name));
+                                ? Facility[FAC_GEOSYNC_SURVEY_POD].name : Facility[65 + satellite_index_].name));
                         wrap_cent(StringTemp, work);
                     }
                     offset_rect(work, cell_width, 0);
@@ -4080,7 +4080,7 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
     }
     targets = 0;
     for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-        if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) {
+        if (Bases[base].faction_id_current == target && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) {
             ++targets;
         }
     }
@@ -4104,7 +4104,7 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
             popup.start(PopupStartCaption, "WHICHGSP", -1, 0, 0x40, 0);
             LOAD_POPUP_PICTURE(popup, "satbat_sm.pcx", width, height);
             for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) {
+                if (Bases[base].faction_id_current == target && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) {
                     popup.dialogs().item(Bases[base].name_string, base);
                 }
             }
@@ -4185,7 +4185,7 @@ void ReportWin::draw_security() {
     int i;
     for (i = 0; i < 128; ++i) {
         id = i < 64 ? i : faction_id * 64 - 64 + i;
-        if ((VehPrototypes[id].flags & 1) == 0) continue;
+        if ((VehPrototypes[id].flags & PROTO_ACTIVE) == 0) continue;
         if (ReportIfGlobal.triad_filter_ < 4) {
             if (ReportIfGlobal.triad_filter_ < 3) {
                 if (get_proto_triad(id) != ReportIfGlobal.triad_filter_) continue;
@@ -4213,7 +4213,7 @@ void ReportWin::draw_security() {
     last_row = -1;
     for (i = 0; i < 128; ++i) {
         id = i < 64 ? i : faction_id * 64 - 64 + i;
-        if ((VehPrototypes[id].flags & 1) == 0) continue;
+        if ((VehPrototypes[id].flags & PROTO_ACTIVE) == 0) continue;
         if (ReportIfGlobal.triad_filter_ < 4) {
             if (ReportIfGlobal.triad_filter_ < 3) {
                 if (get_proto_triad(id) != ReportIfGlobal.triad_filter_) continue;
@@ -4321,7 +4321,7 @@ void ReportWin::draw_score() {
         if (PlayersData[faction].score_items_[item] == 0 || item == 5) continue;
         if (item == 6) {
             const int own = num_objectives(faction, 0);
-            const int total = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
+            const int total = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
             clear();
             if (total > own) {
                 say_num(own);
@@ -4346,10 +4346,10 @@ void ReportWin::draw_score() {
         // Mac witness (draw_score__9ReportWinFv +0x3d4): the item-7 test
         // follows the item-6 block, and every arm makes its own strcat.
         if (item == 7) {
-            if (GameDataStateStorage.fields_.game_state_ & 0x200000) say_label(924);
-            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) say_label(930);
+            if (GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_DIPLOMATIC) say_label(924);
+            else if (GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_ECONOMIC) say_label(930);
             else if (PlayersData[faction].flags & 0x100000) say_label(1126);
-            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) say_label(900);
+            else if (!(GameDataStateStorage.fields_.game_state_ & STATE_VICTORY_CONQUER)) say_label(900);
             else says(TextBufferGetPtr);
         } else {
             says(TextBufferGetPtr);
@@ -4386,8 +4386,8 @@ void ReportWin::draw_score() {
         write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
     }
-    if ((GameDataStateStorage.fields_.game_rules_ & 0x400)
-        && !(GameDataStateStorage.fields_.game_state_ & 0x20)
+    if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN)
+        && !(GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_CHEATED_FLAG)
         && PlayersData[faction].score_total > 0) {
         rect1_.top += report_line_height_;
         clear();
@@ -4413,8 +4413,8 @@ void ReportWin::draw_score() {
     write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
-    if (GameDataStateStorage.fields_.game_state_ & 1) {
-        if (GameDataStateStorage.fields_.game_state_ & 0x80000) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS) {
             clear();
             if (PlayersData[faction].score_items_[7]) {
                 // Genuine original: this label is built but never drawn.
@@ -4440,12 +4440,12 @@ void ReportWin::draw_score() {
                 rect1_.top += report_line_height_;
                 rect1_.top += report_line_height_;
             }
-        } else if (!(GameDataStateStorage.fields_.game_state_ & 0x602000)
+        } else if (!(GameDataStateStorage.fields_.game_state_ & (STATE_VICTORY_CONQUER | STATE_VICTORY_DIPLOMATIC | STATE_VICTORY_ECONOMIC))
                    && ScenarioSave.objective_req_victory <= 9000) {
             clear();
             int most;  // Genuine original: only set when objective_req_victory == 0.
             if (ScenarioSave.objective_req_victory == 0) {
-                const int objectives = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
+                const int objectives = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
                 most = most_objectives(&leader, &pacts);
                 if (objectives >= max(0, most)) {
                     if (pacts) {
@@ -4467,7 +4467,7 @@ void ReportWin::draw_score() {
                     }
                     outcome = 0;
                 }
-            } else if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000)
+            } else if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)
                        >= ScenarioSave.objective_req_victory) {
                 say_label(900);
                 outcome = 1;
@@ -4487,9 +4487,9 @@ void ReportWin::draw_score() {
                     || other == faction) continue;
                 const int target = ScenarioSave.objective_req_victory
                     ? ScenarioSave.objective_req_victory : most;
-                if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000) < target) continue;
+                if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) < target) continue;
                 if (!is_human(other)
-                    && (GameDataStateStorage.fields_.game_rules_ & 0x80000)) continue;
+                    && (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SOLO_MISSION)) continue;
                 const char *section = outcome > 1 ? "DRAWSTRING" : outcome ? "WINSTRING2" : "WINSTRING";
                 if (X_text_open(ScriptPopupFile, section)) break;
                 text_get();
@@ -4498,10 +4498,10 @@ void ReportWin::draw_score() {
                 parse_says(2, get_noun(other), -1, -1);
                 clear();
                 say_num(num_objectives(other, 0));
-                if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000)
+                if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)
                     > num_objectives(other, 0)) {
                     paren_on();
-                    say_num(num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000));
+                    say_num(num_objectives(other, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE));
                     paren_off();
                 }
                 parse_says(3, StringTemp, -1, -1);
@@ -4512,7 +4512,7 @@ void ReportWin::draw_score() {
             }
         }
     }
-    if (GameDataStateStorage.fields_.game_state_ & 0x20) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_CHEATED_FLAG) {
         set_text_color(0xF9, -1, 1, 1);
         set_font(ReportIfGlobal.font32_, 0, 0, 0);
         clear();
@@ -4553,8 +4553,8 @@ void ReportWin::draw_intel() {
     rect1_.right = rect_width(&body) - 8;
     rect1_.bottom = rect1_.right;
     const int subject = ReportIfGlobal.report_selection_;
-    const int informed = (GameDataStateStorage.fields_.game_state_ & 0x80) || spying(subject) ||
-        has_treaty(viewer, subject, 1);
+    const int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) || spying(subject) ||
+        has_treaty(viewer, subject, DTREATY_PACT);
     FactionDiplomacyPortraits[subject]->draw(this, rect1_.left, rect1_.top);
     const int text_x = rect1_.left + 158;
     clear();
@@ -4664,7 +4664,7 @@ void ReportWin::draw_intel() {
         write_l(StringTemp, text_x, rect1_.top);
         rect1_.top += report_line_height_;
     }
-    if ((GameDataStateStorage.fields_.game_state_ & 0x80) || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) || !(GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH)) {
         clear();
         says("[");
         say_label(149);
@@ -4704,17 +4704,17 @@ void ReportWin::draw_intel() {
                        rect1_.top + shown * report_line_height_);
     }
     for (int faction = 1; faction < 8; ++faction) {
-        if (faction == subject || !has_treaty(subject, faction, 8) ||
+        if (faction == subject || !has_treaty(subject, faction, DTREATY_COMMLINK) ||
             !is_alive(faction) ||
-            (!informed && faction != viewer && !has_treaty(viewer, faction, 1))) continue;
+            (!informed && faction != viewer && !has_treaty(viewer, faction, DTREATY_PACT))) continue;
         clear();
-        if (has_treaty(subject, faction, 0x10)) {
+        if (has_treaty(subject, faction, DTREATY_VENDETTA)) {
             say_label(214); space();
             say_label(370);
-        } else if (has_treaty(subject, faction, 1)) {
+        } else if (has_treaty(subject, faction, DTREATY_PACT)) {
             says(get_pact(subject)); space();
             say_label(271);
-        } else if (has_treaty(subject, faction, 2)) {
+        } else if (has_treaty(subject, faction, DTREATY_TREATY)) {
             // Mac twin: each arm writes its own 0x5CC tail (VC6 cross-jumps them).
             say_label(212); space();
             say_label(371);
@@ -5160,8 +5160,8 @@ void ReportIF::on_status(int mode) {
         }
         window.shared_report_selection() = -1;
         field_1E1D8_ = 1;
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80)
-            || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+            || !(GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH)) {
             int research = PlayersData[report_faction_id_].tech_id_researching;
             window.shared_research_focus() = research;
             if (research < 0 || research > 89) {
@@ -5447,9 +5447,9 @@ void ReportIF::on_status(int mode) {
         window.list_built_ = 1;
         int visible[7];
         for (int faction = 1; faction < 8; ++faction) {
-            if (has_treaty(faction, ConsoleGlobal.faction_id_, 1)
+            if (has_treaty(faction, ConsoleGlobal.faction_id_, DTREATY_PACT)
                 || spying(faction) || faction == ConsoleGlobal.faction_id_
-                || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+                || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 visible[faction - 1] = 1;
             } else {
                 visible[faction - 1] = 0;
@@ -5888,7 +5888,7 @@ void ReportIF::on_iface_button_clicked(int button) {
                     && (ReportWinGlobal.selected_bases_[base >> 5] & (1 << (base & 31)))
                     && NetDaemonNet.lock_base(base, 0, -1, -1) == 0) {
                     TutWinBaseWindow.soft_zoom(base);
-                    BaseCurrent->governor |= 0x80000000;
+                    BaseCurrent->governor |= GOV_ACTIVE;
                     BaseCurrent->governor &= 0xF0FFFFFF;
                     switch (button) {
                     case GovernorExploreButton: BaseCurrent->governor |= GOV_PRIORITY_EXPLORE; break;
@@ -7178,7 +7178,7 @@ void ReportIF::draw_sat() {
             if (i != ConsoleGlobal.faction_id_) {
                 elevators = 0;
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if (Bases[base].faction_id_current == i && has_fac(41, base, 0)) ++elevators;
+                    if (Bases[base].faction_id_current == i && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) ++elevators;
                 }
                 if (PlayersData[i].satellites_[0] + PlayersData[i].satellites_[1]
                     + PlayersData[i].satellites_[2] + PlayersData[i].satellites_[3]
@@ -7301,7 +7301,7 @@ void ReportIF::draw_sat() {
                         MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
                         return;
                     }
-                    name = Facility[41].name;
+                    name = Facility[FAC_GEOSYNC_SURVEY_POD].name;
                     says(StringTable.get(name));
                 } else {
                     name = Facility[i + 65].name;
@@ -7326,7 +7326,7 @@ void ReportIF::draw_sat() {
                 button->hide();
                 elevators = 0;
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) ++elevators;
+                    if (Bases[base].faction_id_current == target && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) ++elevators;
                 }
                 if ((i == 4 && elevators)
                     || (i != 4 && i < 4 && PlayersData[target].satellites_[i])) {
@@ -7447,7 +7447,7 @@ void ReportIF::draw_security() {
         }
         for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
             int prototype_id = report_prototype_id(row, report_faction_id_);
-            if (!(VehPrototypes[prototype_id].flags & 1)) continue;
+            if (!(VehPrototypes[prototype_id].flags & PROTO_ACTIVE)) continue;
             if (filter < 3) {
                 if (get_proto_triad(prototype_id) != filter) continue;
                 if (!get_proto_offense_rating(prototype_id)) continue;
@@ -7629,7 +7629,7 @@ void ReportIF::draw_intel() {
     int i;
     int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         || spying(target) != 0
-        || has_treaty(report_faction_id_, target, 1);
+        || has_treaty(report_faction_id_, target, DTREATY_PACT);
     MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;

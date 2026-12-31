@@ -158,35 +158,35 @@ void __cdecl tech_heck(void (__cdecl *emit)(char *), int technology) {
     }
 
     text_get();
-    if (Technology[technology].flags & 1) {
+    if (Technology[technology].flags & TFLAG_SECRETS) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 2) {
+    if (Technology[technology].flags & TFLAG_IMPROVED_PROBES) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 4) {
+    if (Technology[technology].flags & TFLAG_INC_COMMERCE) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 8) {
+    if (Technology[technology].flags & TFLAG_REVEALS_MAP) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 0x10) {
+    if (Technology[technology].flags & TFLAG_ALLOW_GENE_WARFARE) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 0x40) {
+    if (Technology[technology].flags & TFLAG_INC_ENERGY_FUNGUS) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 0x80) {
+    if (Technology[technology].flags & TFLAG_INC_MINERALS_FUNGUS) {
         emit_technology_help_line(emit);
     }
     text_get();
-    if (Technology[technology].flags & 0x100) {
+    if (Technology[technology].flags & TFLAG_INC_NUTRIENT_FUNGUS) {
         emit_technology_help_line(emit);
     }
 

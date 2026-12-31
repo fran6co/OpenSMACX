@@ -1458,7 +1458,7 @@ void __cdecl base_change(int base_id, int production_id) {
     }
     if (old_relevant && has_project(ABS(previous) - 70, faction)) old_relevant = 0;
     if (!new_unbuilt && !old_relevant) return;
-    if ((GameDataStateStorage.fields_.game_state_ & 1) && !(GameDataStateStorage.fields_.game_state_ & 8)) return;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) && !(GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) return;
     const int facility = ABS(next);
     const int project = facility - 70;
     int word, mask;
@@ -1485,7 +1485,7 @@ void __cdecl base_change(int base_id, int production_id) {
             parse_says(1, get_name(faction), -1, -1);
             parse_says(2, get_noun(faction), -1, -1);
             parse_say(3, Facility[facility].name, -1, -1);
-            if (has_treaty(ConsoleGlobal.faction_id_, faction, 1)) {
+            if (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_PACT)) {
                 wave_it(36);
             } else {
                 wave_it(38);
@@ -1595,7 +1595,7 @@ void __cdecl base_reset(int base_id, int force) {
     if (!choice) return;
     base_change(base_id, base_build(-1 - base_id, 0, 0, 0));
     if (choice <= 1) return;
-    BaseCurrent->governor &= ~0x00040000u;
+    BaseCurrent->governor &= ~GOV_MAY_PROD_SP;
     PlayersData[faction].base_governor_adv &= ~0x00040000u;
 }
 
@@ -1813,7 +1813,7 @@ void __cdecl farm_compute() {
             for (; veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
                 int owner = Vehs[veh_id].faction_id;
                 if (owner >= 0 && owner != faction && veh_visible(veh_id, faction)
-                    && !has_treaty(faction, owner, 3)) {
+                    && !has_treaty(faction, owner, DTREATY_PACT | DTREATY_TREATY)) {
                     FarmStatus[position] |= 8;
                 }
             }
@@ -1822,7 +1822,7 @@ void __cdecl farm_compute() {
         // head. Do not turn this into a new friendly-occupant exemption.
         int territory = whose_territory(faction, x, y, 0, 0);
         if (territory >= 0 && territory != faction
-            && (has_treaty(faction, territory, 3)
+            && (has_treaty(faction, territory, DTREATY_PACT | DTREATY_TREATY)
                 || veh_id < 0 || Vehs[veh_id].faction_id != faction)) {
             FarmStatus[position] |= 0x20;
         }
@@ -5301,8 +5301,8 @@ int __cdecl base_growth() {
     const int y = BaseCurrent->y;
 
     if (BaseCurrent->nutrients_accumulated < 0) {
-        if ((GameDataStateStorage.fields_.game_state_ & 1) == 0
-            || (GameDataStateStorage.fields_.game_state_ & 8) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0
+            || (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) != 0) {
             if (BaseCurrentConvoyFrom[0] != 0) {
                 // Supply crawlers of this base convoying nutrients from inside a
                 // base square stop convoying.
@@ -5311,7 +5311,7 @@ int __cdecl base_growth() {
                      veh_id++) {
                     if (Vehs[veh_id].home_base_id == BaseIDCurrentSelected
                         && VehPrototypes[Vehs[veh_id].proto_id].plan == 0xA
-                        && Vehs[veh_id].order == 3
+                        && Vehs[veh_id].order == ORDER_CONVOY
                         && Vehs[veh_id].order_auto_type == 0
                         && base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
                         Vehs[veh_id].order = 0;
@@ -5386,7 +5386,7 @@ int __cdecl base_growth() {
     if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0
         && BaseCurrent->nutrients_accumulated - BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
         && BaseCurrent->nutrients_accumulated + BaseCurrent->surplus[RSC_NUTRIENTS] * 5 < 0
-        && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
+        && (BaseCurrent->governor & (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) != (GOV_MANAGES_CITIZENS_SPECS | GOV_ACTIVE)) {
         int improvable = 0;
         bad_farms = 0;
         for (int i = 1; i < 21; i++) {
@@ -5561,7 +5561,7 @@ void __cdecl do_upgrade(int faction_id, int proto_id_new, int proto_id_old) {
         }
     }
     if (proto_id_new >= MaxVehProtoFactionNum && cost) {
-        VehPrototypes[proto_id_new].flags |= 4;
+        VehPrototypes[proto_id_new].flags |= PROTO_TYPED_COMPLETE;
     }
     if (proto_id_old >= MaxVehProtoFactionNum) {
         VehPrototypes[proto_id_old].flags &= ~PROTO_ACTIVE;
@@ -5624,7 +5624,7 @@ int __cdecl upgrade_cost(int faction_id, int proto_id_init, int proto_id_upg) {
     int init_slot = proto_id_init;
     int upg_slot = proto_id_upg;
     int cost = VehPrototypes[init_slot].cost;
-    if (init_slot >= 0x40 && (VehPrototypes[init_slot].flags & 4) == 0) {
+    if (init_slot >= 0x40 && (VehPrototypes[init_slot].flags & PROTO_TYPED_COMPLETE) == 0) {
         cost += (cost + 1) / 2;
         cost = (cost + 1) * cost;
     }
@@ -5664,8 +5664,8 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
     int cost;
     int minerals;
     int energy;
-    if ((GameDataStateStorage.fields_.game_state_ & 1)
-        && !(GameDataStateStorage.fields_.game_state_ & 8)) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+        && !(GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) {
         return 0;
     }
     cost = upgrade_cost(faction_id, proto_id_new, proto_id_old)
@@ -5690,7 +5690,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 minerals = 0;
             }
         }
-        if (cost - minerals > (((VehPrototypes[proto_id_new].plan == 2)
+        if (cost - minerals > (((VehPrototypes[proto_id_new].plan == PLAN_DEFENSIVE)
                 + PlayersData[faction_id].ai_tech
                 + PlayersData[faction_id].ai_power) * 2 + 1) * energy / 8) {
             return 0;
@@ -5733,16 +5733,16 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
             parse_num(0, cost);
             parse_num(1, PlayersData[faction_id].energy_reserves);
             parse_num(2, PlayersData[faction_id].proto_id_active[proto_id_old]);
-            flag_clear = !(VehPrototypes[proto_id_new].flags & 4);
+            flag_clear = !(VehPrototypes[proto_id_new].flags & PROTO_TYPED_COMPLETE);
             if (cost <= PlayersData[faction_id].energy_reserves) {
                 if (!UpgradePromptAnswered) {
                     int result;
                     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
-                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == TRIAD_AIR ? "alair_sm.pcx"
+                                : get_proto_triad(proto_id_new) == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
                     } else {
-                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
-                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", get_proto_triad(proto_id_new) == TRIAD_AIR ? "air_sm.pcx"
+                                : get_proto_triad(proto_id_new) == TRIAD_SEA ? "navun_sm.pcx" : "unit_sm.pcx", 0);
                     }
                     if (!result) {
                         return 0;
@@ -5753,14 +5753,14 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 }
             } else {
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "alair_sm.pcx"
-                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_PROTOTYPE_COMPLETE)) {
+                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == TRIAD_AIR ? "alair_sm.pcx"
+                                : get_proto_triad(proto_id_new) == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
                     }
                 } else {
-                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == 2 ? "air_sm.pcx"
-                                : get_proto_triad(proto_id_new) == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+                    if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_PROTOTYPE_COMPLETE)) {
+                        popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", get_proto_triad(proto_id_new) == TRIAD_AIR ? "air_sm.pcx"
+                                : get_proto_triad(proto_id_new) == TRIAD_SEA ? "navun_sm.pcx" : "unit_sm.pcx", 0);
                     }
                 }
                 return 0;
@@ -5839,7 +5839,7 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
         if (other == proto_id) {
             continue;
         }
-        if ((VehPrototypes[other].flags & 1) == 0) {
+        if ((VehPrototypes[other].flags & PROTO_ACTIVE) == 0) {
             continue;
         }
         if ((VehPrototypes[other].obsolete_factions & (1 << faction_id)) == 0) {
@@ -5914,7 +5914,7 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
 void __cdecl upgrade_any_prototypes(int faction_id) {
     UpgradePromptAnswered = 0;
     if (!is_human(faction_id)
-        || (GameDataStateStorage.fields_.game_more_preferences_ & 0x100000) != 0) {
+        || (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_BSC_AUTO_PRUNE_OBS_VEH) != 0) {
         int i = 0;
         do {
             int proto_id = i;
@@ -6093,8 +6093,8 @@ production_again:
                 && BaseCurrent->governor & GOV_ACTIVE) {
                 return;
             }
-            if (GameDataStateStorage.fields_.game_state_ & 1
-                && !(GameDataStateStorage.fields_.game_state_ & 8)) {
+            if (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE
+                && !(GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) {
                 return;
             }
             parse_says(0, BaseCurrent->name_string, -1, -1);
@@ -6125,8 +6125,8 @@ production_again:
             }
         }
         if (proto_id >= MaxVehProtoFactionNum) {
-            prototype_new = !(VehPrototypes[proto_id].flags & 4);
-            VehPrototypes[proto_id].flags |= 4;
+            prototype_new = !(VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE);
+            VehPrototypes[proto_id].flags |= PROTO_TYPED_COMPLETE;
             if (prototype_new) {
                 int base_id = BaseIDCurrentSelected;
                 prune_protos(faction_id, proto_id, 0);
@@ -6167,7 +6167,7 @@ production_again:
         if (proto_id == 8 && faction_id == ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_interlude_flags_ & 0x10)) {
             interlude(4, BaseCurrent->name_string, 1, 0);
-            Vehs[veh_id].state |= 0x800000;
+            Vehs[veh_id].state |= VSTATE_ASSISTANT_WORM;
         }
         int morale;
         if (proto_id < MaxVehProtoFactionNum
@@ -6227,8 +6227,8 @@ production_again:
             int popup_flags;
             if ((!queued && !(BaseCurrent->governor & GOV_MANAGES_PRODUCTION
                               && BaseCurrent->governor & GOV_ACTIVE))
-                || (prototype_new && GameDataStateStorage.fields_.game_warnings_ & 4) || GameDataStateStorage.fields_.game_warnings_ & 0x2000) {
-                if (prototype_new && GameDataStateStorage.fields_.game_warnings_ & 4) {
+                || (prototype_new && GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_PROTOTYPE_COMPLETE) || GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_BUILT_VIA_GOV_QUEUE) {
+                if (prototype_new && GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_PROTOTYPE_COMPLETE) {
                     parse_num(0, cost_factor(BaseCurrent->faction_id_current,
                                              RSC_MINERALS, -1)
                                  * veh_cost(proto_id, BaseIDCurrentSelected, 0));
@@ -6309,13 +6309,13 @@ production_again:
             } else {
                 UpgradePromptAnswered = 0;
                 if (!is_human(faction_id)
-                    || GameDataStateStorage.fields_.game_more_preferences_ & 0x100000) {
+                    || GameDataStateStorage.fields_.game_more_preferences_ & MPREF_BSC_AUTO_PRUNE_OBS_VEH) {
                     for (int i = 0; i < 2 * MaxVehProtoFactionNum; i++) {
                         int upgrade_id = i < MaxVehProtoFactionNum ? i
                             : i % MaxVehProtoFactionNum
                                 + faction_id * MaxVehProtoFactionNum;
-                        if (!(VehPrototypes[upgrade_id].flags & 1)) continue;
-                        if (!(VehPrototypes[upgrade_id].flags & 4)) continue;
+                        if (!(VehPrototypes[upgrade_id].flags & PROTO_ACTIVE)) continue;
+                        if (!(VehPrototypes[upgrade_id].flags & PROTO_TYPED_COMPLETE)) continue;
                         if (!(VehPrototypes[upgrade_id].flags & 0x100)) continue;
                         upgrade_prototypes(faction_id, upgrade_id);
                     }
@@ -6464,7 +6464,7 @@ production_again:
             }
             PlayersData[faction_id].flags |= PFLAG_MAP_REVEALED;
             if (faction_id == ConsoleGlobal.faction_id_
-                && !(GameDataStateStorage.fields_.game_state_ & 1)) {
+                && !(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)) {
                 popp(ScriptPopupFile, "SEEMAP", 0, "space_sm.pcx", 0);
                 set_dirty();
                 draw_map(1);
@@ -6503,12 +6503,12 @@ production_again:
                 popp(ScriptPopupFile, "GENERATORME", 0, "subgen_sm.pcx", 0);
             } else if (facility_id < FacilitySPStart
                        && !has_fac_announced(faction_id, facility_id)
-                       && !(GameDataStateStorage.fields_.game_state_ & 1)
-                       && GameDataStateStorage.fields_.game_warnings_ & 1) {
+                       && !(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+                       && GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_NEW_FAC_BUILT) {
                 parse_says(0, BaseCurrent->name_string, -1, -1);
                 popup.init(0, 0);
                 popup.set_width(500);
-                if (GameDataStateStorage.fields_.game_warnings_ & 1) {
+                if (GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_NEW_FAC_BUILT) {
                     clear();
                     if (project_id >= 0) {
                         says("PROJECT");
@@ -6534,7 +6534,7 @@ production_again:
                     say_num(0);
                 }
                 says(".mp3");
-                if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000
+                if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_TECH_FAC
                     && faction_id == ConsoleGlobal.faction_id_
                     && is_human(faction_id)) {
                     g_WAVE_GENERAL.unload();
@@ -6559,8 +6559,8 @@ production_again:
                 } else {
                     popb(StringTemp, 1, -1, "facblt_sm.pcx", 0);
                 }
-                if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000
-                    && GameDataStateStorage.fields_.game_more_preferences_ & 0x20000) {
+                if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_TECH_FAC
+                    && GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP) {
                     g_WAVE_GENERAL.fade(2000);
                 }
             } else {
@@ -6580,7 +6580,7 @@ production_again:
                     popb(StringTemp,
                          ((queued || (BaseCurrent->governor & GOV_MANAGES_PRODUCTION
                                       && BaseCurrent->governor & GOV_ACTIVE))
-                          && !(GameDataStateStorage.fields_.game_warnings_ & 0x2000)) ? 0 : 1,
+                          && !(GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_BUILT_VIA_GOV_QUEUE)) ? 0 : 1,
                          -1,
                          is_orbital ? "space_sm.pcx"
                              : facility_id >= FacilitySPStart ? "secproj_sm.pcx"
@@ -6590,7 +6590,7 @@ production_again:
                     popb(StringTemp,
                          ((queued || (BaseCurrent->governor & GOV_MANAGES_PRODUCTION
                                       && BaseCurrent->governor & GOV_ACTIVE))
-                          && !(GameDataStateStorage.fields_.game_warnings_ & 0x2000)) ? 0 : 1,
+                          && !(GameDataStateStorage.fields_.game_warnings_ & WARN_STOP_BUILT_VIA_GOV_QUEUE)) ? 0 : 1,
                          -1,
                          is_orbital ? "space_sm.pcx"
                              : facility_id >= FacilitySPStart ? "secproj_sm.pcx"
@@ -6612,14 +6612,14 @@ production_again:
             popup.string("^------");
             popup.string("^");
             popup.start(PopupStartCaption, "PRODUCE2", -1, 0, 0x80, 0);
-            if (!(GameDataStateStorage.fields_.game_state_ & 1)
-                || GameDataStateStorage.fields_.game_state_ & 8) {
+            if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+                || GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) {
                 LOAD_POPUP_PICTURE(popup, "secproj_sm.pcx", width, height);
                 popup.exec(0, 0);
             }
         } else if (facility_id == FAC_SUBSPACE_GENERATOR) {
-            if (!(GameDataStateStorage.fields_.game_state_ & 1)
-                || GameDataStateStorage.fields_.game_state_ & 8) {
+            if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+                || GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) {
                 // Empty then-arm: the image tests the flag and jumps over the interlude (cfsplit nott).
                 if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
                 } else {
@@ -6637,8 +6637,8 @@ production_again:
             }
         } else {
             parse_says(0, BaseCurrent->name_string, -1, -1);
-            if (!(GameDataStateStorage.fields_.game_state_ & 1)
-                || GameDataStateStorage.fields_.game_state_ & 8) {
+            if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+                || GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) {
                 popp(ScriptPopupFile, is_orbital ? "PRODUCE3" : "PRODUCE2", 0,
                      is_orbital ? "space_sm.pcx" : "secproj_sm.pcx", 0);
             }
@@ -6788,7 +6788,7 @@ production_again:
                     interlude(18, 0, 3, 0);
                 }
             }
-            GameDataStateStorage.fields_.game_state_ |= 1;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
             return;
         }
         if (project_id == SP_UNIVERSAL_TRANSLATOR) {
@@ -7135,7 +7135,7 @@ void __cdecl base_check_support() {
     }
     // The image reads POLICE (+0x260) here, as base_doctors does.
     if (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-            + 2 * has_fac_built(0x23) > -3) {
+            + 2 * has_fac_built(FAC_BROOD_PIT) > -3) {
         return;
     }
     if (BaseCurrent->drone_total <= BaseCurrent->talent_total
@@ -7154,7 +7154,7 @@ void __cdecl base_check_support() {
         }
         if (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
             if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)
-                || (Vehs[veh_id].state & 0x1000200) == 0x1000200
+                || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)
                 || ((Vehs[veh_id].state & 0x2000200) == 0x2000200
                     && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)
                 || Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
@@ -7564,8 +7564,8 @@ void __cdecl drone_riot() {
         draw_map(1);
         parse_says(0, BaseCurrent->name_string, -1, -1);
         parse_says(2, get_adjective(target), -1, -1);
-        if (!(GameDataStateStorage.fields_.game_state_ & 1)
-            || GameDataStateStorage.fields_.game_state_ & 8) {
+        if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+            || GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) {
             popp("DRONEREVOLT", "baseobl_sm.pcx", 0);
         }
     }
@@ -7822,14 +7822,14 @@ void __cdecl base_ecology() {
     int divisor = range(4 - PlayersData[faction].soc_effect_pending.values_[SocialEffect::PLANET], 1, 99);
     PlayersData[faction].eco_damage_total += BaseCurrent->eco_damage * 4 / divisor;
     if ((int)rnd(100, "BASEECOLOGY") >= BaseCurrent->eco_damage
-            / ((GameDataStateStorage.fields_.game_state_ & 0x100000) ? 2 : 1)) {
+            / ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) ? 2 : 1)) {
         return;
     }
-    if (GameDataStateStorage.fields_.game_rules_ & 0x200000) {
+    if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) {
         return;
     }
-    if ((GameDataStateStorage.fields_.game_state_ & 1)
-            && !(GameDataStateStorage.fields_.game_state_ & 8)) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) {
         return;
     }
     // Pick the tile that grows fungus: next to land fungus, around this base.
@@ -7957,7 +7957,7 @@ void __cdecl base_ecology() {
             world_alt_set(x, y, ALT_OCEAN_SHELF, false);
         }
         if (is_known(x, y, ConsoleGlobal.faction_id_)
-                || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+                || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             shown = true;
             if (faction == ConsoleGlobal.faction_id_) {
                 ConsoleGlobal.focus(x, y, faction);
@@ -8105,7 +8105,7 @@ void __cdecl base_ecology() {
         }
     }
     if (PlayersData[faction].planet_ecology < 10
-            || (GameDataStateStorage.fields_.game_state_ & 0x20000)) {
+            || (GameDataStateStorage.fields_.game_state_ & STATE_VOLCANO_ERUPTED)) {
         return;
     }
     // Volcano at a random ocean tile with nobody around.
@@ -8140,7 +8140,7 @@ void __cdecl base_ecology() {
             || (volcano_tile->visibility & (1 << ConsoleGlobal.faction_id_))) {
         ConsoleGlobal.focus(x, volcano_y, ConsoleGlobal.faction_id_);
     }
-    GameDataStateStorage.fields_.game_state_ |= 0x20000;
+    GameDataStateStorage.fields_.game_state_ |= STATE_VOLCANO_ERUPTED;
     world_volcano(x, volcano_y, 1);
     world_climate();
     draw_map(1);
@@ -8193,7 +8193,7 @@ int __cdecl base_upkeep(int base_id) {
         if (BaseCurrent->faction_id_current != faction_id) return 1;
         base_energy_costs();
         if (GameDataStateStorage.fields_.turn_current_num_ > 5 || IsMultiplayerNet != 0 ||
-            (GameDataStateStorage.fields_.game_preferences_ & 0x20u) == 0) {
+            (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) == 0) {
             base_research();
         }
     }
@@ -8205,8 +8205,8 @@ int __cdecl base_upkeep(int base_id) {
 
     // Actor and partner rule flags use distinct faction indexes.
     for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction) {
-        if (other_faction != faction_id && !(Players[faction_id].rule_flags & 0x80)
-            && !(Players[other_faction].rule_flags & 0x80)) {
+        if (other_faction != faction_id && !(Players[faction_id].rule_flags & RFLAG_ALIEN)
+            && !(Players[other_faction].rule_flags & RFLAG_ALIEN)) {
             PlayersData[faction_id].turn_commerce_income +=
                 (PlayersData[faction_id].sanction_turns == 0
                  && PlayersData[other_faction].sanction_turns == 0)
@@ -8214,7 +8214,7 @@ int __cdecl base_upkeep(int base_id) {
         }
     }
 
-    if ((Players[faction_id].rule_flags & 0x80) != 0) {
+    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
         int count = 0;
         for (int facility_id = 0; facility_id < 0x46; ++facility_id) {
             if (BaseCurrent->facilities_built[facility_id / 8] & (1 << (facility_id % 8))) {
@@ -8232,7 +8232,7 @@ int __cdecl base_upkeep(int base_id) {
 
     if (GameDataStateStorage.fields_.turn_current_num_ > 1) base_maint();
     base_terraform(0);
-    if ((BaseCurrent->state & 0x10000u) != 0 && rnd(3, "BASE1") == 0 &&
+    if ((BaseCurrent->state & BSTATE_RENAME_BASE) != 0 && rnd(3, "BASE1") == 0 &&
         (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0) {
         if (Bases[BaseIDCurrentSelected].faction_id_current == ConsoleGlobal.faction_id_
             || ((1 << ConsoleGlobal.faction_id_) & Bases[BaseIDCurrentSelected].visibility)) {
@@ -8254,14 +8254,14 @@ int __cdecl base_upkeep(int base_id) {
         if (Bases[BaseIDCurrentSelected].faction_id_current == ConsoleGlobal.faction_id_
             || ((1 << ConsoleGlobal.faction_id_) & Bases[BaseIDCurrentSelected].visibility)) {
             draw_map(1);
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                 popp("RENAMEBASE", "al_col_sm.pcx", 0);
             } else {
                 popp("RENAMEBASE", "colfoun_sm.pcx", 0);
             }
         }
-        BaseCurrent->state &= ~0x10000u;
-        BaseCurrent->state |= 0x80u;
+        BaseCurrent->state &= ~BSTATE_RENAME_BASE;
+        BaseCurrent->state |= BSTATE_SKIP_RENAME;
     }
 
     BaseComputedID = -1;

@@ -364,7 +364,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     veh_clear(vehicle_id, prototype, faction);
     const int base_id = base_find(x, y);
     if (VehPrototypes[prototype].plan == PLAN_ALIEN_ARTIFACT) {
-        if (GameDataStateStorage.fields_.game_state_ & 0x40000) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_ALL_ARTIFACTS_OBJ_UNIT) {
             Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
         }
     } else if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
@@ -421,7 +421,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         weap_strat(VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id, faction);
     const int armor_value =
         arm_strat(VehPrototypes[Vehs[vehicle_id].proto_id].armor_id, faction);
-    if (get_triad(vehicle_id) != TRIAD_LAND || has_abil(Vehs[vehicle_id].proto_id, 0x10)) {
+    if (get_triad(vehicle_id) != TRIAD_LAND || has_abil(Vehs[vehicle_id].proto_id, ABL_DROP_POD)) {
         return vehicle_id;
     }
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE) {
@@ -558,7 +558,7 @@ void __cdecl veh_kill(int veh_id) {
         if (Vehs[i].next_veh_id_stack > veh_id) {
             --Vehs[i].next_veh_id_stack;
         }
-        if (Vehs[i].order == 1) {
+        if (Vehs[i].order == ORDER_SENTRY_BOARD) {
             const short transport = Vehs[i].waypoint_x[0];
             if (transport == veh_id) {
                 Vehs[i].order = 0;
@@ -626,7 +626,7 @@ void __cdecl kill(int veh_id) {
     int x = Vehs[veh_id].x;
     int y = Vehs[veh_id].y;
     int faction_id = Vehs[veh_id].faction_id;
-    BOOL worm = has_abil(Vehs[veh_id].proto_id, 2);
+    BOOL worm = has_abil(Vehs[veh_id].proto_id, ABL_DEEP_RADAR);
     int home_base_id = Vehs[veh_id].home_base_id;
     BOOL ocean = FALSE;
     if (veh_cargo(veh_id)) {
@@ -1187,7 +1187,7 @@ int __cdecl veh_selectable(int veh_id) {
     if (Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
         return 0;
     }
-    if ((Vehs[veh_id].flags & 0x40) != 0 && (Vehs[veh_id].flags & 0x400) != 0) {
+    if ((Vehs[veh_id].flags & VFLAG_LURKER) != 0 && (Vehs[veh_id].flags & VFLAG_INVISIBLE) != 0) {
         return 0;
     }
     if (veh_jail(veh_id)) {
@@ -1216,7 +1216,7 @@ int __cdecl veh_unmoved(int veh_id) {
     if (!veh_selectable(veh_id)) {
         return 0;
     }
-    return ((Vehs[veh_id].state & 0x4000000) == 0 && Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 0x18) || veh_moves(veh_id);
+    return ((Vehs[veh_id].state & VSTATE_CRAWLING) == 0 && Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 0x18) || veh_moves(veh_id);
 }
 
 
@@ -1241,8 +1241,8 @@ int __cdecl veh_ready(int veh_id) {
     if (!veh_selectable(veh_id)) {
         return 0;
     }
-    if (!(Vehs[veh_id].state & 0x4200)
-        && (Vehs[veh_id].order == 1 || Vehs[veh_id].order == 2 || Vehs[veh_id].order == 3)) {
+    if (!(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
+        && (Vehs[veh_id].order == ORDER_SENTRY_BOARD || Vehs[veh_id].order == ORDER_HOLD || Vehs[veh_id].order == ORDER_CONVOY)) {
         return 0;
     }
     // A logical-or normalizes the moves count with branches, as the image

@@ -430,7 +430,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             if (has_fac(FAC_HEADQUARTERS, search_id, 0)) {
                 goal_priority++;
-                if (PlayersData[faction_id].flags & 0x200000) {
+                if (PlayersData[faction_id].flags & PFLAG_STRAT_ATK_ENEMY_HQ) {
                     goal_priority *= 2;
                 }
                 if (PlayersData[Bases[search_id].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
@@ -520,14 +520,14 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (faction_id != Vehs[veh_id].faction_id) {
             if (!has_treaty(faction_id, Vehs[veh_id].faction_id, DTREATY_COMMLINK)
-                || (has_treaty(faction_id, Vehs[veh_id].faction_id, 3)
+                || (has_treaty(faction_id, Vehs[veh_id].faction_id, DTREATY_PACT | DTREATY_TREATY)
                     && !has_treaty(faction_id, Vehs[veh_id].faction_id, 0xC20))) {
                 continue;
             }
-            if (VehPrototypes[Vehs[veh_id].proto_id].plan == 7) {
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 PlayersData[faction_id].enemy_transports_packed++;
             }
-            if (VehPrototypes[Vehs[veh_id].proto_id].plan == 6) {
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_SUPERIORITY) {
                 PlayersData[faction_id].enemy_naval_reactor_total += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
             }
             if (get_triad(veh_id) == TRIAD_AIR) {
@@ -541,12 +541,12 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].enemy_missiles++;
                 }
             }
-            if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
                 && get_triad(veh_id) == TRIAD_SEA
                 && is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
                 && base_who(Vehs[veh_id].x, Vehs[veh_id].y) < 0
                 && ((Vehs[veh_id].faction_id == faction_id
-                     && (Vehs[veh_id].flags & 0x440) != 0x440)
+                     && (Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE))
                     || (Vehs[veh_id].visibility & (unsigned char)self_bit))) {
                 add_goal(faction_id, AI_GOAL_UNK_1,
                          (PlayersData[faction_id].flags & 0x80000) ? 4 : 2,
@@ -580,11 +580,11 @@ void __cdecl enemy_strategy(int faction_id) {
             && Vehs[veh_id].move_to_ai_type != 'F'
             && Vehs[veh_id].move_to_ai_type != '1'
             && Vehs[veh_id].move_to_ai_type != '2') {
-            if ((VehPrototypes[Vehs[veh_id].proto_id].plan != 1 || PlayersData[faction_id].region_base_plan[region] > 2)
+            if ((VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_COMBAT || PlayersData[faction_id].region_base_plan[region] > 2)
                 && VehPrototypes[Vehs[veh_id].proto_id].plan < 8
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
-                && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
-                    || Vehs[veh_id].order == 2)
+                && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_RECONNAISANCE || PlayersData[faction_id].region_base_plan[region] != 8
+                    || Vehs[veh_id].order == ORDER_HOLD)
                 && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_COUNT, faction_id, -1, -1) > 1)
                 && !is_ocean(map_x, y)
                 && PlayersData[faction_id].region_base_plan[region] != 2
@@ -594,7 +594,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (veh_plan <= 1) {
                     for (k = 0; k < 64; k++) {
                         int other = faction_id * 64 + k;
-                        if ((VehPrototypes[faction_id * 64 + k].flags & 1)
+                        if ((VehPrototypes[faction_id * 64 + k].flags & PROTO_ACTIVE)
                             && !(self_bit & VehPrototypes[faction_id * 64 + k].obsolete_factions)
                             && VehPrototypes[faction_id * 64 + k].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[faction_id * 64 + k].chassis_id].triad
@@ -608,7 +608,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 } else {
                     for (k = 0; k < 64; k++) {
                         int other = faction_id * 64 + k;
-                        if ((VehPrototypes[other].flags & 1)
+                        if ((VehPrototypes[other].flags & PROTO_ACTIVE)
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
@@ -621,7 +621,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (obsolete) {
-                    if (!(Vehs[veh_id].flags & 0x20)) {
+                    if (!(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)) {
                         kill(veh_id);
                     }
                     continue;
@@ -633,7 +633,7 @@ void __cdecl enemy_strategy(int faction_id) {
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
-            && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == 2)
+            && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == ORDER_HOLD)
             && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_DEFENDERS, faction_id, -1, -1) > 1)
             && !is_ocean(map_x, y)
             && PlayersData[faction_id].region_base_plan[region] != 2
@@ -644,29 +644,29 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
         if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-            && Vehs[veh_id].order == 1 && (movement || !j)) {
+            && Vehs[veh_id].order == ORDER_SENTRY_BOARD && (movement || !j)) {
             Vehs[veh_id].order = 0;
         }
         if (j && !movement && base_who(map_x, y) < 0) {
             if (stack_check(veh_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1)) {
-                if (Vehs[veh_id].order != 1) {
+                if (Vehs[veh_id].order != ORDER_SENTRY_BOARD) {
                     sleep(veh_id);
                 }
             } else {
-                if (!(Vehs[veh_id].flags & 0x20)) {
+                if (!(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)) {
                     veh_kill(veh_id);
                 }
                 continue;
             }
         }
         if (!j && movement == TRIAD_SEA && base_who(map_x, y) < 0) {
-            if (!(Vehs[veh_id].flags & 0x20)) {
+            if (!(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)) {
                 veh_kill(veh_id);
             }
             continue;
         }
         // Defensive units in a base short of defenders join its garrison.
-        if (plan <= 1 && !(Vehs[veh_id].state & 0x40000)) {
+        if (plan <= 1 && !(Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
             base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
             if (base_id < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
                 base_id = Vehs[veh_id].home_base_id;
@@ -763,14 +763,14 @@ void __cdecl enemy_strategy(int faction_id) {
         int armor_strat = arm_strat(VehPrototypes[Vehs[veh_id].proto_id].armor_id, faction_id);
         int morale = morale_veh(veh_id, 0, 0) + 6;
         PlayersData[faction_id].mil_strength_1 += (armor_strat + weapon_strat) * morale / 8;
-        if (weapon_strat > armor_strat || Vehs[veh_id].order != 2) {
+        if (weapon_strat > armor_strat || Vehs[veh_id].order != ORDER_HOLD) {
             value = morale * weapon_strat / 8;
             PlayersData[faction_id].mil_strength_2 += value;
             if (region >= 0) {
                 PlayersData[faction_id].region_force_rating[region] += (unsigned short)value;
             }
         }
-        value = Vehs[veh_id].state & 0x60000;
+        value = Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED);
         if (value == 0x40000) {
             if (on_map(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)
                 && region == region_at(PlayersData[faction_id].x_target,
@@ -782,7 +782,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].target_assault_flags |= 1;
                 }
             } else {
-                Vehs[veh_id].state |= 0x20000;
+                Vehs[veh_id].state |= VSTATE_MARAUDER;
                 attackers++;
             }
         } else if (value == 0x60000) {
@@ -805,7 +805,7 @@ void __cdecl enemy_strategy(int faction_id) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id) {
                 if (get_triad(veh_id) == TRIAD_SEA
-                    && VehPrototypes[Vehs[veh_id].proto_id].plan == 7
+                    && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                     && (Vehs[veh_id].proto_id == BSC_UNITY_FOIL
                         || PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id] >= 2)) {
                     Vehs[veh_id].state |= 0x20000000;
@@ -816,7 +816,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
     // Regions with three or more formers and bases release them from base duty.
     for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
-        if (Vehs[veh_id].faction_id == faction_id && VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
+        if (Vehs[veh_id].faction_id == faction_id && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING) {
             region = region_at(Vehs[veh_id].x, Vehs[veh_id].y);
             if (region < 0x40 && formers[region] >= 3
                 && PlayersData[faction_id].region_total_bases[region] >= 3) {
@@ -884,8 +884,8 @@ void __cdecl enemy_strategy(int faction_id) {
     }
     if (y) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
-            if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
-                Vehs[veh_id].state |= 0x20000;
+            if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
+                Vehs[veh_id].state |= VSTATE_MARAUDER;
             }
         }
         PlayersData[faction_id].y_target = -1;
@@ -994,11 +994,11 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                     }
                 }
-            } else if (best_value && has_treaty(faction_id, j, 0x20) && their_force > my_combat) {
+            } else if (best_value && has_treaty(faction_id, j, DTREATY_WANT_REVENGE) && their_force > my_combat) {
                 threat |= ((my_force > combat_count && their_bases && their_force < my_force * 2)
                            || !movement) ? 2 : 1;
             }
-            if (!has_treaty(faction_id, j, 3)
+            if (!has_treaty(faction_id, j, DTREATY_PACT | DTREATY_TREATY)
                 || ((wants_to_attack(faction_id, j, 0) || wants_to_attack(j, faction_id, 0))
                     && movement)) {
                 hostile = 1;
@@ -1048,8 +1048,8 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (!y && region == search_id && wars >= 2) {
             for (index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; index++) {
-                if (Vehs[index].faction_id == faction_id && (Vehs[index].state & 0x40000)) {
-                    Vehs[index].state |= 0x20000;
+                if (Vehs[index].faction_id == faction_id && (Vehs[index].state & VSTATE_TARGET_ASSIGNED)) {
+                    Vehs[index].state |= VSTATE_MARAUDER;
                 }
             }
             PlayersData[faction_id].y_target = -1;
@@ -1179,7 +1179,7 @@ void __cdecl enemy_strategy(int faction_id) {
     const int best_region = plan;
     if (best_region > 0 && best_region < 0x3F && !y
         && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-        && !(PlayersData[faction_id].flags & 0x20000000)) {
+        && !(PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES)) {
         int enemy_score = -1;
         int enemy = -1;
         for (i = 1; i < MaxPlayerNum; i++) {
@@ -1245,7 +1245,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].flags &= ~0x800;
                 }
                 for (n = 0; n < GameDataStateStorage.fields_.vehicle_current_count_; n++) {
-                    if (!(Vehs[n].faction_id != faction_id || (Vehs[n].state & 0x60000)
+                    if (!(Vehs[n].faction_id != faction_id || (Vehs[n].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED))
                           || VehPrototypes[Vehs[n].proto_id].plan > 2
                           || Chassis[VehPrototypes[Vehs[n].proto_id].chassis_id].triad
                           || has_abil(Vehs[n].proto_id, ABL_DROP_POD)
@@ -1264,8 +1264,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             continue;
                         }
                         // Two read-modify-writes, as in the Mac twin (0x1b4ac-0x1b4c0).
-                        Vehs[n].state &= ~0x20000;
-                        Vehs[n].state |= 0x40000;
+                        Vehs[n].state &= ~VSTATE_MARAUDER;
+                        Vehs[n].state |= VSTATE_TARGET_ASSIGNED;
                         PlayersData[faction_id].target_assault_units++;
                         if (weapon_strat < armor_strat) {
                             PlayersData[faction_id].target_assault_flags |= 1;
@@ -1326,7 +1326,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                     continue;
                 }
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9 && Vehs[veh_id].order_auto_type) {
+                if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING && Vehs[veh_id].order_auto_type) {
                     continue;
                 }
                 const unsigned int state = Vehs[veh_id].state;
@@ -1349,7 +1349,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && (PlayersData[faction_id].region_base_plan[region] == 2
                                 || (PlayersData[faction_id].region_flags[region] & 0x4000))
                             && stack_check(veh_id, STACK_STATE, VSTATE_UNK_10000000, VSTATE_UNK_10000000, -1) < 1))
-                    && !(Vehs[veh_id].state & 0x60000)
+                    && !(Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED))
                     && PlayersData[faction_id].region_total_offensive_vehs[region] < wanted) {
                     plan = 2;
                     PlayersData[faction_id].region_total_offensive_vehs[region]++;
@@ -1384,7 +1384,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 plan = (PlayersData[faction_id].region_base_plan[region] == 2
                         || PlayersData[faction_id].region_base_plan[region] == 8) ? 2 : 0;
             }
-            if ((Vehs[veh_id].state & 0x60000) == 0x40000 && PlayersData[faction_id].x_target >= 0) {
+            if ((Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == VSTATE_TARGET_ASSIGNED && PlayersData[faction_id].x_target >= 0) {
                 go_to(veh_id, '0', PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
                 continue;
             }
@@ -1395,11 +1395,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             int retreat = 0;
-            if ((Vehs[veh_id].state & 0x60000) == 0x60000) {
+            if ((Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) {
                 plan = 0;
                 retreat = 1;
             }
-            if (Vehs[veh_id].order == 2 && !retreat && base_who(map_x, y) >= 0) {
+            if (Vehs[veh_id].order == ORDER_HOLD && !retreat && base_who(map_x, y) >= 0) {
                 // One expression, as the Mac twin 0x1bba4-0x1bbc4 (stack_check(1) first, no local).
                 if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) - stack_check(veh_id, STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1) <= 1) {
                     continue;
@@ -1426,7 +1426,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if ((PlayersData[faction_id].goals[index].type & 0xF) != plan
                     && (retreat || PlayersData[faction_id].goals[index].type != AI_GOAL_SCOUT
-                        || plan > 3 || Vehs[veh_id].order == 2)) {
+                        || plan > 3 || Vehs[veh_id].order == ORDER_HOLD)) {
                     continue;
                 }
                 const BOOL valid_goal = on_map(PlayersData[faction_id].goals[index].x,
@@ -1546,7 +1546,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     for (int other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_;
                          other_id++) {
                         if (Vehs[other_id].faction_id == faction_id
-                            && VehPrototypes[Vehs[other_id].proto_id].plan == 9
+                            && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_TERRAFORMING
                             && other_id != veh_id) {
                             int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
                                 PlayersData[faction_id].goals[index].x,
@@ -3321,7 +3321,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 go_to(veh_id, 'c', Bases[val].x, Bases[val].y);
                 return -2;
             }
-            if (Vehs[veh_id].state & 0x4000) {
+            if (Vehs[veh_id].state & VSTATE_EXPLORE) {
                 return -3;
             }
         }
@@ -3479,7 +3479,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 // BUG(original): steps the prototype id by faction_id from slot 64.
                 for (int k = 0; k < 64; k++) {
                     int proto_id = k * faction_id + 64;
-                    if ((VehPrototypes[proto_id].flags & 1) && has_abil(proto_id, ABL_DROP_POD)) {
+                    if ((VehPrototypes[proto_id].flags & PROTO_ACTIVE) && has_abil(proto_id, ABL_DROP_POD)) {
                         pods += PlayersData[faction_id].proto_id_active[proto_id];
                     }
                 }
@@ -3501,7 +3501,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         && (near_base = base_find(Vehs[i].x, y, faction_id)) >= 0
                         && cursor_dist(Vehs[i].x, Vehs[i].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
                         close = 1;
-                    } else if ((Vehs[i].faction_id != faction_id || (Vehs[i].flags & 0x440) == 0x440)
+                    } else if ((Vehs[i].faction_id != faction_id || (Vehs[i].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) == (VFLAG_LURKER | VFLAG_INVISIBLE))
                                && !(self_bit & Vehs[i].visibility)
                                && (base_id < 0
                                    || (Bases[base_id].faction_id_current != faction_id
@@ -3664,7 +3664,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
     }
     // Interception and escort.
     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-        || ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)
+        || ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)
         || !VehPrototypes[Vehs[veh_id].proto_id].plan) {
         best = 9999;
         val2 = 9999;
@@ -3690,7 +3690,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         && !stack_check(escort_id, STACK_PLAN, PLAN_AIR_SUPERIORITY, -1, -1)
                         && ((get_triad(unit_id) == TRIAD_AIR
                              && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
-                            || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
+                            || VehPrototypes[Vehs[unit_id].proto_id].plan == PLAN_NAVAL_TRANSPORT)) {
                         int dist = cursor_dist(*veh_x, *veh_y, Vehs[unit_id].x, Vehs[unit_id].y);
                         int cost = dist * 2 + 1;
                         if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
@@ -3719,19 +3719,19 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     // ecx into has_treaty, while the close and visible paths reload at 0x56970A.
                     treaty_faction = (const volatile int &)faction_id;
                     if (Vehs[unit_id].faction_id != treaty_faction
-                        || (Vehs[unit_id].flags & 0x440) == 0x440) {
+                        || (Vehs[unit_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) == (VFLAG_LURKER | VFLAG_INVISIBLE)) {
                         if (!(Vehs[unit_id].visibility & (1 << treaty_faction))) {
                             continue;
                         }
                         treaty_faction = faction_id;
                     }
                 }
-                if (has_treaty(treaty_faction, Vehs[unit_id].faction_id, 7)) {
+                if (has_treaty(treaty_faction, Vehs[unit_id].faction_id, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                     continue;
                 }
                 if (get_triad(unit_id) != TRIAD_AIR) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-                        && (Vehs[veh_id].state & 0x200)
+                        && (Vehs[veh_id].state & VSTATE_AUTOMATED)
                         && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
                         continue;
                     }
@@ -3754,7 +3754,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         odds <<= 3;
                     }
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-                        || !((Vehs[veh_id].state & 0x200)
+                        || !((Vehs[veh_id].state & VSTATE_AUTOMATED)
                              && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)) {
                         odds /= 2;
                     }
@@ -3777,7 +3777,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         continue;
                     }
                 }
-                if ((Vehs[veh_id].state & 0x200)
+                if ((Vehs[veh_id].state & VSTATE_AUTOMATED)
                     && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE) {
                     if (is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)) {
                         base_find(Vehs[unit_id].x, y, faction_id);
@@ -3827,7 +3827,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 }
                 return -2;
             }
-            unsigned int on_alert = Vehs[veh_id].state & 0x200;
+            unsigned int on_alert = Vehs[veh_id].state & VSTATE_AUTOMATED;
             if (!(on_alert && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT)
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan
                     || (on_alert && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE))) {
@@ -3856,10 +3856,10 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
             return -3;
         }
     }
-    automated = Vehs[veh_id].state & 0x200;
-    if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
+    automated = Vehs[veh_id].state & VSTATE_AUTOMATED;
+    if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
         // Patrol: strike the best enemy unit around the patrol point.
-        if ((!VehPrototypes[Vehs[veh_id].proto_id].plan || VehPrototypes[Vehs[veh_id].proto_id].plan == 6)
+        if ((!VehPrototypes[Vehs[veh_id].proto_id].plan || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_SUPERIORITY)
             && Vehs[veh_id].order != ORDER_MOVE_TO) {
             best = 0;
             int count = (strike_range > 1) ? 25 : 9;
@@ -3930,10 +3930,10 @@ base_attack:
         int risky_best;
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id
-                || has_treaty(faction_id, Bases[i].faction_id_current, 7)) {
+                || has_treaty(faction_id, Bases[i].faction_id_current, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                 continue;
             }
-            if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN
+            if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN
                 && (Bases[i].x != Vehs[veh_id].waypoint_x[1] || Bases[i].y != Vehs[veh_id].waypoint_y[1])) {
                 continue;
             }
@@ -3941,7 +3941,7 @@ base_attack:
             if (target < 0) {
                 continue;
             }
-            if (!((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
+            if (!((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 odds = battle_fight(veh_id, 0, Vehs[target].x, Vehs[target].y, 0, 0, 0);
                 odds = compute_odds(odds, faction_id, veh_id, target, -2);
                 if (base_who(Vehs[target].x, Vehs[target].y) < 0) {
@@ -3970,7 +3970,7 @@ base_attack:
             }
             risky = 0;
             if (!friendly_nearby
-                && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
+                && !((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), STACK_COUNT, -1, -1, -1) * 2) {
                     risky = 1;
                 }
@@ -3984,7 +3984,7 @@ base_attack:
             if (Bases[i].event & (1 << faction_id)) {
                 val *= 4;
             }
-            if (Bases[i].state & 8) {
+            if (Bases[i].state & BSTATE_COMBAT_LOSS_LAST_TURN) {
                 val *= 3;
             }
             if (Bases[i].state & 0x100000) {
@@ -4030,7 +4030,7 @@ base_attack:
             }
         }
         if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-            if (zoc_moved && !((Vehs[veh_id].state & 0x200)
+            if (zoc_moved && !((Vehs[veh_id].state & VSTATE_AUTOMATED)
                         && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 return -1;
             }
@@ -4527,8 +4527,8 @@ int __cdecl enemy_move(int veh_id) {
     alt = alt_at(x, y);
     at_sea = is_ocean(x, y);
     region = region_at(x, y);
-    assault = (Vehs[veh_id].state & 0x60000) == 0x40000;
-    retreat = (Vehs[veh_id].state & 0x60000) == 0x60000;
+    assault = (Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == VSTATE_TARGET_ASSIGNED;
+    retreat = (Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED);
     empath_recon = plan == PLAN_RECONNAISANCE && has_abil(Vehs[veh_id].proto_id, ABL_EMPATHIC);
     region_plan = PlayersData[faction_id].region_base_plan[region];
     {
@@ -4557,11 +4557,11 @@ int __cdecl enemy_move(int veh_id) {
     home_dist = BaseFindDist;
     tile_owner = whose_territory(faction_id, x, y, NULL, 0);
     own_ground = tile_owner == faction_id;
-    state_4000 = Vehs[veh_id].state & 0x4000;
+    state_4000 = Vehs[veh_id].state & VSTATE_EXPLORE;
     if (hint_or_count) {
         goto weigh_land_move_directly;
     }
-    if ((Vehs[veh_id].flags & 0x440)
+    if ((Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE))
         && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
         veh_skip(veh_id);
         return 0;
@@ -4574,15 +4574,15 @@ int __cdecl enemy_move(int veh_id) {
         if (!zoc_owner
             || (zoc_owner > 1
                 && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
-                    || !has_treaty(faction_id, zoc_owner - 1, 0x10)))) {
+                    || !has_treaty(faction_id, zoc_owner - 1, DTREATY_VENDETTA)))) {
             goto finish_orders;
         }
-        if ((Vehs[veh_id].state & 0x200)
+        if ((Vehs[veh_id].state & VSTATE_AUTOMATED)
             && (Vehs[veh_id].order_auto_type == 4 || Vehs[veh_id].order_auto_type == 5)) {
             // Its own copy of the clear: it keeps the vehicle offset in edi as the image's
             // 0x56C2D1 does, apart from the copy at 0x56C9BF (image 0x56BA5A -> 0x56C2D1).
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             return 0;
         }
         for (i = 0; i < 8; i++) {
@@ -4592,7 +4592,7 @@ int __cdecl enemy_move(int veh_id) {
                 && (triad == TRIAD_AIR || is_ocean(tx, ty) == (triad == TRIAD_SEA))) {
                 owner = anything_at(tx, ty);
                 if ((owner < 0 || owner == faction_id
-                     || has_treaty(faction_id, owner, 1))
+                     || has_treaty(faction_id, owner, DTREATY_PACT))
                     && !zoc_veh(tx, ty, faction_id)
                     && (!zoc_moved || !zoc_move(tx, ty, faction_id))) {
                     move_choice.best_dir = i;
@@ -4600,26 +4600,26 @@ int __cdecl enemy_move(int veh_id) {
                 }
             }
         }
-        if (Vehs[veh_id].state & 0x200) {
+        if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
             // Mac: the clear is written out here (cross-jumped into the farm and mine
             // terraformer's copy past its reload, image 0x56BBC5 -> 0x56C9C2).
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             return 0;
         }
     }
     j = faction_id;
     if (zoc_owner > 1 && assault
-        && has_treaty(faction_id, zoc_owner - 1, 0x10)) {
+        && has_treaty(faction_id, zoc_owner - 1, DTREATY_VENDETTA)) {
         assault = 0;
-        Vehs[veh_id].state &= ~0x40000;
+        Vehs[veh_id].state &= ~VSTATE_TARGET_ASSIGNED;
         if (x == PlayersData[j].x_target && y == PlayersData[j].y_target) {
             PlayersData[faction_id].x_target = -1;
             retreat = 1;
             for (other_id = veh_top(veh_id); other_id >= 0;
                  other_id = veh_down(other_id)) {
-                if (other_id == veh_id || (Vehs[other_id].state & 0x40000)) {
-                    Vehs[other_id].state |= 0x60000;
+                if (other_id == veh_id || (Vehs[other_id].state & VSTATE_TARGET_ASSIGNED)) {
+                    Vehs[other_id].state |= VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED;
                 }
             }
         }
@@ -4642,7 +4642,7 @@ int __cdecl enemy_move(int veh_id) {
     }
     // Vehs[veh_id].state, not a copy: L_578de9 reuses this test's `state & 0x1000200` (eax, 0x578E14) and the
     // state word (edx), so the patrol compare takes cl/bl (0x56BDC3).
-    if ((Vehs[veh_id].state & 0x1000200) == 0x1000200
+    if ((Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)
         || ((Vehs[veh_id].state & 0x2000200) == 0x2000200
             && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)) {
         // Entered with (state & 0x1000200) == 0x1000200, or a patrol route
@@ -4651,7 +4651,7 @@ int __cdecl enemy_move(int veh_id) {
         if (Vehs[veh_id].order != 0x18) {
             if ((Vehs[veh_id].state & 0x2000200) == 0x2000200
                 && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count
-                && (Vehs[veh_id].state & 0x1000200) != 0x1000200) {
+                && (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL)) {
                 Vehs[veh_id].order = 0x18;
                 // BUG(original): index w + 1 reaches waypoint_x[4] (== waypoint_y[0])
                 // and past waypoint_y[3].
@@ -4671,7 +4671,7 @@ int __cdecl enemy_move(int veh_id) {
                 // BUG(original): stores at slot waypoint_count, not count - 1.
                 Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)tx;
                 Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)ty;
-                Vehs[veh_id].state &= ~0x10000;
+                Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
                 if (Vehs[veh_id].waypoint_x[0] == tx && Vehs[veh_id].waypoint_y[0] == ty
                     && Vehs[veh_id].waypoint_count == 1) {
                     Vehs[veh_id].order = 0;
@@ -4691,7 +4691,7 @@ int __cdecl enemy_move(int veh_id) {
         }
         goto check_road_route;
     }
-    if ((Vehs[veh_id].state & 0x200) && plan == PLAN_TERRAFORMING) {
+    if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && plan == PLAN_TERRAFORMING) {
         if (Vehs[veh_id].order_auto_type == 3) {
             search.base_id = Vehs[veh_id].home_base_id;
             if (search.base_id < 0) {
@@ -4700,7 +4700,7 @@ int __cdecl enemy_move(int veh_id) {
             if (search.base_id >= 0) {
                 goto consider_terraforming;
             }
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             veh_skip(veh_id);
             return 0;
         }
@@ -4752,7 +4752,7 @@ int __cdecl enemy_move(int veh_id) {
                 }
             }
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             return 0;
         }
         if (Vehs[veh_id].order_auto_type == 1 || Vehs[veh_id].order_auto_type == 2) {
@@ -4779,7 +4779,7 @@ check_road_route:
             best_id = -1;
             for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                 if (Bases[search.base_id].faction_id_current == faction_id
-                    || (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 1)
+                    || (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT)
                         && (near_dist || Bases[nearby.near_base].faction_id_current == faction_id))) {
                     if (region_at(Bases[search.base_id].x, Bases[search.base_id].y) == region) {
                         coord = Bases[search.base_id].x;
@@ -4825,7 +4825,7 @@ check_road_route:
                             }
                             w = whose_territory(faction_id, px, py, NULL, 0);
                             if (w >= 0 && w != faction_id
-                                && !has_treaty(faction_id, w, 1)) {
+                                && !has_treaty(faction_id, w, DTREATY_PACT)) {
                                 dist += RoadForeignPenalty;
                             }
                             if (zoc_sea(px, py, faction_id)) {
@@ -4851,7 +4851,7 @@ check_road_route:
                 goto consider_empty_base;
             }
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             veh_skip(veh_id);
             if (faction_id == ConsoleGlobal.faction_id_) {
                 ConsoleGlobal.focus(x, y, faction_id);
@@ -4864,11 +4864,11 @@ check_road_route:
             return 0; // image: jne 0x5791ff, the function's shared `return 0` tail
         }
         if (Vehs[veh_id].order_auto_type == 6
-            || (has_abil(Vehs[veh_id].proto_id, 0x2000) && !Vehs[veh_id].order_auto_type
-                && (GameDataStateStorage.fields_.game_more_preferences_ & 8))) {
+            || (has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL) && !Vehs[veh_id].order_auto_type
+                && (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_REMOVE_FUNGUS))) {
             // 0x56bf5f: the order_auto_type 6 / ability 0x2000 path.
             if (has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[triad == TRIAD_SEA], faction_id)
-                || has_abil(Vehs[veh_id].proto_id, 0x2000)
+                || has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL)
                 || Vehs[veh_id].order_auto_type != 6) {
                 if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                     goto finish_orders;
@@ -4931,7 +4931,7 @@ check_road_route:
                 }
             }
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~0x200;
+            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
             return 0;
         }
         if (Vehs[veh_id].order_auto_type == 7) {
@@ -4943,7 +4943,7 @@ check_road_route:
                 ty = y;
                 if (Paths.sensors(faction_id, &tx, &ty)) {
                     Vehs[veh_id].order = ORDER_NONE;
-                    Vehs[veh_id].state &= ~0x200;
+                    Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                     return 0;
                 }
                 if (tx == x && ty == y) {
@@ -4962,7 +4962,7 @@ consider_empty_base:
         && triad != TRIAD_AIR
         && get_proto_offense_rating(Vehs[veh_id].proto_id)
         && veh_who(Bases[nearby.near_base].x, Bases[nearby.near_base].y) < 0
-        && !has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 7)
+        && !has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
         && (triad == TRIAD_SEA) == is_ocean(Bases[nearby.near_base].x, Bases[nearby.near_base].y)
         && plan <= PLAN_TERRAFORMING) {
         move_choice.hostile_or_ocean = 1;
@@ -4970,15 +4970,15 @@ consider_empty_base:
         Vehs[veh_id].order = ORDER_NONE;
     }
     if (nearby.near_base != home_base) {
-        if (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 2)
+        if (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_TREATY)
             && !at_sea
-            && !has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 1)
+            && !has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_PACT)
             && Vehs[veh_id].order != ORDER_MOVE_TO
             && whose_territory(faction_id, x, y, NULL, 0) == Bases[nearby.near_base].faction_id_current
             && friction_level(faction_id, (j = Bases[nearby.near_base].faction_id_current)) < 10
             && !has_treaty(faction_id, j, 0xC00)
             && ((Vehs[veh_id].faction_id == Bases[nearby.near_base].faction_id_current
-                 && (Vehs[veh_id].flags & 0x440) != 0x440)
+                 && (Vehs[veh_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE))
                 || (Vehs[veh_id].visibility & (1 << Bases[nearby.near_base].faction_id_current)))) {
             if (home_base >= 0
                 && region == region_at(Bases[home_base].x, coord = Bases[home_base].y)) {
@@ -5002,7 +5002,7 @@ consider_empty_base:
             }
         }
     }
-    if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 0xB
+    if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 0xB
         && triad != TRIAD_AIR) {
         stay = 1;
         goto choose_tactical_move;
@@ -5011,7 +5011,7 @@ consider_empty_base:
         if (Vehs[veh_id].order != ORDER_MOVE_TO) {
             Vehs[veh_id].move_to_ai_type = 0x2D;
         }
-        if ((Vehs[veh_id].state & 0x100) && plan == PLAN_DEFENSIVE) {
+        if ((Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED) && plan == PLAN_DEFENSIVE) {
             Vehs[veh_id].move_to_ai_type = 0x2D;
             if (Vehs[veh_id].home_base_id >= 0) {
                 search.base_id = Vehs[veh_id].home_base_id;
@@ -5047,10 +5047,10 @@ check_tile_owner:
                 if (wt != faction_id && wt != owner && wt > 0 && plan <= PLAN_COMBAT && !triad
                     && (PlayersData[owner].ranking < PlayersData[faction_id].ranking
                         || PlayersData[wt].mil_strength_1
-                           > (has_treaty(faction_id, owner, 1) ? 2 : 3)
+                           > (has_treaty(faction_id, owner, DTREATY_PACT) ? 2 : 3)
                              * PlayersData[owner].mil_strength_1 / 2)
-                    && has_treaty(faction_id, wt, 0x10)
-                    && has_treaty(owner, wt, 0x10)) {
+                    && has_treaty(faction_id, wt, DTREATY_VENDETTA)
+                    && has_treaty(owner, wt, DTREATY_VENDETTA)) {
                     action_give(veh_id, owner);
                     return 1;
                 }
@@ -5060,14 +5060,14 @@ check_tile_owner:
         }
     }
     if (plan == PLAN_ALIEN_ARTIFACT) {
-        if (!(Vehs[veh_id].flags & 0x20)) {
+        if (!(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)) {
             if (!home_dist) {
                 if (nearby.remote_own) {
                     veh_skip(veh_id);
                     synch_veh(veh_id);
                     return 1;
                 }
-                if ((has_fac(FAC_NETWORK_NODE, home_base, 0) && !(Bases[home_base].state & 0x400))
+                if ((has_fac(FAC_NETWORK_NODE, home_base, 0) && !(Bases[home_base].state & BSTATE_ARTIFACT_LINKED))
                      || base_project(SP_UNIVERSAL_TRANSLATOR) == home_base) {
                     if (study_artifact(veh_id)) {
                         return 1;
@@ -5102,7 +5102,7 @@ check_tile_owner:
                     }
                     // Mac: `score += 2000` per arm; the image calls stack_check
                     // before it tests the base square (named result).
-                    if (Bases[search.base_id].state & 0x400) {
+                    if (Bases[search.base_id].state & BSTATE_ARTIFACT_LINKED) {
                         search.score += NodeInUsePenalty;
                     } else {
                         int stack_count
@@ -5155,7 +5155,7 @@ check_tile_owner:
                 goto choose_tactical_move;
             }
         }
-        if (Vehs[veh_id].order == 3) {
+        if (Vehs[veh_id].order == ORDER_CONVOY) {
             // One flag tested after the switch (jump-threaded into each case): the
             // image materialises case 1 as a value (0x56D458 not/shr 4/and 1/test)
             // and shares one add_goal block. Case 2 tests the subtraction twice
@@ -5200,9 +5200,9 @@ check_tile_owner:
                 int site_free = 1;
                 for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                     if ((Vehs[other_id].faction_id == faction_id
-                        && VehPrototypes[Vehs[other_id].proto_id].plan == 10
+                        && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_SUPPLY_CONVOY
                         && other_id != veh_id) != 0) {
-                        if (Vehs[other_id].x == tx && Vehs[other_id].y == ty && Vehs[other_id].order == 3) {
+                        if (Vehs[other_id].x == tx && Vehs[other_id].y == ty && Vehs[other_id].order == ORDER_CONVOY) {
                             site_free = 0;
                             break;
                         }
@@ -5247,7 +5247,7 @@ check_tile_owner:
 offer_unit_to_ally:
     // Unit stands in owner's territory (continuation of the chunk 0 test).
     if (PlayersData[owner].region_base_plan[region] == 2 && plan <= 2
-        && has_treaty(faction_id, owner, 1)) {
+        && has_treaty(faction_id, owner, DTREATY_PACT)) {
         action_give(veh_id, owner);
         return 1;
     }
@@ -5255,10 +5255,10 @@ offer_unit_to_ally:
         && PlayersData[owner].region_total_bases[region]
         && !triad
         && ((PlayersData[owner].region_base_plan[region] == 2
-             && (has_treaty(faction_id, owner, 1)
+             && (has_treaty(faction_id, owner, DTREATY_PACT)
                  || PlayersData[owner].ranking < 7))
             || (PlayersData[owner].region_base_plan[region] != 8
-                && has_treaty(faction_id, owner, 1)))) {
+                && has_treaty(faction_id, owner, DTREATY_PACT)))) {
         action_give(veh_id, owner);
         return 1;
     }
@@ -5267,7 +5267,7 @@ retreat_if_damaged:
     // Damaged unit: try to heal / retreat.
     if (damage && (!retreat || damage > 3)) {
         if (!near_dist || (triad == 2 && (map_loc(x, y)->bit & BIT_AIRBASE))) {
-            if ((!(Vehs[veh_id].state & 8) && !(Bases[nearby.near_base].state & 0x200000))
+            if ((!(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD) && !(Bases[nearby.near_base].state & 0x200000))
                 || (damage >= 4 && veh_moves(veh_id) <= Rules.move_rate_roads)) {
                 Vehs[veh_id].move_to_ai_type = 0x64;
                 stay = 1;
@@ -5275,9 +5275,9 @@ retreat_if_damaged:
                 goto weigh_land_move;
             }
         }
-        if (has_project(22, faction_id) && !move_choice.hostile_or_ocean && triad != 2
+        if (has_project(SP_NANO_FACTORY, faction_id) && !move_choice.hostile_or_ocean && triad != 2
             && !Vehs[veh_id].moves_expended && (!zoc_moved || damage > 3)
-            && !(Vehs[veh_id].state & 8)) {
+            && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)) {
             Vehs[veh_id].move_to_ai_type = 0x64;
             stay = 1;
             if (triad == 1)
@@ -5292,7 +5292,7 @@ retreat_if_damaged:
              && !(Bases[nearby.near_base].state & 0x200000)
              && get_there(veh_id, Bases[nearby.near_base].x, Bases[nearby.near_base].y)
              && nearby.near_base == home_base)
-            || has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 1)) {
+            || has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_PACT)) {
             go_to(veh_id, 0x64, Bases[nearby.near_base].x, Bases[nearby.near_base].y);
             if (triad == 1)
                 goto consider_sea_orders;
@@ -5311,7 +5311,7 @@ retreat_if_damaged:
                             && Vehs[veh_id].proto_id != 0x12))) {
                     owner = anything_at(tx, ty);
                     if (owner < 0 || owner == faction_id
-                        || has_treaty(faction_id, owner, 1)) {
+                        || has_treaty(faction_id, owner, DTREATY_PACT)) {
                         if (!rad) {
                             stay = 1;
                             Vehs[veh_id].move_to_ai_type = 0x64;
@@ -5327,7 +5327,7 @@ retreat_if_damaged:
         if (damage >= 4 && !move_choice.hostile_or_ocean && near_dist && !Vehs[veh_id].moves_expended
             && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range
             && veh_moves(veh_id) == Rules.move_rate_roads && !zoc_moved
-            && !(Vehs[veh_id].state & 8)
+            && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)
             && speed_proto(Vehs[veh_id].proto_id) > Rules.move_rate_roads
             && Vehs[veh_id].proto_id != 0x10 && Vehs[veh_id].proto_id != 0x11
             && Vehs[veh_id].proto_id != 0x12) {
@@ -5339,7 +5339,7 @@ retreat_if_damaged:
             goto drop_move_order;
         }
         if (damage >= 3 && !move_choice.hostile_or_ocean && !triad && near_dist
-            && !veh_cargo(veh_id) && !(Vehs[veh_id].state & 8)) {
+            && !veh_cargo(veh_id) && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)) {
             for (i = 0; i < 8; i++) {
                 tx = xrange(x + VehMoveDeltaX[i]);
                 ty = y + VehMoveDeltaY[i];
@@ -5347,7 +5347,7 @@ retreat_if_damaged:
                     for (other_id = stack_fix(veh_at(tx, ty)); other_id >= 0;
                          other_id = veh_down(other_id)) {
                         if (Vehs[other_id].faction_id == faction_id
-                            && VehPrototypes[Vehs[other_id].proto_id].plan == 7
+                            && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                             && stack_check(other_id, STACK_FREE_BERTHS, -1, -1, -1) > 0) {
                             Vehs[veh_id].move_to_ai_type = 0x64;
                             move_choice.best_dir = i;
@@ -5366,7 +5366,7 @@ retreat_if_damaged:
                 int healthy = 1;
                 for (other_id = veh_top(veh_id); other_id >= 0;
                      other_id = veh_down(other_id)) {
-                    if (VehPrototypes[Vehs[other_id].proto_id].plan == 7
+                    if (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                         && Vehs[other_id].dmg_incurred > proto_power(other_id) / 3)
                         healthy = 0;
                 }
@@ -5383,8 +5383,8 @@ retreat_if_damaged:
             || reputation(base_owner, faction_id) >= 6) {
             if (!Vehs[veh_id].moves_expended && !zoc_owner
                 && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                && !(Vehs[veh_id].state & 8)
-                && (damage > 1 || has_project(22, faction_id))) {
+                && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)
+                && (damage > 1 || has_project(SP_NANO_FACTORY, faction_id))) {
                 Vehs[veh_id].move_to_ai_type = 0x64;
                 goto drop_move_order;
             }
@@ -5398,7 +5398,7 @@ retreat_if_damaged:
                 goto choose_tactical_move;
             }
         }
-        if (home_base >= 0 && ((Vehs[veh_id].state & 8) || zoc_owner) && damage >= 4
+        if (home_base >= 0 && ((Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD) || zoc_owner) && damage >= 4
             && get_there(veh_id, Bases[home_base].x, Bases[home_base].y)) {
             go_to(veh_id, 0x64, Bases[home_base].x, Bases[home_base].y);
             if (triad == 1)
@@ -5410,7 +5410,7 @@ retreat_if_damaged:
     // Plan 11 (probe team).
     if (plan == 11 && nearby.remote_own) {
         Vehs[veh_id].order = 0;
-        Vehs[veh_id].state &= ~0x200;
+        Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
         synch_veh(veh_id);
         NetDaemonNet.await_synch();
         NetDaemonNet.unlock_veh();
@@ -5430,8 +5430,8 @@ retreat_if_damaged:
                         && Vehs[other_id].faction_id != faction_id
                         && (stack_check(other_id, STACK_PLAN, PLAN_INFO_WARFARE, -1, -1)
                             || (base_who(tx, ty) < 0 && probe(veh_id, -1, other_id, 0)))) {
-                        if ((!has_treaty(faction_id, Vehs[other_id].faction_id, 1) || !has_treaty(faction_id, Vehs[other_id].faction_id, 0x2000000))
-                            && (has_treaty(faction_id, Vehs[other_id].faction_id, 0x30)
+                        if ((!has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_PACT) || !has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_HAVE_SURRENDERED))
+                            && (has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA | DTREATY_WANT_REVENGE)
                                 || whose_territory(faction_id, tx, ty, NULL, 0) == faction_id)) {
                             go_to(veh_id, 0x50, tx, ty);
                             goto choose_tactical_move;
@@ -5444,11 +5444,11 @@ retreat_if_damaged:
                         continue;
                     search.score = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) * ProbeDistanceWeight;
                     if (Bases[search.base_id].faction_id_current != faction_id) {
-                        if (has_project(15, Bases[search.base_id].faction_id_current))
+                        if (has_project(SP_HUNTER_SEEKER_ALGO, Bases[search.base_id].faction_id_current))
                             continue;
-                        if (Bases[search.base_id].state & 0x40) {
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 7)) {
-                                if (!has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x20))
+                        if (Bases[search.base_id].state & BSTATE_RESEARCH_DATA_STOLEN) {
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
+                                if (!has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_WANT_REVENGE))
                                     continue;
                                 if (PlayersData[faction_id].region_total_bases[region]
                                     && PlayersData[Bases[search.base_id].faction_id_current].region_force_rating[region]
@@ -5459,21 +5459,21 @@ retreat_if_damaged:
                             search.score *= 2;
                         }
                         {
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x10))
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_VENDETTA))
                                 search.score /= 2;
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 1)) {
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT)) {
                                 search.score *= 2;
                                 if (PlayersData[Bases[search.base_id].faction_id_current].ranking < 6)
                                     continue;
                                 if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x1000000))
                                     continue;
                             }
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 2))
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_TREATY))
                                 search.score *= 2;
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 1)
-                                && has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x2000000))
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT)
+                                && has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_HAVE_SURRENDERED))
                                 continue;
-                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 7) && !has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x20)) {
+                            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE) && !has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_WANT_REVENGE)) {
                                 if (PlayersData[faction_id].tech_ranking
                                     >= PlayersData[Bases[search.base_id].faction_id_current].tech_ranking)
                                     continue;
@@ -5502,10 +5502,10 @@ retreat_if_damaged:
 
     if (!triad) {
         // Drop-capable land unit.
-        if (has_abil(Vehs[veh_id].proto_id, 0x10) && !Vehs[veh_id].moves_expended
+        if (has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD) && !Vehs[veh_id].moves_expended
             && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1)
-            && !(Vehs[veh_id].state & 0x20)
+            && !(Vehs[veh_id].state & VSTATE_MADE_AIRDROP)
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)
             && damage < 4) {
             // Mac twin order (maccalldiff): the airdrop search is the
@@ -5517,10 +5517,10 @@ retreat_if_damaged:
                 best_id = -1;
                 for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                     if (Bases[search.base_id].faction_id_current == faction_id) continue;
-                    if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 1)) continue;
+                    if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_PACT)) continue;
                     if (!has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0xC10)) continue;
-                    if (has_fac(29, search.base_id, 0)) continue;
-                    if (has_project(35, Bases[search.base_id].faction_id_current)) continue;
+                    if (has_fac(FAC_AEROSPACE_COMPLEX, search.base_id, 0)) continue;
+                    if (has_project(SP_CLOUDBASE_ACADEMY, Bases[search.base_id].faction_id_current)) continue;
                     if (veh_who(Bases[search.base_id].x, Bases[search.base_id].y) >= 0) continue;
                     candidate_dist = cursor_dist(Bases[search.base_id].x, Bases[search.base_id].y, x, y);
                     if (candidate_dist <= dist) {
@@ -5560,10 +5560,10 @@ retreat_if_damaged:
                         for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                             owner = Bases[search.base_id].faction_id_current;
                             if (owner != faction_id
-                                && !has_treaty(faction_id, owner, 1)
+                                && !has_treaty(faction_id, owner, DTREATY_PACT)
                                 && has_treaty(faction_id, owner, 0xC10)
-                                && !has_fac(29, search.base_id, 0)
-                                && !has_project(35, Bases[search.base_id].faction_id_current)) {
+                                && !has_fac(FAC_AEROSPACE_COMPLEX, search.base_id, 0)
+                                && !has_project(SP_CLOUDBASE_ACADEMY, Bases[search.base_id].faction_id_current)) {
                                 search.score = Bases[search.base_id].population_size;
                                 if (PlayersData[owner].region_base_plan[region] == 7)
                                     search.score *= 3;
@@ -5600,7 +5600,7 @@ retreat_if_damaged:
                                                         other_id = stack_fix(veh_at(x2, y2));
                                                         if (other_id >= 0) {
                                                             if (Vehs[other_id].faction_id == faction_id) {
-                                                                if (has_abil(Vehs[other_id].proto_id, 0x10))
+                                                                if (has_abil(Vehs[other_id].proto_id, ABL_DROP_POD))
                                                                     cand += 32;
                                                             } else if (Vehs[other_id].faction_id == owner
                                                                        && VehPrototypes[Vehs[other_id].proto_id].plan <= 1) {
@@ -5642,7 +5642,7 @@ garrison_home_base:
         }
     }
 
-    if ((plan == 6 && (Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 11)
+    if ((plan == 6 && (Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 11)
         || triad == 2) {
         if (planet_buster(veh_id) && triad == 2) {
             move_choice.best_dir = enemy_planet_buster(veh_id);
@@ -5676,9 +5676,9 @@ garrison_home_base:
             stay = 1;
             goto choose_tactical_move;
         } else if (air_result == -3) {
-            if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 10) {
+            if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 10) {
                 Vehs[veh_id].order = ORDER_NONE;
-                Vehs[veh_id].state &= ~0x200;
+                Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                 return 0;
             }
         } else if (air_result >= 0) {
@@ -5982,7 +5982,7 @@ garrison_home_base:
             search.base_id += ++Vehs[veh_id].terraforming_turns;
         }
         if (!search.base_id || move_choice.best_dir < 0
-            || (zoc_moved && !has_treaty(faction_id, zoc_moved - 1, 7))) {
+            || (zoc_moved && !has_treaty(faction_id, zoc_moved - 1, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))) {
             goto seek_colony_site;
         }
         if (plan == PLAN_COLONIZATION) {
@@ -6289,7 +6289,7 @@ seek_colony_site:
                 }
             }
             if ((plan != PLAN_RECONNAISANCE && !i) != 0) {
-                if (Vehs[veh_id].order == 24) {
+                if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                     if (!j) j++;
                     add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
                     if (is_known(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], faction_id) ||
@@ -6312,10 +6312,10 @@ seek_colony_site:
                 }
             }
         }
-        if (plan == 8 && Vehs[veh_id].order != 24) {
+        if (plan == 8 && Vehs[veh_id].order != ORDER_MOVE_TO) {
             owner = whose_territory(faction_id, x, y, NULL, 0);
             if (owner >= 0 && owner != faction_id &&
-                has_treaty(faction_id, owner, 3)) {
+                has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY)) {
                 search.base_id = base_find(x, y, faction_id, region, -1, -1);
                 if (search.base_id >= 0) {
                     go_to(veh_id, 'k', Bases[search.base_id].x, Bases[search.base_id].y);
@@ -6407,16 +6407,16 @@ seek_colony_site:
         && ((!Vehs[veh_id].order && plan != 7) || plan == 3
             || (Vehs[veh_id].state & 0x40000000)
             || (triad && (plan != 7 || (Vehs[veh_id].state & 0x20000000))))
-        && (plan != 6 || Vehs[veh_id].order != 24)
+        && (plan != 6 || Vehs[veh_id].order != ORDER_MOVE_TO)
         && (GameDataStateStorage.fields_.turn_current_num_ < 100 || own_ground
-            || home_dist <= 6 || Vehs[veh_id].order != 24
+            || home_dist <= 6 || Vehs[veh_id].order != ORDER_MOVE_TO
             || Vehs[veh_id].move_to_ai_type == 'X'
             || (Vehs[veh_id].state & 0x40000000) || plan == 3)) {
         m = 25;  // Exclusive radius-table limit.
         if (plan == 3 || triad == 1) m = 49;
         if (plan == 7 && (stack_check(veh_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1) || damage > 1)) m = 9;
         if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
-            Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
+            Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
         for (i = 1; i < m; i++) {
             tx = xrange(x + RadiusOffsetX[i]);
             ty = y + RadiusOffsetY[i];
@@ -6442,7 +6442,7 @@ weigh_land_move_directly:
     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region) &&
         !home_dist && !hint_or_count && zoc_owner && !is_objective(home_base) &&
         (region_plan == 2 || PlayersData[faction_id].region_total_bases[region] == 1 ||
-         (PlayersData[faction_id].flags & 0x2000000))) {
+         (PlayersData[faction_id].flags & PFLAG_OBLIT_CAPTURED_BASES))) {
         owner = Bases[home_base].faction_id_former;
         if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) <= (Bases[home_base].population_size + 1) / 2 &&
             stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1) < (Vehs[veh_id].dmg_incurred != 0) + 2 &&
@@ -6507,7 +6507,7 @@ weigh_land_move_directly:
             // BUG(original)? region_total_combat_vehs is read from PlayersData[0].
             if (avail <= 1) {
                 if (PlayersData[0].region_total_combat_vehs[region]) goto choose_tactical_move;
-                if (PlayersData[faction_id].flags & 0x10000) goto choose_tactical_move;
+                if (PlayersData[faction_id].flags & PFLAG_TERRITORY_COMPLAINT) goto choose_tactical_move;
             }
             goto explore_radius;
         } else if (!stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, faction_id, -1)
@@ -6527,7 +6527,7 @@ weigh_land_move_directly:
 stop_if_hint_only:
     if (hint_or_count) return 0;
 explore_radius:
-    if (Vehs[veh_id].order != 24 && (empath_recon || plan == 2)) {
+    if (Vehs[veh_id].order != ORDER_MOVE_TO && (empath_recon || plan == 2)) {
         Vehs[veh_id].order = 0;
         // The hint flag is dead here. Its slot now holds the scaled ring index.
         for (radius_index = 0; radius_index < 289; radius_index++) {
@@ -6538,14 +6538,14 @@ explore_radius:
                 dist = vector_dist(x, y, tx, ty);
                 other_id = stack_fix(veh_at(tx, ty));
                 if (other_id < 0 || Vehs[other_id].faction_id == faction_id) {
-                    if (!(map_loc(tx, ty)->bit & BIT_MONOLITH) || (Vehs[veh_id].state & 0x100) ||
+                    if (!(map_loc(tx, ty)->bit & BIT_MONOLITH) || (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED) ||
                         !want_monolith(veh_id)) continue;
                     dist += MonolithDetourPenalty;
                 } else {
                     if (!empath_recon) continue;
                     if (Vehs[other_id].faction_id) {
                         if (stack_check(other_id, STACK_COUNT, -1, -1, -1) > 1) continue;
-                        if (!has_treaty(faction_id, Vehs[other_id].faction_id, 0x10)) continue;
+                        if (!has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA)) continue;
                         if (Weapon[VehPrototypes[Vehs[other_id].proto_id].weapon_id].offense_rating >= 0) continue;
                     }
                     if (Chassis[VehPrototypes[Vehs[other_id].proto_id].chassis_id].triad) continue;
@@ -6563,7 +6563,7 @@ explore_radius:
                 }
             }
         }
-        if (Vehs[veh_id].order == 24) {
+        if (Vehs[veh_id].order == ORDER_MOVE_TO) {
             stay = 0;
             defend = 0;
             goto choose_tactical_move;
@@ -6588,12 +6588,12 @@ explore_radius:
     }
     // Psi gate to another region's base.
     if (plan != region_plan && region_plan > 2 && !home_dist &&
-        has_fac(0x21, home_base, 0) && !(Bases[home_base].state & 0x20000000)) {
+        has_fac(FAC_PSI_GATE, home_base, 0) && !(Bases[home_base].state & BSTATE_PSI_GATE_USED)) {
         for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
             // BUG(original): the second has_fac tests home_base, not base_id.
             if (Bases[search.base_id].faction_id_current == faction_id &&
-                has_fac(0x21, home_base, 0) &&
-                !(Bases[search.base_id].state & 0x20000000)) {
+                has_fac(FAC_PSI_GATE, home_base, 0) &&
+                !(Bases[search.base_id].state & BSTATE_PSI_GATE_USED)) {
                 int r; // ebx
                 r = region_at(Bases[search.base_id].x, Bases[search.base_id].y);
                 const unsigned char *plans = PlayersData[faction_id].region_base_plan;
@@ -6619,22 +6619,22 @@ explore_radius:
     }
     if (!assault && !retreat &&
         x == PlayersData[faction_id].x_target && y == PlayersData[faction_id].y_target &&
-        (VehPrototypes[Vehs[veh_id].proto_id].plan == 0 ||
-         VehPrototypes[Vehs[veh_id].proto_id].plan == 1) &&
+        (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_OFFENSIVE ||
+         VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COMBAT) &&
         !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad &&
-        !has_abil(Vehs[veh_id].proto_id, 0x10)) {
-        Vehs[veh_id].state |= 0x40000;
+        !has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)) {
+        Vehs[veh_id].state |= VSTATE_TARGET_ASSIGNED;
     }
     // Siege staging next to an enemy base we are moving onto.
     if (plan <= 1 || retreat) {
-        if (Vehs[veh_id].order == 24) {
+        if (Vehs[veh_id].order == ORDER_MOVE_TO) {
             // [ebp-0x4c] (own_ground) is only a spill slot for abs() across x_dist here.
             if (cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) == 2) {
                 search.base_id = base_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
                 if (search.base_id >= 0) {
                     // 0x571faf/0x571fc2 store base_id*0x134 into hint's slot and
                     // faction_id*0x833 into j's slot: compiler CSE temps, not source.
-                    if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x10)) {
+                    if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_VENDETTA)) {
                         Bases[search.base_id].event |= mask_or_region;
                         i = 0;
                         m = 0;
@@ -6651,7 +6651,7 @@ explore_radius:
                                              other_id = veh_down(other_id)) {
                                             if (Vehs[other_id].faction_id == faction_id &&
                                                 VehPrototypes[Vehs[other_id].proto_id].plan <= 1 &&
-                                                !has_abil(Vehs[other_id].proto_id, 0x8000)) {
+                                                !has_abil(Vehs[other_id].proto_id, ABL_ARTILLERY)) {
                                                 i++;
                                             }
                                         }
@@ -6668,7 +6668,7 @@ explore_radius:
                                              other_id = veh_down(other_id)) {
                                             if (Vehs[other_id].faction_id == faction_id &&
                                                 VehPrototypes[Vehs[other_id].proto_id].plan <= 1 &&
-                                                !has_abil(Vehs[other_id].proto_id, 0x8000) &&
+                                                !has_abil(Vehs[other_id].proto_id, ABL_ARTILLERY) &&
                                                 ((Vehs[other_id].move_to_ai_type >= 0x33 &&
                                                   Vehs[other_id].move_to_ai_type <= 0x35) ||
                                                  (Vehs[other_id].waypoint_x[0] == Vehs[veh_id].waypoint_x[0] &&
@@ -6691,10 +6691,10 @@ explore_radius:
                                             // BUG(original): the upper bound tests the actor's move_to_ai_type.
                                             if (Vehs[other_id].faction_id == faction_id &&
                                                 VehPrototypes[Vehs[other_id].proto_id].plan <= 1 &&
-                                                !has_abil(Vehs[other_id].proto_id, 0x8000) &&
+                                                !has_abil(Vehs[other_id].proto_id, ABL_ARTILLERY) &&
                                                 ((Vehs[other_id].move_to_ai_type >= 0x33 &&
                                                   Vehs[veh_id].move_to_ai_type <= 0x35) ||
-                                                 ((base_who(tx, ty) < 0 || (Vehs[other_id].state & 0x10000)) &&
+                                                 ((base_who(tx, ty) < 0 || (Vehs[other_id].state & VSTATE_HAS_FACING)) &&
                                                   Vehs[other_id].waypoint_x[0] == Vehs[veh_id].waypoint_x[0] &&
                                                   Vehs[other_id].waypoint_y[0] == Vehs[veh_id].waypoint_y[0]))) {
                                                 moved_count++;
@@ -6790,7 +6790,7 @@ explore_radius:
                                         }
                                     }
                                     if ((bit_at(tx, ty) & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
-                                        if (has_project(8, faction_id)
+                                        if (has_project(SP_XENOEMPATYH_DOME, faction_id)
                                             || (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                 && proto_id < 0x40)) {
                                             if (Vehs[veh_id].proto_id < 0x40
@@ -6828,11 +6828,11 @@ consider_terraforming:
         if (zoc_owner == 1
             || (zoc_owner
                 && (mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                && has_treaty(faction_id, zoc_owner - 1, 0x10))) {
+                && has_treaty(faction_id, zoc_owner - 1, DTREATY_VENDETTA))) {
             goto choose_tactical_move;
         }
         // The former automation flag is reused by the border scan and transport logic.
-        mode = (Vehs[veh_id].state & 0x200) && VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+        mode = (Vehs[veh_id].state & VSTATE_AUTOMATED) && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
             && Vehs[veh_id].order_auto_type == 3;
         og_b = 0;
         if (Vehs[veh_id].order != ORDER_MOVE_TO) {
@@ -6868,11 +6868,11 @@ consider_terraforming:
                                 || at_sea != is_ocean(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y))) {
                             owner = anything_at(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y);
                             if (owner < 0 || owner == faction_id
-                                || has_treaty(faction_id, owner, 1)) {
+                                || has_treaty(faction_id, owner, DTREATY_PACT)) {
                                 int goal_free = 1;
                                 for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                                     if (Vehs[other_id].faction_id == faction_id
-                                        && VehPrototypes[Vehs[other_id].proto_id].plan == 9
+                                        && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_TERRAFORMING
                                         && other_id != veh_id
                                         && ((Vehs[other_id].x == PlayersData[faction_id].goals[k].x
                                              && Vehs[other_id].y == PlayersData[faction_id].goals[k].y)
@@ -6925,7 +6925,7 @@ consider_terraforming:
                     if (on_map(tx, ty) && is_ocean(tx, ty) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                         owner = anything_at(tx, ty);
                         if ((owner < 0 || owner == faction_id
-                             || has_treaty(faction_id, owner, 1))
+                             || has_treaty(faction_id, owner, DTREATY_PACT))
                             && can_terraform(faction_id, tx, ty, 0, search.base_id)) {
                             dist = vector_dist(x, y, tx, ty) * 8;
                             if (is_ocean(Bases[search.base_id].x, Bases[search.base_id].y)) dist /= 2;
@@ -6933,7 +6933,7 @@ consider_terraforming:
                             if (bonus_at(tx, ty, 0)) dist /= 2;
                             for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                                 if (Vehs[other_id].faction_id == faction_id
-                                    && VehPrototypes[Vehs[other_id].proto_id].plan == 9
+                                    && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_TERRAFORMING
                                     && other_id != veh_id
                                     && ((Vehs[other_id].x == tx && Vehs[other_id].y == ty)
                                         || (Vehs[other_id].order == ORDER_MOVE_TO
@@ -6958,7 +6958,7 @@ next_improvement_tile:
         if (!PlayersData[faction_id].current_num_bases) {
             for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                 if (Vehs[other_id].faction_id == faction_id
-                    && VehPrototypes[Vehs[other_id].proto_id].plan == 8) {
+                    && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_COLONIZATION) {
                     go_to(veh_id, 0x23, Vehs[other_id].x, Vehs[other_id].y);
                     goto choose_tactical_move;
                 }
@@ -6966,8 +6966,8 @@ next_improvement_tile:
         }
         terraform_order = can_terraform(faction_id, x, y, at_goal(faction_id, 9, x, y) || mode, home_base);
         if (!move_choice.hostile_or_ocean
-            && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
-                || at_sea == (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1))
+            && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+                || at_sea == (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA))
             && home_dist) {
             del_site(faction_id, at_sea ? 0x19 : 9, x, y, 0);
             if (at_goal(faction_id, 0x79, x, y) && !is_sensor(x, y)) {
@@ -7021,7 +7021,7 @@ improve_near_home:
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)
                 && !at_sea
                 && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                    || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))) {
+                    || !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_CANT_BUILD_ROADS))) {
                 Vehs[veh_id].order = 9;
                 goto finish_orders;
             }
@@ -7035,7 +7035,7 @@ improve_near_home:
                 || stack_check(veh_id, STACK_ORDER, ORDER_CONVOY, -1, -1)
                 || (m && (Bases[home_base].resource_sqr_radius & (1 << m)));
             if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && terraform_order
-                && (has_abil(Vehs[veh_id].proto_id, 0x2000)
+                && (has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL)
                     || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[is_ocean(x, y)], faction_id))
                 && (i || (home_dist <= 2
                           && (Bases[home_base].eco_damage || Bases[home_base].population_size >= 6)))) {
@@ -7051,7 +7051,7 @@ improve_near_home:
             }
             if (!at_sea
                 && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                    || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))
+                    || !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_CANT_BUILD_ROADS))
                 && (i || (home_dist <= 2
                           && ((bit_at(x, y) & BIT_MINE) || (bit_at(x, y) & BIT_FARM)
                               || (((bit_at(x, y) & BIT_FOREST) || terraform_order)
@@ -7079,7 +7079,7 @@ improve_near_home:
                 goto finish_orders;
             }
             if ((!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                 || (GameDataStateStorage.fields_.game_more_preferences_ & 0x20))
+                 || (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_BUILD_SENSORS))
                 && (i || !Vehs[veh_id].order)) {
                 if (is_sensor(x, y) && whose_territory(faction_id, x, y, 0, 0) == faction_id
                     && home_dist > 1 && !(bit_at(x, y) & BIT_BUNKER)
@@ -7125,7 +7125,7 @@ consider_sensor:
                 origin_y = Bases[search.base_id].y;
             } else {
                 search.base_id = home_base;
-                if (Vehs[veh_id].state & 0x200) {
+                if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
                     origin_x = Bases[home_base].x;
                     origin_y = Bases[home_base].y;
                 } else {
@@ -7205,7 +7205,7 @@ consider_sensor:
                                 if (search.score < best_score) {
                                     for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                                         if (Vehs[other_id].faction_id == faction_id
-                                            && VehPrototypes[Vehs[other_id].proto_id].plan == 9
+                                            && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_TERRAFORMING
                                             && other_id != veh_id
                                             && ((Vehs[other_id].x == tx && Vehs[other_id].y == ty)
                                                 || (Vehs[other_id].order == ORDER_MOVE_TO
@@ -7228,7 +7228,7 @@ next_road_target:
             // 0x573f61
             if (!bias) {
                 if (!((mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                        && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x20))) {
+                        && !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_FORMER_BUILD_SENSORS))) {
                     tx = x;
                     ty = y;
                     if (!Paths.sensors(faction_id, &tx, &ty)) {
@@ -7274,7 +7274,7 @@ return_to_home_region:
                 }
             }
             if (mode && !Vehs[veh_id].order) {
-                Vehs[veh_id].state &= ~0x200;
+                Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                 Vehs[veh_id].order = ORDER_NONE;
                 return 0;
             }
@@ -7373,7 +7373,7 @@ scout_outward:
                     if (on_map(tx, ty) && region_at(tx, ty) == region) {
                         owner = whose_territory(faction_id, tx, ty, NULL, 0);
                         if (owner < 0 || owner == faction_id
-                            || !has_treaty(faction_id, owner, 7)) {
+                            || !has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                             int value = !is_known(tx, ty, faction_id) ? 0 : (goody_at(tx, ty) ? 512 : 0);
                             for (j = 0; j < 9; j++) {
                                 // BUG(original): offsets by i, not j, so the same
@@ -7478,8 +7478,8 @@ consider_sea_orders:
                 if (Vehs[other_id].faction_id != faction_id) {
                     continue;
                 }
-                if ((Vehs[other_id].state & 0x40000) && !near_dist
-                    && (!(Vehs[other_id].state & 0x20000) || region_plan != 7)) {
+                if ((Vehs[other_id].state & VSTATE_TARGET_ASSIGNED) && !near_dist
+                    && (!(Vehs[other_id].state & VSTATE_MARAUDER) || region_plan != 7)) {
                     continue;
                 }
                 {
@@ -7584,7 +7584,7 @@ consider_sea_orders:
                         if (!dist) {
                             goto drop_move_order;
                         }
-                        if (Bases[search.base_id].state & 0x400) {
+                        if (Bases[search.base_id].state & BSTATE_ARTIFACT_LINKED) {
                             dist += LinkedPortPenalty;
                         }
                         if (dist < best_score) {
@@ -7711,11 +7711,11 @@ consider_sea_orders:
                     m = damage > 2;
                     owner = whose_territory(faction_id, tx, ty, NULL, 0);
                     if (owner >= 0 && faction_id != owner) {
-                        if (has_treaty(faction_id, owner, 1)) {
+                        if (has_treaty(faction_id, owner, DTREATY_PACT)) {
                             continue;
                         }
                         if (!has_treaty(faction_id, owner, 0xC10)) {
-                            if (has_treaty(faction_id, owner, 2)) {
+                            if (has_treaty(faction_id, owner, DTREATY_TREATY)) {
                                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << owner))
                                     || !mode
                                     || GameDataStateStorage.fields_.turn_current_num_
@@ -7726,14 +7726,14 @@ consider_sea_orders:
                                 if (!DiploHostility && !DiploGreatSatan) {
                                     continue;
                                 }
-                            } else if (has_treaty(faction_id, owner, 4)) {
+                            } else if (has_treaty(faction_id, owner, DTREATY_TRUCE)) {
                                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << owner))
                                     || GameDataStateStorage.fields_.turn_current_num_
                                         - PlayersData[owner].diplo_spoke[faction_id] < 16) {
                                     continue;
                                 }
                             }
-                            if (!has_treaty(faction_id, owner, 8) && mode && !(i & 0x100)) {
+                            if (!has_treaty(faction_id, owner, DTREATY_COMMLINK) && mode && !(i & 0x100)) {
                                 m = 1;
                             }
                         } else if (mode) {
@@ -7758,8 +7758,8 @@ consider_sea_orders:
                             && plans[mask_or_region] == 8) {
                             for (owner = 1; owner < 8; owner++) {
                                 if (PlayersData[owner].region_total_bases[mask_or_region]
-                                    && (has_treaty(faction_id, owner, 0x10)
-                                        || !has_treaty(faction_id, owner, 8)
+                                    && (has_treaty(faction_id, owner, DTREATY_VENDETTA)
+                                        || !has_treaty(faction_id, owner, DTREATY_COMMLINK)
                                         || GameDataStateStorage.fields_.turn_current_num_
                                             - PlayersData[owner].diplo_spoke[faction_id] > 16)) {
                                     m = 1;
@@ -7788,8 +7788,8 @@ consider_sea_orders:
                                     // a passenger is going home to this region
                                     owner = zoc_veh(tx, ty, faction_id);
                                     if (owner > 1
-                                        && ((has_treaty(faction_id, owner - 1, 0x10) && mode && (i & 3))
-                                            || !has_treaty(faction_id, owner - 1, 8))) {
+                                        && ((has_treaty(faction_id, owner - 1, DTREATY_VENDETTA) && mode && (i & 3))
+                                            || !has_treaty(faction_id, owner - 1, DTREATY_COMMLINK))) {
                                         // The original checks m again after zoc_veh (0x575938).
                                         if (m) {
                                             m = -1;
@@ -8085,7 +8085,7 @@ next_tile: ;
         best_score = 9999;
         for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
             if (Vehs[other_id].faction_id != faction_id) continue;
-            if (VehPrototypes[Vehs[other_id].proto_id].plan != 7) continue;
+            if (VehPrototypes[Vehs[other_id].proto_id].plan != PLAN_NAVAL_TRANSPORT) continue;
             tx = Vehs[other_id].x;
             ty = Vehs[other_id].y;
             if (!is_ocean(tx, ty)) continue;
@@ -8126,7 +8126,7 @@ next_tile: ;
                     for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
                         if (other_id == veh_id) continue;
                         if (Vehs[other_id].faction_id != faction_id) continue;
-                        if (VehPrototypes[Vehs[other_id].proto_id].plan != 6) continue;
+                        if (VehPrototypes[Vehs[other_id].proto_id].plan != PLAN_NAVAL_SUPERIORITY) continue;
                         if (cursor_dist(Vehs[other_id].x, Vehs[other_id].y, Bases[search.base_id].x, Bases[search.base_id].y) <= 2
                             || (Vehs[other_id].move_to_ai_type == '6'
                                 && Vehs[other_id].waypoint_x[0] == Bases[search.base_id].x
@@ -8359,7 +8359,7 @@ review_move_order:
                 if (other_id < 0 || owner == faction_id || !at_sea) continue;
             } else if (!at_sea && !move_choice.hostile_or_ocean && zoc_moved && !triad && other_id < 0
                        && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & ABL_CLOAKED)
-                       && VehPrototypes[Vehs[veh_id].proto_id].plan != 11
+                       && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE
                        && zoc_move(tx, ty, faction_id)) {
                 continue;
             }
@@ -8371,7 +8371,7 @@ review_move_order:
                 if (owner > 0) {
                     if (owner == 1) continue;
                     if (has_treaty(faction_id, owner - 1, DTREATY_PACT)
-                        && has_treaty(faction_id, owner - 1, 0x2000000)) continue;
+                        && has_treaty(faction_id, owner - 1, DTREATY_HAVE_SURRENDERED)) continue;
                     if (plan != 11
                         || (Vehs[veh_id].moves_expended
                             && veh_moves(veh_id) - hex_cost(proto_id, faction_id, x, y, tx, ty, 0) <= 0)) {
@@ -8389,7 +8389,7 @@ review_move_order:
             // ebx; the jumps to 0x577723 arrive with it loaded.
             search.score = rnd(6, "ENEMY3");
             if (move_choice.hostile_or_ocean && !triad) {
-                if (!(search.base_id >= 0 && has_abil(Vehs[veh_id].proto_id, 8))) {
+                if (!(search.base_id >= 0 && has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS))) {
                     if (other_id < 0 || Vehs[other_id].faction_id != faction_id
                         || stack_check(other_id, STACK_FREE_BERTHS, -1, -1, -1) < 1
                         || Vehs[other_id].dmg_incurred
@@ -8417,13 +8417,13 @@ review_move_order:
                 }
             }
             if (at_sea && !move_choice.hostile_or_ocean && !triad && !home_dist
-                && !has_abil(Vehs[veh_id].proto_id, 8)
+                && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                 && !stack_check(veh_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1))
                 continue;
-            if (at_sea == move_choice.hostile_or_ocean && (Vehs[veh_id].state & 0x10000)
+            if (at_sea == move_choice.hostile_or_ocean && (Vehs[veh_id].state & VSTATE_HAS_FACING)
                 && (!zoc_owner
                     || (zoc_owner > 1
-                        && has_treaty(faction_id, zoc_owner - 1, 7)))) {
+                        && has_treaty(faction_id, zoc_owner - 1, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)))) {
                 if (!i) {
                     search.score -= StayPenalty;
                 } else {
@@ -8455,7 +8455,7 @@ review_move_order:
             } else if (coast_goal && !i) {
                 search.score += 8;
             }
-            if (PlayersData[faction_id].flags & 0x20000000) {
+            if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                 const unsigned int tile_bits = bit_at(tx, ty);
                 if (!(tile_bits & 0x100000)) {
                     search.score += SupplyIntactBonus;
@@ -8467,17 +8467,17 @@ review_move_order:
             }
             owner = whose_territory(faction_id, tx, ty, 0, 0);
             if (owner >= 0 && owner != faction_id
-                && VehPrototypes[Vehs[veh_id].proto_id].plan != 11
+                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE
                 && !has_treaty(faction_id, owner, 0xC10)) {
                 if (has_agenda(faction_id, owner, DAGENDA_UNK_2)
                     || has_treaty(faction_id, owner, 0x100000))
                     continue;
-                if (has_treaty(faction_id, owner, 4))
+                if (has_treaty(faction_id, owner, DTREATY_TRUCE))
                     search.score -= TrucePenalty;
-                if (has_treaty(faction_id, owner, 2)) {
+                if (has_treaty(faction_id, owner, DTREATY_TREATY)) {
                     search.score -= TreatyPenalty;
-                    if (!has_treaty(faction_id, owner, 1)
-                        && (at_sea || !has_treaty(faction_id, owner, 0x2020)
+                    if (!has_treaty(faction_id, owner, DTREATY_PACT)
+                        && (at_sea || !has_treaty(faction_id, owner, DTREATY_WANT_REVENGE | DTREATY_WANT_TO_TALK)
                             || GameDataStateStorage.fields_.sunspot_duration_ > 0))
                         continue;
                 }
@@ -8516,7 +8516,7 @@ review_move_order:
                 no_moves_or_policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
                 int friendly = other_id >= 0
                     && (Vehs[other_id].faction_id == faction_id
-                        || has_treaty(faction_id, Vehs[other_id].faction_id, 1));
+                        || has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_PACT));
                 if (!i)
                     if (stack_check(other_id, STACK_COUNT, other_id, -1, -1) == 1)
                         friendly = 0;
@@ -8569,7 +8569,7 @@ review_move_order:
                     if (at_sea && zoc_sea(tx, ty, faction_id))
                         continue;
                     if (owner >= 0 && owner != faction_id
-                        && has_treaty(faction_id, owner, 3)
+                        && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY)
                         && Vehs[veh_id].order != 0x18)
                         search.score -= 16;
                     if (at_sea && PlayersData[faction_id].region_base_plan[mask_or_region] == 8) {
@@ -8597,11 +8597,11 @@ review_move_order:
                     && (Vehs[veh_id].waypoint_x[0] != tx || Vehs[veh_id].waypoint_y[0] != ty))
                     continue;
                 if (stack_check(other_id, STACK_COUNT, -1, -1, -1) == 1
-                    && !has_treaty(faction_id, owner, 0x11)
-                    && VehPrototypes[Vehs[other_id].proto_id].plan == 12
+                    && !has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_VENDETTA)
+                    && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
                     && get_proto_offense_rating(Vehs[veh_id].proto_id)
                     && search.base_id < 0) {
-                    if (has_treaty(faction_id, owner, 0x20)
+                    if (has_treaty(faction_id, owner, DTREATY_WANT_REVENGE)
                         || whose_territory(faction_id, tx, ty, 0, 0) == faction_id
                         || rnd(2, "ENEMYMISC")) {
                         fights = 1;
@@ -8612,25 +8612,25 @@ review_move_order:
                 } else if (plan == 11 && owner == faction_id) {
                     // own probe team target: no combat score
                 } else if (plan == 11 && stack_check(other_id, STACK_PLAN, PLAN_INFO_WARFARE, -1, -1)
-                           && (!has_treaty(faction_id, owner, 1)
-                               || !has_treaty(faction_id, owner, 0x2000000))) {
+                           && (!has_treaty(faction_id, owner, DTREATY_PACT)
+                               || !has_treaty(faction_id, owner, DTREATY_HAVE_SURRENDERED))) {
                     fights = 1;
                     int odds = battle_fight(veh_id, i - 1, 0, 0, &other_id);
                     if (whose_territory(faction_id, tx, ty, 0, 0) == faction_id)
                         odds *= 2;
-                    else if (search.base_id < 0 && has_treaty(faction_id, owner, 7))
+                    else if (search.base_id < 0 && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))
                         odds /= 2;
                     if (odds >= 8)
                         search.score += odds;
                     else if (search.base_id < 0)
                         continue;
                 } else if (owner != faction_id
-                           && !has_treaty(faction_id, owner, 1)) {
+                           && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                     if (at_sea && !move_choice.hostile_or_ocean && triad == 1 && !can_arty(proto_id, 1))
                         continue;
                     if (stack_check(other_id, STACK_COUNT, -1, -1, -1) == 1
-                        && VehPrototypes[Vehs[other_id].proto_id].plan == 11
-                        && has_treaty(faction_id, Vehs[other_id].faction_id, 6)
+                        && VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_INFO_WARFARE
+                        && has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_TREATY | DTREATY_TRUCE)
                         && whose_territory(faction_id, Vehs[other_id].x, Vehs[other_id].y, 0, 0)
                                == faction_id) {
                         search.score += 99;
@@ -8642,10 +8642,10 @@ review_move_order:
                         } else if (plan >= 8 && plan != 11) {
                             continue;
                         }
-                        if (at_sea && !triad && !has_abil(Vehs[veh_id].proto_id, 8))
+                        if (at_sea && !triad && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS))
                             continue;
                         if (stack_check(other_id, STACK_TRIAD, TRIAD_AIR, -1, -1)
-                            && !has_abil(Vehs[veh_id].proto_id, 0x20) && search.base_id < 0
+                            && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY) && search.base_id < 0
                             && !(MapTiles[(tx >> 1) + ty * MapLongitude].bit & BIT_AIRBASE)
                             && !stack_check(other_id, STACK_ABILITY, ABL_CARRIER, -1, -1))
                             continue;
@@ -8679,7 +8679,7 @@ review_move_order:
                                     || reverse < 8 || odds < defend + 6)
                                     continue;
                             } else if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) == 1
-                                       && VehPrototypes[Vehs[other_id].proto_id].plan != 11) {
+                                       && VehPrototypes[Vehs[other_id].proto_id].plan != PLAN_INFO_WARFARE) {
                                 continue;
                             }
                         }
@@ -8698,16 +8698,16 @@ review_move_order:
                 }
             } else {
                 if (search.base_id >= 0 && Bases[search.base_id].faction_id_current != faction_id
-                    && !has_treaty(faction_id, owner, 1)) {
+                    && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                     if (plan == 11
-                        && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & 0x10000000)
-                        && has_project(15, Bases[search.base_id].faction_id_current))
+                        && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & ABL_ALGO_ENHANCEMENT)
+                        && has_project(SP_HUNTER_SEEKER_ALGO, Bases[search.base_id].faction_id_current))
                         continue;
-                    if (has_treaty(faction_id, owner, 7)
+                    if (has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
                         && !has_treaty(faction_id, owner, 0x800)) {
-                        if (!has_treaty(faction_id, owner, 0x20))
+                        if (!has_treaty(faction_id, owner, DTREATY_WANT_REVENGE))
                             continue;
-                        if (has_treaty(faction_id, owner, 2)
+                        if (has_treaty(faction_id, owner, DTREATY_TREATY)
                             && (int)rnd(6, "ENEMY4")
                                    - PlayersData[faction_id].ai_fight
                                > reputation(owner, faction_id))
@@ -8744,7 +8744,7 @@ review_move_order:
                         int ny = ray_y + VehMoveDeltaY[ray_dir];
                         if (!on_map(nx, ny))
                             continue;
-                        if (PlayersData[faction_id].flags & 0x20000000) {
+                        if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                             if (!(bit_at(nx, ny) & BIT_SUPPLY_REMOVE)) {
                                 search.score += SupplyIntactBonus;
                                 if ((bit_at(nx, ny) & BIT_FUNGUS) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
@@ -8764,7 +8764,7 @@ review_move_order:
                         if (plan == 8) {
                             owner = whose_territory(faction_id, nx, ny, 0, 0);
                             if (owner >= 0 && owner != faction_id
-                                && has_treaty(faction_id, owner, 3))
+                                && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY))
                                 search.score -= ForeignTilePenalty;
                         }
                     }
@@ -8806,7 +8806,7 @@ review_move_order:
                     int terr = whose_territory(faction_id, tx, ty, 0, 0);
                     if (terr < 0) continue;
                     if (terr == faction_id) continue;
-                    if (!has_treaty(faction_id, terr, 0x10))
+                    if (!has_treaty(faction_id, terr, DTREATY_VENDETTA))
                         continue;
                 }
                 {
@@ -8837,7 +8837,7 @@ apply_best_dir:
     // offset in esi skipping its reload.
     if (move_choice.best_dir < 0) {
 drop_move_order:
-        Vehs[veh_id].state &= ~0x10000;
+        Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
         Vehs[veh_id].order = 0;
         goto finish_orders;
     }
@@ -8849,14 +8849,14 @@ drop_move_order:
     goto finish_orders;
 finish_orders:
     if (Vehs[veh_id].order < 0x18)
-        Vehs[veh_id].state &= ~0x10000;
-    if (!Vehs[veh_id].order || Vehs[veh_id].order == 2) {
+        Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
+    if (!Vehs[veh_id].order || Vehs[veh_id].order == ORDER_HOLD) {
         if (triad == 2 && home_dist && !(map_loc(x, y)->bit & BIT_AIRBASE)) {
             action_home(veh_id, 0);
         } else {
             Vehs[veh_id].order =
                 (((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                 && !(Vehs[veh_id].state & 0x200)) ? 0 : 2;
+                 && !(Vehs[veh_id].state & VSTATE_AUTOMATED)) ? 0 : 2;
             veh_skip(veh_id);
         }
     }
@@ -8886,7 +8886,7 @@ finish_orders:
                         continue;
                     other_id = stack_fix(veh_at(neighbor_x, neighbor_y));
                     if (other_id < 0 || Vehs[other_id].faction_id == faction_id
-                        || !has_treaty(faction_id, Vehs[other_id].faction_id, 0x10))
+                        || !has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA))
                         continue;
                     if (Weapon[VehPrototypes[Vehs[other_id].proto_id].weapon_id].offense_rating
                         || stack_check(other_id, STACK_DEFENDERS, -1, -1, -1)) {
@@ -8978,7 +8978,7 @@ int __cdecl enemy_veh(int veh_id) {
 
     if (Vehs[veh_id].moves_expended == 0
             || Vehs[veh_id].order != ORDER_MOVE_TO
-            || VehPrototypes[Vehs[veh_id].proto_id].plan == 7
+            || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
             || (Vehs[veh_id].state & VSTATE_EXPLORE)
             || zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction_id) != 0) {
 
@@ -9066,8 +9066,8 @@ void __cdecl enemy_turn(int faction_id) {
                     continue;
                 }
             } else if (priority == 1) {
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan != 2) {
-                    if (VehPrototypes[Vehs[veh_id].proto_id].plan != 7
+                if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_DEFENSIVE) {
+                    if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_NAVAL_TRANSPORT
                             || !stack_check(veh_id, STACK_TRIAD, TRIAD_LAND, -1, -1)) {
                         continue;
                     }
@@ -9075,11 +9075,11 @@ void __cdecl enemy_turn(int faction_id) {
             } else if (priority == 2) {
                 if (get_triad(veh_id)
                         != priority
-                        || VehPrototypes[Vehs[veh_id].proto_id].plan == 4) {
+                        || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY) {
                     continue;
                 }
             } else if (priority == 3) {
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan != 1) {
+                if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_COMBAT) {
                     continue;
                 }
             } else if (priority == 4) {
@@ -9089,13 +9089,13 @@ void __cdecl enemy_turn(int faction_id) {
             }
             if (priority < 7) {
                 if (has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
-                        || VehPrototypes[Vehs[veh_id].proto_id].plan == 4
+                        || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         || VehPrototypes[Vehs[veh_id].proto_id].category == 0x15) {
                     continue;
                 }
             }
             if (priority == 8
-                    && (VehPrototypes[Vehs[veh_id].proto_id].plan != 7 || !faction_id)) {
+                    && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_NAVAL_TRANSPORT || !faction_id)) {
                 continue;
             }
             int turns_spent = 0;
@@ -9113,7 +9113,7 @@ void __cdecl enemy_turn(int faction_id) {
                         break;
                     }
                     if (Vehs[veh_id].order != ORDER_MOVE_TO
-                            && get_triad(veh_id) != 2) {
+                            && get_triad(veh_id) != TRIAD_AIR) {
                         turns_spent++;
                     }
                     turns_spent++;

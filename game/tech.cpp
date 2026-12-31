@@ -992,7 +992,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
 
     if (tech_id >= 0x59 && tech_id < 0x61) {
         int treaty_id = tech_id - 0x59;
-        treaty_on(faction_id, treaty_id, 8);
+        treaty_on(faction_id, treaty_id, DTREATY_COMMLINK);
         return;
     }
 
@@ -1057,7 +1057,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                     int new_id = propose_proto(faction_id, VehPrototypes[proto_id].chassis_id,
                         VehPrototypes[proto_id].weapon_id, VehPrototypes[proto_id].armor_id,
                         VehPrototypes[proto_id].ability_flags, reactor_level,
-                        (VehPrototypes[proto_id].flags & 4) ? -2 : -1,
+                        (VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE) ? -2 : -1,
                         NULL);
                     if (new_id != proto_id) {
                         if (IsMultiplayerNet && is_human(faction_id)) {
@@ -1100,7 +1100,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     TechnologyHelpEntryName = (LPSTR)(-1);
     TechnologyHelpEntryKind = -1;
 
-    if (faction_id == ConsoleGlobal.faction_id_ || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+    if (faction_id == ConsoleGlobal.faction_id_ || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         clear();
         say_tech(tech_id, FALSE);
         parse_says(0, StringTemp, -1, -1);
@@ -1281,7 +1281,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         }
     }
 
-    if ((Technology[tech_id].flags & TFLAG_REVEALS_MAP) && !(PlayersData[faction_id].flags & 0x200)) {
+    if ((Technology[tech_id].flags & TFLAG_REVEALS_MAP) && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
         Map *tile = MapTiles;
         for (tile_id = 0; tile_id < MapArea; tile++, tile_id++) {
             tile->visibility |= faction_mask;
@@ -1293,7 +1293,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             Bases[base_id].visibility |= faction_mask;
             Bases[base_id].faction_pop_size_intel[faction_id] = Bases[base_id].population_size;
         }
-        PlayersData[faction_id].flags |= 0x200;
+        PlayersData[faction_id].flags |= PFLAG_MAP_REVEALED;
         if (GameDataStateStorage.fields_.turn_current_num_ && faction_id == ConsoleGlobal.faction_id_) {
             parse_say(0, Technology[tech_id].name, -1, -1);
             popp("SEEMAP2", "native_sm.pcx", NULL);
@@ -1313,7 +1313,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             interlude(2, NULL, 1, 0);
         }
         if (GameDataStateStorage.fields_.secret_project_.voice_of_planet() != -1 &&
-            has_tech(34, faction_id) && has_tech(57, faction_id)) {
+            has_tech(TECH_HAL9000, faction_id) && has_tech(TECH_MATTER, faction_id)) {
             interlude(0xF, NULL, 1, 0);
             interlude(0x10, NULL, 0, 0);
         }

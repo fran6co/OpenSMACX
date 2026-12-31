@@ -183,7 +183,7 @@ void __cdecl crash_landing(int faction_id) {
     } else {
         ConsoleGlobal.update_data(0);
 
-        if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
+        if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) {
             g_CRASH_LANDING_WAVE.init("fx\\crash land.wav", 4);
             g_CRASH_LANDING_WAVE.play();
         }
@@ -299,7 +299,7 @@ void __cdecl crash_landing(int faction_id) {
     draw_map(1);
     flush_input();
     captured_screen.close();
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_CRASH_LANDING_WAVE.fade(1000);
+    if (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) g_CRASH_LANDING_WAVE.fade(1000);
 }
 
 /*
@@ -478,7 +478,7 @@ void __cdecl time_warp() {
         int opening_proto = get_plan(faction_id, PLAN_DEFENSIVE);
         if (opening_proto < 0) opening_proto = get_plan(faction_id, PLAN_COMBAT);
         if (opening_proto < 0) opening_proto = BSC_SCOUT_PATROL;
-        VehPrototypes[opening_proto].flags |= 4;
+        VehPrototypes[opening_proto].flags |= PROTO_TYPED_COMPLETE;
         int opening_veh = veh_init(opening_proto, faction_id,
                                    Bases[base_id].x, Bases[base_id].y);
         Vehs[opening_veh].order = ORDER_HOLD;
@@ -492,7 +492,7 @@ void __cdecl time_warp() {
 
         int combat_proto = get_plan(faction_id, PLAN_COMBAT);
         if (combat_proto >= 0) {
-            VehPrototypes[combat_proto].flags |= 4;
+            VehPrototypes[combat_proto].flags |= PROTO_TYPED_COMPLETE;
             veh_id = veh_init(combat_proto, faction_id, Bases[base_id].x, Bases[base_id].y);
             ++Vehs[veh_id].morale;
             if (combat_proto == BSC_MIND_WORMS) Vehs[veh_id].morale = 2;
@@ -500,7 +500,7 @@ void __cdecl time_warp() {
 
         int offensive_proto = get_plan(faction_id, PLAN_OFFENSIVE);
         if (offensive_proto >= 0) {
-            VehPrototypes[offensive_proto].flags |= 4;
+            VehPrototypes[offensive_proto].flags |= PROTO_TYPED_COMPLETE;
             if (PlayersData[faction_id].ai_fight <= 0 && !PlayersData[faction_id].ai_power) {
                 // Native skips the plan-0 unit and adds a plan-1 one, unflagged.
                 int fallback_proto = get_plan(faction_id, PLAN_COMBAT);
@@ -623,7 +623,7 @@ void __cdecl time_warp() {
                         int sy = VehMoveDeltaY[dir] + best_y;
                         if (on_map(sx, sy) && is_ocean(sx, sy)) {
                             if (naval_proto >= 0) {
-                                VehPrototypes[naval_proto].flags |= 4;
+                                VehPrototypes[naval_proto].flags |= PROTO_TYPED_COMPLETE;
                                 ++Vehs[veh_init(naval_proto, faction_id, sx, sy)].morale;
                             }
                             veh_init(foil_proto, faction_id, sx, sy);
@@ -879,7 +879,7 @@ void __cdecl balance() {
         int deficit = best_score - faction_scores[faction_id];
         for (int bonus = 0; bonus < Players[faction_id].faction_bonus_count; ++bonus) {
             if (Players[faction_id].faction_bonus_id[bonus] == 1) {
-                deficit -= VehPrototypes[Players[faction_id].faction_bonus_val1[bonus]].plan == 8 ? 3 : 1;
+                deficit -= VehPrototypes[Players[faction_id].faction_bonus_val1[bonus]].plan == PLAN_COLONIZATION ? 3 : 1;
             }
         }
         if (GameDataStateStorage.fields_.diff_level_current_ > 1 &&
@@ -1135,14 +1135,14 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].sanction_turns = 0;
         TectonicDetonationCount[faction] = 0;
         PlayersData[faction].council_call_turn = -999;
-        if (GameDataStateStorage.fields_.game_state_ & 0x800000) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_RAND_FAC_LEADER_PERSONALITIES) {
             PlayersData[faction].ai_fight = rand() % 3 - 1;
             PlayersData[faction].ai_power = rand() % 2;
             PlayersData[faction].ai_tech = rand() % 2;
             PlayersData[faction].ai_wealth = rand() % 2;
             PlayersData[faction].ai_growth = rand() % 2;
         }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x40) PlayersData[faction].ai_fight = 1;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) PlayersData[faction].ai_fight = 1;
         // 5B12D9: ascending stores.
         PlayersData[faction].total_mil_veh = 0;
         PlayersData[faction].current_num_bases = 0;
@@ -1188,7 +1188,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         else {
             // 5B143E: treaties, then merc.
             PlayersData[faction].diplo_merc[other] = PlayersData[faction].diplo_treaties[other] = 0;
-            friction_limit = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
+            friction_limit = ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
             PlayersData[faction].diplo_friction[other] = range(rnd(friction_limit, "SETUP1"), 1, 16);
             // 5B1490: unk1, wrongs, betrayed, patience, spoke, unk4, unk3.
             PlayersData[faction].diplo_betrayed[other] = PlayersData[faction].diplo_wrongs[other] = PlayersData[faction].diplo_favors[other] = 0;
@@ -1278,11 +1278,11 @@ search:
             if (!on_map(candidate_x, candidate_y)) continue;
             // 5B1888: the sea test precedes map_loc; each arm forms the tile
             // and compares altitude as a dword (`& ~0x1F`).
-            if (Players[faction].rule_flags & 0x100) {
-                if ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
+            if (Players[faction].rule_flags & RFLAG_AQUATIC) {
+                if ((bit_at(candidate_x, candidate_y) & BIT_FUNGUS) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
                 score += (2 - (alt_at(candidate_x, candidate_y))) * 2;
             } else {
-                if ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
+                if ((bit_at(candidate_x, candidate_y) & BIT_FUNGUS) && altitude_at(candidate_x, candidate_y) >= 0x40) continue;
                 if (is_ocean(candidate_x, candidate_y) || rocky_at(candidate_x, candidate_y) > 1
                     || !climate_at(candidate_x, candidate_y)) continue;
             }
@@ -1290,8 +1290,8 @@ search:
         }
         // WORKAROUND(volatile): 0x5B1937 saves the masked flag before
         // dividing the score. The base search reloads it at 0x5B1991.
-        (volatile int &)sea = Players[faction].rule_flags & 0x100;
-        if (Players[faction].rule_flags & 0x100) score /= 3;
+        (volatile int &)sea = Players[faction].rule_flags & RFLAG_AQUATIC;
+        if (Players[faction].rule_flags & RFLAG_AQUATIC) score /= 3;
         region = region_at(x, y);
         occupied = 0;
         for (int player = 1; player < 8; ++player)
@@ -1310,10 +1310,10 @@ search:
         ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
-            sea = Players[faction].rule_flags & 0x100;
+            sea = Players[faction].rule_flags & RFLAG_AQUATIC;
             int bad_altitude = sea
                 ? altitude_at(x, y) > 0x40 : is_ocean(x, y);
-            if (bad_altitude || ((bit_at(x, y) & 0x20) && altitude_at(x, y) >= 0x40)
+            if (bad_altitude || ((bit_at(x, y) & BIT_FUNGUS) && altitude_at(x, y) >= 0x40)
                 || (!sea && rocky_at(x, y) > 1)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
@@ -1340,8 +1340,8 @@ search:
                     && Continents[region].tile_count / (bit_count(occupied) + 1) < 64 - score)) goto search;
             // 5B1DBA: map_loc is formed again after the bit_count call.
             int quality = site_at(x, y, 0);
-            if ((quality < 15 - score && !GameDataStateStorage.fields_.turn_current_num_ && !(GameDataStateStorage.fields_.game_rules_ & 0x10))
-                || (!(Players[faction].rule_flags & 0x100) && (isolation < (1024 - attempts) / 128 || !isolation))
+            if ((quality < 15 - score && !GameDataStateStorage.fields_.turn_current_num_ && !(GameDataStateStorage.fields_.game_rules_ & RULES_LOOK_FIRST))
+                || (!(Players[faction].rule_flags & RFLAG_AQUATIC) && (isolation < (1024 - attempts) / 128 || !isolation))
                 || (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282 && map_loc(x, y)->territory > 0)
                 || (nearest >= 0 && Bases[nearest].faction_id_current == conqueror
                     && region_at(Bases[nearest].x, Bases[nearest].y) == region)) goto search;
@@ -1357,9 +1357,9 @@ search:
                 candidate_x = wrap_map_x(x + RadiusOffsetX[attempts]);
                 candidate_y = y + RadiusOffsetY[attempts];
                 if (!on_map(candidate_x, candidate_y)) continue;
-                if ((altitude_at(candidate_x, candidate_y) < 0x60) != ((Players[faction].rule_flags & 0x100) ? 1 : 0)
+                if ((altitude_at(candidate_x, candidate_y) < 0x60) != ((Players[faction].rule_flags & RFLAG_AQUATIC) ? 1 : 0)
                     || region_at(candidate_x, candidate_y) != region || altitude_at(candidate_x, candidate_y) >= 0xa0
-                    || ((bit_at(candidate_x, candidate_y) & 0x20) && altitude_at(candidate_x, candidate_y) >= 0x40)
+                    || ((bit_at(candidate_x, candidate_y) & BIT_FUNGUS) && altitude_at(candidate_x, candidate_y) >= 0x40)
                     || anything_at(candidate_x, candidate_y) >= 0) continue;
                 base_find(candidate_x, candidate_y);
                 // Original 5B204E measures from the old centre, not from
@@ -1378,7 +1378,7 @@ search:
                     nx = xrange(nx);
                     int ny = candidate_y + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
-                    if (Players[faction].rule_flags & 0x100) quality += 2 - (alt_at(nx, ny));
+                    if (Players[faction].rule_flags & RFLAG_AQUATIC) quality += 2 - (alt_at(nx, ny));
                     else {
                         // 5B21D9: int compare (jl) of the shifted altitude.
                         if (alt_at(nx, ny) < ALT_SHORE_LINE) { ++quality; break; }
@@ -1392,12 +1392,12 @@ search:
     }
     if (retry) failed = 0;
     // 5B227E..5B22A2: every rejected placement still respawns on a retry.
-    if ((failed || (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282 && (GameDataStateStorage.fields_.game_rules_ & 1))
+    if ((failed || (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282 && (GameDataStateStorage.fields_.game_rules_ & RULES_DO_OR_DIE))
         || GameDataStateStorage.fields_.turn_current_num_ > 100) && !retry) {
         if (is_human(faction) && !IsMultiplayerNet) {
             GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
             EndgameExitReason = 7;
-            GameDataStateStorage.fields_.game_state_ |= 1;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
             return 0;
         }
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
@@ -1412,13 +1412,13 @@ search:
         for (int survivor = 1; survivor < 8; ++survivor) {
             if (!is_alive(survivor)) continue;
             ++survivors;
-            if (!IsMultiplayerNet && has_treaty(survivor, ConsoleGlobal.faction_id_, 1)
-                && has_treaty(survivor, ConsoleGlobal.faction_id_, 0x2000000)) {
+            if (!IsMultiplayerNet && has_treaty(survivor, ConsoleGlobal.faction_id_, DTREATY_PACT)
+                && has_treaty(survivor, ConsoleGlobal.faction_id_, DTREATY_HAVE_SURRENDERED)) {
                 --survivors;
                 continue;
             }
-            if (survivor != top_faction && has_treaty(survivor, top_faction, 1)
-                && (GameDataStateStorage.fields_.game_rules_ & 0x1000) && partners < 2) ++partners;
+            if (survivor != top_faction && has_treaty(survivor, top_faction, DTREATY_PACT)
+                && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) && partners < 2) ++partners;
         }
         if (faction == ConsoleGlobal.faction_id_) {
             // 5B23B6: get_noun's parse_set and field address, expanded.
@@ -1434,7 +1434,7 @@ search:
             else X_pop("YOULOSE2", 0);
             if (faction == ConsoleGlobal.faction_id_) {
                 EndgameExitReason = conqueror ? 7 : 15;
-                GameDataStateStorage.fields_.game_state_ |= 1;
+                GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
                 return 0;
             }
         }
@@ -1446,7 +1446,7 @@ search:
                 popp("CONQSING", "conq_sm.pcx", 0);
                 if (!EndgameExitReason) EndgameExitReason = 4;
             }
-            GameDataStateStorage.fields_.game_state_ |= 0x2001;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE | STATE_VICTORY_CONQUER;
         }
         return 0;
     }
@@ -1459,8 +1459,8 @@ search:
         says(Players[faction].filename);
         CharUpperA(StringTemp);
         if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
-        if (Players[faction].rule_flags & 0x100) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
-        if (Players[faction].rule_flags & 0x80) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= 0x10000000; }
+        if (Players[faction].rule_flags & RFLAG_AQUATIC) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= PFLAG_EMPHASIZE_SEA_POWER; }
+        if (Players[faction].rule_flags & RFLAG_ALIEN) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= PFLAG_EMPHASIZE_AIR_POWER; }
         if (!strcmp(StringTemp, "DRONE")) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2; PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~8; }
         if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4;
         if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10;
@@ -1468,20 +1468,20 @@ search:
         if (rand() % 6 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 1;
         if (rand() % 5 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x40;
         // 5B27E3: ai_fight on the left (cmp ai_fight, -(rules&0x40 != 0); jle).
-        if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
-            && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
+        if (((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
+            && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) ? -1 : 0)
             && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x20;
-        if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
-            && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
+        if (((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
+            && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) ? -1 : 0)
             && rand() % 4 == 0) {
-            PlayersData[faction].flags |= 0x1000000;
-            if (rand() % 2 == 0) PlayersData[faction].flags |= 0x2000000;
+            PlayersData[faction].flags |= PFLAG_COMMIT_ATROCIT_WANTONLY;
+            if (rand() % 2 == 0) PlayersData[faction].flags |= PFLAG_OBLIT_CAPTURED_BASES;
         }
         if (PlayersData[faction].ai_power || PlayersData[faction].ai_fight > 0) {
-            if (Continents[region].tile_count >= 400 && rand() % 4 == 0) PlayersData[faction].flags |= 0x4000000;
+            if (Continents[region].tile_count >= 400 && rand() % 4 == 0) PlayersData[faction].flags |= PFLAG_EMPHASIZE_LAND_POWER;
             // 5B28BB: guarded CRT draw, so a bound of 1 would always pass.
-            if (!bounded_crt_random(Continents[region].tile_count <= 250 ? 4 : 6)) PlayersData[faction].flags |= 0x8000000;
-            if (rand() % 4 == 0) PlayersData[faction].flags |= 0x10000000;
+            if (!bounded_crt_random(Continents[region].tile_count <= 250 ? 4 : 6)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_SEA_POWER;
+            if (rand() % 4 == 0) PlayersData[faction].flags |= PFLAG_EMPHASIZE_AIR_POWER;
         }
     }
     for (int offset4 = 0; offset4 < 21; ++offset4) {
@@ -1497,7 +1497,7 @@ search:
         for (int bonus = 0; bonus < Players[faction].faction_bonus_count; ++bonus)
             if (Players[faction].faction_bonus_id[bonus] == 0)
                 tech_achieved(faction, Players[faction].faction_bonus_val1[bonus], 0, 0);
-        if (ExpansionEnabled && (Players[faction].rule_flags & 0x80)) {
+        if (ExpansionEnabled && (Players[faction].rule_flags & RFLAG_ALIEN)) {
             tech_achieved(faction, 0x4e, 0, 0);
             tech_achieved(faction, 0x4f, 0, 0);
         }
@@ -1520,7 +1520,7 @@ search:
             VehPrototype &prototype = VehPrototypes[faction * 64 + local_proto];
             if (prototype.flags & 1) {
                 prototype.flags |= 4;
-                if (prototype.plan == 3) scout = faction * 64 + local_proto;
+                if (prototype.plan == PLAN_RECONNAISANCE) scout = faction * 64 + local_proto;
             }
         }
     }
@@ -1528,7 +1528,7 @@ search:
     // pair of veh_init calls (the image tail-merges only the second).
     if (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282) {
         // the escort id reuses the dead retry parameter (rolesplit, round 54)
-        if (Players[faction].rule_flags & 0x100) {
+        if (Players[faction].rule_flags & RFLAG_AQUATIC) {
             veh_init(0x15, faction, x, y);
             retry = veh_init(4, faction, x, y);
         } else {
@@ -1539,9 +1539,9 @@ search:
     } else {
         // 5B2B56: the colony-pod arms are laid out before base_init, each
         // with its own complete call.
-        if ((IsMultiplayerNet || (GameDataStateStorage.fields_.game_rules_ & 0x10))
-            && !(GameDataStateStorage.fields_.game_rules_ & 0x80)) {
-            if (Players[faction].rule_flags & 0x100) veh_init(0x15, faction, x, y);
+        if ((IsMultiplayerNet || (GameDataStateStorage.fields_.game_rules_ & RULES_LOOK_FIRST))
+            && !(GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP)) {
+            if (Players[faction].rule_flags & RFLAG_AQUATIC) veh_init(0x15, faction, x, y);
             else veh_init(0, faction, x, y);
         } else {
             int base = base_init(faction, x, y);
@@ -1550,14 +1550,14 @@ search:
             CharUpperA(StringTemp);
             // Two independent tests (5B2BFA, 5B2C18), each with its own store.
             if (!strcmp(StringTemp, "FUNGBOY") && conqueror == -282) Bases[base].population_size = 3;
-            if ((Players[faction].rule_flags & 0x80) && conqueror == -282) Bases[base].population_size = 3;
+            if ((Players[faction].rule_flags & RFLAG_ALIEN) && conqueror == -282) Bases[base].population_size = 3;
         }
-        if (!(Players[faction].rule_flags & 0x100)) {
+        if (!(Players[faction].rule_flags & RFLAG_AQUATIC)) {
             int vehicle4 = veh_init(scout, faction, x, y);
             Vehs[vehicle4].home_base_id = -1;
             veh_demote(vehicle4);
         }
-        if (IsMultiplayerNet && !(Players[faction].rule_flags & 0x100)) {
+        if (IsMultiplayerNet && !(Players[faction].rule_flags & RFLAG_AQUATIC)) {
             int vehicle5 = veh_init(0xb, faction, x, y);
             Vehs[vehicle5].home_base_id = -1;
             veh_demote(vehicle5);
@@ -1608,7 +1608,7 @@ search:
             }
             }
         }
-        if (ExpansionEnabled && (Players[faction].rule_flags & 0x80)) {
+        if (ExpansionEnabled && (Players[faction].rule_flags & RFLAG_ALIEN)) {
             int vehicle8 = veh_init(0x10, faction, x, y);
             Vehs[vehicle8].home_base_id = -1;
             veh_demote(vehicle8);
@@ -1616,14 +1616,14 @@ search:
             Vehs[vehicle8].home_base_id = -1;
             veh_demote(vehicle8);
         }
-        if (Players[faction].rule_flags & 0x100) {
+        if (Players[faction].rule_flags & RFLAG_AQUATIC) {
             if (!is_human(faction)) {
                 int design_slot = 0;
                 const int first_design = faction * 64;
                 int prototype = conqueror;
                 for (; design_slot < 64; ++design_slot) {
                     int index = first_design + design_slot;
-                    if (!(VehPrototypes[index].flags & 1)) {
+                    if (!(VehPrototypes[index].flags & PROTO_ACTIVE)) {
                         prototype = index;
                         design_slot = 64;  // 5B2FD7: index forced, no jump out.
                     }
@@ -1633,7 +1633,7 @@ search:
                 make_proto(prototype, 3, 0x11, 0, 0, 1);
                 VehPrototypes[prototype].flags = (VehPrototypes[prototype].flags & 0xff3f) | 4;
                 name_proto(prototype_name, prototype, faction, 3, 0x11, 0, 0, 1);
-                VehPrototypes[prototype].flags &= ~2;
+                VehPrototypes[prototype].flags &= ~PROTO_CUSTOM_NAME_SET;
                 prototype_name[31] = 0;
                 strcpy(VehPrototypes[prototype].veh_name, prototype_name);
             }
@@ -1657,8 +1657,8 @@ search:
             VehPrototype &design = VehPrototypes[prototype2];
             if (!veh_avail(prototype2, faction, -1) || !Weapon[design.weapon_id].offense_rating) continue;
             // 5B3110: each arm reads the chassis triad and continues itself.
-            if (Players[faction].rule_flags & 0x100) {
-                if (Chassis[design.chassis_id].triad != 1) continue;
+            if (Players[faction].rule_flags & RFLAG_AQUATIC) {
+                if (Chassis[design.chassis_id].triad != TRIAD_SEA) continue;
             } else if (Chassis[design.chassis_id].triad) continue;
             int design_score = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
             if (design_score > best) { best = design_score; choice = prototype2; }
@@ -1669,7 +1669,7 @@ search:
             if (design_score > fast_rating && Chassis[design.chassis_id].speed > 1) { fast_rating = design_score; fast_design = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
-        if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
+        if (Players[faction].rule_flags & RFLAG_AQUATIC) vehicle2 = veh_init(0x15, faction, x, y);
         else vehicle2 = veh_init(0, faction, x, y);
         veh_init(choice, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 20 && fast_design >= 0) veh_init(fast_design, faction, x, y);
@@ -1677,7 +1677,7 @@ search:
         if (GameDataStateStorage.fields_.turn_current_num_ > 60 && choice >= 0) veh_init(choice, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 80 && attack_design >= 0) veh_init(attack_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 100) {
-            if (Players[faction].rule_flags & 0x100) veh_init(0x15, faction, x, y);
+            if (Players[faction].rule_flags & RFLAG_AQUATIC) veh_init(0x15, faction, x, y);
             else veh_init(0, faction, x, y);
         }
         veh_promote(vehicle2);
@@ -1709,14 +1709,14 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     PlayersData[faction].current_num_bases = 0;
     int restored = setup_player(faction, conqueror, 0);
     if (!restored) {
-        if (conqueror > 0 && !(GameDataStateStorage.fields_.game_state_ & 9))
+        if (conqueror > 0 && !(GameDataStateStorage.fields_.game_state_ & (STATE_GAME_DONE | STATE_ENDGAME_PRESENTED)))
             ++PlayersData[conqueror].extension_words_[PD_FACTIONS_ELIMINATED];
         if (faction == ConsoleGlobal.faction_id_) return 1;
     }
     if (conqueror < 0) {
         conqueror = 0;
     } else if (conqueror > 0) {
-        set_treaty(faction, conqueror, 0x2030, 1);
+        set_treaty(faction, conqueror, DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_WANT_TO_TALK, 1);
     }
     draw_map(1);
     parse_says(0, get_noun(faction), -1, -1);
@@ -1736,17 +1736,17 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     clear(portrait);
     says(portrait, Players[faction].filename);
     says(portrait, "2.PCX");
-    if (Players[faction].rule_flags & 0x80) {
+    if (Players[faction].rule_flags & RFLAG_ALIEN) {
         popp(StringTemp, restored ? "al_pod_sm.pcx" : portrait, 0);
     } else {
         popp(StringTemp, restored ? "escpod_sm.pcx" : portrait, 0);
     }
     if (!restored) mon_killed_faction(conqueror, faction);
-    if (!IsMultiplayerNet && (GameDataStateStorage.fields_.game_preferences_ & 0x10000000)
+    if (!IsMultiplayerNet && (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES)
         && conqueror == ConsoleGlobal.faction_id_ && !restored) {
         amovie_project(Players[faction].filename);
     } else if (restored && !IsMultiplayerNet && conqueror == ConsoleGlobal.faction_id_) {
-        int chance = has_treaty(ConsoleGlobal.faction_id_, faction, 0x1000) ? 2 : 4;
+        int chance = has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_HAVE_INFILTRATOR) ? 2 : 4;
         if (!bounded_crt_random(chance)) {
             int first = veh_find(0, 0, faction, -1);
             if (first >= 0) {
@@ -1765,7 +1765,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
                     vehicle = Vehs[vehicle].prev_veh_id_stack;
                 for (; vehicle >= 0; vehicle = Vehs[vehicle].next_veh_id_stack) {
                     Vehs[vehicle].visibility = 0;
-                    if (VehPrototypes[Vehs[vehicle].proto_id].plan == 8 && !marked) {
+                    if (VehPrototypes[Vehs[vehicle].proto_id].plan == PLAN_COLONIZATION && !marked) {
                         marked = 1;
                         Vehs[vehicle].visibility = (unsigned char)(1 << conqueror);
                     }
@@ -1774,7 +1774,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
                 draw_tiles(x, y, 2);
                 MapWinTable[0]->set_center(x, y, 1);
                 parse_says(6, get_adjective(faction), -1, -1);
-                if (Players[faction].rule_flags & 0x80) {
+                if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     popp("TRACKED", "al_pod_sm.pcx", 0);
                 } else {
                     popp("TRACKED", "escpod_sm.pcx", 0);
@@ -1782,7 +1782,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
             }
         }
     }
-    if ((Players[faction].rule_flags & 0x80) && (Players[ConsoleGlobal.faction_id_].rule_flags & 0x80)
+    if ((Players[faction].rule_flags & RFLAG_ALIEN) && (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN)
         && faction != ConsoleGlobal.faction_id_) interlude(0x2a, 0, 1, 0);
     return 1;
 }
@@ -1844,7 +1844,7 @@ void __cdecl setup_game(int reload) {
     clear_monuments();
     wipe_undo();
     ReplayEventBytes = 0;
-    GameDataStateStorage.fields_.game_state_ &= 0x01800000u;
+    GameDataStateStorage.fields_.game_state_ &= STATE_RAND_FAC_LEADER_PERSONALITIES | STATE_RAND_FAC_LEADER_SOCIAL_AGENDA;
     GameDataStateStorage.fields_.game_interlude_flags_ = 0;
     GameDataStateStorage.fields_.tutorial_flags_ = 0;
     GameDataStateStorage.fields_.tutorial_flags_2_ = 0;
@@ -1871,7 +1871,7 @@ void __cdecl setup_game(int reload) {
     GameDataStateStorage.fields_.climate_sea_level_delta_ = 0;
 
     if (!IsMultiplayerNet && reload != 0 && GameRestartQueued == 0)
-        GameDataStateStorage.fields_.game_state_ |= 0xE0;
+        GameDataStateStorage.fields_.game_state_ |= STATE_SCENARIO_CHEATED_FLAG | STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW;
 
     int clear;
     for (clear = 0; clear < MaxTechnologyNum; clear++) {
@@ -1892,7 +1892,7 @@ void __cdecl setup_game(int reload) {
         (&GameDataStateStorage.fields_.sunspot_duration_)[clear] = 0;
     }
 
-    if (GameDataStateStorage.fields_.game_state_ & 0x01000000u) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_RAND_FAC_LEADER_SOCIAL_AGENDA) {
         int seen_social_models[12];
         for (clear = 0; clear < 12; clear++) {
             seen_social_models[clear] = 0;
@@ -1967,7 +1967,7 @@ void __cdecl setup_game(int reload) {
                     } while (other == pair_faction);
                 } while ((setup_results[other] != 0 &&
                           (tries < 200 ||
-                           (tries < 400 && !(Players[other].rule_flags & 0x1000)))) ||
+                           (tries < 400 && !(Players[other].rule_flags & RFLAG_COMMFREQ)))) ||
                          (is_human(pair_faction) &&
                           is_human(other) &&
                           tries < 100));
@@ -1978,7 +1978,7 @@ void __cdecl setup_game(int reload) {
 
         // Factions with rule flag 0x1000 ask for a second pair.
         for (int extra_faction = 1; extra_faction < MaxPlayerNum; extra_faction++) {
-            if (setup_results[extra_faction] <= 1 && (Players[extra_faction].rule_flags & 0x1000)) {
+            if (setup_results[extra_faction] <= 1 && (Players[extra_faction].rule_flags & RFLAG_COMMFREQ)) {
                 rejected = 0;
                 int other;
                 do {
@@ -1993,8 +1993,8 @@ void __cdecl setup_game(int reload) {
             }
         }
 
-        if (!IsMultiplayerNet || (GameDataStateStorage.fields_.game_rules_ & 0x40)) {
-            if (!(GameDataStateStorage.fields_.game_state_ & 0x00800000u)) {
+        if (!IsMultiplayerNet || (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)) {
+            if (!(GameDataStateStorage.fields_.game_state_ & STATE_RAND_FAC_LEADER_PERSONALITIES)) {
                 for (int first = 1; first < MaxPlayerNum; first++) {
                     for (int second = 1; second < MaxPlayerNum; second++) {
                         if (first != second) {
@@ -2046,7 +2046,7 @@ void __cdecl setup_game(int reload) {
             }
         }
 
-        if (GameDataStateStorage.fields_.game_rules_ & 0x80) {
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_TIME_WARP) {
             time_warp();
             return;
         }

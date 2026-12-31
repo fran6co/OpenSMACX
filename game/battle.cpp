@@ -145,7 +145,7 @@ void __cdecl scan_airdrop_threats(int faction_id, int x, int y) {
         threshold = Rules.max_airdrop_sans_orb_insert;
     }
     for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
-        if (Vehs[i].faction_id == faction_id && has_abil(Vehs[i].proto_id, 0x10)
+        if (Vehs[i].faction_id == faction_id && has_abil(Vehs[i].proto_id, ABL_DROP_POD)
             && !(Vehs[i].state & VSTATE_MADE_AIRDROP) && !Vehs[i].moves_expended) {
             int veh_x = Vehs[i].x;
             int veh_y = Vehs[i].y;
@@ -1999,7 +1999,7 @@ int __cdecl boom(int x, int y, int flags) {
             }
         }
         const int fast = HIBYTE(GetAsyncKeyState(VK_SHIFT)) ||
-            ((GameDataStateStorage.fields_.game_preferences_ & 8) &&
+            ((GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION) &&
              !(flags & 0x12)) ||
             IsMultiplayerNet;
         int delay;
@@ -2075,7 +2075,7 @@ int __cdecl boom(int x, int y, int flags) {
         }
     }
     if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) &&
-        !(GameDataStateStorage.fields_.game_preferences_ & 8) &&
+        !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION) &&
         !IsMultiplayerNet) {
         clock_wait(0x32);
     }
@@ -2101,7 +2101,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             && !is_missile(killer_id)
             && (!is_ocean(Vehs[killer_id].x, Vehs[killer_id].y)
                 || stack_check(killer_id, 8, -1, -1, -1) > 0
-                || Vehs[vehicle_id].flags & 0x20)) {
+                || Vehs[vehicle_id].flags & VFLAG_IS_OBJECTIVE)) {
             // An artifact is captured, not destroyed.
             veh_lift(vehicle_id);
             const int captured_faction = Vehs[killer_id].faction_id;
@@ -2122,12 +2122,12 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
         }
     }
 
-    if (Vehs[vehicle_id].flags & 0x20 && credit_faction >= 0) {
+    if (Vehs[vehicle_id].flags & VFLAG_IS_OBJECTIVE && credit_faction >= 0) {
         ++PlayersData[credit_faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED];
     }
 
-    if (Vehs[vehicle_id].state & 0x800000 && killer_id >= 0
-        && !(GameDataStateStorage.fields_.game_preferences_ & 0x40000)) {
+    if (Vehs[vehicle_id].state & VSTATE_ASSISTANT_WORM && killer_id >= 0
+        && !(GameDataStateStorage.fields_.game_preferences_ & PREF_AV_INTERLUDES_DISABLED)) {
         int base_id = Vehs[killer_id].home_base_id;
         if (base_id < 0) {
             base_id = base_find(Vehs[killer_id].x, Vehs[killer_id].y,
@@ -2135,7 +2135,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
         }
         if (base_id >= 0) {
             PluralityDefault = 0;
-            Bases[base_id].state |= 0x40000;
+            Bases[base_id].state |= BSTATE_ASSISTANT_KILLER_HOME;
             PlayersData[Vehs[killer_id].faction_id].flags |= 0x1000;
             GenderDefault = Players[Vehs[killer_id].faction_id].is_leader_female;
             parse_says(6, Players[Vehs[killer_id].faction_id].name_leader, -1, -1);

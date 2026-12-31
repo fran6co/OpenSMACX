@@ -889,7 +889,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         return 1;
 
     if (GameDataWriteMode == 0 && GameDataLoadRequest == 0
-        && (GameDataStateStorage.fields_.game_state_ & 1u) == 0) {
+        && (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0) {
         // 0x005A7978 counts the alive human factions with bit_count.
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
                       & GameDataStateStorage.fields_.lock_masks_.alive_mask_) > 1) {
@@ -1079,7 +1079,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
             }
         }
     }
-    if ((GameDataStateStorage.fields_.game_state_ & 0x10u) != 0
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0
         && game_data_candidate_transfer(file, ScenarioSaveNameBuffer, 0x100) == 0)
         return 1;
     if (GameDataStateStorage.fields_.save_daemon_state_word_ >= 1) {
@@ -1528,7 +1528,7 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
 
                 if (strstr(path, "multi") != 0 && IsMultiplayerNet == 0) {
                     ConsoleGlobal.cursor_active_ = 0;
-                    GameDataStateStorage.fields_.game_state_ |= 0x10C0;
+                    GameDataStateStorage.fields_.game_state_ |= STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW | STATE_DEBUG_MODE;
                     const unsigned char state_low_byte = GameDataStateStorage.fields_.game_state_;
                     if ((state_low_byte & 0x80) != 0 && (state_low_byte & 0x40) != 0) {
                         MainInterfaceGlobal.flat_button_[2].show(0);
@@ -1852,7 +1852,7 @@ int __cdecl save_game(int mode) {
         }
     }
     if (mode != 0) {
-        GameDataStateStorage.fields_.game_state_ |= 0x10;
+        GameDataStateStorage.fields_.game_state_ |= STATE_IS_SCENARIO;
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
             PlayersData[faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED] = 0;
         }
@@ -1975,8 +1975,8 @@ int __cdecl load_game(int mode, int load_argument) {
             }
             load_flags();
             GameDataStateStorage.fields_.game_state_ &= 0xF79FCF16u;
-            if ((GameDataStateStorage.fields_.game_state_ & 0x80u) != 0 &&
-                (GameDataStateStorage.fields_.game_state_ & 0x40u) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
+                (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0) {
                 MainInterfaceGlobal.flat_button(2).show(0);
             } else {
                 MainInterfaceGlobal.flat_button(2).hide();
@@ -1994,7 +1994,7 @@ int __cdecl load_game(int mode, int load_argument) {
 
         GameSessionActive = strcmp(SaveNameBuffer, previous_name);
         filefind_set_alternate(SaveNameBuffer);
-        mode |= GameDataStateStorage.fields_.game_state_ & 0x10u;
+        mode |= GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO;
 
         if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
             for (faction = 1; faction < MaxPlayerNum; ++faction) {
@@ -2061,7 +2061,7 @@ int __cdecl load_game(int mode, int load_argument) {
         }
         break;
     }
-    if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000u) {
+    if (~GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK) {
         DialogStyleDefaults[17] |= 4u;
     } else {
         DialogStyleDefaults[17] &= ~4u;

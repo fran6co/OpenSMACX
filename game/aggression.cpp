@@ -70,8 +70,8 @@ void __cdecl intervention(int target_faction, int actor_faction) {
 
         // LockEnableMask byte +1 (native 0x009A64E9) is the faction-alive mask.
         if (is_alive(candidate) == 0) continue;
-        if (has_treaty(candidate, target_faction, 1u) == 0) continue;
-        if (has_treaty(candidate, actor_faction, 0x11u) != 0) continue;
+        if (has_treaty(candidate, target_faction, DTREATY_PACT) == 0) continue;
+        if (has_treaty(candidate, actor_faction, DTREATY_PACT | DTREATY_VENDETTA) != 0) continue;
 
         parse_says(0, get_noun(candidate), -1, -1);
 
@@ -93,7 +93,7 @@ void __cdecl intervention(int target_faction, int actor_faction) {
                 PlayersData[actor_faction].diplo_spoke[candidate] = GameDataStateStorage.fields_.turn_current_num_;
             }
             treaty_on(candidate, actor_faction, 0x80000018);
-            set_treaty(candidate, actor_faction, 0x40, TRUE);
+            set_treaty(candidate, actor_faction, DTREATY_HOSTILE_INTENT, TRUE);
         }
 
         if (actor_faction == ConsoleGlobal.faction_id_) {
@@ -155,7 +155,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         }
         PlayersData[faction_id].diplo_favors[victim_id]++;
     }
-    if (has_treaty(faction_id, partner_id, 1)) {
+    if (has_treaty(faction_id, partner_id, DTREATY_PACT)) {
         if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
             // A value copy, stored back directly: a store through an int&
             // kills the human-mask global's range here, so L241's test
@@ -180,18 +180,18 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (has_treaty(partner_id, faction_id, 0x20)) {
+                if (has_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
-                set_treaty(partner_id, faction_id, 0x20, 1);
+                set_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE, 1);
             }
         }
         pact_ends(faction_id, partner_id);
-        treaty_on(faction_id, partner_id, 0x10);
+        treaty_on(faction_id, partner_id, DTREATY_VENDETTA);
         return;
     }
     if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
-        if (has_treaty(faction_id, partner_id, 6)) {
+        if (has_treaty(faction_id, partner_id, DTREATY_TREATY | DTREATY_TRUCE)) {
             if (!has_treaty(faction_id, partner_id, 0x10000)) {
                 int reputation = PlayersData[faction_id].global_reputation;
                 PlayersData[faction_id].global_reputation = max(0, reputation - 1);
@@ -214,30 +214,30 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (has_treaty(partner_id, faction_id, 0x20)) {
+                if (has_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
-                set_treaty(partner_id, faction_id, 0x20, 1);
+                set_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE, 1);
             }
         } else if (victim_id >= 0) {
             if (is_human(faction_id)) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (has_treaty(partner_id, faction_id, 0x20)) {
+                if (has_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
-                set_treaty(partner_id, faction_id, 0x20, 1);
+                set_treaty(partner_id, faction_id, DTREATY_WANT_REVENGE, 1);
             }
         }
         if (victim_id >= 0) {
             cause_friction(victim_id, faction_id, -2);
         }
     }
-    treaty_on(faction_id, partner_id, 0x10);
+    treaty_on(faction_id, partner_id, DTREATY_VENDETTA);
     if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
         if (is_human(faction_id) != is_human(partner_id)) {
-            set_treaty(faction_id, partner_id, 0x40, 1);
+            set_treaty(faction_id, partner_id, DTREATY_HOSTILE_INTENT, 1);
             PlayersData[faction_id].diplo_spoke[partner_id] = GameDataStateStorage.fields_.turn_current_num_;
         }
         intervention(partner_id, faction_id);
@@ -252,7 +252,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0050c2e0.cpp retained signature/extents and complete seed; no historical claim copied", "Coordinator full pinned original instruction decode 0050C2E0..0050C332, typed source owner fields and corrected original call/branch evidence", "recovery/tests/test_airdrop_network.py actual-body directional treaty and network reentrancy controls; not linked/runtime/game acceptance"], "reason": "Test target-faction treaty entry for acting faction, conditionally invoke double_cross then unconditionally treaty_on. Existing double_cross remains unfinished; original-direction lookup and service order retained."}
 int __cdecl act_of_aggression(int faction_id, int target_faction_id) {
     int result = 0;
-    if (has_treaty(target_faction_id, faction_id, 7U) != 0) {
+    if (has_treaty(target_faction_id, faction_id, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE) != 0) {
         double_cross(faction_id, target_faction_id, -1);
         result = 1;
     }
@@ -584,7 +584,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 int veh_id = veh_at(tile_x, tile_y);
                 if (veh_id >= 0 && Vehs[veh_id].faction_id == faction_id) {
                     do {
-                        Vehs[veh_id].state &= ~0x40000;
+                        Vehs[veh_id].state &= ~VSTATE_TARGET_ASSIGNED;
                         veh_id = Vehs[veh_id].next_veh_id_stack;
                     } while (veh_id >= 0);
                 }

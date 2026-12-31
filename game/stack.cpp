@@ -280,7 +280,7 @@ void __cdecl veh_move_end(int veh_id) {
         Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
         Vehs[veh_id].state &= 0xfdfffdff;
     }
-    if ((Vehs[veh_id].state & 0x1000200) == 0x1000200) {
+    if ((Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) {
         Vehs[veh_id].state &= 0xfefffdff;
     }
     Vehs[veh_id].state &= 0xffffbfff;
@@ -403,16 +403,16 @@ Return Value: 0 no, 1 yes by ability or order, 2 yes - sea/peach tile.
 Status: MISMATCH.
 */
 int __cdecl veh_can_leave_stack(int veh_id) {
-    if (has_abil(Vehs[veh_id].proto_id, 0x40) != 0) {
+    if (has_abil(Vehs[veh_id].proto_id, ABL_DEEP_PRESSURE_HULL) != 0) {
         return 1;
     }
-    if (has_abil(Vehs[veh_id].proto_id, 4) != 0) {
+    if (has_abil(Vehs[veh_id].proto_id, ABL_CLOAKED) != 0) {
         return 1;
     }
     // A plain mask test: the former short cast with `!= 0` put this body over
     // /Ob2's per-callee auto-inline cap (capprobe CALLED), while the image
     // expands it at all three spot_all sites and keeps this copy unreferenced.
-    if (Vehs[veh_id].flags & 0x400) {
+    if (Vehs[veh_id].flags & VFLAG_INVISIBLE) {
         return 1;
     }
     const Map *tile = map_loc(Vehs[veh_id].x, Vehs[veh_id].y);
@@ -483,7 +483,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     if (!faction_id) {
         Vehs[veh_id].visibility &= map_loc(x0, y0)->visibility;
     }
-    if ((GameDataStateStorage.fields_.game_more_preferences_ & 1)
+    if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR)
         && faction_id == ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         for (i = 0; i < (sensor ? 49 : 25); i++) {
@@ -703,7 +703,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 // the `if (faction_id)` guard folded away because sensor_faction > 0)
                 spot_stack(veh_id, sensor_faction);
                 // 0x5B7056
-                if (!(PlayersData[faction_id].diplo_treaties[sensor_faction] & 7) && toggle) {
+                if (!(PlayersData[faction_id].diplo_treaties[sensor_faction] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) && toggle) {
                     if (triad == TRIAD_LAND) {
                         add_goal(sensor_faction, AI_GOAL_ATTACK, 2, x, y, -1);
                         add_goal(sensor_faction, AI_GOAL_DEFEND, 1, x, y, -1);
@@ -726,7 +726,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 // the shared body); the image's two or-body copies (0x5B7162, 0x5B716E) are
                 // VC6's tail copy of it, the if/else spelling laid the else arm first.
                 if (!(low_terrain || leave)
-                    || !has_treaty(faction_id, Bases[v_30].faction_id_current, 8)) {
+                    || !has_treaty(faction_id, Bases[v_30].faction_id_current, DTREATY_COMMLINK)) {
                     encounter_mask |= 1 << Bases[v_30].faction_id_current;
                 }
             }
@@ -744,13 +744,13 @@ void __cdecl spot_all(int veh_id, int toggle) {
             spot_base(v_30, faction_id);
             // 0x5B729C
             if (!leave
-                || !has_treaty(faction_id, Bases[v_30].faction_id_current, 8)) {
+                || !has_treaty(faction_id, Bases[v_30].faction_id_current, DTREATY_COMMLINK)) {
                 // 0x5B72CE: spot_stack inlined (spot_tile call, veh_top inlined)
                 spot_stack(veh_id, Bases[v_30].faction_id_current);
             }
             // 0x5B737F
             if (triad == TRIAD_LAND
-                && !(PlayersData[Bases[v_30].faction_id_current].diplo_treaties[faction_id] & 7)
+                && !(PlayersData[Bases[v_30].faction_id_current].diplo_treaties[faction_id] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))
                 && toggle) {
                 add_goal(Bases[v_30].faction_id_current, AI_GOAL_ATTACK, 2, x, y, -1);
                 add_goal(Bases[v_30].faction_id_current, AI_GOAL_DEFEND, 1, x, y, -1);
@@ -780,14 +780,14 @@ void __cdecl spot_all(int veh_id, int toggle) {
         // whole address and keeps it in a slot. The other treaty tests use the
         // local (edi / [ebp-0x10]).
         if (!leave || has_abil(Vehs[stack_id].proto_id, ABL_DEEP_RADAR)
-            || !has_treaty(faction_id, Vehs[stack_id].faction_id, 8)) {
+            || !has_treaty(faction_id, Vehs[stack_id].faction_id, DTREATY_COMMLINK)) {
             // 0x5B74B9: spot_stack inlined (veh_id >= 0 / on_map inline, spot_tile inlined
             // with on_map call 0x5B750A, veh_top CALL 0x5B75B4)
             if (v_30 < 0) {
                 spot_stack(veh_id, stack_faction);
             }
             // 0x5B75F9
-            if (!has_treaty(faction_id, stack_faction, 1) && toggle) {
+            if (!has_treaty(faction_id, stack_faction, DTREATY_PACT) && toggle) {
                 wake_stack(stack_id);
                 if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << stack_faction)) {
                     // 0x5B764F
@@ -795,7 +795,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                         && want_to_wake(faction_id, stack_id, veh_id)) {
                         veh_move_end(stack_id); // 0x5B7679 inlined (order tail shared at 0x5B7774)
                     }
-                } else if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & 7)
+                } else if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))
                            && (contact_low_terrain || !low_terrain)) {
                     veh_move_end(stack_id); // 0x5B7709 inlined
                 }
@@ -806,7 +806,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         //   0x5B77A7 is that function's exact spelling)
         if (veh_can_leave_stack(stack_id) && !sensor
             && stack_check(stack_id, STACK_COUNT, -1, -1, -1) == 1
-            && has_treaty(faction_id, Vehs[stack_id].faction_id, 8)) {
+            && has_treaty(faction_id, Vehs[stack_id].faction_id, DTREATY_COMMLINK)) {
             continue;
         }
         // 0x5B7838
@@ -826,24 +826,24 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 && want_to_wake(stack_faction, veh_id, stack_id)) {
                 veh_move_end(veh_id); // 0x5B79D5 inlined
             }
-        } else if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & 7)
+        } else if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))
                    && (low_terrain || !contact_low_terrain || triad == TRIAD_AIR)) {
             veh_move_end(veh_id); // 0x5B7A7D inlined
         }
         // 0x5B7AF5
         if (contact_low_terrain && stack_faction
-            && !(PlayersData[faction_id].diplo_treaties[stack_faction] & 7)) {
+            && !(PlayersData[faction_id].diplo_treaties[stack_faction] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))) {
             add_goal(faction_id, AI_GOAL_UNK_1,
                      has_abil(Vehs[stack_id].proto_id, ABL_DEEP_PRESSURE_HULL | ABL_CLOAKED) ? 3 : 2,
                      x, y, -1); // ? spelling of the 0x44 mask and of `? 3 : 2` (neg/sbb/neg/add 2)
         }
         // 0x5B7B4E
-        if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & 7)) {
+        if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))) {
             add_goal(faction_id, AI_GOAL_ATTACK, faction_id ? 3 : 1, x, y, -1);
         }
         // 0x5B7B81
         if (VehPrototypes[Vehs[veh_id].proto_id].plan >= PLAN_COLONIZATION
-            && !has_treaty(faction_id, stack_faction, 1)
+            && !has_treaty(faction_id, stack_faction, DTREATY_PACT)
             && whose_territory(stack_faction, x, y, 0, 0) == stack_faction
             && VehPrototypes[Vehs[stack_id].proto_id].plan >= PLAN_COLONIZATION) {
             add_goal(stack_faction, AI_GOAL_DEFEND, 2, x, y, -1);
@@ -861,7 +861,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
         // 0x5B7C77
         if (low_terrain != contact_low_terrain && (v_30 < 0 || low_terrain)
-            && has_treaty(faction_id, stack_faction, 8)) {
+            && has_treaty(faction_id, stack_faction, DTREATY_COMMLINK)) {
             continue;
         }
         // 0x5B7C99
@@ -997,7 +997,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             WorldClimateWorldWin.redraw();
         }
         if (count > 8 && faction_id == ConsoleGlobal.faction_id_
-            && (Players[faction_id].rule_flags & 0x80)) {
+            && (Players[faction_id].rule_flags & RFLAG_ALIEN)) {
             interlude(0x29, 0, 1, 0);
         }
         if (encounter_mask & 1) {

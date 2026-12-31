@@ -217,8 +217,8 @@ void InfoWin::setup_text() {
             strcpy(row_text_[pane][k++], text);
             energy_compute(faction, 0);
             if (PlayersData[faction].tech_id_researching >= 0
-                && (GameDataStateStorage.fields_.game_state_ & 0x80
-                    || !(GameDataStateStorage.fields_.game_rules_ & 0x200))) {
+                && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW
+                    || !(GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH))) {
                 clear(text);
                 says(text, label_get(106));
                 strcat_colon(text);
@@ -337,13 +337,13 @@ void InfoWin::setup_text() {
             say_special(text, table_text(Mood[get_mood(DiploFriction)]), other);
             strcpy(row_text_[pane][k++], text);
             clear(text);
-            if (has_treaty(faction, other, 1)) {
+            if (has_treaty(faction, other, DTREATY_PACT)) {
                 says(text, label_get(211));
-            } else if (has_treaty(faction, other, 2)) {
+            } else if (has_treaty(faction, other, DTREATY_TREATY)) {
                 says(text, label_get(212));
-            } else if (has_treaty(faction, other, 4)) {
+            } else if (has_treaty(faction, other, DTREATY_TRUCE)) {
                 says(text, label_get(213));
-            } else if (has_treaty(faction, other, 0x10)) {
+            } else if (has_treaty(faction, other, DTREATY_VENDETTA)) {
                 says(text, label_get(214));
             }
             // The image tests the buffer address itself (0x00456EE2), not its

@@ -1604,7 +1604,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                        > armor_val(rid, faction_id)) {
                 continue;
             }
-            if (VehPrototypes[m].plan != 3) {
+            if (VehPrototypes[m].plan != PLAN_RECONNAISANCE) {
                 if ((get_proto_offense_rating(m) > 1)
                     != (get_proto_offense_rating(rid) > 1)) {
                     continue;
@@ -2881,7 +2881,7 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
                           int x, int y, int height) {
     const int zoom = WorkshopPreviewZoom;
     x += (flags & 1) ? by_zoom(132, WorkshopPreviewZoom) : 0;
-    if ((VehPrototypes[prototype].flags & 1) == 0) return;
+    if ((VehPrototypes[prototype].flags & PROTO_ACTIVE) == 0) return;
 
     const int draw_height = by_zoom(75, WorkshopPreviewZoom);
     y += (height - draw_height) / 2;
@@ -2983,7 +2983,7 @@ again:
                 say_label(218);
                 say_comma();
             }
-            if (!(VehPrototypes[prototype_id].flags & 4) && prototype_id >= MaxVehProtoFactionNum) {
+            if (!(VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE) && prototype_id >= MaxVehProtoFactionNum) {
                 say_label(185);
                 say_comma();
             }
@@ -3032,7 +3032,7 @@ again:
                 continue;
             if (VehPrototypes[candidate_id].flags & PROTO_ACTIVE
                 && !(VehPrototypes[candidate_id].obsolete_factions & (1 << faction_id))
-                && VehPrototypes[candidate_id].flags & 4
+                && VehPrototypes[candidate_id].flags & PROTO_TYPED_COMPLETE
                 && VehPrototypes[candidate_id].plan == VehPrototypes[selected].plan
                 && VehPrototypes[candidate_id].category == VehPrototypes[selected].category
                 && get_proto_triad(candidate_id) == get_proto_triad(selected)) {
@@ -3041,7 +3041,7 @@ again:
             }
         }
         NetDaemonNet.unlock();
-        if (Players[faction_id].rule_flags & 0x80) {
+        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (slot >= MaxVehProtoFactionNum)
                 popp("NOUPGRADE", "alunit_sm.pcx", 0);
         } else {

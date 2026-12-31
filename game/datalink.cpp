@@ -974,7 +974,7 @@ void Datalink::set_cat_unit() {
         if ((proto.flags & 1) != 0 && index != 4) {
             clear();
             says(proto.veh_name);
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkCategoryIdSeparator);
                 say_num(index + 30000);
             }
@@ -1018,7 +1018,7 @@ void Datalink::set_cat_chassis() {
         if (Chassis[index].preq_tech >= -1) {
             clear();
             says(StringTable.get(Chassis[index].offsv_1_name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkChassisIdSeparator);
                 say_num(index + 40000);
             }
@@ -1066,7 +1066,7 @@ void Datalink::set_cat_reactor() {
         if (record->preq_tech >= -1) {
             clear();
             says(StringTable.get(record->name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkReactorIdSeparator);
                 say_num(id);
             }
@@ -1107,7 +1107,7 @@ void Datalink::set_cat_weapon() {
         if (Weapon[index].preq_tech >= -1) {
             clear();
             says(StringTable.get(Weapon[index].name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkWeaponIdSeparator);
                 say_num(index + 60000);
             }
@@ -1148,7 +1148,7 @@ void Datalink::set_cat_defense() {
         if (Armor[index].preq_tech >= -1) {
             clear();
             says(StringTable.get(Armor[index].name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkDefenseIdSeparator);
                 say_num(index + 70000);
             }
@@ -1189,7 +1189,7 @@ void Datalink::set_cat_ability() {
         if (Ability[index].preq_tech >= -1) {
             clear();
             says(StringTable.get(Ability[index].name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkAbilityIdSeparator);
                 say_num(index + 80000);
             }
@@ -1237,7 +1237,7 @@ void Datalink::set_cat_facility() {
         if (record->preq_tech >= -1) {
             clear();
             says(StringTable.get(record->name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkFacilityIdSeparator);
                 say_num(id);
             }
@@ -1292,7 +1292,7 @@ void Datalink::set_cat_project() {
                 strcpy(full, StringTemp);
                 strcpy(StringTemp, full + 4);
             }
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkProjectIdSeparator);
                 say_num(project_id);
             }
@@ -1321,7 +1321,7 @@ void Datalink::set_cat_project() {
 static inline void category_entry(ListBox *list, LPSTR name, LPSTR separator, int id) {
     clear();
     says(StringTable.get(name));
-    if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
         says(separator);
         say_num(id);
     }
@@ -1351,7 +1351,7 @@ void Datalink::set_cat_tech() {
         if (Technology[i].preq_tech[0] >= -1 && Technology[i].preq_tech[1] >= -1) {
             clear();
             says(StringTable.get(Technology[i].name));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkTechIdSeparator);
                 say_num(id);
             }
@@ -1403,7 +1403,7 @@ void Datalink::set_cat_concept() {
                         && strlen(TextBufferGetPtr) != 0;) {
         clear();
         says(TextBufferGetPtr);
-        if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
             says(DatalinkConceptIdSeparator);
             say_num(index);
         }
@@ -1454,7 +1454,7 @@ void Datalink::set_cat_adv_concept() {
     for (; TextBufferGetPtr != 0 && strlen(TextBufferGetPtr) != 0;) {
         clear();
         says(TextBufferGetPtr);
-        if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
             says(DatalinkAdvConceptIdSeparator);
             say_num(index + 10000);
         }
@@ -1509,7 +1509,7 @@ void Datalink::set_cat_social() {
             int id = category + choice;
             clear();
             says(StringTable.get(*choice_cursor));
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkSocialIdSeparator);
                 say_num(id);
             }
@@ -1556,7 +1556,7 @@ void Datalink::set_cat_effect() {
         if (index != 3) {
             clear();
             says(SocialEffects[index].set2);
-            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
                 says(DatalinkEffectIdSeparator);
                 say_num(index + 130000);
             }
@@ -1608,7 +1608,7 @@ void Datalink::set_cat_faction() {
         clear();
         parse_set(gender, plural);
         says(player->formal_name_faction);
-        if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
             says(DatalinkFactionIdSeparator);
             say_num(faction_id);
         }
@@ -2082,7 +2082,7 @@ void Datalink::draw_unit() {
         says("}");
         description.add(StringTemp, 0, 4);
     }
-    if (Chassis[VehPrototypes[id].chassis_id].triad == 2
+    if (Chassis[VehPrototypes[id].chassis_id].triad == TRIAD_AIR
         && Chassis[VehPrototypes[id].chassis_id].range) {
         clear();
         say_label(195);
@@ -2189,14 +2189,14 @@ void Datalink::draw_chassis() {
         says("{");
         const int cargo = Chassis[id].cargo;
         say_num(cargo);
-        if (Chassis[id].triad == 1) {
+        if (Chassis[id].triad == TRIAD_SEA) {
             space();
             say_label(973);
         }
         says("}");
         description.add(StringTemp, 0, 4);
     }
-    if (Chassis[id].triad == 2) {
+    if (Chassis[id].triad == TRIAD_AIR) {
         clear();
         say_label(195);
         say_colon();

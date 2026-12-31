@@ -385,7 +385,7 @@ void CouncWin::on_button_clicked(int button_id) {
     case -2:
         if (resolution_result_ != 0
             // Native 0x424B09 tests game_state_ (0x9A64C0).
-            || ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0
+            || ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0
                 && !IsMultiplayerNet && !IsMultiplayerPBEM)
             || (IsMultiplayerPBEM && leader_label_kind_[ConsoleGlobal.faction_id_] != 0)) {
             release_modal();
@@ -447,7 +447,7 @@ void CouncWin::on_left_click(int x, int y) {
         if (!is_human(clicked_faction)) {
             // A dead faction leaves the vote unset, as in the Mac build.
             if (is_alive(clicked_faction)) {
-                if (PlayersData[clicked_faction].diplo_treaties[ConsoleGlobal.faction_id_] & 0x30) {
+                if (PlayersData[clicked_faction].diplo_treaties[ConsoleGlobal.faction_id_] & (DTREATY_VENDETTA | DTREATY_WANT_REVENGE)) {
                     parse_says(0, get_title(clicked_faction), -1, -1);
                     parse_says(1, get_name(clicked_faction), -1, -1);
                     X_pop("BUYNOTALK", pop_wait);
@@ -581,8 +581,8 @@ int CouncWin::on_key_click(int, int key) {
     // Original 425BD4 tests GameState at the existing window's +0x30.
     const bool can_close =
         is_human(local_faction) == 0 ||
-        ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0 &&
-         (GameDataStateStorage.fields_.game_state_ & 0x1000) != 0 && !IsMultiplayerPBEM) ||
+        ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0 &&
+         (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0 && !IsMultiplayerPBEM) ||
         resolution_result_ != 0;
     if (!can_close) {
         // Original 425C1F..425C98 completes the PBEM vote without the
@@ -1798,7 +1798,7 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
         popp("CALLSCOUNCIL", "council_sm.pcx", 0);
     }
 
-    GameDataStateStorage.fields_.game_state_ |= 0x10000u;
+    GameDataStateStorage.fields_.game_state_ |= STATE_COUNCIL_HAS_CONVENED;
     CouncilScreen.init(proposal, target_faction);
 
     if (proposal == 0 &&

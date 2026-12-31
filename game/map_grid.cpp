@@ -531,7 +531,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     for (int veh_id = stack_fix(veh_at(x, y)); veh_id >= 0;) {
                         int next_veh_id = Vehs[veh_id].next_veh_id_stack;
                         unsigned char triad = get_triad(veh_id);
-                        if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & 0x20) &&
+                        if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE) &&
                             (triad == TRIAD_SEA) != is_water) {
                             MapBaseIdClosestSubmergedVeh[Vehs[veh_id].faction_id] =
                                 base_find(x, y, Vehs[veh_id].faction_id);

@@ -459,7 +459,7 @@ void __cdecl monolith(int veh_id) {
             } else if (!(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) {
                 Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
                 if (faction == ConsoleGlobal.faction_id_
-                    && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x800u)
+                    && !(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH)
                     && !IsMultiplayerNet) {
                     NetMsg::pop("SEEMONOLITH", "monolith_sm.pcx");
                     GameDataStateStorage.fields_.game_state_ |= 4u;
@@ -472,14 +472,14 @@ void __cdecl monolith(int veh_id) {
             del_site(i, 0, x, y, 0);
         }
         if (is_human(faction)) {
-            if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+            if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH) {
                 value = 1;
             } else {
                 SoundFX.play(6);
                 value = popp("MONOLITH", "monolith_sm.pcx", 0);
                 SoundFX.stop(6);
                 if (value == 2) {
-                    GameDataStateStorage.fields_.game_more_preferences_ |= 0x800u;
+                    GameDataStateStorage.fields_.game_more_preferences_ |= MPREF_AUTO_ALWAYS_INSPECT_MONOLITH;
                     prefs_save(0);
                 }
             }
@@ -510,7 +510,7 @@ void __cdecl monolith(int veh_id) {
             draw_tile(x, y, 2);
             if (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED || morale_veh(veh_id, 1, 0) >= 6) {
                 if (faction == ConsoleGlobal.faction_id_) {
-                    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+                    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH) {
                         veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
                     } else {
                         NetMsg::pop("MONOLITHHEAL", "monolith_sm.pcx");
@@ -522,7 +522,7 @@ void __cdecl monolith(int veh_id) {
         }
         if (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED || morale_veh(veh_id, 1, 0) >= 6) {
             if (faction == ConsoleGlobal.faction_id_) {
-                if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+                if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH) {
                     veh_battle_msg("MONOLITHNO", "monolith_sm.pcx");
                 } else {
                     NetMsg::pop("MONOLITHNO", "monolith_sm.pcx");
@@ -543,7 +543,7 @@ void __cdecl monolith(int veh_id) {
         parse_says(0, StringTemp, -1, -1);
         CharLowerA(ParseStrBuffer[0].str);
         if (!value) {
-            bit_set(x, y, 0x2000, 0);
+            bit_set(x, y, BIT_MONOLITH, 0);
             synch_bit(x, y, faction);
         } else {
             veh_site_scan(x, y);
@@ -554,7 +554,7 @@ void __cdecl monolith(int veh_id) {
             clear();
             says("MONOLITH");
             say_num(value != 0);
-            if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
+            if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH) {
                 veh_battle_msg(StringTemp, "monolith_sm.pcx");
             } else {
                 NetMsg::pop(StringTemp, "monolith_sm.pcx");
@@ -662,7 +662,7 @@ int __cdecl goody_box(int veh_id, int type) {
     }
     if (GameDataStateStorage.fields_.turn_current_num_
             >= PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::RESEARCH] * -5
-        && !(GameDataStateStorage.fields_.game_rules_ & 0x4000000)) {
+        && !(GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TECH_ADVANCES)) {
         PlayersData[faction_id].tech_accumulated++;
     }
     int forced = 0;
@@ -699,9 +699,9 @@ int __cdecl goody_box(int veh_id, int type) {
     } else if ((!(bits & 0x20) || (tile->climate & ~0x1F) < 0x40) && !is_sea) {
         int odds = (BaseFindDist > 12 && PlayersData[faction_id].region_total_bases[region])
             ? 20 : 40;
-        if ((VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+        if ((VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
              && (BaseFindDist < 12 || GameDataStateStorage.fields_.turn_current_num_ < 40))
-            || VehPrototypes[Vehs[veh_id].proto_id].plan == 8) {
+            || VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION) {
             odds += 10;
         }
         kind = rnd(odds, "GOODY2");
@@ -726,8 +726,8 @@ reroll:
     }
 
     for (;;) {
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12 && !rnd(3, "GOODY5")
-        && !(Vehs[veh_id].flags & 0x20)) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT && !rnd(3, "GOODY5")
+        && !(Vehs[veh_id].flags & VFLAG_IS_OBJECTIVE)) {
         kind = 9999;
     }
     switch (kind) {
@@ -748,11 +748,11 @@ reroll:
     }
     case 1: {
         if (is_sea) goto reroll;
-        if (bit_at(x, y) & 0x80) goto reroll;
+        if (bit_at(x, y) & BIT_RIVER) goto reroll;
         for (int i = 0; i < 9; i++) {
             const int tx = wrap_map_x(x + RadiusOffsetX[i]);
             const int ty = y + RadiusOffsetY[i];
-            if (on_map(tx, ty) && (bit_at(tx, ty) & 0x80 || is_ocean(tx, ty))) {
+            if (on_map(tx, ty) && (bit_at(tx, ty) & BIT_RIVER || is_ocean(tx, ty))) {
                 goto reroll;
             }
         }
@@ -760,7 +760,7 @@ reroll:
             SoundFX.play(0x26);
             veh_battle_msg("GOODYRIVER", "supply_sm.pcx");
         }
-        bit_set(x, y, 0x100, 1);
+        bit_set(x, y, BIT_RIVERBED, 1);
         world_climate();
         draw_map(1);
         break;
@@ -788,7 +788,7 @@ reroll:
         kind = 8;
         continue;
     case 3: {
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
@@ -805,8 +805,8 @@ reroll:
             const int tx = wrap_map_x(x + RadiusOffsetX[i]);
             const int ty = y + RadiusOffsetY[i];
             if (on_map(tx, ty)) {
-                if (bit_at(tx, ty) & 4 && !rnd(3, "GOODY6")) {
-                    bit_set(tx, ty, 4, 0);
+                if (bit_at(tx, ty) & BIT_ROAD && !rnd(3, "GOODY6")) {
+                    bit_set(tx, ty, BIT_ROAD, 0);
                     synch_bit(tx, ty, faction_id);
                 }
                 if (i < 9) {
@@ -825,13 +825,13 @@ reroll:
         break;
     }
     case 4: {
-        if (!is_sea && GameDataStateStorage.fields_.game_state_ & 0x100000) {
+        if (!is_sea && GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) {
             kind = 7;
             continue;
         }
         if (IsMultiplayerNet) goto reroll;
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
@@ -845,8 +845,8 @@ reroll:
         const int region = region_at(x, y);
         int radius;
         if (get_triad(veh_id) == TRIAD_LAND
-            && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
-            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
+            && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_COLONIZATION) {
+            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING ? 16 : 0) + 8;
         } else {
             if (!rnd(2, "GAHOODY2")) goto reroll;
             radius = 8;
@@ -893,7 +893,7 @@ reroll:
         break;
     }
     case 5: {
-        if (GameDataStateStorage.fields_.game_state_ & 0x100000 && !is_sea) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE && !is_sea) {
             kind = 7;
             continue;
         }
@@ -903,7 +903,7 @@ reroll:
             if (item > -70) {
                 int cost;
                 if (item >= 0) {
-                    if (VehPrototypes[item].plan == 8 && Bases[base_id].population_size == 1) {
+                    if (VehPrototypes[item].plan == PLAN_COLONIZATION && Bases[base_id].population_size == 1) {
                         goto reroll;
                     }
                     cost = veh_cost(item, base_id, 0);
@@ -931,26 +931,26 @@ reroll:
             }
         }
         if (is_sea) goto reroll;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x40000) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_ARTIFACTS) goto reroll;
         i = PlayersData[faction_id].proto_id_active[7];
         for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
-            if (Bases[b].faction_id_current == faction_id && Bases[b].state & 0x400) {
+            if (Bases[b].faction_id_current == faction_id && Bases[b].state & BSTATE_ARTIFACT_LINKED) {
                 i++;
             }
         }
         if (i >= PlayersData[faction_id].current_num_bases
-            && !(GameDataStateStorage.fields_.game_state_ & 0x40000)) {
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_ALL_ARTIFACTS_OBJ_UNIT)) {
             goto reroll;
         }
     }
     case 6: {
-        if (GameDataStateStorage.fields_.game_rules_ & 0x40000) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_ARTIFACTS) goto reroll;
         if (retry > 1 && kind == 6) {
             kind = 5;
             continue;
         }
         if (is_sea && stack_check(veh_id, 8, -1, -1, -1) <= 0) goto reroll;
-        if (IsMultiplayerNet && !(GameDataStateStorage.fields_.game_state_ & 0x40000)) {
+        if (IsMultiplayerNet && !(GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_ALL_ARTIFACTS_OBJ_UNIT)) {
             // A local copy, not is_human(): the mask's zero-extension must not get its value
             // number here, or case 10's `!is_human(other)` (0x0057BEF4) sorts its operands the
             // other way. This loop and case 18's reuse the function-scope `i`; sharing `1 << i`
@@ -964,7 +964,7 @@ reroll:
             }
         }
         PlayersData[faction_id].goody_artifacts++;
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) goto reroll;
         const int artifact_id = veh_init(BSC_ALIEN_ARTIFACT, faction_id, x, y);
         if (artifact_id < 0) {
             return 0;
@@ -982,8 +982,8 @@ reroll:
         break;
     }
     case 7: {
-        if (GameDataStateStorage.fields_.game_rules_ & 0x200000) goto reroll;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
@@ -1012,7 +1012,7 @@ reroll:
             const int tx = wrap_map_x(x + RadiusOffsetX[i]);
             const int ty = y + RadiusOffsetY[i];
             if (on_map(tx, ty) && altitude_at(tx, ty) >= 0x40) {
-                bit_set(tx, ty, 0x20, 1);
+                bit_set(tx, ty, BIT_FUNGUS, 1);
                 bit_set(tx, ty, 0x28805C, 0);
                 synch_bit(tx, ty, faction_id);
                 if (!tower && spawn_ok == 1 && rand() % 2 && anything_at(tx, ty) + 1 == 0
@@ -1029,13 +1029,13 @@ reroll:
     case 8:
         // Label-block placement (MATCHING_GUIDE 3.7): the rules test claims the
         // reroll jump only through the else arm.
-        if (!(GameDataStateStorage.fields_.game_rules_ & 0x20000)) {
+        if (!(GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_MONOLITHS)) {
             if (bonus_at(x, y, 0)) goto reroll;
         } else goto reroll;
         if (is_sea) goto reroll;
         site_radius(x, y, 0);
-        bit_set(x, y, 0x2000, 1);
-        bit_set(x, y, 0x20, 0);
+        bit_set(x, y, BIT_MONOLITH, 1);
+        bit_set(x, y, BIT_FUNGUS, 0);
         synch_bit(x, y, faction_id);
         draw_tiles(x, y, 2);
         monolith(veh_id);
@@ -1088,10 +1088,10 @@ reroll:
         int level = 0;
         if (unit_id == BSC_UNITY_ROVER && !(rand() % 5) && ExpansionEnabled) {
             for (int i = 1; i < MaxPlayerNum; i++) {
-                if (has_tech(82, i) && level < 1) {
+                if (has_tech(TECH_BIOADAP, i) && level < 1) {
                     level = 1;
                 }
-                if (has_tech(83, i)) {
+                if (has_tech(TECH_SENTRES, i)) {
                     level = 2;
                 }
             }
@@ -1157,7 +1157,7 @@ reroll:
                 break;
             }
         }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x4000000) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TECH_ADVANCES) goto reroll;
         if (IsMultiplayerNet && !forced) {
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (i != faction_id && is_human(i)
@@ -1247,7 +1247,7 @@ reroll:
             const int tx = wrap_map_x(x + RadiusOffsetX[k]);
             const int ty = y + RadiusOffsetY[k];
             if (!on_map(tx, ty)) continue;
-            if (k && bit_at(tx, ty) & 0x100000) continue;
+            if (k && bit_at(tx, ty) & BIT_SUPPLY_REMOVE) continue;
             if (!is_sea) {
                 if (is_ocean(tx, ty)) continue;
                 const int rocky = map_loc(tx, ty)->val3 & ~0x3F;
@@ -1263,24 +1263,24 @@ reroll:
             }
             bit_set(tx, ty, 0x288070, 0);
             if (is_sea) {
-                bit_set(tx, ty, 0x8000, 1);
+                bit_set(tx, ty, BIT_FARM, 1);
             } else {
                 switch (pick) {
                 case 0:
-                    bit_set(tx, ty, 0x200000, 1);
-                    bit_set(tx, ty, 0x8050, 0);
+                    bit_set(tx, ty, BIT_FOREST, 1);
+                    bit_set(tx, ty, BIT_MINE | BIT_SOLAR_TIDAL | BIT_FARM, 0);
                     break;
                 case 1:
-                    bit_set(tx, ty, 0x8000, 1);
-                    bit_set(tx, ty, 0x200000, 0);
+                    bit_set(tx, ty, BIT_FARM, 1);
+                    bit_set(tx, ty, BIT_FOREST, 0);
                     break;
                 case 2:
-                    bit_set(tx, ty, 0x14, 1);
-                    bit_set(tx, ty, 0x200040, 0);
+                    bit_set(tx, ty, BIT_ROAD | BIT_MINE, 1);
+                    bit_set(tx, ty, BIT_SOLAR_TIDAL | BIT_FOREST, 0);
                     break;
                 case 3:
-                    bit_set(tx, ty, 0x40, 1);
-                    bit_set(tx, ty, 0x200010, 0);
+                    bit_set(tx, ty, BIT_SOLAR_TIDAL, 1);
+                    bit_set(tx, ty, BIT_MINE | BIT_FOREST, 0);
                     break;
                 }
             }
@@ -1318,8 +1318,8 @@ reroll:
     case 16:
     case 17: {
         int spore = 0;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x200000) goto reroll;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) goto reroll;
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
@@ -1328,9 +1328,9 @@ reroll:
         base_find(x, y);
         if (BaseFindDist <= 1) goto reroll;
         if (kind > 13) {
-            const int terrain = (bit_at(x, y) & 0x20
+            const int terrain = (bit_at(x, y) & BIT_FUNGUS
                                  && altitude_at(x, y) >= 0x40) ? 2 : 4;
-            if ((GameDataStateStorage.fields_.game_state_ & 0x100000 ? 2 : 1) * pick
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE ? 2 : 1) * pick
                 < (kind - 13) * terrain + (4 - MapNativeLifeForms) * 2) {
                 goto reroll;
             }
@@ -1392,7 +1392,7 @@ reroll:
                 Vehs[worm_id].visibility |= map_loc(tx, ty)->visibility;
                 draw_tile(tx, ty, 2);
             }
-            if (is_sea || kind > (GameDataStateStorage.fields_.game_state_ & 0x100000 ? 13 : 12)
+            if (is_sea || kind > (GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE ? 13 : 12)
                 || GameDataStateStorage.fields_.turn_current_num_ < 15
                 || BaseFindDist <= 3) {
                 break;
@@ -1418,7 +1418,7 @@ reroll:
         } else if (!get_offense_rating(veh_id)) {
             goto reroll;
         }
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) goto reroll;
         if (IsMultiplayerNet) {
             found = 0;
             for (i = 1; i < MaxPlayerNum; i++) {
@@ -1459,11 +1459,11 @@ reroll:
             return 0;
         }
         if (is_sea && altitude_at(x, y) < 0x40) goto reroll;
-        if (bit_at(x, y) & 0x20 && altitude_at(x, y) >= 0x40) goto reroll;
+        if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= 0x40) goto reroll;
         if (y <= 1) goto reroll;
         if (y >= MapLatitudeBounds - 2) goto reroll;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x10000) goto reroll;
-        bit_set(x, y, 0x400, 1);
+        if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_RESOURCES) goto reroll;
+        bit_set(x, y, BIT_RSC_BONUS, 1);
         const int resource = bonus_at(x, y, 0);
         site_radius(x, y, 0);
         if (is_local && resource) {

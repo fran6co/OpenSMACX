@@ -165,7 +165,7 @@ void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty) {
         treaty |= DTREATY_TREATY;
     }
     if (treaty & DTREATY_VENDETTA) {
-        if (has_treaty(faction_id, faction_id_with, 7)) {
+        if (has_treaty(faction_id, faction_id_with, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
             PlayersData[faction_id_with].diplo_combat_recent[faction_id] = 0;
             PlayersData[faction_id].diplo_combat_recent[faction_id_with] = 0;
             local_faction = ConsoleGlobal.faction_id_;
@@ -672,7 +672,7 @@ void __cdecl enemies_war(int faction_id, int faction_id_with) {
     } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_with, DTREATY_PACT)) {
         pact_attacks(faction_id_with, faction_id);
     } else if (spying(faction_id) || spying(faction_id_with)
-        || GameDataStateStorage.fields_.game_state_ & 0x80) {
+        || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
         parse_says(0, get_noun(faction_id), -1, -1);
         parse_says(1, get_noun(faction_id_with), -1, -1);
         veh_battle_msg("ENEMYWAR", NULL);
@@ -752,7 +752,7 @@ void __cdecl enemies_unpact(int faction_id, int faction_id_with) {
     }
 
     if (spying(faction_id) || spying(faction_id_with)
-        || GameDataStateStorage.fields_.game_state_ & 0x80) {
+        || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
         parse_says(0, get_noun(faction_id), -1, -1);
 
         parse_says(1, get_noun(faction_id_with), -1, -1);
@@ -849,12 +849,12 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
     // The image reuses the two parameter slots for the pair indexes it
     // computes, so these are assignments to the parameters' own locals.
     int index = turncoat_faction;
-    if (!has_treaty(faction_id, index, 0x10)
+    if (!has_treaty(faction_id, index, DTREATY_VENDETTA)
         && is_human(turncoat_faction)) {
         int index_with = turncoat_faction;
-        if (has_treaty(faction_id_with, index_with, 0x10)) {
-            if (great_satan(turncoat_faction, 0) == 0 && !has_treaty(faction_id, index, 0x20)) {
-                treaty_on(faction_id, turncoat_faction, 0x2000);
+        if (has_treaty(faction_id_with, index_with, DTREATY_VENDETTA)) {
+            if (great_satan(turncoat_faction, 0) == 0 && !has_treaty(faction_id, index, DTREATY_WANT_REVENGE)) {
+                treaty_on(faction_id, turncoat_faction, DTREATY_WANT_TO_TALK);
                 return;
             }
             if (turncoat_faction == ConsoleGlobal.faction_id_) {
@@ -863,15 +863,15 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
             }
             PlayersData[turncoat_faction].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
             PlayersData[turncoat_faction].diplo_spoke[faction_id] = GameDataStateStorage.fields_.turn_current_num_;
-            treaty_on(faction_id, turncoat_faction, 0x10);
+            treaty_on(faction_id, turncoat_faction, DTREATY_VENDETTA);
             return;
         }
-        if (great_satan(turncoat_faction, 0) == 0 && !has_treaty(faction_id, index, 0x20)
-            && !has_treaty(faction_id_with, index_with, 0x20)) {
-            treaty_on(faction_id, turncoat_faction, 0x2000);
+        if (great_satan(turncoat_faction, 0) == 0 && !has_treaty(faction_id, index, DTREATY_WANT_REVENGE)
+            && !has_treaty(faction_id_with, index_with, DTREATY_WANT_REVENGE)) {
+            treaty_on(faction_id, turncoat_faction, DTREATY_WANT_TO_TALK);
             return;
         }
-        PlayersData[faction_id].diplo_treaties[index] |= 0x400;
+        PlayersData[faction_id].diplo_treaties[index] |= DTREATY_SHALL_BETRAY;
     }
 }
 
@@ -882,7 +882,7 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
 void __cdecl enemies_trade_tech(int faction_id, int faction_id_with) {
     int best_tech_to_faction = -1, best_tech_to_partner = -1;
     int best_value_to_faction = -9999, best_value_to_partner = -9999;
-    if ((GameDataStateStorage.fields_.game_rules_ & 0x02000000u) != 0) return;
+    if ((GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TECH_TRADING) != 0) return;
 
     for (int tech_id = 0; tech_id < MaxTechnologyNum; ++tech_id) {
         if (!has_tech(tech_id, faction_id)) {
@@ -974,13 +974,13 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
     // falls through to the treaty test below.
     if (!has_treaty(faction_id, faction_id_with, DTREATY_TREATY)
         && has_treaty(faction_id, faction_id_with, (DTREATY_TRUCE | DTREATY_VENDETTA))
-        && (has_treaty(faction_id, faction_id_with, 0x60)
-            || has_treaty(faction_id_with, faction_id, 0x60)
+        && (has_treaty(faction_id, faction_id_with, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
+            || has_treaty(faction_id_with, faction_id, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
             || (PlayersData[faction_id_with].ranking >= 6
                 && PlayersData[faction_id].ranking >= 6)
             || (int)rnd(16, "ENEMIESTREATY") < PlayersData[faction_id].ai_fight
                     + PlayersData[faction_id_with].ai_fight
-                    - ((GameDataStateStorage.fields_.game_rules_ & 0x40)
+                    - ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
                            ? 5 : GameDataStateStorage.fields_.diff_level_current_)
                     + 8)) {
         if (has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)) {
@@ -988,7 +988,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
         } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_with, DTREATY_PACT)) {
             pact_truce(faction_id_with, faction_id);
         } else if (spying(faction_id) || spying(faction_id_with)
-            || GameDataStateStorage.fields_.game_state_ & 0x80) {
+            || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
             veh_battle_msg("ENEMYTRUCE", NULL);
@@ -1003,7 +1003,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
         } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_with, DTREATY_PACT)) {
             pact_treaty(faction_id_with, faction_id);
         } else if (spying(faction_id) || spying(faction_id_with)
-            || GameDataStateStorage.fields_.game_state_ & 0x80) {
+            || GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
             veh_battle_msg("ENEMYTREATY", NULL);
@@ -1016,8 +1016,8 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             || PlayersData[faction_id_with].ranking < 5)
         && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != faction_id_with
             || PlayersData[faction_id].ranking < 5)
-        && !has_treaty(faction_id, faction_id_with, 0x40020)
-        && !has_treaty(faction_id_with, faction_id, 0x40020)
+        && !has_treaty(faction_id, faction_id_with, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM)
+        && !has_treaty(faction_id_with, faction_id, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM)
         && !PlayersData[faction_id].major_atrocities
         && !PlayersData[faction_id_with].major_atrocities) {
         int ally_count = 0;
@@ -1047,8 +1047,8 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             }
             if (PlayersData[candidate].diff_level
                 && (great_satan(candidate, FALSE)
-                    || (!has_treaty(faction_id, candidate, 7)
-                        && !has_treaty(faction_id_with, candidate, 7)
+                    || (!has_treaty(faction_id, candidate, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
+                        && !has_treaty(faction_id_with, candidate, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
                         && (has_treaty(faction_id, faction_id_with, DTREATY_PACT)
                             || (has_treaty(faction_id, candidate, DTREATY_VENDETTA)
                                 && (PlayersData[faction_id].ranking < PlayersData[candidate].ranking
@@ -1124,7 +1124,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
     }
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
-        if (!has_tech(0x4E, faction_id_with) && !has_tech(4, faction_id)) {
+        if (!has_tech(TECH_PRPSYCH, faction_id_with) && !has_tech(TECH_PSYCH, faction_id)) {
             treaty_on(faction_id, faction_id_with, 0x80000008u);
             if (y >= 0 && y < MapLatitudeBounds &&
                 x >= 0 && x < MapLongitudeBounds)
@@ -1138,7 +1138,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
     }
     // The peer classification is read after the actor's interlude callbacks.
     if ((Players[faction_id_with].rule_flags & RFLAG_ALIEN) != 0) {
-        if (!has_tech(0x4E, faction_id) && !has_tech(4, faction_id_with)) {
+        if (!has_tech(TECH_PRPSYCH, faction_id) && !has_tech(TECH_PSYCH, faction_id_with)) {
             treaty_on(faction_id, faction_id_with, 0x80000008u);
             if (y >= 0 && y < MapLatitudeBounds &&
                 x >= 0 && x < MapLongitudeBounds)
@@ -1176,7 +1176,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
         if (faction_id == ConsoleGlobal.faction_id_) {
             parse_says(0, get_noun(faction_id_with), -1, -1);
             if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0) {
-                if (has_tech(0x4E, faction_id) || has_tech(4, faction_id_with)) {
+                if (has_tech(TECH_PRPSYCH, faction_id) || has_tech(TECH_PSYCH, faction_id_with)) {
                     if (tut_check2(0x8000)) {
                         TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, NULL, 0, -1, -1);
                     }
@@ -1187,7 +1187,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
                 if (tut_check2(0x10000)) {
                     TutorialWindow.tut_map("ALMEETSAL", x, y, -1, NULL, 0, -1, -1);
                 }
-            } else if (has_tech(4, faction_id) || has_tech(0x4E, faction_id_with)) {
+            } else if (has_tech(TECH_PSYCH, faction_id) || has_tech(TECH_PRPSYCH, faction_id_with)) {
                 if (tut_check2(0x4000)) {
                     TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, NULL, 0, -1, -1);
                 }
@@ -1197,7 +1197,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
         } else if (faction_id_with == ConsoleGlobal.faction_id_) {
             parse_says(0, get_noun(faction_id), -1, -1);
             if ((Players[faction_id_with].rule_flags & RFLAG_ALIEN) == 0) {
-                if (has_tech(0x4E, faction_id_with) || has_tech(4, faction_id)) {
+                if (has_tech(TECH_PRPSYCH, faction_id_with) || has_tech(TECH_PSYCH, faction_id)) {
                     if (tut_check2(0x8000)) {
                         TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, NULL, 0, -1, -1);
                     }
@@ -1208,7 +1208,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
                 if (tut_check2(0x10000)) {
                     TutorialWindow.tut_map("ALMEETSAL", x, y, -1, NULL, 0, -1, -1);
                 }
-            } else if (has_tech(4, faction_id_with) || has_tech(0x4E, faction_id)) {
+            } else if (has_tech(TECH_PSYCH, faction_id_with) || has_tech(TECH_PRPSYCH, faction_id)) {
                 if (tut_check2(0x4000)) {
                     TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, NULL, 0, -1, -1);
                 }
@@ -1534,15 +1534,15 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
 // TRIED: literal asm-mirrored translation (byte-offset arithmetic on fixed globals, parse_says/pact_ends/treaty_on call order) compiles and matches through instr #4; diverges at #5 (push vs mov) - not chased further, landed at MISMATCH.
 void __cdecl major_atrocity(int faction_id, int victim_id) {
     if (victim_id >= 0) {
-        PlayersData[victim_id].diplo_treaties[faction_id] |= 0xC0020;
-        PlayersData[victim_id].diplo_agenda[faction_id] |= 4;
+        PlayersData[victim_id].diplo_treaties[faction_id] |= DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM | DTREATY_MAJOR_ATROCITY_VICTIM;
+        PlayersData[victim_id].diplo_agenda[faction_id] |= DAGENDA_SUFFERED_ATROCITY;
     }
     if (GameDataStateStorage.fields_.council_resolution_count_[PROP_REPEAL_UN_CHARTER] >
         GameDataStateStorage.fields_.council_resolution_count_[PROP_REINSTATE_UN_CHARTER]) {
         return;
     }
     if (victim_id >= 0) {
-        if (!has_treaty(faction_id, victim_id, 0x80000)) {
+        if (!has_treaty(faction_id, victim_id, DTREATY_MAJOR_ATROCITY_VICTIM)) {
             PlayersData[faction_id].integrity_blemishes
                 = range(PlayersData[faction_id].integrity_blemishes + 2, 6, 99);
         }
@@ -1563,8 +1563,8 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         if (has_treaty(faction_id, other_id, DTREATY_PACT)) {
             pact_ends(faction_id, other_id);
         }
-        treaty_on(other_id, faction_id, 0x18);
-        PlayersData[other_id].diplo_treaties[faction_id] |= 0x40;
+        treaty_on(other_id, faction_id, DTREATY_COMMLINK | DTREATY_VENDETTA);
+        PlayersData[other_id].diplo_treaties[faction_id] |= DTREATY_HOSTILE_INTENT;
         PlayersData[other_id].diplo_merc[faction_id] = 50;
         PlayersData[faction_id].diplo_spoke[other_id] = GameDataStateStorage.fields_.turn_current_num_;
         parse_says(0, get_title(other_id), -1, -1);
@@ -1680,7 +1680,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
         }
         if (PlayersData[faction_id].diplo_merc[i]) {
             if (!--PlayersData[faction_id].diplo_merc[i]) {
-                PlayersData[faction_id].diplo_treaties[i] &= ~0x40u;
+                PlayersData[faction_id].diplo_treaties[i] &= ~DTREATY_HOSTILE_INTENT;
             }
         }
         if (GameDataStateStorage.fields_.turn_current_num_ & 1) {
@@ -1688,14 +1688,14 @@ void __cdecl enemy_diplomacy(int faction_id) {
                 PlayersData[faction_id].diplo_patience[i]--;
             }
         }
-        if (has_treaty(faction_id, i, 0x400)) {
+        if (has_treaty(faction_id, i, DTREATY_SHALL_BETRAY)) {
             int odds = range(8 - (((unsigned)PlayersData[faction_id].diplo_agenda[i] >> 9) & 2)
                              - PlayersData[i].integrity_blemishes, 1, 8);
             if (!rnd(odds, "ENEMIES4") || has_treaty(faction_id, i, DTREATY_PACT)) {
                 if (has_treaty(faction_id, i, DTREATY_PACT)) {
                     cause_friction(faction_id, i, 20);
                     PlayersData[faction_id].diplo_treaties[i] &= ~0x20C00u;
-                    treaty_on(faction_id, i, 0x2000);
+                    treaty_on(faction_id, i, DTREATY_WANT_TO_TALK);
                 } else if (PlayersData[i].x_target < 0) {
                     PlayersData[i].diplo_spoke[faction_id] = max(
                         PlayersData[i].diplo_spoke[faction_id],
@@ -1713,11 +1713,11 @@ void __cdecl enemy_diplomacy(int faction_id) {
         }
         if (is_human(i) && GameDataStateStorage.fields_.sunspot_duration_ <= 0) {
             if (i == ConsoleGlobal.faction_id_
-                && has_treaty(faction_id, i, 0x40018) == DTREATY_COMMLINK) {
+                && has_treaty(faction_id, i, DTREATY_COMMLINK | DTREATY_VENDETTA | DTREATY_ATROCITY_VICTIM) == DTREATY_COMMLINK) {
                 for (j = 1; j < MaxPlayerNum; j++) {
                     if (is_alive(j) && j != faction_id && j != i
                         && has_treaty(faction_id, j, 0x8018) == 0x8018
-                        && has_treaty(i, j, 0x18) == DTREATY_COMMLINK
+                        && has_treaty(i, j, DTREATY_COMMLINK | DTREATY_VENDETTA) == DTREATY_COMMLINK
                         && PlayersData[j].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
                         break;
                     }
@@ -1726,20 +1726,20 @@ void __cdecl enemy_diplomacy(int faction_id) {
                     && reputation(i, faction_id) < 5
                     && ((GameDataStateStorage.fields_.turn_current_num_ - PlayersData[i].diplo_spoke[faction_id] > 8
                          && (GameDataStateStorage.fields_.turn_current_num_ & 0xF) == faction_id * 2)
-                        || has_treaty(faction_id, i, 0x2000))) {
+                        || has_treaty(faction_id, i, DTREATY_WANT_TO_TALK))) {
                     FactionDiplomacyFlags[faction_id] |= 0x41;
                     PendingDiplomacyFlags[i][faction_id] |= 0x41;
                     if (!IsMultiplayerNet && !IsMultiplayerPBEM) {
                         communicate(i, faction_id, 0);
                         treaty_on(i, faction_id, 0x88000008);
                     }
-                } else if (!has_treaty(faction_id, i, 0x20)
+                } else if (!has_treaty(faction_id, i, DTREATY_WANT_REVENGE)
                            && (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[i].diplo_spoke[faction_id] > 32
                                || (has_treaty(faction_id, i, 0x20000000)
                                    && GameDataStateStorage.fields_.turn_current_num_ == faction_id + 8)
                                || (has_treaty(faction_id, i, DTREATY_PACT)
-                                   && has_treaty(faction_id, i, 0x2000)))) {
-                    if (!random(0, 16) || has_treaty(faction_id, i, 0x2000)
+                                   && has_treaty(faction_id, i, DTREATY_WANT_TO_TALK)))) {
+                    if (!random(0, 16) || has_treaty(faction_id, i, DTREATY_WANT_TO_TALK)
                         || GameDataStateStorage.fields_.turn_current_num_ == faction_id + 8) {
                         if (IsMultiplayerNet || IsMultiplayerPBEM) {
                             FactionDiplomacyFlags[faction_id] |= 1;
@@ -1760,9 +1760,9 @@ void __cdecl enemy_diplomacy(int faction_id) {
             }
             diplomacy_check(i, faction_id, 0);
             if (DiploAttackChance) {
-                if (has_treaty(faction_id, i, 0x20)
+                if (has_treaty(faction_id, i, DTREATY_WANT_REVENGE)
                     || (PlayersData[faction_id].extension_words_[PD_FLAGS_EXT] & 0x20)
-                    || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & 0x40))) {
+                    || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY))) {
                     PlayersData[faction_id].diplo_treaties[i] =
                         has_treaty(faction_id, i, ~0x20400u) | 0x840;
                     PlayersData[faction_id].diplo_merc[i] = 50;
@@ -1770,9 +1770,9 @@ void __cdecl enemy_diplomacy(int faction_id) {
             }
         } else if (faction_id > i && GameDataStateStorage.fields_.sunspot_duration_ <= 0
                    && (!((GameDataStateStorage.fields_.turn_current_num_ + i + faction_id) & 7)
-                       || has_treaty(faction_id, i, 0x2000))) {
+                       || has_treaty(faction_id, i, DTREATY_WANT_TO_TALK))) {
             if (has_treaty(faction_id, i, 0x80000000)
-                && !has_treaty(faction_id, i, 0x2000)) {
+                && !has_treaty(faction_id, i, DTREATY_WANT_TO_TALK)) {
                 treaty_off(faction_id, i, 0x80000000);
                 for (j = 1; j < MaxPlayerNum; j++) {
                     if (is_human(j) && (has_treaty(faction_id, j, DTREATY_VENDETTA)
@@ -1781,7 +1781,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
                     }
                 }
             } else {
-                treaty_off(faction_id, i, 0x2000);
+                treaty_off(faction_id, i, DTREATY_WANT_TO_TALK);
                 if (has_treaty(faction_id, i, DTREATY_PACT)) {
                     enemies_trade_tech(faction_id, i);
                 } else if ((has_treaty(faction_id, i, DTREATY_TREATY)
@@ -1804,7 +1804,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
         }
         if (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[i].diplo_spoke[faction_id] < 4
             && GameDataStateStorage.fields_.sunspot_duration_ <= 0
-            && !has_treaty(faction_id, i, 0x20)) {
+            && !has_treaty(faction_id, i, DTREATY_WANT_REVENGE)) {
             score = 0;
         } else {
             score = territory(faction_id, i, 1, &base_id, &pod_count);
@@ -1812,16 +1812,16 @@ void __cdecl enemy_diplomacy(int faction_id) {
                 && !has_treaty(faction_id, i, DTREATY_VENDETTA)) {
                 if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                     diplomacy_check(i, faction_id, 0);
-                    if (DiploHostility || has_treaty(faction_id, i, 0x20)
+                    if (DiploHostility || has_treaty(faction_id, i, DTREATY_WANT_REVENGE)
                         || DiploFriction + PlayersData[i].integrity_blemishes * 2 + score
                                >= (9 - PlayersData[faction_id].ai_fight) * 2) {
                         if (has_treaty(faction_id, i, DTREATY_TREATY)) {
                             PlayersData[faction_id].diplo_treaties[i] |= 0x800;
                         } else if (!has_treaty(faction_id, i, 0xC00)) {
-                            if (has_treaty(faction_id, i, 0x20)) {
+                            if (has_treaty(faction_id, i, DTREATY_WANT_REVENGE)) {
                                 PlayersData[faction_id].diplo_treaties[i] |= 0x800;
                             } else {
-                                PlayersData[faction_id].diplo_treaties[i] |= 0x400;
+                                PlayersData[faction_id].diplo_treaties[i] |= DTREATY_SHALL_BETRAY;
                             }
                         }
                     }
@@ -1840,7 +1840,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
                     } else if (has_agenda(faction_id, i, 0x400) && pod_count) {
                         FactionDiplomacyFlags[faction_id] |= 0x18;
                         PendingDiplomacyFlags[i][faction_id] |= 0x18;
-                    } else if (has_treaty(faction_id, i, 0x20) && !pod_count) {
+                    } else if (has_treaty(faction_id, i, DTREATY_WANT_REVENGE) && !pod_count) {
                         FactionDiplomacyFlags[faction_id] |= 8;
                         PendingDiplomacyFlags[i][faction_id] |= 8;
                         if ((int)random(0, score + (PlayersData[i].integrity_blemishes + 1) * 5) > 10) {
@@ -1853,7 +1853,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
                         FactionDiplomacyFlags[faction_id] |= 8;
                         PendingDiplomacyFlags[i][faction_id] |= 8;
                         if ((int)random(0, score + (PlayersData[i].integrity_blemishes + pod_count) * 5
-                                + (has_treaty(faction_id, i, 0x20) ? 5 : 0)) > 10) {
+                                + (has_treaty(faction_id, i, DTREATY_WANT_REVENGE) ? 5 : 0)) > 10) {
                             if (i == ConsoleGlobal.faction_id_) {
                                 FactionDiplomacyFlags[faction_id] |= 0x10;
                             }
@@ -1895,13 +1895,13 @@ void __cdecl enemy_diplomacy(int faction_id) {
                     }
                 }
             }
-            if ((GameDataStateStorage.fields_.game_rules_ & 0x1000)
+            if ((GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)
                 && PlayersData[faction_id].ranking < 6
                 && GameDataStateStorage.fields_.turn_current_num_ >= 200 && score >= 0) {
                 score = -1;
             }
         } else {
-            if ((GameDataStateStorage.fields_.game_rules_ & 0x40)
+            if ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
                 && (GameDataStateStorage.fields_.turn_current_num_ & 1)) {
                 score++;
             }
@@ -1956,7 +1956,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             }
         }
         if (has_treaty(faction_id, i, DTREATY_PACT)
-            && (GameDataStateStorage.fields_.game_rules_ & 0x1000)
+            && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)
             && PlayersData[i].ranking > PlayersData[faction_id].ranking
             && GameDataStateStorage.fields_.turn_current_num_ >= 200) {
             score = min(0, score);
@@ -1973,7 +1973,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
         }
         threshold = max(threshold,
             (has_treaty(faction_id, i, DTREATY_TREATY)
-             && !has_treaty(faction_id, i, 0x20))
+             && !has_treaty(faction_id, i, DTREATY_WANT_REVENGE))
                 ? PlayersData[i].planet_busters / 2 : PlayersData[i].planet_busters);
     }
     int attack_type = 0;

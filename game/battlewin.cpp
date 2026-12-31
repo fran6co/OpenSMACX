@@ -359,7 +359,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
             strcat(StringTemp, get_noun(Vehs[first_vehicle_id].faction_id));
             paren_off();
         }
-        if (GameDataStateStorage.fields_.game_state_ & 0x80) {
+        if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {
             paren_on();
             // The one written-out say_num (w1 r78). Every site in the image and the Mac
             // (0x97444) is the same _itoa + strcat code, so the spelling only
@@ -394,7 +394,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
                 say_label(196);
             } else if (first_vehicle_id == second_vehicle_id
                        && (!(flags & 2)
-                           || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
+                           || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA)) {
                 says(table_text(Armor[VehPrototypes[Vehs[first_vehicle_id].proto_id].armor_id].name));
             } else {
                 says(table_text(Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name));
@@ -403,7 +403,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
                 say_colon();
                 if (first_vehicle_id == second_vehicle_id
                     && (!(flags & 2)
-                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
+                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA)) {
                     if (psi_label) {
                         say_num(Rules.psi_combat_ratio_def[
                             Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad]);
