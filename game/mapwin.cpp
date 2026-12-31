@@ -669,12 +669,6 @@ by hand. The funclet span 0x00651190-0x00651250 belongs to the EH machinery.
 // symbol    ?tile_in_view@MapWin@@QAEHHHH@Z
 // body      game/basewin.h
 
-// Next vehicle in a stack, -1 past the end (the image re-tests the id).
-static inline int mapwin_next_in_stack(int vehicle) {
-    if (vehicle < 0) return -1;
-    return Vehs[vehicle].next_veh_id_stack;
-}
-
 /*
 Purpose: Is any of the eight tiles a tile's odd-q ring holds land?
 // ORIGINAL: 0x004620C0 sub_4620c0 0x004620C0-0x00462184 FILE BYTE_EXACT
@@ -3008,7 +3002,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
         tile_y == Vehs[BattleDrawAttacker].y) {
         target = BattleDrawAttacker;
         if (VehPrototypes[Vehs[target].proto_id].chassis_id == CHSI_MISSILE) {
-            target = mapwin_next_in_stack(target);
+            target = veh_down(target);
             if (target < 0) return;
         }
     } else if (BattleDrawDefender >= 0 &&
