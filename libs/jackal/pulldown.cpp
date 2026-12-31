@@ -1260,8 +1260,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
       }
 
       if ((flags & 4u) != 0) {
-        const int first_border = PullDownBorderPadding;
-        const int first_width = pixel_width() - 2 * first_border;
+        const int first_width = pixel_width() - 2 * PullDownBorderPadding;
         const int first_color = PullDownDefaultDisabledTextColor;
         const int first_y = text_line_height() / 2 + row.top;
         const int first_left = PullDownBorderPadding;
@@ -1352,8 +1351,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
       }
 
       if ((flags & 4u) != 0) {
-        const int first_border = PullDownBorderPadding;
-        const int first_width = pixel_width() - 2 * first_border;
+        const int first_width = pixel_width() - 2 * PullDownBorderPadding;
         const int first_color = PullDownDefaultDisabledTextColor;
         const int first_y = text_line_height() / 2 + row.top;
         const int first_left = PullDownBorderPadding;

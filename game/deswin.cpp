@@ -4494,7 +4494,6 @@ void DesignWin::draw_stack() {
         }
 
         ++drawn;
-        const int inset = 2;
         int selector;
         if (proto_id == protoID_) {
             selector = 2;
@@ -4504,7 +4503,7 @@ void DesignWin::draw_stack() {
         MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rect_width(&rc),
                    rect_height(&rc));
-        expand_rect(&rc, -inset, -inset);
+        expand_rect(&rc, -2, -2);
         MainInterfaceGlobal.set_clip(&rc);
 
         if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
@@ -4520,7 +4519,7 @@ void DesignWin::draw_stack() {
 
             const int step = spacer + 2;
             x_base += step;
-            expand_rect(&rc, inset, inset);
+            expand_rect(&rc, 2, 2);
             offset_rect(&rc, step, 0);
             MainInterfaceGlobal.restore_clip();
         } else {
@@ -4597,7 +4596,7 @@ void DesignWin::draw_stack() {
 
             const int step = spacer + 2;
             x_base += step;
-            expand_rect(&rc, inset, inset);
+            expand_rect(&rc, 2, 2);
             offset_rect(&rc, step, 0);
         }
     }

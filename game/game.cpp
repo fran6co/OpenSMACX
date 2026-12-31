@@ -1350,18 +1350,17 @@ int __cdecl save_daemon(char *save_path) {
     }
 
     GameDataStateStorage.fields_.save_daemon_state_word_ = 0xC;
-    const unsigned int save_state_flag = 0x10000000u;
     if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0) {
         GameDataPlayerCountSnapshot = 0;
-        GameDataStateStorage.fields_.game_state_ |= save_state_flag;
+        GameDataStateStorage.fields_.game_state_ |= STATE_UNK_10000000;
     }
     if (IsMultiplayerPBEM != 0) {
         GameDataStateStorage.fields_.net_turn_flags_ |= 0x20u;
-        GameDataStateStorage.fields_.game_state_ |= save_state_flag;
+        GameDataStateStorage.fields_.game_state_ |= STATE_UNK_10000000;
         GameDataPlayerCountSnapshot = 0;
     }
     if (IsMultiplayerNet != 0) {
-        GameDataStateStorage.fields_.game_state_ |= save_state_flag;
+        GameDataStateStorage.fields_.game_state_ |= STATE_UNK_10000000;
         GameDataPlayerCountSnapshot = NetDaemonNet.player_count_;
         memcpy(NetDaemonSavedProcessSlots,
                NetDaemonNet.process_slots_,

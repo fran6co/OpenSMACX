@@ -995,19 +995,18 @@ void Menu::mouse_move(int x, int y) {
 // its current pointer value or field_A24_, across those reentrant boundaries.
 int Menu::on_key_click(int repeat, int key) {
     int selected_menu = open_index_;
-    const int no_menu = -1;
     // One POINT for the arrow and mnemonic paths (the Mac twin's single
     // 0x48(r1) slot); each arrow arm writes the move out and VC6 cross-jumps
     // the left copy into the right one.
     POINT point;
     // The Mac twin calls hide_menus at every close (0x12, Enter, Escape and
     // the mnemonic switch); VC6 expands the same-unit inline here.
-    if (open_index_ != no_menu && (key & 0xFFFBFFFF) == 0x12) {
+    if (open_index_ != -1 && (key & 0xFFFBFFFF) == 0x12) {
         hide_menus();
         return 1;
     }
 
-    if (open_index_ != no_menu) {
+    if (open_index_ != -1) {
         switch (key) {
         case 0x0D: {
             hide_menus();
@@ -1015,9 +1014,9 @@ int Menu::on_key_click(int repeat, int key) {
             PullDown **closing_slot = &entries_[selected_menu].pull_down;
 
             const int item_index = (*closing_slot)->get_selected();
-            if (item_index != no_menu) {
+            if (item_index != -1) {
                 const int item_id = item_index < 0x40
-                    ? (*closing_slot)->item_id(item_index) : no_menu;
+                    ? (*closing_slot)->item_id(item_index) : -1;
                 menu_event(item_id);
             }
             return 1;
