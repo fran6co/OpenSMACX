@@ -638,7 +638,7 @@ void __cdecl rankings(int apply_ranks) {
     if (climactic_battle()) {
         for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
             if (is_human(faction_id)
-                && (PlayersData[faction_id].diff_level >= 4
+                && (PlayersData[faction_id].diff_level >= DLVL_THINKER
                     || GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)) {
                 target_id = faction_id;
             }

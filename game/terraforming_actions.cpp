@@ -205,7 +205,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
     log_say("Action Base", x, y, faction_id);
 // RECOVERY_LITERAL: v1 0x00687B6C 0x00687B7D $SG64258 0x004C96E0
     log_say("Action Base Turn", GameDataStateStorage.fields_.turn_current_num_, 0, 0);
-    if (rocky_at(x, y) > 1) {
+    if (rocky_at(x, y) > ROCKINESS_ROLLING) {
         rocky_set(x, y, 1);
     }
     if (faction_id == ConsoleGlobal.faction_id_
@@ -284,7 +284,7 @@ int __cdecl road_or_tube_build_rate(int x_coord, int y_coord) {
     if ((bits & 0x80) != 0) {
         result++;
     }
-    if ((bits & 0x20) != 0 && (tile->climate & ~0x1F) >= 0x40) {
+    if ((bits & 0x20) != 0 && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
         result += 2;
     }
     if ((bits & 0x200000) != 0) {
@@ -448,7 +448,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
 
     const int faction_bit = 1 << faction;
     if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-        && GameDataStateStorage.fields_.diff_level_current_ > 3 && base_time > 3) {
+        && GameDataStateStorage.fields_.diff_level_current_ > DLVL_LIBRARIAN && base_time > 3) {
         base_time--;
     }
     const int time_needed = base_time * 2;
@@ -2228,7 +2228,7 @@ void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
     bit_set(x_coord, y_coord, 0x28805C, 0);
     bit_set(x_coord, y_coord, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);
 
-    if (altitude_at(x_coord, y_coord) < 0x40) {
+    if (altitude_at(x_coord, y_coord) < ALT_BIT_OCEAN_SHELF) {
         world_alt_set(x_coord, y_coord, 2, 0);
     }
 

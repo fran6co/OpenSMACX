@@ -285,7 +285,7 @@ void __cdecl say_orders(char *text, int veh_id) {
     // The sea flag indexes the order's land/sea label pair directly.
     const int tile_index = Vehs[veh_id].y * MapLongitude
                         + (Vehs[veh_id].x >> 1);
-    const int sea = (MapTiles[tile_index].climate & ~0x1F) < 0x60;
+    const int sea = (MapTiles[tile_index].climate & ~0x1F) < ALT_BIT_SHORE_LINE;
     ::says(text, table_text(Order[Vehs[veh_id].order & 0x3F].order[sea]));
 
     if (Vehs[veh_id].order == ORDER_CONVOY) {
@@ -444,7 +444,7 @@ void __cdecl draw_my_dest(int vehicle_id) {
         (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
         return;
     }
-    if (Vehs[vehicle_id].order != 0x18) {
+    if (Vehs[vehicle_id].order != ORDER_MOVE_TO) {
         return;
     }
     ConsoleGlobal.cover_window_.fill(9);
@@ -544,7 +544,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                    rect_width(&area));
         if ((Vehs[vehicle_id].faction_id != 0
-             && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
+             && VehPrototypes[Vehs[vehicle_id].proto_id].plan < PLAN_COLONIZATION)
             || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
                 && morale_veh(vehicle_id, 1, 0) > 1)) {
             clear();
@@ -696,7 +696,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         base_id = -1;
         if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
              || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
-            && Vehs[vehicle_id].order == 0x18
+            && Vehs[vehicle_id].order == ORDER_MOVE_TO
             && !(GameDataStateStorage.fields_.game_more_preferences_
                  & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH)) {
             draw_my_dest(vehicle_id);

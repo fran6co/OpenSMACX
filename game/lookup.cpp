@@ -170,11 +170,11 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         strcat_colon(text);
         say_num(text, Chassis[chassis_id].speed);
         switch (Chassis[chassis_id].triad) {
-        case 1:
+        case TRIAD_SEA:
             strcat_space(text);
             says(text, label_get(163));
             break;
-        case 2:
+        case TRIAD_AIR:
             strcat_space(text);
             says(text, label_get(162));
             break;

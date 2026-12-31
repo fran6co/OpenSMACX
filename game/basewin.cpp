@@ -912,7 +912,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         if (!veh_selectable(vehicle_id)) return;
         if (NetDaemonNet.lock_veh(&vehicle_id, 0, -1, -1, 0)) return;
         ConsoleGlobal.selected_vehicle_ = vehicle_id;
-        Vehs[vehicle_id].order = 0;
+        Vehs[vehicle_id].order = ORDER_NONE;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         synch_veh(vehicle_id);
         NetDaemonNet.await_synch();
@@ -973,12 +973,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     case 1:
         // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG65216 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
-        else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
+        else { Vehs[vehicle_id].order = ORDER_NONE; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
         // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG65220 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
-        Vehs[vehicle_id].order = 0;
+        Vehs[vehicle_id].order = ORDER_NONE;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         synch_veh(vehicle_id);
         NetDaemonNet.await_synch();
@@ -1011,7 +1011,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     case 11:
         // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG65235 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
-        else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
+        else { Vehs[vehicle_id].order = ORDER_HOLD; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 12:
         NetDaemonNet.unlock_veh();
@@ -1023,7 +1023,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG65243 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
-        Vehs[vehicle_id].order = 24;
+        Vehs[vehicle_id].order = ORDER_MOVE_TO;
         Vehs[vehicle_id].waypoint_x[0] = Bases[Vehs[vehicle_id].home_base_id].x;
         Vehs[vehicle_id].waypoint_y[0] = Bases[Vehs[vehicle_id].home_base_id].y;
         synch_veh(vehicle_id);
@@ -1192,7 +1192,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 if (selection == 3) {
                     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                         if (Bases[base].faction_id_current != faction) continue;
-                        if (facility == 26 && (MapTiles[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
+                        if (facility == 26 && (MapTiles[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < ALT_BIT_SHORE_LINE) continue;
                         Bases[base].state |= BSTATE_FACILITY_SCRAPPED;
                         set_fac(facility, base, 0);
                         if (base != BaseIDCurrentSelected) synch_base(base);
@@ -1475,7 +1475,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     }
     paren_off();
     y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, rect_width(&area));
-    if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
+    if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < PLAN_COLONIZATION)
         || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
             && morale_veh(vehicle_id, 1, 0) > 1)) {
         clear();
@@ -4347,7 +4347,7 @@ setup:
         if (queue_slot == 0 && BaseCurrent->minerals_accumulated_2 != 0) {
             if (!(base_making(sel, BaseIDCurrentSelected)
                     != base_making(displayed_production_id_, BaseIDCurrentSelected)
-                && PlayersData[faction].diff_level > 1
+                && PlayersData[faction].diff_level > DLVL_SPECIALIST
                 && Rules.retool_pct_pen_prod_chg != 0
                 && BaseCurrent->minerals_accumulated_2 > Rules.retool_exemption
                 && (displayed_id = displayed_production_id_) != -0x45)) {
@@ -4430,7 +4430,7 @@ setup:
                     if (Vehs[veh_id].faction_id == BaseCurrent->faction_id_current) {
                         const unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                         if (plan == 12 || plan == 10) {
-                            Vehs[veh_id].order = 0; // +0x11 (0x00417D69)
+                            Vehs[veh_id].order = ORDER_NONE; // +0x11 (0x00417D69)
                             Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                             if (IsMultiplayerNet) synch_veh(veh_id);
                         }
@@ -4935,7 +4935,7 @@ void BaseWin::zoom(int base_id, int wait) {
                 const int tile_y = BaseCurrent->y;
                 const int tile_x = BaseCurrent->x;
                 const unsigned char climate = map_loc(tile_x, tile_y)->climate;
-                const char *const label = (climate & ~0x1F) < 0x60
+                const char *const label = (climate & ~0x1F) < ALT_BIT_SHORE_LINE
                     ? "LOWMINERALS2" : "LOWMINERALS";
                 TutorialWindow.do_base(&expenses_help_rects_[2], label, 0);
                 tutorial_popup_opened = true;

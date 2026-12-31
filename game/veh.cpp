@@ -926,10 +926,10 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 strcat_space(output);
                 strcat_space(alternate);
             }
-            if ((Weapon[weapon_id].mode != 7 || chassis_id != 3)
-                && (Weapon[weapon_id].mode != 9 || Chassis[chassis_id].triad != TRIAD_LAND
+            if ((Weapon[weapon_id].mode != WPN_MODE_TRANSPORT || chassis_id != 3)
+                && (Weapon[weapon_id].mode != WPN_MODE_TERRAFORMER || Chassis[chassis_id].triad != TRIAD_LAND
                     || !strchr(output, ' '))) {
-                if ((Weapon[weapon_id].mode == 8 || Weapon[weapon_id].mode == 9)
+                if ((Weapon[weapon_id].mode == WPN_MODE_COLONIST || Weapon[weapon_id].mode == WPN_MODE_TERRAFORMER)
                     && chassis_id == 3) {
                     strcat(output, label_get(163));
                     strcat(alternate, label_get(163));
@@ -1181,7 +1181,7 @@ int __cdecl weapon_budget(int faction_id, int condition, BOOL check_mode) {
                     break;
                 }
             } else {
-                if ((!check_mode || Weapon[i].mode <= 1) && Weapon[i].cost <= condition
+                if ((!check_mode || Weapon[i].mode <= WPN_MODE_ENERGY) && Weapon[i].cost <= condition
                     && Weapon[i].mode < 3 && Weapon[i].offense_rating < 99
                     && i != 23) { // Exclude Conventional Payload
                     int offense_compare = Weapon[i].offense_rating * 2;
@@ -1923,7 +1923,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     if (design_category == -2) {
         VehPrototypes[best_prototype].flags |= PROTO_TYPED_COMPLETE;
     }
-    if (GameDataStateStorage.fields_.diff_level_current_ <= 1) {
+    if (GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST) {
         VehPrototypes[best_prototype].flags |= PROTO_TYPED_COMPLETE;
     }
     if (was_inactive) {
@@ -2892,7 +2892,7 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
     }
     const int vehicle = veh_fake(prototype, WorkshopDesignFaction);
     if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopDesignFaction))
-        Vehs[vehicle].order = 1;
+        Vehs[vehicle].order = ORDER_SENTRY_BOARD;
     veh_draw(window ? (Buffer *)window : 0,
              vehicle, x, y, zoom, 0x2044, 0);
     // The original publishes unity, rather than restoring the previous scale.
@@ -3113,17 +3113,17 @@ int __cdecl abil_cond(int ability_id, int chassis_id, int weapon_id,
         if (!(Ability[ability_id].flags & 8)) {
             return 0;
         }
-    } else if (Weapon[weapon_id].mode == 9) {
+    } else if (Weapon[weapon_id].mode == WPN_MODE_TERRAFORMER) {
         if (!(Ability[ability_id].flags & 0x10)) {
             return 0;
         }
     } else if (!(Ability[ability_id].flags & 0x20)) {
         return 0;
     }
-    if (Weapon[weapon_id].mode == 0xb && Ability[ability_id].flags & 0x40) {
+    if (Weapon[weapon_id].mode == WPN_MODE_INFOWAR && Ability[ability_id].flags & 0x40) {
         return 0;
     }
-    if (Weapon[weapon_id].mode != 0xb && Ability[ability_id].flags & 0x800) {
+    if (Weapon[weapon_id].mode != WPN_MODE_INFOWAR && Ability[ability_id].flags & 0x800) {
         return 0;
     }
     if (!ExpansionEnabled) {
@@ -3147,7 +3147,7 @@ int __cdecl abil_cond(int ability_id, int chassis_id, int weapon_id,
     if ((offense < 0 || Armor[armor_id].defense_rating < 0) && Ability[ability_id].flags & 0x80) {
         return 0;
     }
-    if (Ability[ability_id].flags & 0x100 && Weapon[weapon_id].mode != 7) {
+    if (Ability[ability_id].flags & 0x100 && Weapon[weapon_id].mode != WPN_MODE_TRANSPORT) {
         return 0;
     }
     if (Ability[ability_id].flags & 0x200 && Chassis[chassis_id].speed > 1) {

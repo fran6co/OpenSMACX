@@ -286,7 +286,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                                     PlayersData[option].ranking >= 5) {
                                     score--;
                                 } else if (option != GameDataStateStorage.fields_.top_human_faction_ ||
-                                           PlayersData[option].diff_level < 2) {
+                                           PlayersData[option].diff_level < DLVL_TALENT) {
                                     score++;
                                 }
                             } else {
@@ -333,7 +333,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                     }
                     if (has_treaty(faction, option, DTREATY_PACT) == 0) {
                         if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)
-                            && PlayersData[option].diff_level >= 3 && score > -2) {
+                            && PlayersData[option].diff_level >= DLVL_LIBRARIAN && score > -2) {
                             score--;
                         }
                         if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit)

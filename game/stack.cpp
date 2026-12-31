@@ -284,8 +284,8 @@ void __cdecl veh_move_end(int veh_id) {
         Vehs[veh_id].state &= 0xfefffdff;
     }
     Vehs[veh_id].state &= 0xffffbfff;
-    if (Vehs[veh_id].order == 0x18) {
-        Vehs[veh_id].order = 0;
+    if (Vehs[veh_id].order == ORDER_MOVE_TO) {
+        Vehs[veh_id].order = ORDER_NONE;
     }
 }
 
@@ -416,8 +416,8 @@ int __cdecl veh_can_leave_stack(int veh_id) {
         return 1;
     }
     const Map *tile = map_loc(Vehs[veh_id].x, Vehs[veh_id].y);
-    if (tile->bit & 0x20u) {
-        if ((tile->climate & ~0x1F) >= 0x40 && Vehs[veh_id].proto_id != 0x13) {
+    if (tile->bit & BIT_FUNGUS) {
+        if ((tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF && Vehs[veh_id].proto_id != BSC_FUNGAL_TOWER) {
             return 2;
         }
     }

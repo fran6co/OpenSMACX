@@ -904,7 +904,7 @@ void TutWin::tour() {
             goto tour_cleanup;
         }
     } else if (tour_stage_ == 3 && ConsoleGlobal.selected_vehicle_ >= 0
-               && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == 1
+               && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == BSC_FORMERS
                && !tut_map("TERRAFORMER", ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
                      0, 2, -1, -1)) {
         goto tour_cleanup;
@@ -986,7 +986,7 @@ void TutWin::tour() {
             }
             if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                 // land fungus, preferring a tile that is not rocky
-                if (on_map(fungus_x, fungus_y) && rocky_at(x, y) >= 2) {
+                if (on_map(fungus_x, fungus_y) && rocky_at(x, y) >= ROCKINESS_ROCKY) {
                     continue;
                 }
                 fungus_x = x;
@@ -997,7 +997,7 @@ void TutWin::tour() {
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = bit_at(x, y);
             elevated = bits & 0x80;
-            fungus = (bits & BIT_FUNGUS) && altitude_at(x, y) >= 0x40;
+            fungus = (bits & BIT_FUNGUS) && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF;
             higher = 0;
             lower = 0;
             for (int dir = 0; dir < 8; dir++) {
@@ -1036,14 +1036,14 @@ void TutWin::tour() {
                         flat_x = x;
                         flat_y = y;
                     }
-                } else if (rocky_at(x, y) == 1) {
+                } else if (rocky_at(x, y) == ROCKINESS_ROLLING) {
                     score = yield + score * 8;
                     if (score > one_rock_score && (!pass || one_rock_x < 0)) {
                         one_rock_score = score;
                         one_rock_x = x;
                         one_rock_y = y;
                     }
-                } else if (rocky_at(x, y) == 2 && score > two_rock_score) {
+                } else if (rocky_at(x, y) == ROCKINESS_ROCKY && score > two_rock_score) {
                     two_rock_score = score;
                     two_rock_x = x;
                     two_rock_y = y;
@@ -1052,7 +1052,7 @@ void TutWin::tour() {
             int level = alt_at(x, y);
             if (level == 3) {
                 score = yield + ((((4 - lower) * 2 - fungus - special_tile) * 2 - higher) - elevated) * 8;
-                if (rocky_at(x, y) > 1) {
+                if (rocky_at(x, y) > ROCKINESS_ROLLING) {
                     score = 0;
                 }
                 if (score > alt_score) {

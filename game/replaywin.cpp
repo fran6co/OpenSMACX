@@ -308,7 +308,7 @@ void ReplayWin::make_bases() {
     GameDataStateStorage.fields_.base_current_count_ = 0;
     Map *tile = MapTiles;
     for (int tile_id = 0; tile_id < MapArea; ++tile_id, ++tile) {
-        tile->bit &= ~1u;
+        tile->bit &= ~BIT_BASE_IN_TILE;
     }
     int base_id = 0;
     for (int i = 0; i < 512; i++) {

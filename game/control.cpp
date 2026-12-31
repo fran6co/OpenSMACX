@@ -929,7 +929,7 @@ void __cdecl random_events(int mode) {
     switch (event) {
     case 0:
         if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
-            && (!is_human(faction) || PlayersData[faction].diff_level > 1)
+            && (!is_human(faction) || PlayersData[faction].diff_level > DLVL_SPECIALIST)
             && random(0, 4)) {
             return;
         }
@@ -967,7 +967,7 @@ void __cdecl random_events(int mode) {
         return;
     case 2:
         if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
-            && (!is_human(faction) || PlayersData[faction].diff_level > 1)
+            && (!is_human(faction) || PlayersData[faction].diff_level > DLVL_SPECIALIST)
             && random(0, 4)) {
             return;
         }
@@ -1001,7 +1001,7 @@ void __cdecl random_events(int mode) {
         return;
     case 4:
         if (GameDataStateStorage.fields_.faction_rankings_[7] == faction
-            && (!is_human(faction) || PlayersData[faction].diff_level > 1)
+            && (!is_human(faction) || PlayersData[faction].diff_level > DLVL_SPECIALIST)
             && random(0, 4)) {
             return;
         }
@@ -1924,7 +1924,7 @@ void __cdecl alien_fauna() {
             if ((bit2_at(x2, y2) & 0x80000040) == 0x40) continue;
             const int climate = climate_at(x2, y2);
             const int score = (3 - climate) * 4 - rocky_at(x2, y2);
-            if (rocky_at(x2, y2) > 1) continue;
+            if (rocky_at(x2, y2) > ROCKINESS_ROLLING) continue;
             const unsigned int bits = bit_at(x2, y2);
             if (bits & (BIT_FOREST | BIT_FARM | BIT_SOLAR_TIDAL | BIT_MINE |
                              BIT_BASE_IN_TILE)) continue;
@@ -2003,31 +2003,31 @@ void __cdecl alien_fauna() {
             // The image duplicates the tech test in both arms (only the
             // veh_init(10) call is tail-merged).
             if (ExpansionEnabled && (timeGetTime() & 1)) {
-                const int veh_id = veh_init(14, 0, x, y);
+                const int veh_id = veh_init(BSC_SEALURK, 0, x, y);
                 if (veh_id >= 0) {
                     veh_promote(veh_id);
                     if (GameDataStateStorage.fields_.game_tech_achieved_[TECH_CENTPSI] ||
                         GameDataStateStorage.fields_.game_tech_achieved_[TECH_QUANTUM]) {
-                        veh_init(10, 0, x, y);
+                        veh_init(BSC_LOCUSTS_OF_CHIRON, 0, x, y);
                     }
                 }
             } else {
-                const int veh_id = veh_init(9, 0, x, y);
+                const int veh_id = veh_init(BSC_ISLE_OF_THE_DEEP, 0, x, y);
                 if (veh_id >= 0) {
                     // min(): veh_cargo is evaluated twice when it is the smaller.
                     cargo = min(cargo, veh_cargo(veh_id));
                     for (; cargo > 0; --cargo) {
                         if (rand() % 5 == 0 && ExpansionEnabled) {
-                            spawn_id = veh_init(15, 0, x, y);
+                            spawn_id = veh_init(BSC_SPORE_LAUNCHER, 0, x, y);
                         } else {
-                            spawn_id = veh_init(8, 0, x, y);
+                            spawn_id = veh_init(BSC_MIND_WORMS, 0, x, y);
                         }
                         sleep(spawn_id);
                     }
                     veh_promote(veh_id);
                     if (GameDataStateStorage.fields_.game_tech_achieved_[TECH_CENTPSI] ||
                         GameDataStateStorage.fields_.game_tech_achieved_[TECH_QUANTUM]) {
-                        veh_init(10, 0, x, y);
+                        veh_init(BSC_LOCUSTS_OF_CHIRON, 0, x, y);
                     }
                 }
             }
@@ -2067,9 +2067,9 @@ void __cdecl alien_fauna() {
                 if (zoc_any(x2, y2, 0)) continue;
                 int veh_id;
                 if (rand() % 5 == 0 && ExpansionEnabled) {
-                    veh_id = veh_init(15, 0, x2, y2);
+                    veh_id = veh_init(BSC_SPORE_LAUNCHER, 0, x2, y2);
                 } else {
-                    veh_id = veh_init(8, 0, x2, y2);
+                    veh_id = veh_init(BSC_MIND_WORMS, 0, x2, y2);
                 }
                 // Written out, not veh_visible: with the
                 // helper VC6 reloads y after the owner test below, the image
@@ -2091,9 +2091,9 @@ void __cdecl alien_fauna() {
             goody_at(x, y)) continue;
         int veh_id;
         if (rand() % 5 == 0 && ExpansionEnabled) {
-            veh_id = veh_init(15, 0, x, y);
+            veh_id = veh_init(BSC_SPORE_LAUNCHER, 0, x, y);
         } else {
-            veh_id = veh_init(8, 0, x, y);
+            veh_id = veh_init(BSC_MIND_WORMS, 0, x, y);
         }
         // Original bug: redraws the stale (x2, y2), not the spawn tile.
         if (veh_id >= 0 &&
@@ -2108,7 +2108,7 @@ void __cdecl alien_fauna() {
     if (!very_early) {
         if (GameDataStateStorage.fields_.game_tech_achieved_[TECH_CENTPSI] ||
             GameDataStateStorage.fields_.game_tech_achieved_[TECH_QUANTUM]) {
-            veh_init(10, 0, x, y);
+            veh_init(BSC_LOCUSTS_OF_CHIRON, 0, x, y);
         }
     }
     // Unguarded Bases[base_id] read.
@@ -2133,10 +2133,10 @@ void __cdecl alien_fauna() {
 
         int veh_id;
         if (rand() % 5 == 0 && ExpansionEnabled) {
-            veh_id = veh_init(15, 0, x2, y2);
+            veh_id = veh_init(BSC_SPORE_LAUNCHER, 0, x2, y2);
             spore_launcher = 1;
         } else {
-            veh_id = veh_init(8, 0, x2, y2);
+            veh_id = veh_init(BSC_MIND_WORMS, 0, x2, y2);
         }
         // No veh_id < 0 check here in the original.
         if (veh_visible(veh_id, ConsoleGlobal.faction_id_)) {
@@ -2629,7 +2629,7 @@ void __cdecl reset_territory() {
             PlayersData[owner].region_territory_pods[region]++;
             if (owner) {
                 if (tile->visibility & (1 << owner)
-                    || (!is_human(owner) && GameDataStateStorage.fields_.diff_level_current_ > 3)) {
+                    || (!is_human(owner) && GameDataStateStorage.fields_.diff_level_current_ > DLVL_LIBRARIAN)) {
                     add_site(owner, 3, 1, x, y);
                 }
                 continue;
@@ -2639,7 +2639,7 @@ void __cdecl reset_territory() {
                     continue;
                 }
                 if (!(tile->visibility & (1 << faction_id)) && (is_human(faction_id)
-                    || GameDataStateStorage.fields_.diff_level_current_ <= 3)) {
+                    || GameDataStateStorage.fields_.diff_level_current_ <= DLVL_LIBRARIAN)) {
                     continue;
                 }
                 if (at_site(faction_id, 3, x, y)) {
@@ -3684,7 +3684,7 @@ void __cdecl repair_phase(int faction_id) {
 void __cdecl allocate_energy(int faction_id) {
     if (is_human(faction_id)) {
         // Human-only infrastructure warnings.
-        if (PlayersData[faction_id].diff_level <= 1 || faction_id != ConsoleGlobal.faction_id_
+        if (PlayersData[faction_id].diff_level <= DLVL_SPECIALIST || faction_id != ConsoleGlobal.faction_id_
             || PlayersData[faction_id].current_num_bases <= 1
             || PlayersData[faction_id].energy_reserves >= 100)
             return;
@@ -3873,9 +3873,9 @@ void __cdecl production_phase(int faction_id) {
             do_all_non_input();
         }
     }
-    if (!is_human(faction_id) && GameDataStateStorage.fields_.diff_level_current_ > 3
+    if (!is_human(faction_id) && GameDataStateStorage.fields_.diff_level_current_ > DLVL_LIBRARIAN
         && PlayersData[faction_id].maint_cost_total) {
-        if (GameDataStateStorage.fields_.diff_level_current_ == 4) {
+        if (GameDataStateStorage.fields_.diff_level_current_ == DLVL_THINKER) {
             PlayersData[faction_id].energy_reserves += PlayersData[faction_id].maint_cost_total / 3;
             PlayersData[faction_id].maint_cost_total -= PlayersData[faction_id].maint_cost_total / 3;
         } else {

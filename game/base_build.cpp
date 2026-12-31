@@ -422,7 +422,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if ((pact_partner >= 0 && (PlayersData[pact_partner].diplo_treaties[scan] & DTREATY_VENDETTA))
             || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY))
-            || ((base_id & 0x20) && PlayersData[scan].diff_level >= 3)
+            || ((base_id & 0x20) && PlayersData[scan].diff_level >= DLVL_LIBRARIAN)
             || (base_id & 0x40)
             || (PlayersData[scan].ranking > PlayersData[own_faction].ranking && aggression >= 0)) {
             if (region_plan == 7) {
@@ -736,7 +736,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (prod >= 0 && VehPrototypes[prod].plan == PLAN_DEFENSIVE && ++def >= garrison_needed) {
                     continue;
                 }
-            } else if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= garrison_needed) {
+            } else if (prod >= 0 && VehPrototypes[prod].plan <= PLAN_COMBAT && ++def >= garrison_needed) {
                 continue;
             }
             surplus_count++;
@@ -838,7 +838,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         int tile_y = RadiusOffsetY[i] + base_tile_y;
         if (on_map(tile_x, tile_y)) {
             Map *tile = map_loc(tile_x, tile_y);
-            if (tile->bit & 0x200000) {
+            if (tile->bit & BIT_FOREST) {
                 forest_weight += ((1 << i) & BaseCurrent->resource_sqr_radius) ? 2 : 1;
             }
             int v = veh_at(tile_x, tile_y);
@@ -1014,7 +1014,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             unit_plan = 16;
         }
         skip_governor_check = 0;
-        second_slot = VehPrototypes[item_id].plan < 8;
+        second_slot = VehPrototypes[item_id].plan < PLAN_COLONIZATION;
         w = (VehPrototypes[item_id].cost + 2) << 8;
         // Triad switch. Case source order is land, sea, air, as in the Mac twin (its
         // command-center bitmask 0x1F9430 precedes the sea arm's is_coast 0x1F95CC).
@@ -1023,9 +1023,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         // case order does not change the code.
         switch (unit_triad) {
         case 0:
-            if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2) {
+            if (Weapon[VehPrototypes[item_id].weapon_id].mode <= WPN_MODE_MISSILE) {
                 int lim = 99;
-                if (VehPrototypes[item_id].plan <= 1) {
+                if (VehPrototypes[item_id].plan <= PLAN_COMBAT) {
                     // Mac 0x1F931C-0x1F9368: lim = 1, else lim = 2, each an `||` test. VC6
                     // threads the known region_plan == 2 into a second lim = 2 store (0x4FA603).
                     if (PlayersData[own_faction].target_assault_units
@@ -1051,12 +1051,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     w /= 2;  // cross-jumped into the air arm's is_ocean_base tail (0x4fa2fe)
                 }
             } else if (unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x2000000)
-                       && GameDataStateStorage.fields_.diff_level_current_ >= 3) {
+                       && GameDataStateStorage.fields_.diff_level_current_ >= DLVL_LIBRARIAN) {
                 score = 0;
             } else {
                 score = region_units_by_plan[unit_plan * 3];
                 if (!(unit_plan == 8 && region_plan == 8 && !(BaseCurrent->state & 0x1000000)
-                      && GameDataStateStorage.fields_.diff_level_current_ >= 3)) {
+                      && GameDataStateStorage.fields_.diff_level_current_ >= DLVL_LIBRARIAN)) {
                     score += region_queued_by_plan[unit_plan * 3];
                     score += region_queued_by_proto[item_id];
                     if (unit_plan == 8) {
@@ -1152,7 +1152,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         // convoy loop at 0x1fbd94); the image byte at [ebp-0x50] is VC6's CSE temp for that load, so the
         // switch copies dl (0x4FA55B `mov eax, edx`) and the loop compares dl (0x4FC609).
         switch (VehPrototypes[item_id].plan) {
-        case 0:  // offense
+        case PLAN_OFFENSIVE:  // offense
             w *= (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 32 : 64;
             if (defender_count && !designated_defenders
                 && PlayersData[own_faction].region_total_offensive_vehs[own_region] < guard_check(own_faction, own_region)) {
@@ -1188,7 +1188,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 w /= 3;
             }
             break;
-        case 1:  // combat
+        case PLAN_COMBAT:  // combat
             i = (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 24 : 32;
             w *= i;
             if (defender_count && !designated_defenders
@@ -1205,7 +1205,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
             break;
-        case 2:  // defense
+        case PLAN_DEFENSIVE:  // defense
             w *= 16;
             if (surplus_count && !defense_need && has_fac_built(FAC_COMMAND_CENTER)) {
                 w /= 2;
@@ -1245,7 +1245,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
             break;
-        case 3: {  // reconnaissance
+        case PLAN_RECONNAISANCE: {  // reconnaissance
             const int has_trance = has_abil(item_id, ABL_TRANCE);
             if (!defense_need && (supported_trance_units || !has_trance)) {
                 if ((!focus_growth && !region_plan && (region_units_by_proto[item_id] || region_queued_by_proto[item_id])) || region_plan == 2) {
@@ -1779,7 +1779,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 goto next_unit_candidate;
             }
             stand_down_threshold = 0;
-            if (defense_need < 2 && GameDataStateStorage.fields_.diff_level_current_ > 2 && specialist_need < 2) {
+            if (defense_need < 2 && GameDataStateStorage.fields_.diff_level_current_ > DLVL_TALENT && specialist_need < 2) {
                 if (!strcmp(Players[own_faction].filename, "PEACE")) {
                     stand_down_threshold = 1;
                 }
@@ -1839,7 +1839,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
             if (candidate < 0) {
-                if (((region_plan == 7 && GameDataStateStorage.fields_.diff_level_current_ > 1) || focus_tech)
+                if (((region_plan == 7 && GameDataStateStorage.fields_.diff_level_current_ > DLVL_SPECIALIST) || focus_tech)
                     && !region_units_by_plan[unit_triad + unit_plan * 3]) {
                     candidate = GameDataStateStorage.fields_.faction_rankings_[7];
                 }
@@ -2097,7 +2097,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             } else if (!has_skunkworks) {
                 goto next_unit_candidate;
             }
-            if (Weapon[VehPrototypes[item_id].weapon_id].mode > 2 && !has_skunkworks) {
+            if (Weapon[VehPrototypes[item_id].weapon_id].mode > WPN_MODE_MISSILE && !has_skunkworks) {
                 w *= 2;
             }
             if (mineral_output_key >= PlayersData[own_faction].best_mineral_output * 2 / 3 && region_plan != 8) {
@@ -2137,7 +2137,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             if (unit_plan == 3 && PlayersData[own_faction].best_armor_value > 1 && defense_need < 3) {
                 w *= 2;
             }
-            if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > 1) {
+            if (!designated_defenders && defense_limit < garrison_needed && VehPrototypes[item_id].plan > PLAN_COMBAT) {
                 w *= 2;
             }
             if (has_abil(item_id, ABL_TRANCE) && stack_check(veh_id, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
@@ -2166,7 +2166,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         } else {
         // Else-branch of chunk 2's `if (defense_need)` (0x4fcc7b): no defense need.
-        if (VehPrototypes[item_id].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
+        if (VehPrototypes[item_id].plan <= PLAN_TERRAFORMING && BaseCurrent->intake_2[RSC_MINERALS]
             && (VehPrototypes[item_id].plan != PLAN_NAVAL_TRANSPORT || region_plan != 7)) {
             // SUPPORT is read in each test (one CSE load, 0x4FCECC..0x4FCED5 builds
             // it in eax from [ebp-4]); a `support` local takes edx for the base (ap r90).
@@ -2212,11 +2212,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (target_proximity > 1) {
                     w *= 2;
                 }
-            } else if (VehPrototypes[item_id].plan < 2) {
+            } else if (VehPrototypes[item_id].plan < PLAN_DEFENSIVE) {
                 w = (4 - target_proximity) * w / 4;
             }
         }
-        if (Weapon[VehPrototypes[item_id].weapon_id].mode <= 2
+        if (Weapon[VehPrototypes[item_id].weapon_id].mode <= WPN_MODE_MISSILE
             && has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
             w = (bioenhancement_count + 2) * w / (bioenhancement_count + 3);
         }
@@ -2327,7 +2327,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                              / Rules.move_rate_roads
                          + 1));
         }
-        if (transport_plan_at_war && region_plan == 7 && VehPrototypes[item_id].plan <= 1 && !defense_need) {
+        if (transport_plan_at_war && region_plan == 7 && VehPrototypes[item_id].plan <= PLAN_COMBAT && !defense_need) {
             switch (aggression) {
             case 1:
                 w /= 2;
@@ -2353,10 +2353,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             w *= (unit_plan != 2) ? 8 : 2;
         }
         if (focus_growth) {
-            if (VehPrototypes[item_id].plan <= 1) {
+            if (VehPrototypes[item_id].plan <= PLAN_COMBAT) {
                 w *= 2;
             }
-            if (VehPrototypes[item_id].plan >= 3) {
+            if (VehPrototypes[item_id].plan >= PLAN_RECONNAISANCE) {
                 w /= 2;
             }
         }
@@ -2374,7 +2374,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             base_alert_or_tile = 0;  // BUG(original): persists for the following units
         } else if (base_alert_or_tile) {
             if (region_plan > 2 && (VehPrototypes[item_id].plan != PLAN_DEFENSIVE || defense_need)
-                && (VehPrototypes[item_id].plan <= 3 || VehPrototypes[item_id].plan == PLAN_COLONIZATION
+                && (VehPrototypes[item_id].plan <= PLAN_RECONNAISANCE || VehPrototypes[item_id].plan == PLAN_COLONIZATION
                     || VehPrototypes[item_id].plan == PLAN_INFO_WARFARE)) {
                 w /= base_alert_or_tile + 1;
             } else if (VehPrototypes[item_id].plan == PLAN_NAVAL_TRANSPORT && base_alert_or_tile == 2) {
@@ -2389,41 +2389,41 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 // The Mac build has separate 0x800000 cases at 0x1FD3C0 and 0x1FD3DC.
                 int mask = 0;
                 switch (VehPrototypes[item_id].plan) {
-                case 0:
+                case PLAN_OFFENSIVE:
                     mask = 0x200;
                     break;
-                case 1:
+                case PLAN_COMBAT:
                     mask = (BaseCurrent->governor & GOV_MAY_PROD_LAND_COMBAT) ? 0x200 : 0x1000;
                     break;
-                case 2:
+                case PLAN_DEFENSIVE:
                     mask = 0x1000;
                     break;
-                case 3:
+                case PLAN_RECONNAISANCE:
                     mask = ((BaseCurrent->governor & GOV_MAY_PROD_LAND_DEFENS) && !VehPrototypes[item_id].chassis_id)
                         ? 0x1000 : 0x400000;
                     break;
-                case 4:
+                case PLAN_AIR_SUPERIORITY:
                     mask = 0x2000;
                     break;
-                case 5:
+                case PLAN_PLANET_BUSTER:
                     mask = 0x800;
                     break;
-                case 6:
+                case PLAN_NAVAL_SUPERIORITY:
                     mask = 0x400;
                     break;
-                case 7:
+                case PLAN_NAVAL_TRANSPORT:
                     mask = 0x800000;
                     break;
-                case 8:
+                case PLAN_COLONIZATION:
                     mask = 0x20000;
                     break;
-                case 9:
+                case PLAN_TERRAFORMING:
                     mask = 0x8000;
                     break;
-                case 10:
+                case PLAN_SUPPLY_CONVOY:
                     mask = 0x800000;
                     break;
-                case 11:
+                case PLAN_INFO_WARFARE:
                     mask = 0x100000;
                     break;
                 }
@@ -2693,7 +2693,7 @@ next_unit_candidate:;
         if (specialist_need < 2) {
             value = (has_project(SP_VIRTUAL_WORLD, own_faction) ? 6 : 7) - (specialist_need + 2) * specialist_count;
             bonus = focus_wealth | focus_tech;
-            if (PlayersData[own_faction].diff_level > 3 && focus_tech) {
+            if (PlayersData[own_faction].diff_level > DLVL_LIBRARIAN && focus_tech) {
                 bonus = 2;
             }
             if (has_project(SP_CLONING_VATS, own_faction)) {
@@ -2949,7 +2949,7 @@ next_unit_candidate:;
     }
 
     case FAC_PRESSURE_DOME:
-        if (alt_at(BaseCurrent->x, BaseCurrent->y) != 3) break;
+        if (alt_at(BaseCurrent->x, BaseCurrent->y) != ALT_SHORE_LINE) break;
         if (alt_detail_at(BaseCurrent->x, BaseCurrent->y) - MapSeaLevel
             < AltNatural[3] + GameDataStateStorage.fields_.climate_sea_level_delta_) {
             value = -16;
@@ -3239,7 +3239,7 @@ grant_flat_bonus:
                 continue;
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask)
-                && GameDataStateStorage.fields_.diff_level_current_ < 3
+                && GameDataStateStorage.fields_.diff_level_current_ < DLVL_LIBRARIAN
                 && Facility[fac_id].preq_tech >= 0
                 && !(GameDataStateStorage.fields_.game_tech_achieved_[Facility[fac_id].preq_tech]
                      & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {

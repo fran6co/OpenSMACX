@@ -537,7 +537,7 @@ void __cdecl veh_kill(int veh_id) {
     const int home_base_id = Vehs[veh_id].home_base_id;
     const int proto_id = Vehs[veh_id].proto_id;
 
-    if (VehPrototypes[proto_id].plan <= 7) {
+    if (VehPrototypes[proto_id].plan <= PLAN_NAVAL_TRANSPORT) {
         --PlayersData[faction_id].total_mil_veh;
     }
     --PlayersData[faction_id].proto_id_active[proto_id];
@@ -561,7 +561,7 @@ void __cdecl veh_kill(int veh_id) {
         if (Vehs[i].order == ORDER_SENTRY_BOARD) {
             const short transport = Vehs[i].waypoint_x[0];
             if (transport == veh_id) {
-                Vehs[i].order = 0;
+                Vehs[i].order = ORDER_NONE;
             } else if (transport > veh_id) {
                 Vehs[i].waypoint_x[0] = transport - 1;
             }

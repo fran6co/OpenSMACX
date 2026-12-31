@@ -1165,7 +1165,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
     base_first(base_id);
     if (!GameDataStateStorage.fields_.turn_current_num_) {
         int production = has_tech(VehPrototypes[1].preq_tech, faction_id)
-            ? 1 : (PlayersData[faction_id].diff_level <= 1 ? 0 : 2);
+            ? 1 : (PlayersData[faction_id].diff_level <= DLVL_SPECIALIST ? 0 : 2);
         Bases[base_id].queue_production_id[0] = production;
         Bases[base_id].minerals_accumulated
             = cost_factor(faction_id, 1, -1) * VehPrototypes[production].cost / 2;
@@ -1203,7 +1203,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
                 Bases[base_id].population_size--;
             }
             set_fac(FAC_RECYCLING_TANKS, base_id, TRUE);
-            if (GameDataStateStorage.fields_.diff_level_current_ >= 3) {
+            if (GameDataStateStorage.fields_.diff_level_current_ >= DLVL_LIBRARIAN) {
                 set_fac(FAC_RECREATION_COMMONS, base_id, TRUE);
             }
             if (PlayersData[faction_id].soc_effect_base.values_[SocialEffect::ECONOMY] > 0) {
@@ -1791,7 +1791,7 @@ void __cdecl farm_compute() {
             continue;
         }
         if (position < 21 && BaseUpkeepStage == 1 && goody_at(x, y)
-            && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+            && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
             add_goal(faction, 3, 1, x, y, -1);
             add_goal(faction, 2, 1, x, y, -1);
             add_goal(faction, 0, 1, x, y, -1);
@@ -1845,7 +1845,7 @@ void __cdecl farm_compute() {
                 continue;
             }
             if (other->faction_id_current != faction
-                && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+                && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                 continue;
             }
             if (vector_dist(base_x, base_y, x, y) > 2) {
@@ -3041,7 +3041,7 @@ void __cdecl base_support() {
                 Map *tile;
                 if (Vehs[veh_id].proto_id >= MaxVehProtoFactionNum
                     || (get_offense_rating(veh_id) >= 0
-                        && Vehs[veh_id].proto_id != 15)
+                        && Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER)
                     || !((tile = map_loc(Vehs[veh_id].x, Vehs[veh_id].y))->bit & BIT_FUNGUS)
                     || (tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
                     BaseCurrentForcesSupported++;
@@ -3658,7 +3658,7 @@ void __cdecl base_psych() {
                 for (int pass = 0; pass < 2 && used < police_limit; pass++) {
                     for (int veh = stack_fix(veh_at(BaseCurrent->x, BaseCurrent->y));
                         veh >= 0; veh = Vehs[veh].next_veh_id_stack) {
-                        if (VehPrototypes[Vehs[veh].proto_id].plan > 3) {
+                        if (VehPrototypes[Vehs[veh].proto_id].plan > PLAN_RECONNAISANCE) {
                             continue;
                         }
                         // Pass 0 takes enhanced (2x / native) police, pass 1 the rest.
@@ -5108,7 +5108,7 @@ void __cdecl base_terraform(int force_improve) {
                 break;
               case ORDER_FARM:
                 map_loc(x, y)->bit |= BIT_FARM | BIT_ROAD;
-                if (!temp_at(x, y) && altitude_at(x, y) <= 0x60) {
+                if (!temp_at(x, y) && altitude_at(x, y) <= ALT_BIT_SHORE_LINE) {
                     map_loc(x, y)->bit |= BIT_MINE;
                 } else {
                     map_loc(x, y)->bit |= BIT_SOLAR_TIDAL;
@@ -5310,11 +5310,11 @@ int __cdecl base_growth() {
                      veh_id < GameDataStateStorage.fields_.vehicle_current_count_;
                      veh_id++) {
                     if (Vehs[veh_id].home_base_id == BaseIDCurrentSelected
-                        && VehPrototypes[Vehs[veh_id].proto_id].plan == 0xA
+                        && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_SUPPLY_CONVOY
                         && Vehs[veh_id].order == ORDER_CONVOY
                         && Vehs[veh_id].order_auto_type == 0
                         && base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
-                        Vehs[veh_id].order = 0;
+                        Vehs[veh_id].order = ORDER_NONE;
                     }
                 }
             }
@@ -6177,7 +6177,7 @@ production_again:
         } else {
             morale = morale_mod(BaseIDCurrentSelected, faction_id,
                 Chassis[VehPrototypes[proto_id].chassis_id].triad);
-            if (VehPrototypes[proto_id].weapon_id == 21) {
+            if (VehPrototypes[proto_id].weapon_id == WPN_PROBE_TEAM) {
                 if (has_fac_built(FAC_COVERT_OPS_CENTER)) {
                     morale += 2;
                 }
@@ -7244,7 +7244,7 @@ void __cdecl base_research() {
         < -5 * PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::RESEARCH]) {
         points = 0;
     }
-    if (GameDataStateStorage.fields_.turn_current_num_ < 5 && PlayersData[faction_id].diff_level < 2) {
+    if (GameDataStateStorage.fields_.turn_current_num_ < 5 && PlayersData[faction_id].diff_level < DLVL_TALENT) {
         points = 0;
     }
     PlayersData[faction_id].labs_total += points;
@@ -8076,7 +8076,7 @@ void __cdecl base_ecology() {
             }
         }
     }
-    if (is_human(faction) || GameDataStateStorage.fields_.diff_level_current_ >= 4) {
+    if (is_human(faction) || GameDataStateStorage.fields_.diff_level_current_ >= DLVL_THINKER) {
         // Global warming.
         GameDataStateStorage.fields_.ecology_event_accumulator_++;
         int sea_level = range(MapSeaLevel, 0, 100);
@@ -8247,7 +8247,7 @@ int __cdecl base_upkeep(int base_id) {
         // the climate tile and name_base's name pointer.
         const int event_tile = BaseCurrent->y *
             MapLongitude + (BaseCurrent->x >> 1);
-        const int final_name = (MapTiles[event_tile].climate & ~0x1F) < 0x60;
+        const int final_name = (MapTiles[event_tile].climate & ~0x1F) < ALT_BIT_SHORE_LINE;
         name_base(faction_id, BaseCurrent->name_string, 1, final_name);
         // 0x4F7E1D reloads after name_base before parsing the renamed phrase.
         parse_says(2, BaseCurrent->name_string, -1, -1);

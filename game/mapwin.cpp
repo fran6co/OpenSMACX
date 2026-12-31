@@ -1686,7 +1686,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     if (on_map(veh_or_neighbor_x, j)) {
                         neighbor = map_loc(veh_or_neighbor_x, j);
                         if ((neighbor->bit & 0x20) != 0 &&
-                            (neighbor->climate & ~0x1F) >= 0x40) {
+                            (neighbor->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                             fungus_mask |= 1 << dir_index;
                         }
                     }
@@ -1717,16 +1717,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     if (on_map(veh_or_neighbor_x, j)) {
                         neighbor = map_loc(veh_or_neighbor_x, j);
                         if ((neighbor->bit & 0x20) != 0 &&
-                            (neighbor->climate & ~0x1F) >= 0x40) {
+                            (neighbor->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                             fungus_mask |= 1 << dir_index;
                         }
                         if (is_jungle != 0 &&
                             (neighbor->visible[0] & 0x80000004) == 4 &&
-                            (neighbor->climate & ~0x1F) >= 0x60) {
+                            (neighbor->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                             jungle_mask |= 1 << dir_index;
                         }
                         if (tile_rainfall != 0 &&
-                            ((neighbor->climate & ~0x1F) < 0x60 ||
+                            ((neighbor->climate & ~0x1F) < ALT_BIT_SHORE_LINE ||
                              ((neighbor->climate >> 3) & 3) >= tile_rainfall)) {
                             moisture_mask |= 1 << dir_index;
                         }
@@ -2195,7 +2195,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             if ((((GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_GRID) != 0 &&
                   scan_x_or_flag == 0) ||
                  (draw_flags & 0x4000000) != 0) &&
-                ((MapTiles[MapLongitude * tile_y + half_tile_x].climate & ~0x1F) >= 0x60 ||
+                ((MapTiles[MapLongitude * tile_y + half_tile_x].climate & ~0x1F) >= ALT_BIT_SHORE_LINE ||
                  scan_x_or_flag != 0 ||
                  (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_GRID_OCEAN_SQ) != 0)) {
                 dir_index = wrap_map_x(tile_x - 1);
@@ -2274,7 +2274,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                         nx < MapLongitudeBounds) {
                         Map *const ntile = &MapTiles[MapLongitude * ny + (nx >> 1)];
                         if ((ntile->visible[0] & 0x80000004) == 4 &&
-                            (ntile->climate & ~0x1F) >= 0x60) {
+                            (ntile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                             radius_index |= 1 << k;
                         }
                     }
@@ -2586,7 +2586,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                             if (on_map(road_x, neighbor_y)) {
                                 veh_or_neighbor_x = MapLongitude * neighbor_y + (road_x >> 1);
                                 road_neighbor = &MapTiles[veh_or_neighbor_x];
-                                if ((road_neighbor->climate & ~0x1F) >= 0x60) {
+                                if ((road_neighbor->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                                     // 0x465BD8: the signed `% 8` edge index is
                                     // formed before the tile bits are read.
                                     next_dir_or_map_x = (dir_index + 2) % 8;
@@ -3007,7 +3007,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
         tile_x == Vehs[BattleDrawAttacker].x &&
         tile_y == Vehs[BattleDrawAttacker].y) {
         target = BattleDrawAttacker;
-        if (VehPrototypes[Vehs[target].proto_id].chassis_id == 8) {
+        if (VehPrototypes[Vehs[target].proto_id].chassis_id == CHSI_MISSILE) {
             target = mapwin_next_in_stack(target);
             if (target < 0) return;
         }
@@ -5876,7 +5876,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             vehicle_id = veh_fake(0, ConsoleGlobal.faction_id_);
             Vehs[vehicle_id].x = tile_x;
             Vehs[vehicle_id].y = tile_y;
-            Vehs[vehicle_id].order = 0x18;
+            Vehs[vehicle_id].order = ORDER_MOVE_TO;
             set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state = 0;
             ConsoleGlobal.group(vehicle_id);
@@ -5893,12 +5893,12 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
         // 0x0046DFBF: the locked vehicle always takes order 0x18, written in
         // each arm (Mac witness stores it after the state test in both arms).
         if ((Vehs[vehicle_id].state & 0x02000000U) != 0) {
-            Vehs[vehicle_id].order = 0x18;
+            Vehs[vehicle_id].order = ORDER_MOVE_TO;
             Vehs[vehicle_id].state |= 0x02000200U;
             add_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state &= ~VSTATE_HAS_FACING;
         } else {
-            Vehs[vehicle_id].order = 0x18;
+            Vehs[vehicle_id].order = ORDER_MOVE_TO;
             set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state &= ~0x02010000U;
             Vehs[vehicle_id].waypoint_count = 0;
@@ -6965,7 +6965,7 @@ int MapWin::get_alt(int x, int y, int corner) {
         return 0;
     }
     Map *tile = map_loc(x, y);
-    if ((tile->climate & ~0x1F) < 0x60) {
+    if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         return 0;
     }
     int alt = tile->climate >> 5;

@@ -206,8 +206,8 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
 
     int psi_label = 0;
     const int both_artifacts =
-        VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0B
-        && VehPrototypes[Vehs[second_vehicle_id].proto_id].plan == 0x0B;
+        VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
+        && VehPrototypes[Vehs[second_vehicle_id].proto_id].plan == PLAN_INFO_WARFARE;
     if (attack_odds >= 0 && defense_odds >= 0
         && (get_proto_offense_rating(Vehs[first_vehicle_id].proto_id) < 0
             || Armor[VehPrototypes[Vehs[second_vehicle_id].proto_id].armor_id].defense_rating < 0
@@ -237,11 +237,11 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
         portrait = &FactionsImagesTable[first_faction].council_small;
     } else {
         switch (Vehs[first_vehicle_id].proto_id) {
-        case 9: portrait = &WorldBattleIsleDeepTile; break;
-        case 10: portrait = &BattleLocustsChironWorldPicture; break;
-        case 19: portrait = &CombatFungalTowerFrame; break;
-        case 15: portrait = &BattleSporeLauncherIfaceImage; break;
-        case 14: portrait = &AttackSealurkSmallIcon; break;
+        case BSC_ISLE_OF_THE_DEEP: portrait = &WorldBattleIsleDeepTile; break;
+        case BSC_LOCUSTS_OF_CHIRON: portrait = &BattleLocustsChironWorldPicture; break;
+        case BSC_FUNGAL_TOWER: portrait = &CombatFungalTowerFrame; break;
+        case BSC_SPORE_LAUNCHER: portrait = &BattleSporeLauncherIfaceImage; break;
+        case BSC_SEALURK: portrait = &AttackSealurkSmallIcon; break;
         default: portrait = &SmallBattleMindWormSprite; break;
         }
     }
@@ -264,11 +264,11 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
         portrait = &FactionsImagesTable[second_faction].council_small;
     } else {
         switch (Vehs[second_vehicle_id].proto_id) {
-        case 9: portrait = &WorldBattleIsleDeepTile; break;
-        case 10: portrait = &BattleLocustsChironWorldPicture; break;
-        case 19: portrait = &CombatFungalTowerFrame; break;
-        case 15: portrait = &BattleSporeLauncherIfaceImage; break;
-        case 14: portrait = &AttackSealurkSmallIcon; break;
+        case BSC_ISLE_OF_THE_DEEP: portrait = &WorldBattleIsleDeepTile; break;
+        case BSC_LOCUSTS_OF_CHIRON: portrait = &BattleLocustsChironWorldPicture; break;
+        case BSC_FUNGAL_TOWER: portrait = &CombatFungalTowerFrame; break;
+        case BSC_SPORE_LAUNCHER: portrait = &BattleSporeLauncherIfaceImage; break;
+        case BSC_SEALURK: portrait = &AttackSealurkSmallIcon; break;
         default: portrait = &SmallBattleMindWormSprite; break;
         }
     }
@@ -327,7 +327,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
                 MainInterfaceGlobal.set_font(&font_alt, 0, 0, 0);
                 MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
                 StringTemp[0] = '\0';
-                if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
+                if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
                     say_label(296);
                 } else if (!Vehs[first_vehicle_id].faction_id) {
                     say_label(295);

@@ -1920,7 +1920,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     // FA3C = 1 stores sit in a nested if and the FA98 = 0 block tests FA3C.
     // The image threads both stores straight into that block (two copies).
     if (GameDataStateStorage.fields_.turn_current_num_ >= grace + 50 && !DiploRunawayLeader
-        && PlayersData[faction].ranking >= (GameDataStateStorage.fields_.diff_level_current_ < 3 ? 6 : 5)) {
+        && PlayersData[faction].ranking >= (GameDataStateStorage.fields_.diff_level_current_ < DLVL_LIBRARIAN ? 6 : 5)) {
         if (PlayersData[other].ranking >= (PlayersData[faction].ranking < 6 ? 6 : 5)) {
             DiploGreatSatan = 1;
         } else if (DiploRivalStrongPacts && has_treaty(faction, other, 0x8000000)
@@ -2200,7 +2200,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (update) {
         scan_prototypes(faction, other);
         int special = PlayersData[other].extension_words_[PD_FLAGS_EXT] & 0x20;
-        if (!((PlayersData[faction].diff_level <= 1 && !special)
+        if (!((PlayersData[faction].diff_level <= DLVL_SPECIALIST && !special)
                 || DiploExposedBaseCount || has_treaty(other, faction, DTREATY_PACT)
                 || has_agenda(other, faction, DAGENDA_FIGHT_TO_DEATH)
                 || (has_treaty(other, faction, DTREATY_VENDETTA) && DiploCapturedBases <= 1 && !special)
@@ -2297,7 +2297,7 @@ int __cdecl pact_withdraw(int faction_id, int faction_id_with) {
         if (best_base < 0) continue;
 
         veh_put(vehicle_id, Bases[best_base].x, Bases[best_base].y);
-        Vehs[vehicle_id].order = 0;
+        Vehs[vehicle_id].order = ORDER_NONE;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
 
         // Native receiver points at Veh.y (+2); its byte +0x23 is the
@@ -2397,7 +2397,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     scan_prototypes(faction_id, faction_id_with);
     mention_prototypes(faction_id, faction_id_with);
 
-    if (GameDataStateStorage.fields_.diff_level_current_ > 1 && tut_check2(0x1000) == 0) return;
+    if (GameDataStateStorage.fields_.diff_level_current_ > DLVL_SPECIALIST && tut_check2(0x1000) == 0) return;
     if (IsMultiplayerNet == 0) {
         parse_says(0, get_noun(faction_id_with), -1, -1);
         parse_says(1, get_title(faction_id_with), -1, -1);
@@ -2443,7 +2443,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     X_pops(StringTemp, 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
-    if (GameDataStateStorage.fields_.diff_level_current_ <= 1 || tut_check2(0x800) != 0) {
+    if (GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST || tut_check2(0x800) != 0) {
         if (IsMultiplayerNet == 0) {
             parse_says(0, get_noun(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62912 0x0053CE10
@@ -2800,7 +2800,7 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
                 continue;
             }
             int matched = -1;
-            if (PlayersData[faction_id].diff_level >= 3 ||
+            if (PlayersData[faction_id].diff_level >= DLVL_LIBRARIAN ||
                 !strcmp(Players[faction_id_with].filename, "HIVE")) {
                 for (int project = 0; project < MaxSecretProjectNum; ++project) {
                     // The Mac build keeps the facility id in one local for both uses.
@@ -2815,7 +2815,7 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
                             DiploTradeTechProject = matched = project;
                         }
                     }
-                    if (((PlayersData[faction_id].diff_level >= 5 &&
+                    if (((PlayersData[faction_id].diff_level >= DLVL_TRANSCEND &&
                           (!IsMultiplayerNet || faction_id != GameDataStateStorage.fields_.bottom_human_faction_)) ||
                          (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.top_human_faction_)) &&
                         DiploTradeTechProject == -1) {
@@ -4938,12 +4938,12 @@ incited:
     parse_says(3, get_pacts(target), -1, -1);
     parse_says(4, get_adjective(target), -1, -1);
     if (has_treaty(actor, target, DTREATY_PACT)) {
-        if (PlayersData[actor].diff_level > 1 && !random(0, 2)) {
+        if (PlayersData[actor].diff_level > DLVL_SPECIALIST && !random(0, 2)) {
             incite_friction(target, actor, 4);
             X_pop("INCITEDPACT", pop_wait);
             net_pact_ends(actor, target, 1);
         }
-    } else if (has_treaty(actor, target, DTREATY_TREATY) && PlayersData[actor].diff_level > 1
+    } else if (has_treaty(actor, target, DTREATY_TREATY) && PlayersData[actor].diff_level > DLVL_SPECIALIST
                && !random(0, 2)) {
         incite_friction(target, actor, 4);
         X_pop("INCITEDTREATY", pop_wait);
@@ -5216,7 +5216,7 @@ int __cdecl dont_withdrawal(int faction_id, int against_id) {
         if (Vehs[index].faction_id != against_id) {
             continue;
         }
-        if (VehPrototypes[Vehs[index].proto_id].plan == 0xB) {
+        if (VehPrototypes[Vehs[index].proto_id].plan == PLAN_INFO_WARFARE) {
             continue;
         }
         const int x = Vehs[index].x;

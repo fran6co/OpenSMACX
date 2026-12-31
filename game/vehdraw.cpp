@@ -147,10 +147,10 @@ static float vehdraw_scale(int zoom) {
 
 static bool vehdraw_uses_terrain(int veh_id, int x, int y) {
     const Map *tiles = MapTiles;
-    if ((tiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) < 0x60) {
+    if ((tiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         return false;
     }
-    return VehPrototypes[Vehs[veh_id].proto_id].chassis_id != 0
+    return VehPrototypes[Vehs[veh_id].proto_id].chassis_id != CHSI_INFANTRY
         || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode >= 3;
 }
 
@@ -158,7 +158,7 @@ static bool vehdraw_uses_terrain(int veh_id, int x, int y) {
 
 static void vehdraw_finish_frame(Buffer *buffer, int veh_id, int x, int y, int flags) {
     // Rendering can change the selected prototype; fetch it after render.
-    if (VehPrototypes[Vehs[veh_id].proto_id].armor_id == 5) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].armor_id == ARM_PROBABILITY_SHEATH) {
         VehCaviarModel.reset_objects();
         vehdraw_construct_armor(Vehs[veh_id].faction_id,
                                VehPrototypes[Vehs[veh_id].proto_id].chassis_id,
@@ -241,7 +241,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     VOX_Vect vector;
     VOX_Vect normal;
     if (!is_ocean(x, y)
-        && (VehPrototypes[Vehs[veh_id].proto_id].chassis_id != 0
+        && (VehPrototypes[Vehs[veh_id].proto_id].chassis_id != CHSI_INFANTRY
             || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode >= 3)) {
         const int h1 = ConsoleGlobal.get_relative_alt(x, y, 1);
         const int h2 = ConsoleGlobal.get_relative_alt(x, y, 2);
@@ -715,7 +715,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     // Rendering may mutate the selected vehicle's prototype; reload it after
     // the render, matching the original order.
     const int proto_id = Vehs[vehicle_id].proto_id;
-    if (VehPrototypes[proto_id].armor_id == 5) {
+    if (VehPrototypes[proto_id].armor_id == ARM_PROBABILITY_SHEATH) {
         VehCaviarModel.reset_objects();
         vehdraw_construct_armor(Vehs[vehicle_id].faction_id,
                                 VehPrototypes[proto_id].chassis_id,
@@ -793,15 +793,15 @@ void __cdecl vehdraw_setup() {
 void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
     renderer->reset_objects();
     int proto_id = Vehs[veh_id].proto_id;
-    if (VehPrototypes[proto_id].chassis_id == 0) {
+    if (VehPrototypes[proto_id].chassis_id == CHSI_INFANTRY) {
         if (VehPrototypes[proto_id].weapon_id < 3
-            || VehPrototypes[proto_id].weapon_id == 21) {
+            || VehPrototypes[proto_id].weapon_id == WPN_PROBE_TEAM) {
             renderer->set_scaling(renderer->get_scaling() * 1.25f);
         } else {
             renderer->set_scaling(renderer->get_scaling() * 0.8f);
         }
-    } else if (VehPrototypes[proto_id].chassis_id == 1
-               && VehPrototypes[proto_id].weapon_id == 21) {
+    } else if (VehPrototypes[proto_id].chassis_id == CHSI_SPEEDER
+               && VehPrototypes[proto_id].weapon_id == WPN_PROBE_TEAM) {
         renderer->set_scaling(renderer->get_scaling() * 1.25f);
     }
     int morale;
@@ -1153,7 +1153,7 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
         }
     } else {
         switch (Weapon[weapon].mode) {
-        case 8:
+        case WPN_MODE_COLONIST:
             if (chassis == 0) {
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     renderer->add_object(&CaviarModelAcolpod, VehDrawAnimationStep % 15);
@@ -1165,7 +1165,7 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
                 renderer->add_object(&DROPLETCaviar, &VehPodShift, 0);
             }
             break;
-        case 9:
+        case WPN_MODE_TERRAFORMER:
             if (chassis == 0) {
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     renderer->add_object(&VTACaviarModel, 0);
@@ -1181,16 +1181,16 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
                 renderer->add_object(&VwntuVoxelData, 0);
             }
             break;
-        case 7:
+        case WPN_MODE_TRANSPORT:
             renderer->add_object(&VwnttModelData, 0);
             break;
-        case 11:
+        case WPN_MODE_INFOWAR:
             if (chassis != 0) renderer->add_object(&PtmodCaviarModel, 0);
             break;
-        case 10:
+        case WPN_MODE_CONVOY:
             renderer->add_object(&VwnstCaviar, 0);
             break;
-        case 12:
+        case WPN_MODE_ARTIFACT:
             renderer->add_object(&VWNAAMesh, 0);
             break;
         }
@@ -1232,7 +1232,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 4:
         special = 1;
-        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
             renderer->add_object(&ViptawlCaviarModel, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
             renderer->add_object(&AModel, 0);
@@ -1253,7 +1253,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 8:
         special = 1;
-        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
             renderer->add_object(&ObjectDataViptasgn, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
             renderer->add_object(&AModel, 0);
@@ -1262,7 +1262,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 9:
         special = 1;
-        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+        if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
             renderer->add_object(&ViptapsiObj, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
             renderer->add_object(&AModel, 0);
@@ -1295,7 +1295,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         if (special) return;
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+            if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
                 if (colors) {
                     renderer->add_object(&VehAAPart, colors, &VehInfantryOffset,
                                          VehDrawAnimationStep % 15);
@@ -1308,7 +1308,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
             if (colors) renderer->add_object(&AA01Cvr, colors, 0);
             else renderer->add_object(&AA01Cvr, 0);
         } else {
-            if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+            if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
                 if (colors) {
                     renderer->add_object(&VehicleVIPTAModel[ordinary - 1], colors,
                                          &VehInfantryOffset, VehDrawAnimationStep % 15);
@@ -1471,7 +1471,7 @@ void __cdecl vehdraw_construct_reactor(int faction_id, int chassis, int weapon,
                                       int reactor, unsigned int abilities, Caviar *renderer) {
     UNUSED(faction_id);
     if (reactor == 0) return;
-    if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
+    if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == WPN_MODE_INFOWAR)) {
         renderer->add_object(&VehViptrVoxelObj[reactor - 1], &VehInfantryOffset, 0);
         return;
     }

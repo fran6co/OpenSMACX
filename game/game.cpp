@@ -1639,7 +1639,7 @@ int __cdecl load_map_daemon(char *path) {
                          map_tile_index < MapArea;
                          ++map_tile_index, ++tile) {
                         tile->visibility = 0;
-                        tile->bit &= ~3U;
+                        tile->bit &= ~(BIT_BASE_IN_TILE | BIT_VEH_IN_TILE);
                     }
                     BaseComputedID = -1;
                     for (int contour_index = 0; contour_index < 11; ++contour_index) {

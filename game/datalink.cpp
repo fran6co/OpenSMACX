@@ -2031,8 +2031,8 @@ void Datalink::draw_unit() {
         say_label(128);
         say_colon();
         space();
-        if (Weapon[VehPrototypes[id].weapon_id].mode >= 7
-            && Weapon[VehPrototypes[id].weapon_id].mode <= 12) {
+        if (Weapon[VehPrototypes[id].weapon_id].mode >= WPN_MODE_TRANSPORT
+            && Weapon[VehPrototypes[id].weapon_id].mode <= WPN_MODE_ARTIFACT) {
             says("{");
             says(table_text(Weapon[VehPrototypes[id].weapon_id].name));
             says("}");

@@ -2170,7 +2170,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
 
     if (good_base && add_global() != 0) {
         if (veh_locked_ != 0) {
-            Vehs[veh_id].order = 0;
+            Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFFU;
             synch_veh(veh_id);
             await_synch();
@@ -2188,7 +2188,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
             !good_base) {
             if (add_global() != 0) {
                 if (veh_locked_ != 0) {
-                    Vehs[veh_id].order = 0;
+                    Vehs[veh_id].order = ORDER_NONE;
                     Vehs[veh_id].state &= 0xFCFFBDFFU;
                     synch_veh(veh_id);
                     await_synch();
@@ -2200,7 +2200,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
         } else if (base_id >= 0 && Bases[base_id].population_size <= 1
             && (Vehs[veh_id].state & VSTATE_USED_NERVE_GAS) != 0 && !good_base && add_global() != 0) {
             if (veh_locked_ != 0) {
-                Vehs[veh_id].order = 0;
+                Vehs[veh_id].order = ORDER_NONE;
                 Vehs[veh_id].state &= 0xFCFFBDFFU;
                 synch_veh(veh_id);
                 await_synch();
@@ -2296,7 +2296,7 @@ int NetDaemon::veh_drop(int veh_id, int x, int y) {
         && !has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)
         && veh_who(x, y) < 0 && add_global() != 0) {
         if (veh_locked_ != 0) {
-            Vehs[veh_id].order = 0;
+            Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFFU;
             synch_veh(veh_id);
             await_synch();

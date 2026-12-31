@@ -737,7 +737,7 @@ resume_move:
             SoundFX.play(13);
             if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet
                     && ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_TUTORIAL_MSGS) != 0
-                        || (PlayersData[faction].diff_level <= 1
+                        || (PlayersData[faction].diff_level <= DLVL_SPECIALIST
                             && (++tutorial_notice_count & 3) == 1))) {
 
                 // abil_index is called before parse_say's constant pushes at every image
@@ -1320,7 +1320,7 @@ check_terrain:
                         // 597969
                         if (faction == ConsoleGlobal.faction_id_
                                 && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
+                                && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
                                 && !Vehs[veh_id].order
                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
@@ -1343,7 +1343,7 @@ check_terrain:
                                 && !TutorialWindow.tutorial_blocked()
                                 && (NetDaemonNet.action_mode_ & 1)
                                 && (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                    || (map_loc(dest_x, dest_y)->climate & ~0x1F) < 0x40)
+                                    || (map_loc(dest_x, dest_y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
                                 && tut_check(0x4000)) {
                             TutorialWindow.tut_map("FRACTIONALMOVE", dest_x, dest_y, veh_id,
                                                    NULL, 0, src_x, src_y);
@@ -1601,9 +1601,9 @@ check_terrain:
                 if (faction != owner
                         && !has_treaty(faction, owner, DTREATY_PACT)) {
                     if (ExpansionEnabled
-                            && Vehs[veh_id].proto_id != 16
-                            && Vehs[veh_id].proto_id != 17
-                            && Vehs[veh_id].proto_id != 18) {
+                            && Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK1
+                            && Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK2
+                            && Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK3) {
                         Vehs[veh_id].dmg_incurred = 0;
                     }
                     GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
@@ -1703,7 +1703,7 @@ finish_arrival:
                 veh_demote(veh_id);
             if (!faction) {
                 if ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                        && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
+                        && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
                         && Vehs[veh_id].dmg_incurred > 0)
                     Vehs[veh_id].dmg_incurred--;
             }

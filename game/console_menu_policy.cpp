@@ -468,8 +468,8 @@ int MainMenu::check(int veh_id) {
         }
 
         if (is_missile(veh_id) &&
-            (VehPrototypes[Vehs[veh_id].proto_id].weapon_id == 0x18 ||
-             VehPrototypes[Vehs[veh_id].proto_id].weapon_id == 0x19)) {
+            (VehPrototypes[Vehs[veh_id].proto_id].weapon_id == WPN_TECTONIC_PAYLOAD ||
+             VehPrototypes[Vehs[veh_id].proto_id].weapon_id == WPN_FUNGAL_PAYLOAD)) {
             show_menu_item(3, 0x30A);
         } else {
             hide_menu_item(3, 0x30A);

@@ -798,7 +798,7 @@ void __cdecl world_rocky() {
             if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                 || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
                 bit_set(x, y, BIT_ENERGY_RSC, true);
-            } else if (altitude_at(x, y) > 0x80 || climate_at(x, y) > 1) {
+            } else if (altitude_at(x, y) > ALT_BIT_1_LEVEL_ABOVE_SEA || climate_at(x, y) > 1) {
                 bit_set(x, y, BIT_MINERAL_RSC, true);
             }
         }
@@ -881,7 +881,7 @@ void __cdecl world_fungus() {
 
             if (rand() % 40 == 0 && !is_ocean(x_coord, y_coord)
                 && ExpansionEnabled != 0) {
-                veh_init(0x13, 0, x_coord, y_coord);
+                veh_init(BSC_FUNGAL_TOWER, 0, x_coord, y_coord);
             }
         }
 
@@ -1639,7 +1639,7 @@ void __cdecl world_rainfall() {
                 } else if (MapCloudCover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
                     rainfall_class++;
                 }
-                if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
+                if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= ALT_BIT_SHORE_LINE && altitude_20 < 6) {
                     int distance = tile->visible[0] >> 24;
                     distance = ABS(distance);
                     if (distance < 0x31) {
@@ -1951,7 +1951,7 @@ void __cdecl world_analysis() {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, ++flag_tile) {
             int region = region_at(x, y);
             if (alt_at(x, y) >= ALT_SHORE_LINE && climate_at(x, y)
-                && rocky_at(x, y) < 2
+                && rocky_at(x, y) < ROCKINESS_ROCKY
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)) {
                 Continents[region].open_terrain++;
             }

@@ -134,7 +134,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     if ((bit_at(x, y) & BIT_FUNGUS) &&
-        altitude_at(x, y) >= 0x40) {
+        altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
         veh_battle_msg("FUNGUSDANGUS", NULL);
         return;
     }
@@ -143,7 +143,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     int base_id = base_at(x, y);
-    if (rocky_at(x, y) > 1 && !is_ocean(x, y) &&
+    if (rocky_at(x, y) > ROCKINESS_ROLLING && !is_ocean(x, y) &&
         base_id < 0) {
         veh_battle_msg("NOTONROCKY", NULL);
         return;
@@ -286,7 +286,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         return;
     }
     if ((bit_at(x, y) & BIT_FUNGUS) &&
-        altitude_at(x, y) >= 0x40) {
+        altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) {
         NetDaemonNet.unlock_veh();
         veh_battle_msg("FUNGUSDANGUS", NULL);
         if (GameDataStateStorage.fields_.game_preferences_ & PREF_MAP_SHOW_BASE_GRID) {
@@ -415,7 +415,7 @@ void Console::unload(int veh_id) {
     veh_id = first_cargo;
     while (veh_id >= 0) {
         if (Vehs[veh_id].order == ORDER_SENTRY_BOARD) {
-            Vehs[veh_id].order = 0;
+            Vehs[veh_id].order = ORDER_NONE;
             synch_veh(veh_id);
         }
         const RulesChassis &chassis = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id];
@@ -510,7 +510,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
     int choice;
     if (Vehs[veh_id].proto_id >= MaxVehProtoFactionNum
         || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0
-            && Vehs[veh_id].proto_id != 15)) {
+            && Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER)) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             int proto_id = faction_id * MaxVehProtoFactionNum + i;
             if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
@@ -549,8 +549,8 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             }
             int human = GameDataStateStorage.fields_.lock_masks_.human_mask_
                         & (1 << faction_id);
-            if ((!human || VehPrototypes[Vehs[veh_id].proto_id].plan > 3
-                 || VehPrototypes[proto_id].plan > 3)
+            if ((!human || VehPrototypes[Vehs[veh_id].proto_id].plan > PLAN_RECONNAISANCE
+                 || VehPrototypes[proto_id].plan > PLAN_RECONNAISANCE)
                 && VehPrototypes[proto_id].plan
                        != VehPrototypes[Vehs[veh_id].proto_id].plan) {
                 continue;
@@ -834,12 +834,12 @@ void Console::hold(int veh_id, int waypoint_y) {
     const int x_coord = Vehs[veh_id].x;
     const int y_coord = Vehs[veh_id].y;
     Map *tile = &MapTiles[MapLongitude * y_coord + (x_coord >> 1)];
-    if (((tile->climate & ~0x1F) < 0x60
+    if (((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
          && get_triad(veh_id) == TRIAD_LAND
          && base_who(x_coord, y_coord) < 0)
         || (get_triad(veh_id) == TRIAD_AIR
             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0
-            && base_who(x_coord, y_coord) < 0 && (tile->bit & 0x40000) == 0)) {
+            && base_who(x_coord, y_coord) < 0 && (tile->bit & BIT_AIRBASE) == 0)) {
         NetDaemonNet.unlock_veh();
         return;
     }
@@ -900,7 +900,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         has_treaty(faction_id_, recipient_faction, DTREATY_VENDETTA) != 0) {
         if (Vehs[vehicle_id].proto_id >= 0x40 ||
             (get_offense_rating(vehicle_id) >= 0 &&
-             Vehs[vehicle_id].proto_id != 0xF)) {
+             Vehs[vehicle_id].proto_id != BSC_SPORE_LAUNCHER)) {
             NetDaemonNet.unlock_veh();
             veh_battle_msg("CANTGIVE", NULL);
             return;
@@ -917,7 +917,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
 
     if (Vehs[vehicle_id].proto_id < 0x40 &&
         (get_offense_rating(vehicle_id) < 0 ||
-         Vehs[vehicle_id].proto_id == 0xF)) {
+         Vehs[vehicle_id].proto_id == BSC_SPORE_LAUNCHER)) {
         parse_says(0, get_noun(recipient_faction), -1, -1);
         parse_veh_name(1, vehicle_id);
         if (recipient_faction != 0) {
@@ -1018,7 +1018,7 @@ void Console::disband(int veh_id) {
     if (base_id >= 0) {
         if ((Vehs[veh_id].proto_id >= 0x40 ||
              (get_offense_rating(veh_id) >= 0 &&
-              Vehs[veh_id].proto_id != 15)) && answer != 2) {
+              Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER)) && answer != 2) {
             Bases[base_id].minerals_accumulated +=
                 cost_factor(Vehs[veh_id].faction_id, 1, -1) *
                 VehPrototypes[Vehs[veh_id].proto_id].cost / 2;
@@ -1363,7 +1363,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         return;
     }
     if (!is_sea) {
-        if (rocky_at(x, y) > 1) {
+        if (rocky_at(x, y) > ROCKINESS_ROLLING) {
             if ((Terraforming[terraform_id].bit & 0x208000u) != 0) {
                 veh_battle_msg("NOTINROCKY", NULL);
                 return;
@@ -1451,7 +1451,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     }
 
     case TERRA_LEVEL_TERRAIN:
-        if (rocky_at(x, y) == 0) {
+        if (rocky_at(x, y) == ROCKINESS_FLAT) {
             X_pop("TOOFLAT", NULL);
             return;
         }
@@ -2083,7 +2083,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 }
                 centre_x = Vehs[subject].waypoint_x[0];
                 centre_y = Vehs[subject].waypoint_y[0];
-                Vehs[subject].order = 0;
+                Vehs[subject].order = ORDER_NONE;
             }
         }
     }
@@ -2396,7 +2396,7 @@ void Console::road_to(int veh_id, int cursor_mode) {
         return;
     }
     const Map &tile = MapTiles[vehicle.y * MapLongitude + (vehicle.x >> 1)];
-    if ((tile.climate & ~0x1F) < 0x60) {
+    if ((tile.climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         veh_battle_msg("NOTINOCEAN", 0);
         return;
     }
@@ -2710,7 +2710,7 @@ void Console::automate(int veh_id, int order) {
         if (get_offense_rating(veh_id) == 0) {
             return;
         }
-        Vehs[veh_id].order = 0;
+        Vehs[veh_id].order = ORDER_NONE;
         ConsoleGlobal.cursor_on(0xB, -1);
         return;
     }
@@ -2722,15 +2722,15 @@ void Console::automate(int veh_id, int order) {
         Vehs[veh_id].waypoint_y[1] = Vehs[veh_id].y;
         if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0) {
             action_home(veh_id, 0);
-            if (Vehs[veh_id].order == 0x18) {
+            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 Vehs[veh_id].waypoint_x[1] = Vehs[veh_id].waypoint_x[0];
                 Vehs[veh_id].waypoint_y[1] = Vehs[veh_id].waypoint_y[0];
             }
-            Vehs[veh_id].order = 0;
+            Vehs[veh_id].order = ORDER_NONE;
         }
     }
     Vehs[veh_id].order_auto_type = order;
-    Vehs[veh_id].order = 0;
+    Vehs[veh_id].order = ORDER_NONE;
     Vehs[veh_id].state = (Vehs[veh_id].state & 0xFCFFFFFF) | 0x200;
     Vehs[veh_id].waypoint_count = 0;
     synch_veh(veh_id);
@@ -2789,7 +2789,7 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
     }
 
     const int target_index = MapLongitude * y_coord + (x_coord >> 1);
-    if ((MapTiles[target_index].climate & ~0x1F) < 0x60) {
+    if ((MapTiles[target_index].climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         veh_battle_msg("NOTINOCEAN", 0);
         return;
     }
@@ -2829,7 +2829,7 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
 void Console::explore(int veh_id) {
     int result = NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0);
     if (result == 0) {
-        Vehs[veh_id].order = 0;
+        Vehs[veh_id].order = ORDER_NONE;
         Vehs[veh_id].state |= VSTATE_EXPLORE;
         synch_veh(veh_id);
         NetDaemonNet.await_synch();
@@ -2881,7 +2881,7 @@ void Console::convoy(int veh_id) {
         parse_says(3, Bases[home_base_id].name_string, -1, -1);
         const int choice = X_pop("SUPPLYEXTRACT", 0x40, 0);
         if (choice >= 0) {
-            Vehs[veh_id].order = 3;
+            Vehs[veh_id].order = ORDER_CONVOY;
             Vehs[veh_id].order_auto_type = choice;
             synch_veh(veh_id);
             NetDaemonNet.await_synch();
@@ -2907,7 +2907,7 @@ void Console::arty(int vehicle) {
         return;
     }
     Map *const tile = map_loc(Vehs[vehicle].x, Vehs[vehicle].y);
-    if ((tile->climate & ~0x1F) < 0x60 &&
+    if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE &&
         get_triad(vehicle) != TRIAD_SEA &&
         base_who(Vehs[vehicle].x, Vehs[vehicle].y) < 0) {
         veh_battle_msg("SEAARTY", NULL);
@@ -3050,14 +3050,14 @@ void Console::assemble() { // 0x004D95F0
         if ((active_filters & 0x100) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_TERRAFORMING) {
             continue;
         }
-        if ((active_filters & 0x200) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xB) {
+        if ((active_filters & 0x200) != 0 && VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE) {
             continue;
         }
         if ((active_filters & 0x400) != 0 &&
             (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_COLONIZATION ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xA ||
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_SUPPLY_CONVOY ||
              VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_NAVAL_TRANSPORT ||
-             VehPrototypes[Vehs[vehicle_id].proto_id].plan == 0xC)) {
+             VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_ALIEN_ARTIFACT)) {
             continue;
         }
 
@@ -3066,7 +3066,7 @@ void Console::assemble() { // 0x004D95F0
     }
 
     if (ConsoleGroupAction == 1 && best_vehicle >= 0) {
-        Vehs[best_vehicle].order = 0x18;
+        Vehs[best_vehicle].order = ORDER_MOVE_TO;
         Vehs[best_vehicle].waypoint_x[0] = (
             ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]);
         Vehs[best_vehicle].waypoint_y[0] = (
@@ -3079,7 +3079,7 @@ void Console::assemble() { // 0x004D95F0
         for (int vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
             if (Vehs[vehicle_id].faction_id == faction_id_ &&
                 (Vehs[vehicle_id].state & 0x08000000u) != 0) {
-                Vehs[vehicle_id].order = 0;
+                Vehs[vehicle_id].order = ORDER_NONE;
                 Vehs[vehicle_id].state &= 0xFCFFBDFFu;
             }
         }
@@ -3989,7 +3989,7 @@ void Console::editor_reset_faction() {
             }
             for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
                 if (Vehs[veh_id].faction_id == faction_id) {
-                    Vehs[veh_id].order = 0;
+                    Vehs[veh_id].order = ORDER_NONE;
                     Vehs[veh_id].state &= 0xfcffbdff;
                 }
             }
@@ -4567,7 +4567,7 @@ void Console::editor_edit_veh(int vehicle_id) {
             // image's single call (w3 r100: 29 -> 11 rows, blocks 109 -> 108).
             if (Vehs[vehicle_id].proto_id < 0x40
                     && (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating < 0
-                        || Vehs[vehicle_id].proto_id == 0x0F)) {
+                        || Vehs[vehicle_id].proto_id == BSC_SPORE_LAUNCHER)) {
                 says(table_text(Morale[morale_id].name_lifecycle));
             } else {
                 says(table_text(Morale[morale_id].name));
@@ -5603,7 +5603,7 @@ void Console::editor_clear_random() {
         MapRandSeed = 0;
         Map *tile = MapTiles;
         for (int i = 0; i < MapArea; ++i, ++tile) {
-            if ((tile->bit & 0x400) != 0 && (tile->bit & 0x20000000) == 0) {
+            if ((tile->bit & BIT_RSC_BONUS) != 0 && (tile->bit & BIT_NUTRIENT_RSC) == 0) {
                 tile->bit &= 0xdffffbff;
                 for (int j = 1; j < 8; ++j) {
                     tile->visible[j] = tile->bit;

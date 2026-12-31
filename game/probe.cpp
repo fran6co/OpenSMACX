@@ -778,7 +778,7 @@ choose_probe_action:
                         }
                     }
                 } else if (has_treaty(faction, faction_tgt, DTREATY_VENDETTA | DTREATY_WANT_REVENGE) != 0
-                    && (PlayersData[faction_tgt].diff_level > 2
+                    && (PlayersData[faction_tgt].diff_level > DLVL_TALENT
                         || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt)))
                     && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
                     action = 6;
@@ -1135,7 +1135,7 @@ confirm_action:
         if (!faction_tgt
             || (Vehs[veh_id_tgt].proto_id < 0x40
                 && (Weapon[VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id].offense_rating < 0
-                    || Vehs[veh_id_tgt].proto_id == 0x0F))) {
+                    || Vehs[veh_id_tgt].proto_id == BSC_SPORE_LAUNCHER))) {
             // 5a201d
             if (faction == ConsoleGlobal.faction_id_ && mode
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
@@ -1160,7 +1160,7 @@ confirm_action:
             const BOOL human = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction));
             if (!human
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))
-                && PlayersData[faction_tgt].diff_level > 3) {
+                && PlayersData[faction_tgt].diff_level > DLVL_LIBRARIAN) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
             if (Players[faction_tgt].rule_flags & RFLAG_MINDCONTROL) {

@@ -278,8 +278,8 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         variation = morale;
     }
     if (category == 15) {
-        if (Vehs[veh_id].proto_id == 17) variation = 1;
-        if (Vehs[veh_id].proto_id == 18) variation = 2;
+        if (Vehs[veh_id].proto_id == BSC_BATTLE_OGRE_MK2) variation = 1;
+        if (Vehs[veh_id].proto_id == BSC_BATTLE_OGRE_MK3) variation = 2;
     }
 
     // The body sprites keep the raw screen origin; only the flag, health

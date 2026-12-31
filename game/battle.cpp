@@ -1714,7 +1714,7 @@ int __cdecl boom(int x, int y, int flags) {
                     VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PSI_ATTACK) {
                     psi = 1;
                 }
-                if (Vehs[veh_b].proto_id == 1) {
+                if (Vehs[veh_b].proto_id == BSC_FORMERS) {
                     SoundFX.play(fxHandWeapons);
                 }
             }
@@ -2111,7 +2111,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             PlayersData[captured_faction].proto_id_active[prototype_id]++;
             Vehs[vehicle_id].dmg_incurred = 0;
             Vehs[vehicle_id].faction_id = (unsigned char)captured_faction;
-            Vehs[vehicle_id].order = 0;
+            Vehs[vehicle_id].order = ORDER_NONE;
             Vehs[vehicle_id].state &= 0xFCFFBDFFU;
             veh_drop(vehicle_id, Vehs[killer_id].x, Vehs[killer_id].y);
             veh_skip(vehicle_id);
@@ -2284,7 +2284,7 @@ void __cdecl promote(int veh_id) {
         return;
     }
 
-    if (!(VehPrototypes[Vehs[veh_id].proto_id].plan < 8 ||
+    if (!(VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION ||
           get_defense_rating(veh_id) > 1)) {
         return;
     }
@@ -2456,7 +2456,7 @@ int __cdecl interceptor(int faction_id, int opposing_faction,
         }
     }
     veh_drop(veh_lift(vehicle_id), target_x, target_y);
-    Vehs[vehicle_id].order = 0;
+    Vehs[vehicle_id].order = ORDER_NONE;
     Vehs[vehicle_id].state &= 0xFCFFBDFF;
     return 1;
 }
@@ -3533,7 +3533,7 @@ resolve_nerve_gas:
                     is_ocean(x, y) != (get_triad(def_id) == TRIAD_SEA)) continue;
                 if (goody_at(x, y)) continue;
                 Map *tile = map_loc(x, y);   // ecx, reused by anything_at below
-                if ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= 0x40
+                if ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
                     && !has_project(SP_PHOLUS_MUTAGEN, def_faction)) {
                     // 0x509555: the short proto_id is compared directly (cmp dx)
                     if (!(Vehs[def_id].proto_id < MaxVehProtoFactionNum
@@ -3862,7 +3862,7 @@ boom_target:
                     && Weapon[VehPrototypes[Vehs[stack_id].proto_id].weapon_id].offense_rating != 0
                     && att_faction != 0
                     && veh_who(target_x, target_y) < 0) {
-                    if (PlayersData[def_faction].diff_level != 0
+                    if (PlayersData[def_faction].diff_level != DLVL_CITIZEN
                             || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))) {
                         // 0x50AD8E
                         if (--Bases[base_id].population_size <= 0) {

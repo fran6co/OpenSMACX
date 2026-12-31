@@ -339,9 +339,9 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         vehdraw_construct_weapon(faction_id_, -1, slot, &caviar_);
         if (Weapon[slot].mode < 3) {
             caviar_.set_scaling(0.2f);
-        } else if (Weapon[slot].mode == 9) {
+        } else if (Weapon[slot].mode == WPN_MODE_TERRAFORMER) {
             caviar_.set_scaling(0.08f);
-        } else if (Weapon[slot].mode == 0xB) {
+        } else if (Weapon[slot].mode == WPN_MODE_INFOWAR) {
             caviar_.set_scaling(0.2f);
         } else {
             caviar_.set_scaling(0.1f);
@@ -1407,7 +1407,7 @@ void DesignWin::draw_weapon(int redraw) {
         construct_weapon();
         if (Weapon[protoWeaponType_].mode < 3) {
             caviar_.set_scaling(0.15f);
-        } else if (Weapon[protoWeaponType_].mode == 9) {
+        } else if (Weapon[protoWeaponType_].mode == WPN_MODE_TERRAFORMER) {
             caviar_.set_scaling(0.06f);
         } else {
             caviar_.set_scaling(0.08f);
@@ -1787,7 +1787,7 @@ void DesignWin::draw_vehicle(int redraw) {
     write_cent_l(StringTemp, &dest);              // inline null-check wrapper
     stats_rect_ = dest;                                   // lea ecx,[esi+0xb3c] struct copy
 
-    if (Weapon[protoWeaponType_].mode == 7) {
+    if (Weapon[protoWeaponType_].mode == WPN_MODE_TRANSPORT) {
         n = font_line_advance(font3_) * 3 / 2;
         dest.top += n;                                    // Mac order: top, bottom
         dest.bottom += n;
@@ -2557,8 +2557,8 @@ void DesignWin::on_button_clicked(int button_id) {
                 continue;
             }
             if (VehPrototypes[id].plan != VehPrototypes[protoID_].plan
-                && (VehPrototypes[protoID_].plan > 3
-                    || VehPrototypes[id].plan > 3)) {
+                && (VehPrototypes[protoID_].plan > PLAN_RECONNAISANCE
+                    || VehPrototypes[id].plan > PLAN_RECONNAISANCE)) {
                 continue;
             }
             signed char old_offense =
@@ -3038,7 +3038,7 @@ void DesignWin::select_chassis() {
 
     if (Chassis[next_chassis].missile != 0) {
         protoArmorType_ = 0;
-        if (Weapon[protoWeaponType_].mode >= 2) protoWeaponType_ = 0;
+        if (Weapon[protoWeaponType_].mode >= WPN_MODE_MISSILE) protoWeaponType_ = 0;
         if (protoWeaponType_ != 0x10 && protoWeaponType_ != 0x18 &&
             protoWeaponType_ != 0x19) {
             protoWeaponType_ = 0x17;
@@ -3053,10 +3053,10 @@ void DesignWin::select_chassis() {
         if (Chassis[next_chassis].triad != TRIAD_LAND) {
             suggest_abil(2);
             if (Chassis[protoChassisType_].triad == TRIAD_AIR) {
-                if (Weapon[protoWeaponType_].mode == 0x0b) {
+                if (Weapon[protoWeaponType_].mode == WPN_MODE_INFOWAR) {
                     protoWeaponType_ = 0;
                 }
-                if (Weapon[protoWeaponType_].mode == 9 &&
+                if (Weapon[protoWeaponType_].mode == WPN_MODE_TERRAFORMER &&
                     Chassis[protoChassisType_].range != 0) {
                     protoWeaponType_ = 0;
                 }
@@ -3106,10 +3106,10 @@ void DesignWin::select_weapon() {
     protoWeaponType_ = selected_weapon;
 
     if (Chassis[protoChassisType_].triad == TRIAD_AIR) {
-        if (Weapon[selected_weapon].mode == 0x0b) {
+        if (Weapon[selected_weapon].mode == WPN_MODE_INFOWAR) {
             protoWeaponType_ = previous_weapon;
         }
-        if (Weapon[protoWeaponType_].mode == 9 &&
+        if (Weapon[protoWeaponType_].mode == WPN_MODE_TERRAFORMER &&
             Chassis[protoChassisType_].range != 0) {
             protoWeaponType_ = previous_weapon;
         }
@@ -3140,9 +3140,9 @@ void DesignWin::select_weapon() {
         if (previous_offense <= 1 && Weapon[protoWeaponType_].offense_rating > 1) {
             delete_abil(0x200);
         }
-        if (Weapon[protoWeaponType_].mode == 7) suggest_abil(0x80000);
-        if (Weapon[protoWeaponType_].mode == 9) suggest_abil(1);
-        if (Weapon[protoWeaponType_].mode == 9) suggest_abil(0x2000);
+        if (Weapon[protoWeaponType_].mode == WPN_MODE_TRANSPORT) suggest_abil(0x80000);
+        if (Weapon[protoWeaponType_].mode == WPN_MODE_TERRAFORMER) suggest_abil(1);
+        if (Weapon[protoWeaponType_].mode == WPN_MODE_TERRAFORMER) suggest_abil(0x2000);
         if (Weapon[protoWeaponType_].offense_rating >=
             Armor[protoArmorType_].defense_rating * 2) {
             suggest_abil(0x20000);

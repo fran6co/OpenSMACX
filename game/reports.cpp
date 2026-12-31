@@ -5956,7 +5956,7 @@ void ReportIF::on_iface_button_clicked(int button) {
                         for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
                             if (Vehs[veh_id].faction_id == report_faction_id_
                                 && Vehs[veh_id].proto_id == proto_id && !veh_jail(veh_id)) {
-                                Vehs[veh_id].order = 0;
+                                Vehs[veh_id].order = ORDER_NONE;
                                 Vehs[veh_id].state &= 0xFCFFBFFF;
                                 Vehs[veh_id].order_auto_type = 0;
                                 Vehs[veh_id].state |= VSTATE_AUTOMATED;
@@ -5983,7 +5983,7 @@ void ReportIF::on_iface_button_clicked(int button) {
                         for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
                             if (Vehs[veh_id].faction_id == report_faction_id_
                                 && Vehs[veh_id].proto_id == proto_id && !veh_jail(veh_id)) {
-                                Vehs[veh_id].order = 0;
+                                Vehs[veh_id].order = ORDER_NONE;
                                 Vehs[veh_id].state &= 0xFCFFBDFF;
                                 Vehs[veh_id].waypoint_count = 0;
                                 synch_veh(veh_id);

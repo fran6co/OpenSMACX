@@ -1762,7 +1762,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             if (DiploAttackChance) {
                 if (has_treaty(faction_id, i, DTREATY_WANT_REVENGE)
                     || (PlayersData[faction_id].extension_words_[PD_FLAGS_EXT] & 0x20)
-                    || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY))) {
+                    || (PlayersData[i].diff_level > DLVL_THINKER && (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY))) {
                     PlayersData[faction_id].diplo_treaties[i] =
                         has_treaty(faction_id, i, ~0x20400u) | 0x840;
                     PlayersData[faction_id].diplo_merc[i] = 50;

@@ -398,7 +398,7 @@ void ProdPicker::calculate() {
             if (!queue_slot_) {
                 if (base_making(id, BaseIDCurrentSelected)
                         != base_making(last_id, BaseIDCurrentSelected)
-                    && PlayersData[picker_faction_].diff_level > 1) {
+                    && PlayersData[picker_faction_].diff_level > DLVL_SPECIALIST) {
                     const int minerals =
                         BaseCurrent->minerals_accumulated_2 > Rules.retool_exemption
                         ? (BaseCurrent->minerals_accumulated_2 - Rules.retool_exemption)
@@ -457,7 +457,7 @@ void ProdPicker::calculate() {
         int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[i].cost;
         if (!queue_slot_) {
             if (base_making(-i, BaseIDCurrentSelected) != base_making(last_id, BaseIDCurrentSelected)
-                && PlayersData[picker_faction_].diff_level > 1) {
+                && PlayersData[picker_faction_].diff_level > DLVL_SPECIALIST) {
                 cost -= BaseCurrent->minerals_accumulated / 2;
             } else {
                 cost -= BaseCurrent->minerals_accumulated;
@@ -530,11 +530,11 @@ int ProdPicker::edbc_unit(int prototype_id) {
     if (prototype_id >= 0x40 && (VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE) == 0)
         return 1;
     switch (VehPrototypes[prototype_id].plan) {
-    case 3: case 7: case 8:
+    case PLAN_RECONNAISANCE: case PLAN_NAVAL_TRANSPORT: case PLAN_COLONIZATION:
         return 0;
-    case 9: case 10:
+    case PLAN_TERRAFORMING: case PLAN_SUPPLY_CONVOY:
         return 2;
-    case 11:
+    case PLAN_INFO_WARFARE:
         return 1;
     default:
         return 3;

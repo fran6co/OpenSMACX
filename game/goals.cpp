@@ -435,12 +435,12 @@ void __cdecl monolith(int veh_id) {
     const int x = Vehs[veh_id].x;
     const int y = Vehs[veh_id].y;
     int value;
-    if (Vehs[veh_id].proto_id != 0x10 && Vehs[veh_id].proto_id != 0x11
-        && Vehs[veh_id].proto_id != 0x12) {
+    if (Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK1 && Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK2
+        && Vehs[veh_id].proto_id != BSC_BATTLE_OGRE_MK3) {
         if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet) {
-            if (Vehs[veh_id].order == 0x18 && Vehs[veh_id].waypoint_x[0] == x
+            if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].waypoint_x[0] == x
                 && Vehs[veh_id].waypoint_y[0] == y) {
-                Vehs[veh_id].order = 0;
+                Vehs[veh_id].order = ORDER_NONE;
             }
             if (Vehs[veh_id].order) {
                 return;
@@ -696,7 +696,7 @@ int __cdecl goody_box(int veh_id, int type) {
                && Bases[base_id].faction_id_current != faction_id) {
         kind = 16;
         retry = 1;
-    } else if ((!(bits & 0x20) || (tile->climate & ~0x1F) < 0x40) && !is_sea) {
+    } else if ((!(bits & 0x20) || (tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) && !is_sea) {
         int odds = (BaseFindDist > 12 && PlayersData[faction_id].region_total_bases[region])
             ? 20 : 40;
         if ((VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
@@ -766,7 +766,7 @@ reroll:
         break;
     }
     case 2:
-        if (is_sea || altitude_at(x, y) >= 0xA0) {
+        if (is_sea || altitude_at(x, y) >= ALT_BIT_2_LEVELS_ABOVE_SEA) {
             for (int i = 0; i < 121; i++) {
                 const int tx = wrap_map_x(x + RadiusOffsetX[i]);
                 const int ty = y + RadiusOffsetY[i];
@@ -789,10 +789,10 @@ reroll:
         continue;
     case 3: {
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
-            && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
+            && GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST) {
             goto reroll;
         }
-        if (altitude_at(x, y) > 0x80) goto reroll;
+        if (altitude_at(x, y) > ALT_BIT_1_LEVEL_ABOVE_SEA) goto reroll;
         if (PlayersData[faction_id].current_num_bases < 2) goto reroll;
         if (is_sea) goto reroll;
         if (IsMultiplayerNet) goto reroll;
@@ -832,12 +832,12 @@ reroll:
         if (IsMultiplayerNet) goto reroll;
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
-            && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
+            && GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST) {
             goto reroll;
         }
         if (GameDataStateStorage.fields_.turn_current_num_ < 25
             || (GameDataStateStorage.fields_.turn_current_num_ < 50
-                && GameDataStateStorage.fields_.diff_level_current_ < 2)) {
+                && GameDataStateStorage.fields_.diff_level_current_ < DLVL_TALENT)) {
             kind = 8;
             continue;
         }
@@ -877,7 +877,7 @@ reroll:
                         is_sea ? 0 : "stars_sm.pcx");
         }
         Vehs[veh_id].moves_expended = 0;
-        Vehs[veh_id].order = 0;
+        Vehs[veh_id].order = ORDER_NONE;
         Vehs[veh_id].state &= 0xFCFFFDFF;
         stack_put(stack_veh(veh_id, 1), tx, ty);
         if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) {
@@ -984,7 +984,7 @@ reroll:
     case 7: {
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
-            && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
+            && GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST) {
             goto reroll;
         }
         if (retry > 1) goto reroll;
@@ -1011,7 +1011,7 @@ reroll:
         for (int i = 0; i < 9; i++) {
             const int tx = wrap_map_x(x + RadiusOffsetX[i]);
             const int ty = y + RadiusOffsetY[i];
-            if (on_map(tx, ty) && altitude_at(tx, ty) >= 0x40) {
+            if (on_map(tx, ty) && altitude_at(tx, ty) >= ALT_BIT_OCEAN_SHELF) {
                 bit_set(tx, ty, BIT_FUNGUS, 1);
                 bit_set(tx, ty, 0x28805C, 0);
                 synch_bit(tx, ty, faction_id);
@@ -1228,8 +1228,8 @@ reroll:
     }
     case 11: {
         if (bad_reg(region_at(x, y))) goto reroll;
-        if (!is_sea && rocky_at(x, y) > 1) goto reroll;
-        if (altitude_at(x, y) < 0x40) {
+        if (!is_sea && rocky_at(x, y) > ROCKINESS_ROLLING) goto reroll;
+        if (altitude_at(x, y) < ALT_BIT_OCEAN_SHELF) {
             kind = 12;
             continue;
         }
@@ -1320,7 +1320,7 @@ reroll:
         int spore = 0;
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_FORCE_CURRENT_DIFF_LEVEL
-            && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
+            && GameDataStateStorage.fields_.diff_level_current_ <= DLVL_SPECIALIST) {
             goto reroll;
         }
         base_find(x, y, faction_id);
@@ -1329,7 +1329,7 @@ reroll:
         if (BaseFindDist <= 1) goto reroll;
         if (kind > 13) {
             const int terrain = (bit_at(x, y) & BIT_FUNGUS
-                                 && altitude_at(x, y) >= 0x40) ? 2 : 4;
+                                 && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) ? 2 : 4;
             if ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE ? 2 : 1) * pick
                 < (kind - 13) * terrain + (4 - MapNativeLifeForms) * 2) {
                 goto reroll;
@@ -1458,8 +1458,8 @@ reroll:
         if (retry > 1) {
             return 0;
         }
-        if (is_sea && altitude_at(x, y) < 0x40) goto reroll;
-        if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= 0x40) goto reroll;
+        if (is_sea && altitude_at(x, y) < ALT_BIT_OCEAN_SHELF) goto reroll;
+        if (bit_at(x, y) & BIT_FUNGUS && altitude_at(x, y) >= ALT_BIT_OCEAN_SHELF) goto reroll;
         if (y <= 1) goto reroll;
         if (y >= MapLatitudeBounds - 2) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_UNITY_PODS_NO_RESOURCES) goto reroll;

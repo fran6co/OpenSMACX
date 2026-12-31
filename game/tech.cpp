@@ -1259,7 +1259,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         }
     }
 
-    if (faction_id == ConsoleGlobal.faction_id_ && PlayersData[faction_id].diff_level > 1 &&
+    if (faction_id == ConsoleGlobal.faction_id_ && PlayersData[faction_id].diff_level > DLVL_SPECIALIST &&
         !IsMultiplayerNet) {
         for (int category = 0; category < MaxSocialCatNum; category++) {
             for (int model = 0; model < 4; model++) {

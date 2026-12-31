@@ -1921,7 +1921,7 @@ void Console::ready() {
         const short destination = Bases[base].auto_forward_slots[
             get_triad(selected_vehicle_)];
         if (destination >= 0 && destination != base) {
-            Vehs[selected_vehicle_].order = 24;
+            Vehs[selected_vehicle_].order = ORDER_MOVE_TO;
             Vehs[selected_vehicle_].waypoint_x[0] = Bases[destination].x;
             Vehs[selected_vehicle_].waypoint_y[0] = Bases[destination].y;
         }
@@ -1933,7 +1933,7 @@ void Console::ready() {
         const int prototype = Vehs[selected_vehicle_].proto_id;
         switch (get_proto_triad(prototype)) {
         case 0:
-            if (VehPrototypes[prototype].chassis_id == 0 && get_proto_offense_rating(prototype) != 0) {
+            if (VehPrototypes[prototype].chassis_id == CHSI_INFANTRY && get_proto_offense_rating(prototype) != 0) {
                 SoundFX.play(SoundInfantry, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else if (get_proto_offense_rating(prototype) != 0) {
                 SoundFX.play(SoundMilitaryLand, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
@@ -2274,7 +2274,7 @@ void Console::give_hints() {
                     alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
-                if (rocky_at(x, y) > 1) {
+                if (rocky_at(x, y) > ROCKINESS_ROLLING) {
                     continue;
                 }
 
@@ -2330,7 +2330,7 @@ void Console::give_hints() {
             }
             const int nearby = veh_at(x, y);
             if (nearby < 0 || Vehs[nearby].faction_id != 0 ||
-                Vehs[nearby].proto_id != 8) {
+                Vehs[nearby].proto_id != BSC_MIND_WORMS) {
                 continue;
             }
             if (tut_check(0x4000000) != 0) {
@@ -2505,9 +2505,9 @@ void Console::give_hints() {
     // remains when the current design is not one of the three Ogre IDs. The
     // image compares the 16-bit prototype field directly.
     if (tut_check2(0x20000) != 0 &&
-        (Vehs[selected_vehicle_].proto_id == 0x10 ||
-         Vehs[selected_vehicle_].proto_id == 0x11 ||
-         Vehs[selected_vehicle_].proto_id == 0x12)) {
+        (Vehs[selected_vehicle_].proto_id == BSC_BATTLE_OGRE_MK1 ||
+         Vehs[selected_vehicle_].proto_id == BSC_BATTLE_OGRE_MK2 ||
+         Vehs[selected_vehicle_].proto_id == BSC_BATTLE_OGRE_MK3)) {
         TutorialWindow.tut_map("GETOGRE", cursor_x, cursor_y, selected_vehicle_,
                                0, 0, -1, -1);
         return;
@@ -2526,12 +2526,12 @@ void Console::give_hints() {
         if (nearby < 0 || Vehs[nearby].faction_id != 0) {
             continue;
         }
-        if (Vehs[nearby].proto_id == 0x0F && tut_check2(0x80000) != 0) {
+        if (Vehs[nearby].proto_id == BSC_SPORE_LAUNCHER && tut_check2(0x80000) != 0) {
             TutorialWindow.tut_map("SPORELAUNCHER", x, y, nearby, 0,
                                    0, -1, -1);
             return;
         }
-        if (Vehs[nearby].proto_id == 0x0E && tut_check2(0x40000) != 0) {
+        if (Vehs[nearby].proto_id == BSC_SEALURK && tut_check2(0x40000) != 0) {
             TutorialWindow.tut_map("SEALURK", x, y, nearby, 0, 0, -1, -1);
             return;
         }
@@ -2888,7 +2888,7 @@ int Console::veh_turn() { // 0x00513B90
 
         flag10 = 1;
         if (vehicle_order_ui_state_ == 2) {
-            field_23BE4_ = Vehs[selected_vehicle_].order == 0x18;
+            field_23BE4_ = Vehs[selected_vehicle_].order == ORDER_MOVE_TO;
             vehicle_order_ui_state_ = 0;
         }
 
@@ -2924,7 +2924,7 @@ int Console::veh_turn() { // 0x00513B90
                             n = 0;
                         } else if (++n > (order == 0x18 ? 100 : 20)) {
                             if (order == 0x18) {
-                                Vehs[selected_vehicle_].order = 0;
+                                Vehs[selected_vehicle_].order = ORDER_NONE;
                             } else {
                                 veh_skip(selected_vehicle_);
                             }
@@ -3098,7 +3098,7 @@ void Console::human_turn() {
                 move_cursor_to(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
                 // cursor_next may dispatch callbacks that change the live
                 // selection; native reloads selected_vehicle_ afterward.
-                if (vehicle_order_ui_state_ == 0 || Vehs[selected_vehicle_].order != 0x18) {
+                if (vehicle_order_ui_state_ == 0 || Vehs[selected_vehicle_].order != ORDER_MOVE_TO) {
                     focus(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y,
                           Vehs[selected_vehicle_].faction_id);
                     ConsoleInfoWin.change(0);
@@ -5124,7 +5124,7 @@ int Console::on_key_click(int typed_char, int key_code) {
         for (int veh_id = veh_at(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                                  ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
              veh_id >= 0; veh_id = veh_down(veh_id)) {
-            if (Vehs[veh_id].order == 0x18) {
+            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 Paths.move(veh_id, Vehs[veh_id].faction_id);
                 break;
             }
@@ -5190,7 +5190,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             return 1;
         }
         Vehs[selected_vehicle_].state &= ~0x02000200;
-        Vehs[selected_vehicle_].order = 0;
+        Vehs[selected_vehicle_].order = ORDER_NONE;
     }
 
     if (cursor_mode_ == 8 && goto_targeting_ != 0 && selected_vehicle_ >= 0 &&
@@ -6323,7 +6323,7 @@ direction_keys:
                             return 1;
                         }
                         if (mode != 0) {
-                            Vehs[selected_vehicle_].order = 0x19;
+                            Vehs[selected_vehicle_].order = ORDER_MOVE;
                             Vehs[selected_vehicle_].waypoint_x[0] = direction;
                             Vehs[selected_vehicle_].waypoint_x[1] = Vehs[selected_vehicle_].x;
                             Vehs[selected_vehicle_].waypoint_y[1] = Vehs[selected_vehicle_].y;
