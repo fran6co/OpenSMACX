@@ -4213,13 +4213,9 @@ void __cdecl control_turn() {
                         do_all_draws();
 
                         if (TamperDialogFaction[ConsoleGlobal.faction_id_] != 0) {
-                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
-                            parse_says(0, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].title_leader, -1, -1);
-                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
-                            parse_says(1, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].name_leader, -1, -1);
-                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_gender,
-                                      Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_noun_plural);
-                            parse_says(2, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_faction, -1, -1);
+                            parse_says(0, get_title(TamperDialogFaction[ConsoleGlobal.faction_id_]), -1, -1);
+                            parse_says(1, get_name(TamperDialogFaction[ConsoleGlobal.faction_id_]), -1, -1);
+                            parse_says(2, get_noun(TamperDialogFaction[ConsoleGlobal.faction_id_]), -1, -1);
                             parse_num(0, TamperDialogValue[ConsoleGlobal.faction_id_]);
                             X_pop("HOTTAMPER2", 0);
                             TamperDialogFaction[ConsoleGlobal.faction_id_] = 0;

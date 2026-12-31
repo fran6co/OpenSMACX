@@ -643,8 +643,7 @@ void __cdecl pact_attacks(int faction_id, int faction_id_with) {
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(0, Players[faction_id].title_leader, -1, -1);
 
-    parse_set(Players[faction_id].is_leader_female, FALSE);
-    parse_says(1, Players[faction_id].name_leader, -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
 
     parse_says(2, get_noun(faction_id), -1, -1);
     parse_says(3, get_he_she(faction_id, 0), -1, -1);

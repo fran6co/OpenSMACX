@@ -365,8 +365,7 @@ void CouncWin::on_button_clicked(int button_id) {
                         && is_alive(faction)
                         && eligible(faction) != 0) {
                         clear();
-                        parse_set(Players[faction].is_leader_female, 0);
-                        says(Players[faction].name_leader);
+                        says(get_name(faction));
                         popup.item(StringTemp, faction);
                     }
                 }

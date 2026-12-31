@@ -3539,8 +3539,7 @@ again:
         parse_says(0, get_title(actor), -1, -1);
         parse_says(1, get_name(actor), -1, -1);
         // +0x3AC is insult_leader (the earlier source read assistant_city).
-        parse_set(Players[actor].is_leader_female, 0);
-        parse_says(2, Players[actor].insult_leader, -1, -1);
+        parse_says(2, get_insult_leader(actor), -1, -1);
         parse_says(3, get_adjective_insult_faction(actor), -1, -1);
         parse_says(4, get_phrase(actor, 3), -1, -1);
         clear();
@@ -5884,8 +5883,7 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
         // get_title / get_name give the same registers but leave ~Dialogs 8
         // short of the inline budget.
         parse_says(0, get_title(faction_a), -1, -1);
-        parse_set(Players[faction_a].is_leader_female, 0);
-        parse_says(1, Players[faction_a].name_leader, -1, -1);
+        parse_says(1, get_name(faction_a), -1, -1);
 
         popup.start(PopupStartCaption, "BATTLEPLAN", -1, 0, 0x100042, 0);
         popup.set_picture(FactionDiplomacyPortraits[faction_b], faction_b, 0);
@@ -6002,8 +6000,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
     if (chosen < 0) return;
 
     parse_says(0, get_title(chosen), -1, -1);
-    parse_set(Players[chosen].is_leader_female, 0);
-    parse_says(1, Players[chosen].name_leader, -1, -1);
+    parse_says(1, get_name(chosen), -1, -1);
     parse_says(2, get_adjective_insult_faction(chosen), -1, -1);
     parse_says(3, get_noun(chosen), -1, -1);
 
