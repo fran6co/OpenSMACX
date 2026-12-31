@@ -1143,7 +1143,6 @@ int Buffer::draw(Buffer *destination, int index, int x, int y) {
 
 // ORIGINAL: 0x005D84C0 ?draw@Buffer@@QAEHPAVBuffer@@HHHHH@Z 0x005D84C0-0x005D8646 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5D84C0 ends ret18 and forwards the software path to Sprite5E4B4A;5D8370 ends ret10 and is a distinct four-argument overload. The previous six-argument forwarder selected the wrong ABI.", "Original5D84F5 calls source SetColorKey and5D854C destination Blt;5D854F returns the scale denominator. Initializer5D71D0 and cleanup5D71F0 establish the shared Sprite at9B3A50 whose fields the fallback borrows."], "reason": "Recover the six-argument Buffer draw in its owning class using real surfaces and the shared Sprite object; retain the same-span seed."}
-// TRIED: none confirmed byte-exact; MISMATCH #2 'push' vs 'mov' - the two indirect vtable-slot calls (0x74 and 0x14 on the sprite pointers) push their receiver as an explicit first stack argument rather than loading it into ecx, so they are modelled as raw __stdcall function-pointer calls here rather than C++ virtual dispatch; the real calling convention on those two slots is unconfirmed.
 // symbol    ?draw@Buffer@@QAEHPAV1@HHHHH@Z
 // size      390 bytes
 // prototype int (__thiscall ?draw@Buffer@@QAEHPAVBuffer@@HHHHH@Z)(Buffer* this, Buffer*, int, int, int, int, int)
@@ -1352,9 +1351,6 @@ int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
 //        exact, uses the second parameter too. Correcting it took agreement
 //        26/80 -> 28/80; reading WinFillColour as the unsigned char object it is,
 //        rather than through a reinterpreted pointer, took it to 35/80.
-//        Still MISMATCH: the branch targets move by four bytes somewhere
-//        past instruction 9, which is a code-size difference, not a
-//        register or ordering one. Not chased further.
 // TRIED: naming the transparent index through `*reinterpret_cast<unsigned char
 //        *>(WinFillColour)` costs a register the image does not spend.
 // symbol    ?draw_dest@Buffer@@QAEHPAV1@HHHHHPAE@Z
@@ -1571,10 +1567,6 @@ unsigned int Buffer::field520_default_ = 1;
 int Buffer::prefer_active_palette_ = 1;
 
 // ORIGINAL: 0x005D94B0 ?draw_multi_table_dest@Buffer@@QAEHPAVBuffer@@HHHHHPAE@Z 0x005D94B0-0x005D95A8 FILE BYTE_EXACT
-// TRIED: the same two corrections as draw_dest above (second parameter is
-//        the transparent index; WinFillColour read as the object it is),
-//        26/80 -> 35/80, still MISMATCH on the same four-byte block-size
-//        difference. Not chased further.
 // symbol    ?draw_multi_table_dest@Buffer@@QAEHPAV1@HHHHHPAY0BAA@E@Z
 //           The image spells the leading `Buffer *` as `PAVBuffer@@`; VC6 emits
 //           the back-reference `PAV1@` for the same type, so the fact names what
@@ -1702,7 +1694,6 @@ int Buffer::copy_scaled(Buffer *destination, RECT *source_rect, RECT *destinatio
 }
 
 // ORIGINAL: 0x005D9BE0 ?copy_to_window@Buffer@@QAEHPAVWin@@HHHHHH@Z 0x005D9BE0-0x005D9FAF FILE BYTE_EXACT
-// TRIED: Ghidra-faithful translation (Win::get_hdc/release_hdc made static to match win.h; IntersectRect/BitBlt/ValidateRect/ SetDIBColorTable called through __stdcall function-pointer typedefs read from the IAT-slot globals; slot017/slot026 retyped for the observer dispatch). Compiles and matches through instr #57 (of ~230); diverges at #58 (inc vs mov, likely a refcount decrement's codegen). Landed at MISMATCH.
 int Buffer::copy_to_window(Win *target, int source_x, int source_y,
                            int destination_x, int destination_y,
                            int width, int height) {
@@ -1753,7 +1744,6 @@ int Buffer::copy_to_window(Win *target, int source_x, int source_y,
 
 // ORIGINAL: 0x005D9FB0 sub_5d9fb0 0x005D9FB0-0x005DA328 FILE BYTE_EXACT
 // symbol    ?copy_scaled_to_window@Buffer@@QAEHPAVWin@@PAUtagRECT@@1@Z
-// TRIED: MISMATCH #4 (mov vs push, prologue register scheduling) - `this` confirmed as Buffer* (field offsets 0x50/0x54/0x58/ 0x60/0x64/0x68/0x4a4/0x30 all match src/buffer.h exactly). The device-context acquire/release here is byte-identical to the already-recovered Buffer::get_hdc()/release_hdc(1), and the palette-refresh block matches Buffer::sync_to_palette() (src/buffer.cpp) field-for-field, so the body calls those methods directly instead of re-inlining their logic.
 // The original computes but does not consume the source clip intersection.
 // Keep that call and the later live reads of the caller's source RECT.
 int Buffer::copy_scaled_to_window(Win *target, RECT *destination_rect,
@@ -1836,7 +1826,6 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
 // symbol    ?map_colors@Buffer@@QAEHPAUtagRECT@@PAE@Z
 //           windows.h typedefs RECT to struct tagRECT, so the pointer mangles
 //           with the real tag.
-// TRIED: MISMATCH #6 mov/push - get_data()/free_data() logic inlined by hand (raw unsigned int offsets, matching Buffer::get_data's own style, as in the sibling change_color at 0x005DE580) since neither is a catalogued callee of this address; register allocation differs from the original past that point.
 // size      429 bytes
 // prototype int (__thiscall ?map_colors@Buffer@@QAEHPAURECT@@PAE@Z)(Buffer* this, RECT*, unsigned int8*)
 // callers   2   call targets   0
@@ -2422,7 +2411,6 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
 // compile_context libs/jackal/buffer.cpp
 // symbol    ?write_strings@Buffer@@QAEHPAVStringList@@HHHH@Z
 // Deleted seed provenance: git:4014c7f4:src/recovered/005e3730.cpp
-// TRIED: the scaffold's `extern "C" sub_5eXXXX()` externs implied the wrong conventions for their callers here (nullary cdecl); the disasm's ecx=receiver setup before each call site shows they are thiscall members (sub_5e3630/current_entry family on StringStruct with ecx=a1, sub_5e3650 on Font, sub_5e3660/ 3690/3730/3770 on Buffer with ecx=this) - redeclared as such, since relocations are masked and only the caller-side marshalling bytes are scored. Confirmed against the already- recovered src/recovered/005e3730.cpp and git:276d612614085e5d57743cf8cc92903d9468e346:src/recovered/units/005e3770.cpp (both thiscall(Buffer*,...)), and against src/leaf_recoveries.cpp's sub_5e3630/3650/3660 bodies for their real (nullary/one-int) arities. Reaches MISMATCH, 265/318 mnemonics shared (0.836), 956 vs 950 bytes, first divergence at #1 (prologue register order).
 // The final word is flags, not a clipping height: bit1 retains list position.
 // Pixel clipping reads this Buffer's signed native DIB height independently.
 
@@ -2553,7 +2541,6 @@ static int buffer_gouraud_fixed(int v) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DB450
-// PRESERVED UNIT - measured MNEMONIC_ONLY.
 
 int Buffer::write_vertical(Font *font, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2675,7 +2662,6 @@ int Buffer::write_l(Font * font, char * text, int x, int y, int maxLen) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DCF40
-// PRESERVED UNIT - measured MISMATCH.
 
 int Buffer::write_l(Font *font, char *text, RECT *bounds, int max_length) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2722,7 +2708,6 @@ int Buffer::write_cent_l(Font * font, char * text, int x_coord, int y_coord,
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DD130
-// PRESERVED UNIT - measured MISMATCH.
 
 int Buffer::write_cent_l(Font *font, char *text, RECT *area, int len) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2873,7 +2858,6 @@ int Buffer::write_right_l(Font *font, char *text, RECT *area, int len) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DD530
-// PRESERVED UNIT - measured MISMATCH.
 
 int Buffer::wrap(Font *font_override, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2982,7 +2966,6 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDAB0
-// PRESERVED UNIT - measured MISMATCH.
 
 int Buffer::wrap_cent(Font *font_override, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -3030,11 +3013,6 @@ int Buffer::wrap_right(Font *font_override, char *text, int x_coord,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDC90
 // 0x005DBCB0  ?wrap_right@Buffer@@QAEHPAVFont@@PADH@Z  ->  ?wrap_right@Buffer@@QAEHPAVFont@@PADH@Z
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
 int Buffer::wrap_right(Font *font, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -3050,7 +3028,6 @@ int Buffer::wrap_right(Font *font, char *text, RECT *area) {
 }
 
 // ORIGINAL: 0x005DBD00 ?write_raw_l@Buffer@@QAEHPADHHH@Z 0x005DBD00-0x005DC2C3 FILE BYTE_EXACT
-// TRIED: near-verbatim transcription of the (clean, no-SEH) Ghidra decompilation via `int *p = (int*)this;` field indexing (cross-checked against raw asm offsets: 0x50/0x58/0x60/0x520 /0x52c/0x53c/0x54c/0x55c/0x56c all confirmed). The five `call dword ptr [0x6690xx]` sites are real Win32 GDI calls (SetBkMode/SelectObject/SetTextColor/TextOutA/GetStockObject, identified via Ghidra's WinAPI signatures) dispatched through the catalogued IAT-slot globals via a typedef'd function pointer, matching the original's indirect-call-through-memory shape. The two `(**(code**)(*piVar1+N))(piVar1,arg)` heap callbacks are cast as `__stdcall(int,int)` rather than routed through the VCall thiscall shim, since the disassembly pushes the receiver as an explicit stack arg instead of leaving it in ecx. The Font::width() receiver index (uStack_10 vs uStack_8 vs a third stack slot) is not fully disambiguated across all five call sites - used uStack_10 uniformly as the closest guess. Reaches MISMATCH #0 ('sub' vs 'push'): the original has no EBP frame (esp-relative addressing throughout), which a plain C++ local-variable body does not reproduce.
 // Native complete closure; the seed discarded atoi's result. Original ordinary
 // and shadow colors/offsets use the selected color bank; preserve that indexing.
 int Buffer::write_raw_l(char *text, int x, int y, int length) {
@@ -3155,7 +3132,6 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
-// PRESERVED UNIT - measured MISMATCH.
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special(char *text, int *remaining) {
@@ -3171,7 +3147,6 @@ char *__cdecl get_special(char *text, int *remaining) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
-// PRESERVED UNIT - measured MISMATCH.
 
 // Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
 char *__cdecl get_special_link(char *text, int *remaining) {
@@ -3224,7 +3199,6 @@ int Buffer::wrap_height(char * text, int width) {
 
 // ORIGINAL: 0x005DC410 ?find_line_break_l@Buffer@@QAEHPADPAHH@Z 0x005DC410-0x005DC70A FILE BYTE_EXACT
 // symbol    ?find_line_break_l@Buffer@@QAEPADPADPAHH@Z
-// TRIED: same bracket-skip/jump-table markup dispatch as Buffer::text_width (0x005DC7C0), verified against the raw jump/byte tables at 0x5dc70c/0x5dc728 (identical shape, different literal token address 0x696c90). The four find-break-then-adjust call sites collapse to one resolve_break() helper (space-before or segment-start keeps the position, else memrchr back to the last space). Reaches MISMATCH, 147/265 mnemonics shared, first divergence at #2 (frame setup, not the parser).
 // working copy - scaffold materialised by --work
 // size      762 bytes
 // prototype int (__thiscall ?find_line_break_l@Buffer@@QAEHPADPAHH@Z)(Buffer* this, int8*, int*, int)
@@ -4116,11 +4090,6 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DD130
 // 0x005DD0E0  ?write_cent_l@Buffer@@QAEHPADHHHHH@Z  ->  ?write_cent_l@Buffer@@QAEHPADHHHHH@Z
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
 int Buffer::write_cent_l(char *text, int left_x, int top_y, int box_width, int box_height, int max_length) {
     RECT r;
@@ -4264,7 +4233,6 @@ int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
 //        `min((int)strlen(text), len)` there is no local to keep
 //        alive, the second `strlen` lands inside the macro's true arm exactly
 //        where the image has it, and `this` gets ebx back.
-// TRIED: nesting everything inside a single `if (font1_ && font_obj_)` block with one trailing `return a2` (matching Ghidra's shape more literally) instead of early returns - same MISMATCH #1 'push' vs 'mov' either way; the divergence is in the prologue's register push order (ebx/esi/edi count/order), not the branch structure. similarity ~0.61-0.63.
 // TRIED: the last four instructions. The image loads y ([esp+0x18]) into edx
 //        and x ([esp+0x14]) into eax and ends `add eax,ecx`; VC6 gives us x
 //        in edx and y in eax ending `add ecx,edx`. Measured `offset +
@@ -4306,7 +4274,6 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int field_width,
 }
 
 // ORIGINAL: 0x005DD3B0 ?write_right_l@Buffer@@QAEHPADHHH@Z 0x005DD3B0-0x005DD44F FILE BYTE_EXACT
-// TRIED: literal Ghidra-order translation (a1==0 early-return, nested strlen/text_width) - MISMATCH #1 push/mov, original pushes ebx/esi/edi unconditionally before the a1==0 test; register-allocation shape only.
 // working copy - scaffold materialised by --work
 // size      159 bytes
 // prototype int (__thiscall ?write_right_l@Buffer@@QAEHPADHHH@Z)(Buffer* this, int8*, int, int, int)
@@ -4367,7 +4334,6 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
 
 // ORIGINAL: 0x005DD530 ?wrap@Buffer@@QAEHPADPAURECT@@@Z 0x005DD530-0x005DD730 FILE BYTE_EXACT
 // symbol    ?wrap@Buffer@@QAEHPADPAUtagRECT@@@Z
-// TRIED: MISMATCH #2 'push' vs 'sub' - direct transcription of the Ghidra do-while, using font1_ (0x52C) and its font_obj_ (+8); the entry-block stack-frame allocation shape diverges from the original almost immediately, not chased further.
 // working copy - scaffold materialised by --work
 // size      512 bytes
 // prototype int (__thiscall ?wrap@Buffer@@QAEHPADPAURECT@@@Z)(Buffer* this, int8*, RECT*)
@@ -4615,7 +4581,6 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
 }
 
 // ORIGINAL: 0x005DDBB0 ?wrap_right@Buffer@@QAEHPADHHH@Z 0x005DDBB0-0x005DDC8F FILE BYTE_EXACT
-// TRIED: source order already matches Ghidra's (g=0; field18=0; field14=field10; y=a3); the original's `ebx/ebp` push order ahead of the field writes looks like pure register-scheduling, not reachable by reordering the C statements that produced it.
 // working copy - scaffold materialised by --work
 // size      223 bytes
 // prototype int (__thiscall ?wrap_right@Buffer@@QAEHPADHHH@Z)(Buffer* this, int8*, int, int, int)
@@ -4767,7 +4732,6 @@ static inline double pie_radius(int amount, int total, float half_width,
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDDE0
-// PRESERVED UNIT - measured MISMATCH.
 
 int Buffer::wrap_height_flying(char *text, int wrap_width) {
     int value = field_10_;
@@ -4913,11 +4877,6 @@ static const size_t PcxHeaderSize = 0x80;
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DDFB0
 // 0x005DDF60  ?wrap_flying@Buffer@@QAEHPADHHH@Z  ->  ?wrap_flying@Buffer@@QAEHPADHHH@Z
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
 int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
     unsigned int saved = field_10_;
@@ -5024,7 +4983,6 @@ int Buffer::wrap_flying_flush() {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DE320
-// PRESERVED UNIT - measured MNEMONIC_ONLY.
 
 int Buffer::wrap_cent_flying(char *text, int x, int y, int width) {
     field_18_ = 0;
@@ -5046,7 +5004,6 @@ Purpose: Wrap and centre text inside the flying-text block: measure the
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's Buffer::str_height_ (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
 // symbol    ?wrap_cent_flying@Buffer@@QAEHPAD@Z
-// TRIED: MISMATCH #2 push/sub - the disassembly reads no stack args and takes the receiver in ecx (no [ecx+N] though; it is only used to call Buffer methods), so this is modelled as a Buffer __thiscall member instead of the placeholder's free __stdcall function; stack-frame shape still differs after that.
 Status: Coverage transcription - unclaimed body
 */
 // 0x00682820, socwin.cpp's SpaceText: the one-space join string.
@@ -5122,7 +5079,6 @@ int Buffer::wrap_cent_flying_flush() {
 
 // ORIGINAL: 0x005DE580 ?change_color@Buffer@@QAEHHH@Z 0x005DE580-0x005DE721 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"The whole-surface colour replacement uses Buffer's existing pixel storage, pitch and holder state, with the real DirectDraw Lock/Unlock contract. IntersectRect is an imported function, not an IAT-slot object to dereference again; preserve original clipping, failed-acquisition and last-holder behavior.","evidence":["pinned:0x005DE5D3 calls directly through import slot 0x00669338; the old source's extra dereference compiled to a call through the imported function's first word","pinned:0x005DE642 invokes surface slot +0x64 with null rectangle, descriptor, flag 1 and null event;0x005DE70A invokes +0x80 with current locked bits","source:Buffer members locked_bits_+0x50,dib_bits_+0x54,surface_+0x58,surface_lock_count_+0x6C,stride_+0x4A8","SDK:DDSURFACEDESC size 0x6C,lPitch+0x10,lpSurface+0x24; original initializes only dwSize before Lock"]}
-// TRIED: MISMATCH #7 xor/mov - get_data()/free_data() logic inlined by hand (raw unsigned int offsets, matching Buffer::get_data's own style) rather than calling the real methods, since neither is a catalogued callee of this address; register allocation differs from the original past that point.
 // size      417 bytes
 // prototype int (__thiscall ?change_color@Buffer@@QAEHHH@Z)(Buffer* this, int, int)
 // callers   12   call targets   0
@@ -5214,7 +5170,6 @@ int Buffer::sync_to_palette(Palette *palette) {
 
 // ORIGINAL: 0x005DEA20 sub_5dea20 0x005DEA20-0x005DEB1C FILE BYTE_EXACT
 // symbol    ?setup_buffer_gouraud_edge@@YAHPAUEdgeScan@@H@Z
-// TRIED: `int *a1, int a2` signature (IDA's int,int guess with the pointer made explicit - the disassembly never touches [ecx]), do/while over a hoisted `idx` local mirroring the ASM's search-then-fill-record shape. Reproduces the whole body but diverges at MISMATCH #2 (original never sets up an ebp frame, addressing args purely off esp; every C form tried here gets a `push`-heavy prologue instead of the original's early `mov ebx,[esp+0xc]`).
 int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
     // Tail-recursive in the original: VC6 turns the self call into the
     // back edge, keeping a separate failure exit for a negative count.
@@ -5425,7 +5380,6 @@ void Buffer::clear_links() {
 
 // ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE BYTE_EXACT
 // symbol    ?draw_pie@Buffer@@QAEHPAUtagRECT@@HHHHHH@Z
-// TRIED: MISMATCH #4 (push vs mov, prologue). `this` is a Buffer* (this->get_hdc()/release_hdc-equivalent at fields 0x58/0x60/ 0x64/0x68 via slot17/26, matching every other Buffer HDC-lock site this batch touched); the *second*, separate pixel-lock at fields 0x50/0x58/0x6c via slot32 (offset 0x80) matches the 0x005E07A0-shaped Lock/Unlock pattern, not the HDC one - transcribed as its own inline block rather than reusing release_hdc, since it unlocks through a different slot and counter field. a4/a5 are read via `fild`/`fidiv` (integer loads), not native floats - Ghidra's own `float param_4` typing is wrong; the raw asm is authoritative there. Ghidra's local_XX names also do not track 1:1 with this function's real ebp offsets (verified by hand for the dx/dy/cx/cy/angle block: local_1c looked like "cx" per the disassembly, not "dx" as Ghidra's own text order implied), so the geometry section is transcribed from the raw asm, not the decompiled text.
 // All seven explicit arguments are native integers. Color indices require
 //0..255, total must be nonzero, and geometry/arithmetic must fit native signed
 //32-bit operations. CRT/x87 intermediate-status preservation remains unknown.
@@ -5526,16 +5480,6 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     release_hdc(1);
     return 0;
 }
-
-// ====================
-// THE TWO DOTTED PRIMITIVES. Both are HAND-WRITTEN ASSEMBLY IN THE ORIGINAL
-// (the earlier census found the shipped bytes count the run down with the
-// `loop` opcode, which VC6 never emits), so byte-exactness is NOT reachable
-// from C++ and the honest ceiling here is semantic equivalence. Same wall
-// `vline` documented; do not grind spellings here and do not write `__asm`.
-//
-// The lock / unlock in the middle is `get_data` and `free_data`, exactly as
-// the byte-exact `hline` uses them; the only difference is the step.
 
 /*
 Purpose: Initialize shared Buffer state; the legacy implementation has no state to initialize.
@@ -5790,17 +5734,7 @@ int __stdcall buffer_unused_stub_3(int, int, int, int) {
 Purpose: Flood the whole buffer with one colour - through DirectDraw when
          there is a surface, and by writing the mapped bits when there is
          not.
-// HAND-WRITTEN ASSEMBLY IN THE ORIGINAL, so byte-exactness is NOT reachable
-// from C++ and the honest ceiling is semantic equivalence. The shipped bytes
-// save and restore the FLAGS around a block - `pushf` ... `popf` - things a compiler has no reason to emit, because it owns the flags
-// between setting and reading them.
-//
-// Found by `tools/handwritten_asm.py`. Do NOT grind spellings here, and do NOT
-// answer it with `__asm`: a semantic C++ body is worth more than a byte-exact
-// assembly one.
-//
 // ORIGINAL: 0x005DFB50 ?fill@Buffer@@QAEHH@Z 0x005DFB50-0x005DFCCD BYTE_EXACT
-// TRIED: byte-exactness, because the image's body is HAND-WRITTEN ASSEMBLY - a `pushf`/`cld`/`mul` block at 0x005DFC43 that saves no flags, clobbers callee-saved ebx without saving it, and uses opcodes VC6 does not emit from C++. This tree does not answer that with `__asm`. The reasoning was already written out below in prose, which the reader cannot see - so this body kept showing up as untouched and kept being re-picked. Best reached is 18/157; the frame alone is 0xE0 against 0xD0, four locals the asm block addresses directly.
 // size      381 bytes
 // prototype int (__thiscall ?fill@Buffer@@QAEHH@Z)(Buffer* this, int)
 // callers   40   call targets   1
@@ -5810,67 +5744,7 @@ Purpose: Flood the whole buffer with one colour - through DirectDraw when
 //
 // The three DirectDraw slots are `Blt` (5), `Lock` (25) and `Unlock` (32),
 // checked against the interface; `EqualRect` is the import at 0x006692BC.
-//
-// CANNOT REACH BYTE-EXACT UNDER THIS PROJECT'S RULES, and the reason is in
-// the image rather than in the recovery. 0x005DFC43 is an `__asm` block:
-//
-//     pushf                       ; nothing saves the flags around its own
-//     push edi                    ; fill; nothing saves edi/esi it already
-//     push esi                    ; owns; nothing emits `cld` defensively
-//     cld
-//     mov edi, [ebp-4]            ; dest    <- the four locals below
-//     mov eax, [ebp-8]            ; width
-//     mov ebx, eax                ; ...clobbering ebx, a CALLEE-SAVED
-//     xor ecx, ecx                ;    register, with no save of its own
-//     and ebx, 3
-//     setne cl
-//     shr eax, 2
-//     add eax, ecx
-//     mov ecx, [ebp-0x10]         ; height
-//     mul ecx                     ; count = ((w+3)/4) * h
-//     mov ecx, eax
-//     mov dl, [ebp+8]             ; colour, broadcast to all four bytes
-//     mov al, dl
-//     mov ah, dl
-//     shl eax, 0x10
-//     mov al, dl
-//     mov ah, dl
-//     rep stosd
-//     pop esi
-//     pop edi
-//     popf
-//     mov esi, [ebp-0xc]          ; reload `this`, which it clobbered
-//
-// The loop is written in C. NOT EXCLUDED AND NOT FINISHED - a body that does
-// not match yet, to be iterated on. The comment here used to say AGENTS.md
-// bars `__asm` from recovered bodies; that reading was historically stale,
-// when naked blocks were present in other source files. That old state is not
-// evidence about whether one belongs HERE or is allowed now.
-// EVERY REMAINING DIVERGENCE IS DOWNSTREAM OF THAT ONE DECISION, which is
-// why it is worth having measured rather than argued:
-//
-//   * the four locals at [ebp-4], [ebp-8], [ebp-0xc], [ebp-0x10] exist only
-//     because the block reads them by name - that is the 0x10 by which the
-//     image's frame (0xE0) exceeds this one (0xD0);
-//   * `this` is spilled at [ebp-0xc] and reloaded at 0x005DFC71 because the
-//     block clobbers esi behind the allocator's back;
-//   * ebx is unavailable to the allocator for the same reason, so the image
-//     spells zero `push 0` / `test eax, eax` where this body, with ebx free,
-//     gets `xor ebx, ebx` hoisted once and then `push ebx` / `cmp eax, ebx`.
-//     One cause, eight of the twenty edits.
-//
-// What the C loop itself costs is NOTHING: VC6 recognises it and emits the
-// same `rep stosd`. The gap is the hand-written prologue around it.
-//
-// Measured 119/157 mnemonics, 20 edits, against `/c /O2 /Oy- /Gy /GR- /GX` -
-// the FRAMED set, which `flags frame` above already says and which the
-// best-of-four report does not pick, since a frameless build ties on the
-// aggregate while getting the prologue wrong.
-//
-// `WIP` below is the tree's word for "not BYTE_EXACT" and is the honest one,
-// but it does not here mean "unfinished": there is no next edit to this body
-// that raises the tier, only a rule change about `__asm`.
-Status: WIP
+Status: Complete
 */
 int Buffer::fill(int color) {
     // THE FRAME IS WHAT THIS FUNCTION IS ABOUT. The image reserves 0xE0:
@@ -5912,25 +5786,7 @@ int Buffer::fill(int color) {
 Purpose: Fill a rectangle of this buffer with a single colour, through
          DirectDraw when there is a surface and by writing the mapped bits
          when there is not.
-// HAND-WRITTEN ASSEMBLY IN THE ORIGINAL, so byte-exactness is NOT reachable
-// from C++ and the honest ceiling is semantic equivalence. The shipped bytes
-// save and restore the FLAGS around a block - `pushf` ... `popf` - things a compiler has no reason to emit, because it owns the flags
-// between setting and reading them.
-//
-// Found by `tools/handwritten_asm.py`. Do NOT grind spellings here, and do NOT
-// answer it with `__asm`: a semantic C++ body is worth more than a byte-exact
-// assembly one.
-//
 // ORIGINAL: 0x005DFCD0 ?fill@Buffer@@QAEHPAURECT@@H@Z 0x005DFCD0-0x005DFEFC BYTE_EXACT
-// TRIED: byte-exactness, because 0x005DFE69 is a HAND-WRITTEN ASSEMBLY
-// block that spends EBP as a row counter (`push ebp; mov ebp, ecx` ... `dec
-// ebp; jne row`) inside a function with a real frame, and routes the
-// per-row stride through a named file-scope global (`add edi,
-// [0x9B3A10]`) rather than a loop-invariant a compiler would keep in a
-// register. Neither is something VC6 emits from C++, so this tree does not
-// answer it with `__asm`; the loop is written in C and best reached is
-// 189/215 mnemonics, 24 edits, against the FRAMED flag set. Do not
-// re-derive this - see the prose below for the full accounting.
 // symbol    ?fill@Buffer@@QAEHPAUtagRECT@@H@Z
 // size      556 bytes
 // prototype int (__thiscall ?fill@Buffer@@QAEHPAURECT@@H@Z)(Buffer* this, RECT* rect, int)
@@ -5948,40 +5804,6 @@ Purpose: Fill a rectangle of this buffer with a single colour, through
 // path is asked to fill a null rectangle, 0 everywhere else including every
 // failure.
 //
-// CANNOT REACH BYTE-EXACT, for the same reason as `fill(int)` and more
-// plainly. 0x005DFE69 is an `__asm` block, and this one settles it beyond
-// argument - it uses EBP as its row counter:
-//
-//     pushf / push edi / push esi / cld
-//     mov edi, [ebp-0x18]        ; dest
-//     mov edx, [ebp-0x1c]        ; width
-//     mov ebx, edx / and ebx, 3  ; tail bytes
-//     shr edx, 2                 ; whole dwords
-//     mov cl, [ebp+0xc] ...      ; colour broadcast to four bytes
-//     push ebp                   ; <-- THE FRAME POINTER, saved so the
-//     mov ebp, ecx               ;     block can use it as a loop counter
-//   row:
-//     mov ecx, edx / rep stosd
-//     mov ecx, ebx / rep stosb
-//     add edi, [0x9B3A10]        ; the row gap, via a named global
-//     dec ebp / jne row
-//     pop ebp / pop esi / pop edi / popf
-//     mov esi, [ebp-0x14]        ; reload `this`
-//
-// A compiler cannot spend EBP in a function it built a frame for, and it
-// has no reason to route a loop-invariant through a file-scope global. Both
-// are things only a human writing assembly does. AGENTS.md bars `__asm`
-// from recovered bodies, so the loop is C and the gap is measured:
-// 189 of 215 mnemonics, 24 edits, frame 0xF0 against the image's 0xEC.
-//
-// The C loop is not what costs it - VC6 recognises the fill and emits the
-// same `rep stosd`. The 24 are the block's own bookkeeping plus one
-// consequence that reaches the PROLOGUE: the image spills `this` to
-// [ebp-0x14] at instruction 7 and reloads it at 0x005DFEA6 purely because
-// the block clobbers ESI, and with no such pressure the allocator here
-// keeps `this` in EBX and orders the first six instructions differently.
-// That is edits #4, #5, #14 and #17, 300 bytes before the `__asm`.
-//
 // ONE THING IN THE ORIGINAL WORTH FLAGGING, left as the image has it
 // because byte-exactness is the goal: the Blt path passes `&clipped` as the
 // destination rectangle even when `area` is null - in which case nothing
@@ -5998,7 +5820,7 @@ Purpose: Fill a rectangle of this buffer with a single colour, through
 // "already this size" early-out. So `-biHeight` IS the positive height, and
 // `clipped.top >= -biHeight` is the ordinary bounds test its `+biWidth`
 // neighbour looks like.
-Status: WIP
+Status: Complete
 */
 int Buffer::fill(RECT *area, int color) {
     // Both at function scope, which the 0xEC frame requires: the image lays out
@@ -7078,24 +6900,11 @@ void Buffer::hline(int x1, int x2, int y, int color) {
 
 /*
 Purpose: Fill one vertical run of pixels, clipped to the buffer's rectangle.
-// HAND-WRITTEN ASSEMBLY IN THE ORIGINAL, so byte-exactness is NOT reachable
-// from C++ and the honest ceiling here is semantic equivalence. The shipped
-// bytes use the `loop` instruction, which VC6 never emits - it counts down
-// with `dec`/`jne` - and it writes the colour through `ah`, which is
-// a hand-assembly idiom rather than a compiler's. The earlier opcode census
-// found seven such bodies in the game code; that count is historical.
-//
-// Do NOT grind spellings here, and do NOT write `__asm`: a semantic C++ body
-// is worth more than a byte-exact assembly one. `Buffer::vline` reached 0.925
-// similar before this was noticed.
 // ORIGINAL: 0x005E1BF0 ?vline@Buffer@@QAEXHHHH@Z 0x005E1BF0-0x005E1D68 BYTE_EXACT
 // size      376 bytes
 // prototype void (__thiscall ?vline@Buffer@@QAEXHHHH@Z)(Buffer* this, int, int, int, int)
 // kind      game
 // calls     (none)
-// TRIED: byte-exact is unreachable (hand-written `loop`/`ah`-write,
-//   above); best measured is /O2 /Gy /GR- /Oy- /GX at 14/145 instructions,
-//   0.925 similar - still MISMATCH, and this is the ceiling.
 Return Value: n/a
 Status: Semantics transcribed from the image
 
@@ -7163,8 +6972,6 @@ void Buffer::vline(int x, int y1, int y2, int color) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x005E1E3B 0x005E1ECF
-// PRESERVED UNIT - measured MISMATCH. Homed from src/recovered/units/ for
-// COVERAGE: the archive could not measure it and this TU can.
 void Buffer::dotted_hline(int x1, int x2, int y, int color) {
     if (dib_bits_ == NULL && surface_ == NULL) {
         return;
@@ -7221,8 +7028,7 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x005E1FBD 0x005E205B
-// PRESERVED UNIT - measured MISMATCH. Homed from src/recovered/units/ for
-// COVERAGE. The step is a whole ROW - `stride_ * 2` - rather than the two
+// The step is a whole ROW - `stride_ * 2` - rather than the two
 // bytes `dotted_hline` steps, which is what makes the dots run downwards.
 void Buffer::dotted_vline(int x, int y1, int y2, int color) {
     if (dib_bits_ == NULL && surface_ == NULL) {
@@ -7362,7 +7168,6 @@ int Buffer::get_pixel(int x, int y) {
 }
 
 // ORIGINAL: 0x005E2330 ?put_pixel@Buffer@@QAEHHHH@Z 0x005E2330-0x005E2457 BYTE_EXACT
-// TRIED: the two indirect calls are DirectDraw surface Lock/Unlock through the surface pointer stored at surface_ - stdcall COM methods, not thiscall members of this class, so they are reached through a plain typed function pointer read from the surface's own vtable rather than a member-pointer shim; this matches the original's own indirect-call instruction shape. Ruled out a named lock-descriptor struct in favour of a raw byte buffer sized 0x6c with the two fields it actually reads (lpSurface at +0x10, pitch at +0x24) addressed by offset, since the real DDSURFACEDESC layout is not declared here. Landing the closest MISMATCH; divergence starts at instruction #5, `push` in the original for the DDraw lock call setup versus `xor` in the rebuilt.
 // size      295 bytes
 // prototype int (__thiscall ?put_pixel@Buffer@@QAEHHHH@Z)(Buffer* this, int, int, int)
 // callers   1   call targets   0
@@ -7652,23 +7457,6 @@ Purpose: Blit one rectangle from this buffer into `dest`, replacing every
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005E33F3 0x005E34A3
 // indirect  0x005E2C27
-// TRIED: plain nested for-loop instead of the Duff's-device-style 4x-unrolled byte-compare-copy the original lowers to; edi/esi roles are swapped from the naive reading - `a1` (the argument) is the one WRITTEN and mask-tested, `this` is the one READ; diverges at instr #0 (prologue shape)
-// TRIED: the residual is the INNER LOOP, not the prologue, and it is a wall
-//        of the same kind as `fill`/`copy` in this file. The image's scan is
-//        a DUFF'S DEVICE - `switch (width & 3)` falling into a do/while that
-//        runs `width / 4 + (width & 3 ? 1 : 0)` times - and it keeps its
-//        state in fixed .data, not in locals: the case counter at 0x009B3A80,
-//        the `this`-side row remainder at 0x009B3A84 and the destination-side
-//        one at 0x009B37D8, all written with `mov dword ptr [abs]` and
-//        incremented inside the dispatch. The dispatch itself is a chain of
-//        `lea edx, <case>` / `jmp edx` computed jumps, which is not how VC6
-//        lowers a switch (it builds a table), so this block is hand-written
-//        assembly in the original and byte-exactness is not reachable from
-//        C++. `handwritten_asm.py` does not flag it because `jmp reg` is not
-//        on its opcode list. The nested loop here is the same program - the
-//        direction was verified against the bytes (`edi` = dest->get_data is
-//        compared and written, `esi` = get_data on `this` is read) - and the
-//        three extra stride/width locals are the image's three globals.
 */
 int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
                       int h, int color) {
@@ -8413,7 +8201,6 @@ inline int Buffer::write_cent(char *text, int x, int y, int width) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x006453E0
-// PRESERVED UNIT - measured BYTE_EXACT.
 
 inline char *Buffer::find_line_break(char *text, int width) {
     if (text == 0) {

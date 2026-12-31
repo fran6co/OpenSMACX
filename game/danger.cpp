@@ -175,10 +175,6 @@ unsigned char __cdecl checksum_file(char *file_path) {
 
 /*
 Purpose: Calculate a basic XOR checksum for the data buffer.
-// The pinned body uses forward LODSB and a 32-bit ECX LOOP counter.
-// Investigated VC6 C++ recipes emit a different loop; matching remains open.
-// Preserve the original traversal/count semantics in ordinary C++, without
-// inline assembly or source changes made solely to imitate instruction length.
 // ORIGINAL: 0x00539090 ?checksum@@YAEPADHE@Z 0x00539090-0x005390B4 BYTE_EXACT
 // size      36 bytes
 // prototype
@@ -186,8 +182,6 @@ Purpose: Calculate a basic XOR checksum for the data buffer.
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     (none)
-// TRIED: byte-exact is unreachable (hand-written `loop`/`lodsb`, above);
-//   ceiling here is semantic equivalence, currently MISMATCH 4/19.
 Return Value: the XOR checksum of the buffer, seeded
 Status: Complete
 */
@@ -202,10 +196,6 @@ unsigned char __cdecl checksum(char *buffer, int buffer_size, unsigned char seed
 
 /*
 Purpose: Calculate a basic XOR checksum for a password string.
-// The pinned body uses forward LODSB and a 32-bit ECX LOOP counter.
-// Investigated VC6 C++ recipes emit a different loop; matching remains open.
-// Preserve the original traversal/count semantics in ordinary C++, without
-// inline assembly or source changes made solely to imitate instruction length.
 // ORIGINAL: 0x005390C0 ?checksum_password@@YAHPAD@Z 0x005390C0-0x00539157 BYTE_EXACT
 // symbol    ?checksum_password@@YAIPBD@Z
 // size      151 bytes
@@ -215,9 +205,6 @@ Purpose: Calculate a basic XOR checksum for a password string.
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x006453E0 0x00645460
 // indirect  0x005390F6
-// TRIED: byte-exact is unreachable (hand-written `loop`/`lodsb` inside
-//   the `checksum` call it makes, above); ceiling here is semantic
-//   equivalence, currently MISMATCH 22/58.
 Return Value: Checksum
 Status: Complete
 */
