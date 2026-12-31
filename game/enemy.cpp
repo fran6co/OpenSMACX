@@ -1,5 +1,4 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
-#define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "win.h"
 
@@ -39,6 +38,7 @@ enum CombatMoveWeight {
 #include "console_commands.h"
 #include "video.h"
 #include "map.h"
+#include "path_inline.h"
 
 static const int SupplyIntactBonus = 8;
 static const int FungusTileBonus = 8;

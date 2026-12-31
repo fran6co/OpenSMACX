@@ -158,10 +158,9 @@ class Dialogs : public ListBox,
 
 };
 
-// WORKAROUND(decl): five units (enemy, icons, netwin, probe, vehdraw) hide the
-// body. In NetWin::pick_map the closing teardown expands it where the image
-// calls it (/Ob2 budget); the other four only change register ties that follow
-// the unit's symbol counter (2026-12-25).
+// WORKAROUND(decl): netwin and probe hide the body. In NetWin::pick_map the
+// closing teardown expands it where the image calls it (/Ob2 budget); probe
+// is 5 rows off without this at the best number of names.
 #ifndef DIALOGS_DTOR_CALLED
 // The image's copy keeps an ebp frame: its emitting unit was /Oy- (the
 // first copy is in apopup.cpp, in the Popup COMDAT group).

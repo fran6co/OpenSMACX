@@ -19,7 +19,6 @@
 // Recovered interface and fixed asset contribution. This inferred source
 // correspondence does not prove a historical translation-unit filename.
 
-#define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 
 #include "sprite.h"
@@ -34,7 +33,7 @@
 #include "pushbutton.h"
 #include "faction.h"
 #include "gamma.h"
-#include "vector.h"
+#include "maininterface.h"
 #include "alpha.h"
 #include "veh.h"
 #include "cursors.h"
@@ -44,7 +43,7 @@
 #include "interface_palette.h"
 #include "basepop.h"
 #include "newtechwin.h"
-#include "maininterface.h"
+#include "vector.h"
 #include "game.h"
 #include "text.h"
 #include <vfw.h>
