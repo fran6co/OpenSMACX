@@ -4724,15 +4724,6 @@ void Console::editor_kill_veh(int veh_id) {
     kill(vehicle);
 }
 
-// WORKAROUND(inline): cursor-coordinate accessors spending /Ob2 budget. With
-// editor_who expanded, eight expansions (any of the first nine argument pairs;
-// position only moves register ties) give the image's 29-state EH map and its
-// out-of-line five-argument start; zero gives 34 states, all 24 give 24. The
-// original spent this budget on something not yet identified. Of the 210
-// four-pair placements, pairs 2-4 and the draw_tile pair come closest to the
-// image's register choices (sites 2-4 still reuse eax where the image does not).
-static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
-static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
 // ORIGINAL: 0x004DED00 ?editor_veh@Console@@QAEXXZ 0x004DED00-0x004DF4E5;0x0065BD30-0x0065BE73 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ded00.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: real RAII locals (Popup for the outer/who dialogs, plus individually-declared Scroll/FlatButton/BasePop/Spot/ Dialogs/Dialog/StringStruct/Sprite/Heap locals for the tile-edit-window cleanup block) so VC6 emits the SEH prologue/epilogue and destructor cascade itself, with item()/veh_avail/veh_init/bit_set/synch_bit/draw_tile argument order verified against raw disasm; compiles, MISMATCH #2 (this function has ~15 embedded local aggregates sharing/reusing stack ranges across mutually exclusive branches - true byte-exactness needs the exact source-level object layout, not attempted further here).
@@ -4803,8 +4794,9 @@ void Console::editor_veh() {
                       ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 6);
             synch_bit(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                       ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 7);
-            ::draw_tile(veh_cursor_x(),
-                        veh_cursor_y(), 1);
+            int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+            int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+            ::draw_tile(x, y, 1);
         }
         const int vehicle = veh_init(selected_prototype, ScenarioVehicleFaction,
                                      ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],

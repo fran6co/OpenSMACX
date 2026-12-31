@@ -229,16 +229,6 @@ void NewTechWin::on_redraw() {
     this->box_sprite(&bottom_rect_, &BoxKinds[0]);
 }
 
-// WORKAROUND(inline): 0x00484783..4847A7 is a non-rotated loop whose head
-// runs the modal pass, hide and redraw before the -1 test, the shape of a
-// break test on an inline helper (VC6 rotates every other loop form).
-static inline int newtechwin_run_modal(NewTechWin *win) {
-    win->set_modal(1, 0, 0);
-    win->hide();
-    do_all_draws();
-    return PendingTechnologyLink;
-}
-
 /*
 Purpose: ?on_button_clicked@NewTechWin@@QAEXH@Z - dispatch to slot 0xe8 of this object's OWN
          vtable with NO arguments: the original pushes nothing between the
@@ -488,7 +478,10 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     }
 
     while (1) {
-        if (newtechwin_run_modal(this) == -1) {
+        set_modal(1, 0, 0);
+        hide();
+        do_all_draws();
+        if (PendingTechnologyLink == -1) {
             break;
         }
         DatalinkMain.parse_id(PendingTechnologyLink, &category_id, &technology_id);
