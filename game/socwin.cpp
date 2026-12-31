@@ -561,17 +561,6 @@ void SocialWin::draw_faction_basal() {
     do_sound();
 }
 
-// Descriptive name. The Mac build tests the sign and negates
-// (cmpwi; blt; neg) inside the upheaval arm; written as an in-place
-// negation in an inline, it gives the image's `neg esi; mov eax, esi`
-// at 0x004B0289, which a bare `-upheaval` or a ternary does not.
-static inline int upheaval_magnitude(int value) {
-    if (value < 0) {
-        value = -value;
-    }
-    return value;
-}
-
 /*
  * Purpose: Repaint the info header above the social panel: the category
  *          title, the energy line (net income and the per-turn breakthrough
@@ -698,7 +687,7 @@ void SocialWin::draw_info() {
         say_colon();
 // RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61397 0x004AFB60
         says("+");
-        say_num(upheaval_magnitude(upheaval));
+        say_num(ABS(upheaval));
         space();
         say_label(351);
         MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);

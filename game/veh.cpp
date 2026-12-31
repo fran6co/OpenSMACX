@@ -2011,25 +2011,12 @@ Status: Complete
 // including 0x439D5A/0x439D9A/0x439E26. Same-TU Veh calls still auto-inline;
 // this placement does not establish the original translation-unit boundaries.
 int __cdecl abil_index(int ability_id) {
-    int check = ability_id;
     int index = 0;
-    while (!(check & 1)) {
-        check >>= 1;
+    while (!(ability_id & 1)) {
         index++;
+        ability_id >>= 1;
     }
     return index;
-}
-
-
-
-// Inline bit scan: its by-value copy frees add_abil's dead ability slot for `bit`.
-static inline int abil_bit(int ability) {
-    int bit = 0;
-    while ((ability & 1) == 0) {
-        bit++;
-        ability >>= 1;
-    }
-    return bit;
 }
 
 /*
@@ -2068,7 +2055,7 @@ void __cdecl add_abil(int *ability_flags, int ability, int faction_id) {
         return;
     }
 
-    const int bit = abil_bit(ability);
+    const int bit = abil_index(ability);
 
     if (has_tech(Ability[bit].preq_tech, faction_id) == 0) {
         return;
@@ -2378,7 +2365,7 @@ void __cdecl consider_designs(int faction_id) {
                 || threats & 1)) {
             add_abil(&ability, ABL_TRANCE, faction_id);
         }
-        if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_TRANCE)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))
             && !is_human(faction_id)
             && (threats
@@ -2407,7 +2394,7 @@ void __cdecl consider_designs(int faction_id) {
         if (Armor[land_armor].defense_rating > 1 || AutoDesignOverride) {
             propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
         }
-        if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_TRANCE)].preq_tech, faction_id)
             && !(ability & ABL_TRANCE) && !is_human(faction_id)
             && ((PlayersData[faction_id].planet_ecology >= 4
                  && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0)
@@ -2415,7 +2402,7 @@ void __cdecl consider_designs(int faction_id) {
             ability = ABL_TRANCE;
             propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_TRANCE, 0);
         }
-        if (has_tech(Ability[abil_bit(ABL_AAA)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_AAA)].preq_tech, faction_id)
             && !is_human(faction_id)
             && (PlayersData[faction_id].enemy_air_attackers || PlayersData[faction_id].enemy_missiles)) {
             ability = ABL_AAA;
@@ -2495,7 +2482,7 @@ void __cdecl consider_designs(int faction_id) {
                     && !is_human(faction_id)))) {
             add_abil(&ability, ABL_TRAINED, faction_id);
         }
-        if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_ANTIGRAV_STRUTS;
         }
@@ -2506,18 +2493,18 @@ void __cdecl consider_designs(int faction_id) {
             if (!has_tech(Rules.tech_two_spec_abilities, faction_id)) {
                 ability = 0;
             }
-            if (has_tech(Ability[abil_bit(ABL_DROP_POD)].preq_tech, faction_id)) {
+            if (has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {
                 propose_proto(faction_id, chassis, weapon, armor,
                               ability | ABL_DROP_POD, reactor, CATEGORY_DROP, 0);
             }
-            if (has_tech(Ability[abil_bit(ABL_AMPHIBIOUS)].preq_tech, faction_id)) {
+            if (has_tech(Ability[abil_index(ABL_AMPHIBIOUS)].preq_tech, faction_id)) {
                 propose_proto(faction_id, chassis, weapon, armor,
                               ability | ABL_AMPHIBIOUS, reactor, CATEGORY_AMPHIBIOUS, 0);
             }
         }
     }
     new_weapon = weapon_budget(faction_id, 99, 0);
-    if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
+    if (has_tech(Ability[abil_index(ABL_ARTILLERY)].preq_tech, faction_id)
         && (chassis = pick_chassis(faction_id, TRIAD_LAND, 1)) >= 0) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
@@ -2552,18 +2539,18 @@ void __cdecl consider_designs(int faction_id) {
                 break;
             }
         }
-        if (!has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
+        if (!has_tech(Ability[abil_index(ABL_ARTILLERY)].preq_tech, faction_id)
             || has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             add_abil(&ability, ABL_BLINK_DISPLACER, faction_id);
             add_abil(&ability, ABL_ANTIGRAV_STRUTS, faction_id);
             add_abil(&ability, ABL_DEEP_RADAR, faction_id);
             proto_cost(chassis, new_weapon, better_armor, ability, reactor);
         }
-        if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)) {
+        if (has_tech(Ability[abil_index(ABL_ARTILLERY)].preq_tech, faction_id)) {
             ability |= ABL_ARTILLERY;
         }
         if (Weapon[new_weapon].offense_rating >= Armor[armor].defense_rating * 3
-            || has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
+            || has_tech(Ability[abil_index(ABL_ARTILLERY)].preq_tech, faction_id)
             || AutoDesignOverride) {
             propose_proto(faction_id, chassis, new_weapon, armor, ability, reactor, CATEGORY_ARTILLERY, 0);
         }
@@ -2622,7 +2609,7 @@ void __cdecl consider_designs(int faction_id) {
                 && !is_human(faction_id))) {
             add_abil(&ability, ABL_TRAINED, faction_id);
         }
-        if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_ANTIGRAV_STRUTS;
         }
@@ -2640,19 +2627,19 @@ void __cdecl consider_designs(int faction_id) {
     if (chassis >= 0) {
         if (Weapon[weapon_budget(faction_id, 2, 0)].offense_rating >= 2
             || AutoDesignOverride
-            || (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
+            || (has_tech(Ability[abil_index(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !is_human(faction_id))) {
             // The empath design's weapon is `weapon` (image home [ebp-0xC], 0x582A38, the
             // weapon group's slot); new_weapon's home is [ebp-0x14] (homes check, bf2 r108).
             weapon = weapon_budget(faction_id, 1, 0);
             armor = armor_budget(faction_id, 1);
-            if (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
+            if (has_tech(Ability[abil_index(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !is_human(faction_id)) {
                 ability |= ABL_EMPATHIC;
                 if (has_tech(Rules.tech_two_spec_abilities, faction_id)) {
-                    if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)) {
+                    if (has_tech(Ability[abil_index(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)) {
                         ability |= ABL_ANTIGRAV_STRUTS;
-                    } else if (has_tech(Ability[abil_bit(ABL_TRAINED)].preq_tech, faction_id)) {
+                    } else if (has_tech(Ability[abil_index(ABL_TRAINED)].preq_tech, faction_id)) {
                         ability |= ABL_TRAINED;
                     }
                 }
@@ -2663,7 +2650,7 @@ void __cdecl consider_designs(int faction_id) {
                         add_abil(&ability, ABL_CLOAKED, faction_id);
                     }
                 }
-                if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)) {
+                if (has_tech(Ability[abil_index(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)) {
                     if (has_tech(Rules.tech_two_spec_abilities, faction_id)) {
                         ability |= ABL_ANTIGRAV_STRUTS;
                     } else {
@@ -2686,16 +2673,16 @@ void __cdecl consider_designs(int faction_id) {
         add_abil(&ability, ABL_DEEP_RADAR, faction_id);
         add_abil(&ability, ABL_AAA, faction_id);
         if (threats & 1
-            && has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
+            && has_tech(Ability[abil_index(ABL_TRANCE)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_TRANCE;
         }
-        if (has_tech(Ability[abil_bit(ABL_AAA)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_AAA)].preq_tech, faction_id)
             && !(ability & ABL_AAA) && bit_count(ability) < 2
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_AAA;
         }
-        if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_DEEP_RADAR)].preq_tech, faction_id)
             && !(ability & ABL_DEEP_RADAR) && bit_count(ability) < 2
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_DEEP_RADAR;
@@ -2751,7 +2738,7 @@ void __cdecl consider_designs(int faction_id) {
             armor = armor_budget(faction_id, 99);
             ability = 0;
             add_abil(&ability, ABL_AAA, faction_id);
-            if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
+            if (has_tech(Ability[abil_index(ABL_DEEP_RADAR)].preq_tech, faction_id)
                 && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
                 ability |= ABL_DEEP_RADAR;
             }
@@ -2779,7 +2766,7 @@ void __cdecl consider_designs(int faction_id) {
         add_abil(&ability, ABL_SUPER_TERRAFORMER, faction_id);
         add_abil(&ability, ABL_FUNGICIDAL, faction_id);
         if (ability == ABL_SUPER_TERRAFORMER
-            && has_tech(Ability[abil_bit(ABL_FUNGICIDAL)].preq_tech, faction_id)
+            && has_tech(Ability[abil_index(ABL_FUNGICIDAL)].preq_tech, faction_id)
             && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             ability |= ABL_FUNGICIDAL;
         }
@@ -2815,18 +2802,18 @@ void __cdecl consider_designs(int faction_id) {
             && !is_human(faction_id)) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
-        if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_DEEP_RADAR)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_DEEP_RADAR;
         }
         propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_AIR_ATTACK, 0);
         weapon = weapon_budget(faction_id, 99, 0);
         ability = ABL_AIR_SUPERIORITY;
-        if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_DEEP_RADAR)].preq_tech, faction_id)
             && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             ability |= ABL_DEEP_RADAR;
         } else if (threats & 1
-                   && has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
+                   && has_tech(Ability[abil_index(ABL_TRANCE)].preq_tech, faction_id)
                    && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             ability |= ABL_TRANCE;
         }
@@ -2855,7 +2842,7 @@ void __cdecl consider_designs(int faction_id) {
             && !is_human(faction_id)) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
-        if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_DEEP_RADAR)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_DEEP_RADAR;
         }
@@ -2886,9 +2873,9 @@ void __cdecl consider_designs(int faction_id) {
         }
     }
     ability = 0;
-    if (reactor <= 1 && !has_tech(Ability[abil_bit(ABL_SUPER_TERRAFORMER)].preq_tech,
+    if (reactor <= 1 && !has_tech(Ability[abil_index(ABL_SUPER_TERRAFORMER)].preq_tech,
                                   faction_id)) {
-        if (has_tech(Ability[abil_bit(ABL_FUNGICIDAL)].preq_tech, faction_id)
+        if (has_tech(Ability[abil_index(ABL_FUNGICIDAL)].preq_tech, faction_id)
             && (chassis = pick_chassis(faction_id, TRIAD_LAND, 1)) >= 0) {
             armor = armor_budget(faction_id, 1);
             ability = ABL_FUNGICIDAL;
@@ -2899,10 +2886,10 @@ void __cdecl consider_designs(int faction_id) {
         chassis = pick_chassis(faction_id, TRIAD_LAND, 2);
         if (chassis >= 0) {
             armor = armor_budget(faction_id, 1);
-            if (has_tech(Ability[abil_bit(ABL_SUPER_TERRAFORMER)].preq_tech, faction_id)) {
+            if (has_tech(Ability[abil_index(ABL_SUPER_TERRAFORMER)].preq_tech, faction_id)) {
                 ability |= ABL_SUPER_TERRAFORMER;
             }
-            if (has_tech(Ability[abil_bit(ABL_FUNGICIDAL)].preq_tech, faction_id)
+            if (has_tech(Ability[abil_index(ABL_FUNGICIDAL)].preq_tech, faction_id)
                 && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
                 ability |= ABL_FUNGICIDAL;
             }
