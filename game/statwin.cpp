@@ -76,7 +76,6 @@ int VehMoraleModifierCount;
 // RECOVERY_OBJECT: v2 0x006874C4 0x006874C8 ?DestinationVehicleId@@3HA 0x004B4BF0
 int DestinationVehicleId = -1;
 
-void __cdecl help_any();
 
 // has_fac_built_call() (real bitmask() call, general.h bitmask_call) is now
 // declared in base.h, which this file already includes - no local

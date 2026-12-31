@@ -57,7 +57,6 @@
 int UnusedInfoValues[16];
 // RECOVERY_OBJECT: v2 0x007AD2A0 0x007AE770 ?ConsoleInfoWin@@3VInfoWin@@A 0x004562C0
 InfoWin ConsoleInfoWin;
-void __cdecl help_any();
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.

@@ -127,6 +127,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // 0x0042BF10 and the fifteen topic drawers draw_entry dispatches to.
   void draw_concept();
   void draw_adv_concept();
+  void show_concept(char *file);
   void draw_unit();
   void draw_chassis();
   void draw_reactor();
@@ -143,7 +144,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // 0x00431DC0 ?on_link_clicked@Datalink@@QAEHHPAD@Z
   int on_link_clicked(int, char *link);
   void on_redraw();
-  void on_button_passover(int, int);
+  void on_button_passover(int button_id, int state);
   // VOID, not int: the catalogue spells ?on_button_clicked@Datalink@@QAEXH@Z
   // (0x00431EC0), and Win's slot-44 virtual - renamed on_button_clicked by
   // the win-cluster the same day - is QAEXH too. The int spelling collided
@@ -157,30 +158,15 @@ class Datalink : public GraphicWin, public SubInterface {
   // The shared labs renderer reads 0x714244..0x714250: the singleton
   // at 0x703EA0 plus this existing rectangle's offset, 0x103A4.
   const RECT &entry_clip_rect() const { return entry_clip_rect_; }
-  // Laboratory-entry rendering borrows these owned fonts at 0x49A313.
-  Font *entry_text_font() { return &auxiliary_font11_; }
-  Font *entry_link_font() { return &auxiliary_font10_; }
   // 0x0042A100 ?on_dialog_back_draw@Datalink@@QAEHPAUGraphicWin@@@Z
   int on_dialog_back_draw(GraphicWin *win);
-  void on_iface_scrolled(int, int);
+  void on_iface_scrolled(int code, int position);
   void on_iface_scrolling(int, int);
-  void on_iface_left_up(int, int);
-  int on_iface_button_pressed(int);
+  void on_iface_left_up(int x, int y);
+  int on_iface_button_pressed(int button_id);
   int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
                                     RECT *);
-
-  // EVERY TOPIC CHANGE ENDS WITH THE SAME CALL, and the image inlines it at
-  // all five sites: the GraphicWin-part virtual at vtable offset 0xF8 of the
-  // entry list's GraphicWin virtual base, which is the repaint. The walk is
-  // spelled by hand because no GraphicWin virtual table this deep is modelled
-  // anywhere in the tree - see the note on vtable_shim.h - and spelling it
-  // here keeps the vbtable-relative addressing the image has: calling Win's
-  // own redraw through the ListBox member makes the compiler read the
-  // GraphicWin displacement out of the list's vbtable at run time, never baked
-  // in. Defined in datalink.cpp, whose /Ob2 re-inlines it at each caller.
-  void repaint_slot();
-
 
  private:
   // SubInterface ends at 0xA1C. Everything between that base and the three
@@ -252,10 +238,13 @@ class Datalink : public GraphicWin, public SubInterface {
   Font auxiliary_font8_;  // 0x10294
   // RECOVERY_MEMBER: v2 Datalink link_font_ Font 0x102BC 0x004308AE
   Font link_font_;  // 0x102BC
+ public:
+  // The labs entry of ReportWin draws with these two (0x0049A313).
   // RECOVERY_MEMBER: v2 Datalink auxiliary_font10_ Font 0x102E4 0x00428FC0
   Font auxiliary_font10_;  // 0x102E4
   // RECOVERY_MEMBER: v2 Datalink auxiliary_font11_ Font 0x1030C 0x00428FC0
   Font auxiliary_font11_;  // 0x1030C
+ private:
   RECT panel_rect_;  // 0x10334
   unsigned char field_10344_[0x10];  // 0x10344
   RECT illustration_rect_;  // 0x10354
@@ -349,7 +338,10 @@ void __cdecl help_faction(int id);
 static const int DatalinkVehicleCategory = 3;
 void __cdecl help_veh(int id);
 
+void __cdecl help_any();
 void __cdecl help_topic(unsigned int topic, int index);
+void __cdecl help_info_pop(char *text);
+int __cdecl popup_faction_datalinks(int faction_id);
 
 class Popup;
 // Original 0x0044C7F0: collect the ordinary help-text callback into a Popup.

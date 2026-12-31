@@ -255,13 +255,6 @@ char DatalinkTerraformSecondSeparator[] = "|";
 // `mov eax, ds:0x9b90f8; mov ecx, [eax + <slot>]` - slot / 4 is the index.
 #define CATEGORY_LABEL(slot) label_text((slot))
 
-// See datalink.h. Defined out of line only so VCall's declaration, which
-// basewin.cpp also carries locally, is not dragged into every TU that includes
-// this header; /Ob2 re-inlines the body at each of the five callers below.
-inline void Datalink::repaint_slot() {
-    listBox_.redraw();
-}
-
 
 // Original interface table 0x0066AF30 slot 1 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@Datalink@@UAEXHH@Z 0x00432060
@@ -789,7 +782,6 @@ Purpose: Show one topic outright - the forward direction of UNK5.
          next lands after it, then runs the same chain set_cat /
          set_selected_id / slot 62 that every other entry point here runs.
 // ORIGINAL: 0x0042A260 ?UNK3@Datalink@@QAEXIH@Z 0x0042A260-0x0042A2BF FILE BYTE_EXACT
-// TRIED: inlining repaint_slot in the header - basewin.cpp carries its own local `class VCall`, which then collides with vtable_shim.h's, so the definition lives in this TU and /Ob2 re-inlines it. MISMATCH 6/31 - the image is 31 instructions where ours is 25: its `push edi` sits before the `push 0` argument of set_cat, ours after, so the argument is evaluated before the callee-saved saves here and after them there.
 //            The image's catalogue name is ours to spell from behaviour:
 //            the catalogue calls this ?UNK3@Datalink@@QAEXIH@Z.
 // symbol    ?show_topic@Datalink@@QAEXIH@Z
@@ -1674,12 +1666,12 @@ void Datalink::set_cat_terraform() {
 }
 
 // ORIGINAL: 0x0042BCC0 ?set_index@Datalink@@QAEXHH@Z 0x0042BCC0-0x0042BD14 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x0042BCC0-0x0042BD14 stores the first argument at Datalink+0x29E0, combines it with category at +0x29DC for ListBox::set_selected_id, then dispatches GraphicWin redraw through the embedded list", "source:src/datalink.h maps history_[0], category_ and listBox_ at those offsets", "source:src/datalink.cpp repaint_slot names the embedded ListBox redraw operation"], "reason": "Select a Datalink entry through its typed history/category/ListBox state and the already named repaint operation, replacing seed receiver arithmetic and an opaque slot shim."}
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x0042BCC0-0x0042BD14 stores the first argument at Datalink+0x29E0, combines it with category at +0x29DC for ListBox::set_selected_id, then dispatches GraphicWin redraw through the embedded list", "source:src/datalink.h maps history_[0], category_ and listBox_ at those offsets"], "reason": "Select a Datalink entry through its typed history/category/ListBox state and its redraw, replacing seed receiver arithmetic and an opaque slot shim."}
 void Datalink::set_index(int index, int) {
     const int category = category_;
     history_[0] = index;
     listBox_.set_selected_id(category * 10000 + index);
-    repaint_slot();
+    listBox_.redraw();
 }
 
 
@@ -1924,18 +1916,13 @@ void Datalink::draw_entry() {
     MainInterfaceGlobal.soft_update(&interface_update_rect_);
 }
 
-// stand-in: the topic helper below spends the concept draws' /Ob2
-// budget so their Popup teardowns call ~FlatButton out of line, as the
-// image's EH tables show; the pointer argument keeps the late history_ load.
-// The title text is written in place (Mac draw_concept: seek_id, then the
-// head-tested current_entry()->text), so current_text expands whole.
-static inline void dl_topic_id(char *prefix, int *n) {
-    clear();
-    says(prefix);
-    char number[80];
-    int value = *n;
-    itoa(value, number, 10);
-    says(number);
+// Provisional name. Both concept pages end with it: a call written out in each of them leaves
+// too much /Ob2 budget for the teardown of their Popup.
+inline void Datalink::show_concept(char *file) {
+    concept_box_.clear();
+    concept_box_.strings().load(file, StringTemp, 1, 0);
+    concept_box_.add_fixup();
+    concept_box_.show(0);
 }
 
 // ORIGINAL: 0x0042C2E0 ?draw_concept@Datalink@@QAEXXZ 0x0042C2E0-0x0042C64D;0x0065358E-0x00653650 BYTE_EXACT
@@ -1950,11 +1937,10 @@ void Datalink::draw_concept() {
     says(listBox_.item_list_.current_text());
     CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
-    dl_topic_id("CONCEPT", &history_[0]);
-    concept_box_.clear();
-    concept_box_.strings().load("CONCEPTSX", StringTemp, 1, 0);
-    concept_box_.add_fixup();
-    concept_box_.show(0);
+    clear();
+    says("CONCEPT");
+    say_num(history_[0]);
+    show_concept("CONCEPTSX");
     soft_update(&description_rect_);
 }
 
@@ -1970,11 +1956,10 @@ void Datalink::draw_adv_concept() {
     says(listBox_.item_list_.current_text());
     CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
-    dl_topic_id("ADVCONCEPT", &history_[0]);
-    concept_box_.clear();
-    concept_box_.strings().load("CONCEPTSX", StringTemp, 1, 0);
-    concept_box_.add_fixup();
-    concept_box_.show(0);
+    clear();
+    says("ADVCONCEPT");
+    say_num(history_[0]);
+    show_concept("CONCEPTSX");
     soft_update(&description_rect_);
 }
 

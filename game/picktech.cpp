@@ -34,7 +34,6 @@
 #include "win_pointer.h"
 #include <vfw.h>
 
-void __cdecl help_any();
 int __cdecl tut_check2(int);
 extern char *TutorialPopupCaption;
 extern Sprite WorldTechnologySymbols[MaxTechnologyNum];

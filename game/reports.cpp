@@ -2026,8 +2026,8 @@ void ReportWin::draw_labs() {
                 host->set_text_color2(0xE1, -1, 1, 1);
             } else {
                 host->set_wrap_width(10);
-                host->set_font(DatalinkMain.entry_text_font(), 0, 0,
-                                       DatalinkMain.entry_link_font());
+                host->set_font(&DatalinkMain.auxiliary_font11_, 0, 0,
+                               &DatalinkMain.auxiliary_font10_);
                 host->set_text_color(0x99, -1, 1, 1);
                 host->set_text_color_hyper(0x96, -1, 1, 1);
             }
