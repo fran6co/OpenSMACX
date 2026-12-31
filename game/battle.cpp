@@ -203,10 +203,8 @@ unsigned int __cdecl planet_buster(int veh_id) {
 // TRIED: structural transcription (two proximity scan loops with early-exit gotos, extern lever on the three lea-taken-as-pointer table bases 0097d053/00946d34/00946d54) compiles and matches to instr #6 (prologue: original zeroes edi with `xor`, rebuilt uses `mov`).
 int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
     int adjacent_flechette = 0;
-    // WORKAROUND(type): the image indexes satellites_ through a dword-scaled
-    // variable subscript ([4*idx+0x96D1F4], idx = faction*0x833), which only a
-    // non-constant index reproduces; a literal [3] folds into the row offset.
-    int sat = 3;
+    // A variable: the image computes the subscript of satellites_ at run time.
+    int facility_id = FAC_ORBITAL_DEFENSE_POD;
     for (int i = 0; i < 25; ++i) {
         if (!adjacent_flechette) {
             const int x = wrap_map_x(RadiusOffsetX[i] + xDest);
@@ -220,11 +218,11 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             }
         }
     }
-    if (!PlayersData[def_factionID].satellites_[sat] && !adjacent_flechette) {
+    if (!PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart] && !adjacent_flechette) {
         return 0;
     }
     int bonus_hit = 0;
-    const int bonus_rounds = (PlayersData[def_factionID].satellites_[sat]
+    const int bonus_rounds = (PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]
         - PlayersData[def_factionID].sat_odp_deployed);
     for (int round = 0; round < bonus_rounds; ++round) {
         ++PlayersData[def_factionID].sat_odp_deployed;
@@ -233,7 +231,7 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             break;
         }
     }
-    const int shots_left = range((PlayersData[def_factionID].satellites_[sat]
+    const int shots_left = range((PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]
         - PlayersData[def_factionID].sat_odp_deployed), 0, 9999);
     // Flag form (hit/sacrifice), as the Mac build (shoot__Fiiii) writes it; the image
     // matches it with no goto or layout stand-in.
@@ -267,7 +265,7 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             return 1;
         }
     }
-    if (!bonus_hit && PlayersData[def_factionID].satellites_[sat]) {
+    if (!bonus_hit && PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]) {
         if (IsMultiplayerNet || !is_human(def_factionID)
             || def_factionID != ConsoleGlobal.faction_id_) {
             sacrifice = 1;
@@ -279,7 +277,7 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
                 popp("THEYMUSTSAC", "space_sm.pcx", 0);
             }
         } else {
-            parse_num(0, PlayersData[def_factionID].satellites_[sat]);
+            parse_num(0, PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]);
             const int near_base = base_find(xDest, yDest);
             parse_says(0, Bases[near_base].name_string, -1, -1);
             parse_says(1, get_adjective(atk_factionID), -1, -1);
@@ -299,10 +297,10 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
         }
     }
     if (sacrifice) {
-        --PlayersData[def_factionID].satellites_[sat];
-        if ((PlayersData[def_factionID].satellites_[sat]
+        --PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart];
+        if ((PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]
                 - PlayersData[def_factionID].sat_odp_deployed) < 0) {
-            PlayersData[def_factionID].sat_odp_deployed = PlayersData[def_factionID].satellites_[sat];
+            PlayersData[def_factionID].sat_odp_deployed = PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart];
         }
     }
     if (!bonus_hit) {
@@ -314,7 +312,7 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             base_id = base_find(xDest, yDest);
         }
         parse_says(0, Bases[base_id].name_string, -1, -1);
-        parse_num(0, PlayersData[def_factionID].satellites_[sat]);
+        parse_num(0, PlayersData[def_factionID].satellites_[facility_id - FacilityRepStart]);
         parse_num(1, shots_left);
         if (def_factionID == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(atk_factionID), -1, -1);
