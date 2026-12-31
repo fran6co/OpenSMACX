@@ -1029,14 +1029,10 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl stack_put(int veh_id, int x, int y) {
-    int top_veh_id = veh_top(veh_id);
-    int veh_id_loop;
-    if (top_veh_id >= 0) {
-        do {
-            veh_id_loop = Vehs[top_veh_id].next_veh_id_stack;
-            veh_put(top_veh_id, x, y);
-            top_veh_id = veh_id_loop;
-        } while (veh_id_loop >= 0);
+    int next;
+    for (int v = veh_top(veh_id); v >= 0; v = next) {
+        next = Vehs[v].next_veh_id_stack;
+        veh_put(v, x, y);
     }
 }
 
@@ -1048,7 +1044,7 @@ Purpose: Sort a stack of units with the transports moved to the top.
 // LEVER: moved beside stack_put (same TU: veh_top inlines). The first veh_top()
 //   call inlines; the final walk is written out like stack_sort_2's because the
 //   image keeps the dead `id < 0 ? id : next` test that a stack_put() call
-//   lacks, and its climb tests the sign before copying (veh_top copies first).
+//   lacks.
 // size      301 bytes
 // prototype void (__cdecl ?stack_sort@@YAXH@Z)(int vehID)
 // callers   2   call targets   4
@@ -1062,36 +1058,21 @@ void __cdecl stack_sort(int veh_id) {
     int veh_id_put = -1;
     int x = Vehs[veh_id].x;
     int y = Vehs[veh_id].y;
-    int next_veh_id = veh_top(veh_id);
-    int veh_id_loop;
-    if (next_veh_id >= 0) {
-        do {
-            // The image keeps this dead sign test inside the walk.
-            veh_id_loop = next_veh_id < 0 ? next_veh_id : Vehs[next_veh_id].next_veh_id_stack;
-            if (veh_cargo(next_veh_id) || has_abil(Vehs[next_veh_id].proto_id, ABL_CARRIER)) {
-                veh_id_put = next_veh_id;
-                veh_put(next_veh_id, -3, -3);
-            }
-            next_veh_id = veh_id_loop;
-        } while (veh_id_loop >= 0);
-        // veh_top()'s climb written out sign-test first; a veh_top() call
-        // schedules the `top = veh_id_put` copy ahead of the test.
-        int top_veh_id;
-        if (veh_id_put < 0) {
-            top_veh_id = -1;
-        } else {
-            top_veh_id = veh_id_put;
-            for (short j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
-                top_veh_id = j;
-            }
+    int v;
+    int next;
+    // The test for v < 0 cannot fail here, but the image keeps it. The Mac build
+    // has it too, as the expansion of veh_down.
+    for (v = veh_top(veh_id); v >= 0; v = next) {
+        next = v < 0 ? v : Vehs[v].next_veh_id_stack;
+        if (veh_cargo(v) || has_abil(Vehs[v].proto_id, ABL_CARRIER)) {
+            veh_id_put = v;
+            veh_put(v, -3, -3);
         }
-        if (top_veh_id >= 0) {
-            int veh_id_loop2;
-            do {
-                veh_id_loop2 = top_veh_id < 0 ? top_veh_id : Vehs[top_veh_id].next_veh_id_stack;
-                veh_put(top_veh_id, x, y);
-                top_veh_id = veh_id_loop2;
-            } while (veh_id_loop2 >= 0);
+    }
+    if (veh_id_put >= 0) {
+        for (v = veh_top(veh_id_put); v >= 0; v = next) {
+            next = v < 0 ? v : Vehs[v].next_veh_id_stack;
+            veh_put(v, x, y);
         }
     }
 }
@@ -1118,50 +1099,29 @@ void __cdecl stack_sort_2(int veh_id) {
     int veh_id_put = -1;
     int x = Vehs[veh_id].x;
     int y = Vehs[veh_id].y;
-    int next_veh_id = veh_top(veh_id);
-    int veh_id_loop;
-    if (next_veh_id >= 0) {
-        do {
-            // The image re-guards `next_veh_id < 0` here even though it is provably
-            // true from the loop's own entry/continuation test; reproduced as the
-            // same ternary the compiler folded into this exact branch shape.
-            veh_id_loop = (next_veh_id < 0) ? next_veh_id : Vehs[next_veh_id].next_veh_id_stack;
-            if (VehPrototypes[Vehs[next_veh_id].proto_id].plan == PLAN_COLONIZATION) { // Colony Pod
-                veh_id_put = next_veh_id;
-                veh_put(next_veh_id, -3, -3);
-            }
-            next_veh_id = veh_id_loop;
-        } while (veh_id_loop >= 0);
-    }
-    next_veh_id = veh_at(x, y);
-    if (next_veh_id >= 0) {
-        do {
-            veh_id_loop = (next_veh_id < 0) ? next_veh_id : Vehs[next_veh_id].next_veh_id_stack;
-            if (VehPrototypes[Vehs[next_veh_id].proto_id].plan <= PLAN_COMBAT) {
-                veh_id_put = next_veh_id;
-                veh_put(next_veh_id, -3, -3);
-            }
-            next_veh_id = veh_id_loop;
-        } while (veh_id_loop >= 0);
-    }
-    // veh_top()'s climb written out sign-test first; a veh_top() call
-    // schedules the `top = veh_id_put` copy ahead of the test.
-    int top_veh_id;
-    if (veh_id_put < 0) {
-        top_veh_id = -1;
-    } else {
-        top_veh_id = veh_id_put;
-        for (short j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
-            top_veh_id = j;
+    int v;
+    int next;
+    // The test for v < 0 cannot fail here, but the image keeps it. The Mac build
+    // has it too, as the expansion of veh_down.
+    for (v = veh_top(veh_id); v >= 0; v = next) {
+        next = v < 0 ? v : Vehs[v].next_veh_id_stack;
+        if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_COLONIZATION) {
+            veh_id_put = v;
+            veh_put(v, -3, -3);
         }
     }
-    if (top_veh_id >= 0) {
-        int veh_id_loop2;
-        do {
-            veh_id_loop2 = (top_veh_id < 0) ? top_veh_id : Vehs[top_veh_id].next_veh_id_stack;
-            veh_put(top_veh_id, x, y);
-            top_veh_id = veh_id_loop2;
-        } while (veh_id_loop2 >= 0);
+    for (v = veh_at(x, y); v >= 0; v = next) {
+        next = v < 0 ? v : Vehs[v].next_veh_id_stack;
+        if (VehPrototypes[Vehs[v].proto_id].plan <= PLAN_COMBAT) {
+            veh_id_put = v;
+            veh_put(v, -3, -3);
+        }
+    }
+    if (veh_id_put >= 0) {
+        for (v = veh_top(veh_id_put); v >= 0; v = next) {
+            next = v < 0 ? v : Vehs[v].next_veh_id_stack;
+            veh_put(v, x, y);
+        }
     }
 }
 
