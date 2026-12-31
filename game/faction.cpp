@@ -17,7 +17,7 @@
  */
 #include "stdafx.h"
 #include "popup.h"
-#include "text.h"
+#include "diplopop.h"
 #include "technology.h"
 #include "council.h"
 #include "worldwin.h"
@@ -45,7 +45,7 @@
 #include "random.h"
 #include "datalink.h"
 #include "xpops.h"
-#include "diplopop.h"
+#include "text.h"
 #include "infowin.h"
 #include "time.h"
 #include "log.h"  // log_say, which the net_* writers announce each move with
@@ -333,8 +333,6 @@ Return Value: Is faction a Progenitor? true/false
 Status: Complete
 */
 // BODY IN faction.h: six bodies call it where the image calls nothing.
-
-static void say_faction_noun(int, const int &);
 
 /*
 Purpose: Check whether the primary faction has at least one of the specified treaties (bitfield)
@@ -2337,22 +2335,20 @@ void __cdecl pact_ends(int faction_id, int partner_id) {
     if (faction_id == ConsoleGlobal.faction_id_ || partner_id == ConsoleGlobal.faction_id_) {
         int use_withdraw;
         if (faction_id == ConsoleGlobal.faction_id_) {
-            say_faction_noun(0, partner_id);
+            parse_says(0, get_noun(partner_id), -1, -1);
             parse_says(1, get_adjective(partner_id), -1, -1);
             use_withdraw = withdraw[0];
             parse_num(0, use_withdraw);
         } else {
-            say_faction_noun(0, faction_id);
+            parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_adjective(faction_id), -1, -1);
             use_withdraw = withdraw[1];
             parse_num(0, use_withdraw);
         }
         parse_says(2, get_pact_hood(faction_id, partner_id), -1, -1);
-        popup.start(PopupStartCaption, "ENDPACT1", -1, NULL,
-                    (IsMultiplayerNet ? 0 : 0x100000));
+        popup.start("ENDPACT1", IsMultiplayerNet ? 0 : 0x100000);
         if (use_withdraw) {
-            int flags = (IsMultiplayerNet ? 0 : 0x100000) | 0x80;
-            popup.start(PopupStartCaption, "ENDPACT2", -1, NULL, flags, NULL);
+            popup.start("ENDPACT2", (IsMultiplayerNet ? 0 : 0x100000) | 0x80);
         }
         popup.exec();
     } else if (spying(faction_id) || spying(partner_id)
@@ -2360,8 +2356,8 @@ void __cdecl pact_ends(int faction_id, int partner_id) {
             || has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)
             || has_treaty(ConsoleGlobal.faction_id_, partner_id, DTREATY_PACT)) {
         // Neither side is the local player: announce only to an observer.
-        say_faction_noun(0, faction_id);
-        say_faction_noun(1, partner_id);
+        parse_says(0, get_noun(faction_id), -1, -1);
+        parse_says(1, get_noun(partner_id), -1, -1);
         parse_says(2, get_pact_hood(faction_id, partner_id), -1, -1);
         X_pop("ENDPACT3", 0);
     }
@@ -2486,29 +2482,6 @@ void __cdecl pledge_truce(int faction_id, int faction_id_with,
     }
 }
 
-// stand-in: the noun-form setup plus parse_says pair recurs across many TUs
-// and was likely a shared inline; as a TU helper its /Ob2 cost spends the
-// budget the image spends before introduce's, pact_ends' and
-// call_off_vendetta's Popup teardowns. Defined ahead of introduce, its first
-// user. WORKAROUND(inline): the const reference parameter is a cost stand-in
-// (with an int parameter introduce misses the image's teardown, 119 rows).
-static void say_faction_noun(int slot, const int &faction) {
-    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    parse_says(slot, Players[faction].noun_faction, -1, -1);
-}
-
-// WORKAROUND(decl): introduce's two "leader title, leader name" parse pairs as
-// one helper (no out-of-line copy in the image; name and home unknown). With
-// it and say_faction_noun, /Ob2 calls ~Dialogs out of line at introduce's
-// closing teardown as the image does (0x0053DAEB), which eight dead budget
-// probes stood in for. Its faction parameter is a plain int (measured
-// 2026-11-20: the former const-reference stand-in is dead here; say_faction_noun
-// still needs its own).
-static void say_leader(int title_slot, int name_slot, int faction) {
-    parse_says(title_slot, get_title(faction), -1, -1);
-    parse_says(name_slot, get_name(faction), -1, -1);
-}
-
 // RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62944 0x0053D360
 // RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG62959 0x0053D360
 // ORIGINAL: 0x0053D360 ?introduce@@YAXHH@Z 0x0053D360-0x0053DCB9;0x0065E53A-0x0065E622 FILE BYTE_EXACT
@@ -2520,9 +2493,11 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     DiplomacyActive = 1;
     diplomacy_caption(faction_id, other_faction_id);
 
-    say_leader(0, 1, faction_id);
-    say_leader(2, 3, other_faction_id);
-    say_faction_noun(4, other_faction_id);
+    parse_says(0, get_title(faction_id), -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
+    parse_says(2, get_title(other_faction_id), -1, -1);
+    parse_says(3, get_name(other_faction_id), -1, -1);
+    parse_says(4, get_noun(other_faction_id), -1, -1);
     parse_says(8, get_adjective(other_faction_id), -1, -1);
     parse_says(9, get_adjective_leader(faction_id), -1, -1);
 
@@ -2538,7 +2513,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         parse_says(6, get_phrase(other_faction_id, 1), -1, -1);
         switch (choice) {
         case 2:
-            say_faction_noun(5, faction_id);
+            parse_says(5, get_noun(faction_id), -1, -1);
             break;
         case 3: {
             char description[80];
@@ -2784,7 +2759,8 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
 
         parse_says(0, get_pact(faction_id), -1, -1);
 
-        say_leader(1, 2, faction_id);
+        parse_says(1, get_title(faction_id), -1, -1);
+        parse_says(2, get_name(faction_id), -1, -1);
 
         X_pops("BROKEPACT", 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -3364,7 +3340,8 @@ int __cdecl energy_trade(int faction, int other) {
         if (!offer_technology) {
             goto reject_energy;
         }
-        say_leader(0, 1, faction);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
         if (DiploTradeWantTech1 < 0 || !strcmp(Players[other].filename, "BELIEVE")) {
             X_pops("REJSELLNONE", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 0;
@@ -3481,7 +3458,8 @@ reject_energy:
         parse_num(0, principal);
         parse_num(1, periods);
         parse_num(2, payment);
-        say_leader(0, 1, faction);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
         clear();
         says(loan_key);
         say_num((periods != 1) + 1);
@@ -4193,7 +4171,8 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         && !DiploCanBetray;
     diplomacy_caption(myFac, otherFac);
     parse_says(0, get_pact(myFac), -1, -1);
-    say_leader(1, 2, myFac);
+    parse_says(1, get_title(myFac), -1, -1);
+    parse_says(2, get_name(myFac), -1, -1);
     if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
         if (DiploCanSurrender) {
             net_set_treaty(otherFac, myFac, 0x2000000, 1, 0);
@@ -5002,7 +4981,7 @@ void __cdecl make_gift(int giver, int receiver) {
     if (mode == 4 || mode == 7) {
         tech_analysis(giver, receiver);
         if (DiploTradeWantTech1 < 0) {
-            say_faction_noun(1, receiver);
+            parse_says(1, get_noun(receiver), -1, -1);
             X_pops("REJTECHNOTHING", 0x100000,
                          FactionDiplomacyPortraits[receiver], pop_wait);
             return;
@@ -5152,7 +5131,8 @@ void __cdecl make_gift(int giver, int receiver) {
         }
 
         diplomacy_caption(giver, receiver);
-        say_leader(0, 1, giver);
+        parse_says(0, get_title(giver), -1, -1);
+        parse_says(1, get_name(giver), -1, -1);
         X_pops(StringTemp, 0x100000,
                      FactionDiplomacyPortraits[receiver], pop_wait);
         PlayersData[receiver].diplo_patience[giver] += -2 - favored;
@@ -5374,7 +5354,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             return 2;
         }
         diplomacy_caption(faction_id, against_id);
-        say_leader(0, 1, faction_id);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         clear();
         says("NEVER");
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
@@ -5387,8 +5368,10 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 2;
             }
-            say_leader(0, 1, faction_id);
-            say_leader(2, 3, withdrawal_target);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
+            parse_says(2, get_title(withdrawal_target), -1, -1);
+            parse_says(3, get_name(withdrawal_target), -1, -1);
             X_pops("RUNNINGDOG", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
             DiploCanBetray = 0;
             PlayersData[faction_id].diplo_spoke[against_id] = GameDataStateStorage.fields_.turn_current_num_;
@@ -5403,7 +5386,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 1;
             }
-            say_leader(0, 1, faction_id);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
             X_pops("NOWAYJOSE", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
             return 1;
         }
@@ -5463,7 +5447,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         net_treaty_on(other_faction_id, faction_id, 0x10, 1);
         diplomacy_caption(faction_id, other_faction_id);
-        say_leader(0, 1, faction_id);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         clear();
         says("PROVOKED");
@@ -5557,7 +5542,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         }
     }
     if (demand && DiploCurrentProposal == 6) {
-        say_leader(0, 1, faction_id);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_num(0, demand);
         X_pops("EXTORTENERGY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         net_energy(faction_id, demand, other_faction_id, -demand, 1);
@@ -5593,7 +5579,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                     && (PlayersData[faction_id].region_total_bases[region]
                             < PlayersData[other_faction_id].region_total_bases[region]
                         || PlayersData[other_faction_id].region_total_bases[region] > base_count / 2))) {
-                say_leader(0, 1, faction_id);
+                parse_says(0, get_title(faction_id), -1, -1);
+                parse_says(1, get_name(faction_id), -1, -1);
                 X_pops("BASENOCEDE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 return;
             }
@@ -5626,7 +5613,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                 || PlayersData[faction_id].tech_ranking > PlayersData[other_faction_id].tech_ranking)
             && !has_treaty(other_faction_id, faction_id, 0x2000000)
             && PlayersData[faction_id].ranking >= 5) {
-            say_leader(0, 1, faction_id);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
             parse_says(2, get_pact(faction_id), -1, -1);
             X_pops("ENDPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             diplo_lock(0);
@@ -5650,12 +5638,14 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         says("PROVOKED");
         int pick = random(0, 2);
         say_num(pick);
-        say_leader(0, 1, faction_id);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
-    say_leader(0, 1, faction_id);
+    parse_says(0, get_title(faction_id), -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
     X_pops("IGNORE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
 }
 
@@ -6016,7 +6006,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
     parse_set(Players[chosen].is_leader_female, 0);
     parse_says(1, Players[chosen].name_leader, -1, -1);
     parse_says(2, get_adjective_insult_faction(chosen), -1, -1);
-    say_faction_noun(3, chosen);
+    parse_says(3, get_noun(chosen), -1, -1);
 
     if (has_treaty(faction_id_with, chosen, 0x20) != 0 ||
         (PlayersData[chosen].major_atrocities != 0 &&
@@ -6584,7 +6574,8 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     && i != faction_id && i != faction_id_with
                     && ((PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)
                         || GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i))) {
-                    say_leader(0, 1, i);
+                    parse_says(0, get_title(i), -1, -1);
+                    parse_says(1, get_name(i), -1, -1);
                     parse_says(2, get_noun(i), -1, -1);
                     say_text_line();
                     popup.item(StringTemp, i);
@@ -6615,7 +6606,8 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
                     && i != faction_id && i != faction_id_with
                     && !(PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)) {
-                    say_leader(0, 1, i);
+                    parse_says(0, get_title(i), -1, -1);
+                    parse_says(1, get_name(i), -1, -1);
                     parse_says(2, get_noun(i), -1, -1);
                     say_text_line();
                     popup.item(StringTemp, i);
@@ -6675,7 +6667,8 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         DiplomacyProposalMode = DIPLO_OFFER_GOODWILL;
         return DiploCurrentProposal;
     }
-    say_leader(0, 1, faction_id_with);
+    parse_says(0, get_title(faction_id_with), -1, -1);
+    parse_says(1, get_name(faction_id_with), -1, -1);
     parse_says(2, get_pact_hood(faction_id, faction_id_with), -1, -1);
     diplomacy_caption(faction_id, faction_id_with);
     clear();
@@ -6853,7 +6846,8 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
     if (DiploCurrentProposal == 11) {
         // Return the outstanding loan. Native builds the speaker text from
         // the actor's title/name before touching balances.
-        say_leader(0, 1, faction_id);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
 
         const int amount = PlayersData[faction_id].loan_balance[other_faction_id];
         net_energy(faction_id, -amount, other_faction_id, amount, 1);
@@ -9740,7 +9734,8 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     PopupDialogFactionID = contact_flags;
     if ((contact_flags & DTREATY_VENDETTA) != 0) {
         contact_flags &= ~DTREATY_VENDETTA;
-        say_leader(0, 1, contact_flags);
+        parse_says(0, get_title(contact_flags), -1, -1);
+        parse_says(1, get_name(contact_flags), -1, -1);
         parse_says(2, get_noun(contact_flags), -1, -1);
         if (is_alive(contact_flags) == 0) {
             veh_battle_msg("ERADICATED", NULL);
@@ -9797,7 +9792,8 @@ void __cdecl commlink_attempt(int target_faction) {
         return;
     }
     if (Players[local_faction].rule_flags & RFLAG_ALIEN && Players[target_faction].rule_flags & RFLAG_ALIEN) {
-        say_leader(1, 3, local_faction);
+        parse_says(1, get_title(local_faction), -1, -1);
+        parse_says(3, get_name(local_faction), -1, -1);
         X_pops("ALIENHATRED2", 0x100000, FactionDiplomacyPortraits[target_faction], pop_wait);
         return;
     }
@@ -9818,14 +9814,16 @@ void __cdecl commlink_attempt(int target_faction) {
             CommlinkPending = 1;
             DiplomacyWindow.faction_id_with_ = target_faction;
             message_data(0x1501, target_faction, local_faction, target_faction, 0, 0);
-            say_leader(0, 1, target_faction);
+            parse_says(0, get_title(target_faction), -1, -1);
+            parse_says(1, get_name(target_faction), -1, -1);
             parse_num(0, target_faction);
             veh_battle_msg("DIPLOCOMM", NULL);
             return;
         }
         log_say("Commlink open channel", local_faction, target_faction, 0);
         if (NetDaemonNet.open_channel(local_faction, target_faction)) {
-            say_leader(0, 1, target_faction);
+            parse_says(0, get_title(target_faction), -1, -1);
+            parse_says(1, get_name(target_faction), -1, -1);
             veh_battle_msg("NOCHANNEL", NULL);
             return;
         }
