@@ -3474,8 +3474,7 @@ reject_energy:
     return 0;
 }
 
-// Inferred: tech_trade repeats these statements; as inlines they give its inline budget in the image. add_label only
-// forwards a call, so it is the least certain. The names are ours.
+// Inferred: tech_trade repeats these statements; as an inline it gives the image's inline budget. The name is ours.
 static inline void parse_tech(int slot, int tech) {
     say_tech(StringTemp, tech, 1);
     parse_says(slot, StringTemp, -1, -1);
@@ -3490,10 +3489,6 @@ static inline int known_bases(int owner, int faction) {
         }
     }
     return count;
-}
-
-static inline void add_label(LPCSTR label) {
-    strcat(StringTemp, label);
 }
 
 // ORIGINAL: 0x00541100 ?tech_trade@@YAHHHHHH@Z 0x00541100-0x00543A20;0x0065EB33-0x0065F1B4 BYTE_EXACT
@@ -3543,7 +3538,7 @@ again:
         parse_says(3, get_adjective_insult_faction(actor), -1, -1);
         parse_says(4, get_phrase(actor, 3), -1, -1);
         clear();
-        add_label("REJTECHHATE");
+        says("REJTECHHATE");
         say_num(context == 13 ? 0 : random(0, 3));
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
         return 0;
@@ -3583,7 +3578,7 @@ again:
                 parse_says(1, get_name(actor), -1, -1);
                 parse_says(2, get_phrase(actor, 3), -1, -1);
                 clear();
-                add_label("REJTECHFEAR");
+                says("REJTECHFEAR");
                 say_num(context == 13 ? 0 : random(0, 2));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3611,7 +3606,7 @@ again:
                 parse_says(1, get_name(actor), -1, -1);
                 parse_says(2, get_phrase(actor, 3), -1, -1);
                 clear();
-                add_label("REJTECHFEAR");   // distinct literal (no pooling)
+                says("REJTECHFEAR");   // distinct literal (no pooling)
                 say_num(context == 13 ? 0 : random(0, 2));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3649,7 +3644,7 @@ again:
                 }
                 parse_says(0, get_adjective_insult_faction(actor), -1, -1);
                 clear();
-                add_label("REJTECHADVANCED");
+                says("REJTECHADVANCED");
                 say_num(missing != 0 ? 2 : random(0, 3));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3667,7 +3662,7 @@ again:
             parse_says(1, get_title(actor), -1, -1);
             parse_says(2, get_name(actor), -1, -1);
             clear();
-            add_label("REJTECHPROJ");
+            says("REJTECHPROJ");
             say_num(DiploTradeOfferProject1 >= 0 ? random(0, 3) : 2);
             X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
             return 0;
@@ -3823,9 +3818,9 @@ again:
                 }
                 clear();
                 if (context == 13) {
-                    add_label("REJCOMMLINK");
+                    says("REJCOMMLINK");
                 } else {
-                    add_label("REJTECHLATER");
+                    says("REJTECHLATER");
                     int reply = random(0, 3);
                     // actor-major: PlayersData[actor].diplo_treaties[partner]
                     if (has_treaty(actor, partner, DTREATY_PACT | DTREATY_TREATY)) {

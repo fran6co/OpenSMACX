@@ -55,12 +55,12 @@
 #include "spritebox.h"
 #include "video.h"
 #include "menu.h"
-#include "tutwin.h"
+#include "faction.h"
 #include "time.h"
 #include "texture.h"
 #include "netmsg.h"
 #include "prefwin.h"
-#include "faction.h"
+#include "tutwin.h"
 #include "xpops.h"
 #include "lock.h"
 #include "basepop.h"
@@ -80,10 +80,6 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags);
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-
-static inline void parse_base_name(int slot, int base_id) {
-    parse_says(slot, Bases[base_id].name_string, -1, -1);
-}
 
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
@@ -1062,7 +1058,7 @@ void Console::disband(int x_coord, int y_coord) {
     auto_undo();
     const int base = base_at(x_coord, y_coord);
     if (base < 0) return;
-    parse_base_name(0, base);
+    parse_says(0, Bases[base].name_string, -1, -1);
     if (Players[Bases[base].faction_id_current].rule_flags & 0x80) {
         if (!popp("DISBAND", "al_col_sm.pcx", NULL)) return;
     } else {
@@ -2005,7 +2001,7 @@ void Console::go_to(int subject, int order, int grouped) {
             MapWinTable[0]->view_flags_ |= 0x40000;
             ::draw_map(1);
         }
-        parse_base_name(0, base_id);
+        parse_says(0, Bases[base_id].name_string, -1, -1);
         popup.start("DESTTRIAD", 0x40);
         for (int i = 0; i < MaxTriadNum; i++) {
             ::clear();
@@ -2022,7 +2018,7 @@ void Console::go_to(int subject, int order, int grouped) {
             goto finish;
         }
         parse_say(0, Triad[triad], -1, -1);
-        parse_base_name(1, base_id);
+        parse_says(1, Bases[base_id].name_string, -1, -1);
     } else if (order == -2) {
         source_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         source_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
@@ -2064,7 +2060,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 goto finish;
             }
             if (Bases[gate_base].state & 0x20000000) {
-                parse_base_name(0, gate_base);
+                parse_says(0, Bases[gate_base].name_string, -1, -1);
                 veh_battle_msg("GATEUSED", 0);
                 goto finish;
             }
@@ -2261,7 +2257,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 if (Bases[id].state & 0x20000000) {
                     say_label(530);
                 } else {
-                    says(label_get(529));
+                    say_label(529);
                 }
             } else {
                 space();
@@ -2883,7 +2879,7 @@ void Console::convoy(int veh_id) {
                 : Resource[resource].name_plural;
             parse_say(resource, name, -1, -1);
         }
-        parse_base_name(3, home_base_id);
+        parse_says(3, Bases[home_base_id].name_string, -1, -1);
         const int choice = X_pop("SUPPLYEXTRACT", 0x40, 0);
         if (choice >= 0) {
             Vehs[veh_id].order = 3;
@@ -4482,27 +4478,14 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
     draw_tile(x, y, 1);
 }
 
-// WORKAROUND(decl): name ours. editor_edit_veh's last two arms end in the
-// same run (store the picked field, draw_tile, update_data); as inline owners
-// they give the image's ~Popup teardown depths 1,2,2,2,5,5,5,7,11,7,13 (written
-// out, with the old dead probes, the HOME cancel teardown was 9 states: two
-// ~FlatButton and a ~StringList stage short). Names and homes unknown; no
-// out-of-line copy in the image.
-
-static inline void editor_veh_set_faction(int vehicle_id, int faction) {
-    Vehs[vehicle_id].faction_id = (unsigned char)faction;
-    int y = Vehs[vehicle_id].y;
-    int x = Vehs[vehicle_id].x;
-    ::draw_tile(x, y, 1);
-    ConsoleGlobal.update_data(0);
-}
-
+// WORKAROUND(decl): name ours. editor_edit_veh's last arm. Written out like the
+// other arms, the ~Popup teardowns of the function expand too deep.
 static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
     if (selected_base == 9999) {
         selected_base = -1;
     }
     Vehs[vehicle_id].home_base_id = (short)selected_base;
-    // y and x are read before the call in both setters: the image loads both ahead of
+    // y and x are read before the call in both arms: the image loads both ahead of
     // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
     // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
     // The image's loads may have been compiler temporaries: with these locals the teardown after
@@ -4586,7 +4569,7 @@ void Console::editor_edit_veh(int vehicle_id) {
     if (ConsoleGroupAction == 1) {
         popup.start(PopupStartCaption, "EDITMORALE", -1, NULL, 0x40);
         for (int morale_id = 0; morale_id < MaxMoraleNum; ++morale_id) {
-            StringTemp[0] = '\0';
+            ::clear();
             // Two arms, as in the Mac twin (two Strings::get calls, 0x491FC
             // and 0x49218); through table_text VC6 merges them back to the
             // image's single call (w3 r100: 29 -> 11 rows, blocks 109 -> 108).
@@ -4630,18 +4613,18 @@ void Console::editor_edit_veh(int vehicle_id) {
         }
         ConsoleGlobal.update_data(0);
     } else if (ConsoleGroupAction == 2) {
-        StringTemp[0] = '\0';
+        ::clear();
         // Fields +0x10 and +0xF (0x004DDFB5/0x004DE027, 0x004DE1A7/0x004DE1C2).
         append_decimal(StringTemp, Vehs[vehicle_id].dmg_incurred);
         parse_says(0, StringTemp, -1, -1);
-        StringTemp[0] = '\0';
+        ::clear();
         append_decimal(StringTemp, Vehs[vehicle_id].moves_expended);
         parse_says(1, StringTemp, -1, -1);
-        StringTemp[0] = '\0';
+        ::clear();
         append_decimal(StringTemp, Vehs[vehicle_id].year_end_lurking);
         parse_says(2, StringTemp, -1, -1);
         if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range > 1) {
-            StringTemp[0] = '\0';
+            ::clear();
             append_decimal(StringTemp, Vehs[vehicle_id].terraforming_turns);
             parse_says(3, StringTemp, -1, -1);
         }
@@ -4662,9 +4645,8 @@ void Console::editor_edit_veh(int vehicle_id) {
     } else if (ConsoleGroupAction == 3) {
         popup.start(PopupStartCaption, "EDITVEHWHO", -1, NULL, 0x42);
         for (int faction_id = 0; faction_id < MaxPlayerNum; ++faction_id) {
-            StringTemp[0] = '\0';
-            parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-            says(Players[faction_id].noun_faction);
+            ::clear();
+            says(get_noun(faction_id));
             popup.item(StringTemp, faction_id);
         }
         popup.set_value(Vehs[vehicle_id].faction_id);
@@ -4672,10 +4654,14 @@ void Console::editor_edit_veh(int vehicle_id) {
         if (faction < 0) {
             return;
         }
-        editor_veh_set_faction(vehicle_id, faction);
+        Vehs[vehicle_id].faction_id = (unsigned char)faction;
+        int y = Vehs[vehicle_id].y;
+        int x = Vehs[vehicle_id].x;
+        ::draw_tile(x, y, 1);
+        ConsoleGlobal.update_data(0);
     } else if (ConsoleGroupAction == 4) {
         popup.start(PopupStartCaption, "EDITVEHHOME", -1, NULL, 0x42);
-        StringTemp[0] = '\0';
+        ::clear();
         says(label_get(25));
         popup.item(StringTemp, 9999);
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
