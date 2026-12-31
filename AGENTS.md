@@ -71,8 +71,8 @@ tests for game functions.
 
 ## Commits
 
-- `master` is the only branch and its history is linear (user decision, 2026-12-25): rebase or fast-forward, never
-  merge.
+- `master` is the only branch (user decision, 2026-12-25). Rebase or fast-forward your work onto it, never merge by
+  hand. The merge commit that GitHub makes for a pull request is fine (user decision, 2026-12-31).
 - One commit per verified step. The message says why; do not keep journals, reports or task files in the repository.
 - No `Co-Authored-By:` or `Claude-Session:` lines and no other mention of an agent (user decisions, 2026-11-21 and
   2026-12-25). Author and committer are the identity in the repository's Git configuration. This overrides any
