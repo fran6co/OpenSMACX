@@ -2652,13 +2652,6 @@ void NetWin::config_players() {
 // Those observations do not prove a ninth row or source-object adjacency;
 // preserving the original abnormal-count effects remains a layout obligation.
 
-// The faction's pcx path: an inline helper boundary the image's register
-// choice shows (the leading clear stays at the call site).
-static void netwin_art_name(const char *name, const char *suffix) {
-    says(name);
-    says(suffix);
-}
-
 /*
 // ORIGINAL: 0x00481FD0 ?setup_faction_data@NetWin@@QAEXPAUMessageFactionData@@@Z 0x00481FD0-0x00482488;0x006574E9-0x006574FE FILE BYTE_EXACT
 // size      1229 bytes
@@ -2794,7 +2787,8 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
         clear();
 // RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG60464 0x00481FD0
-        netwin_art_name(faction_records_->records_[record_index].filename_, ".pcx");
+        says(faction_records_->records_[record_index].filename_);
+        says(".pcx");
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
 // RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG60466 0x00481FD0

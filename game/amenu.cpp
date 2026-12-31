@@ -45,12 +45,6 @@ static int animation_frame_x() {
   return Win::screen_width_ == 0x320 ? 0 : (Win::screen_width_ - 0x400) / 2;
 }
 
-static void wait_for_animation_frame(DWORD started) {
-  while (timeGetTime() - started < (DWORD)WindowAnimationFrameDelay) {
-    do_sound();
-  }
-}
-
 
 
 // The initialization loads the screen-size-specific menu sheet into a
@@ -309,7 +303,9 @@ void AlphaMenu::show() {
       flip(&screen_rect);
       y -= step;
       do_sound();
-      wait_for_animation_frame(started);
+      while (timeGetTime() - started < (DWORD)WindowAnimationFrameDelay) {
+        do_sound();
+      }
     }
     frame_image_.restore_clip();
     flip_clipped_ = 0;
@@ -366,7 +362,9 @@ void AlphaMenu::hide() {
       y += step;
       if (y >= target_y) y = target_y;
       do_sound();
-      wait_for_animation_frame(started);
+      while (timeGetTime() - started < (DWORD)WindowAnimationFrameDelay) {
+        do_sound();
+      }
     }
     if (y < target_y) {
       const int final_copy_height = pixel_height();
