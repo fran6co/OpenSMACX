@@ -2346,10 +2346,8 @@ int Sprite::load(const char *filename) {
 // ORIGINAL: 0x005EB20F ?fill_scaling_table@Sprite@@QAEXXZ 0x005EB20F-0x005EB294 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5EB20F..5EB294 divides larger by smaller scale operands, biases error by quotient parity, and fills9B3AD8 until9B4758. Integer error operations wrap32bits before signed branches; cache publication belongs to callers.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the shared800-entry scale-step table generator with its original quotient-parity phase."}
 void Sprite::fill_scaling_table() {
-    const int larger = scale_numerator_ > scale_denominator_
-        ? scale_numerator_ : scale_denominator_;
-    const int smaller = scale_numerator_ < scale_denominator_
-        ? scale_numerator_ : scale_denominator_;
+    const int larger = max(scale_numerator_, scale_denominator_);
+    const int smaller = min(scale_numerator_, scale_denominator_);
     int quotient, twice_remainder, twice_divisor, error;
     if (smaller > 1) {
         quotient = larger / smaller;

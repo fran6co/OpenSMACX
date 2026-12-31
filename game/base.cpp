@@ -3420,8 +3420,7 @@ void __cdecl psych_check(int faction_id, int *drones, int *talents) {
     *drones = 6 - (is_human(faction_id) ? PlayersData[faction_id].diff_level : DLVL_LIBRARIAN);
     // The image forms `*drones + 2` from the value just stored (lea ecx,[eax+2]).
     *talents = ((*drones + 2)
-        * ((PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::EFFICIENCY] < 0
-            ? 0 : PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::EFFICIENCY]) + 4)
+        * (max(0, PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::EFFICIENCY]) + 4)
         * MapAreaSqRoot) / 56 / 2;
 }
 

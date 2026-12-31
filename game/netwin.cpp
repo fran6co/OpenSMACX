@@ -2708,9 +2708,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         // record count rides byte 0x11 and is clamped to a floor of 8 - the
         // image compares the BYTE (`cmp al,8 / jae`), not a widened int.
         int count =
-            message_faction_data->record_count_ < 8
-                ? 8
-                : message_faction_data->record_count_;
+            max(8, message_faction_data->record_count_);
         int size = count * 399 + 0x194;
         faction_records_ = (NetWinFactionTable *)mem_get(size);
         memcpy(faction_records_, &message_faction_data->record_type_, size);

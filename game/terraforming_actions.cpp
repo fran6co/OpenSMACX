@@ -1302,7 +1302,7 @@ int __cdecl action_home(int veh_id, int flags) {
 
         // Airbases inside the radius. The radius widens as the best answer so far gets worse, and
         // saturates at the largest ring when nothing has been found at all.
-        const int radius_count = RadiusRange[best_dist < 8 ? best_dist : 8];
+        const int radius_count = RadiusRange[min(best_dist, 8)];
         for (int i = 0; i < radius_count; i++) {
             const int x_radius = wrap_map_x(RadiusOffsetX[i] + veh_x);
             const int y_radius = RadiusOffsetY[i] + veh_y;
