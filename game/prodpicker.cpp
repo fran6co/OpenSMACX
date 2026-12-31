@@ -853,7 +853,7 @@ int ProdPicker::on_key_click(int repeat, int key) {
     {
         const int first = (oldSelection / column_count_) * column_count_;
         int last = first + column_count_ - 1;
-        if (last >= production_count_ - 1) last = production_count_ - 1;
+        last = min(last, production_count_ - 1);
         selected_item_ = oldSelection - 1;
         selected_item_ = range(selected_item_, first, last);
         break;
@@ -863,7 +863,7 @@ int ProdPicker::on_key_click(int repeat, int key) {
     {
         const int first = (oldSelection / column_count_) * column_count_;
         int last = first + column_count_ - 1;
-        if (last >= production_count_ - 1) last = production_count_ - 1;
+        last = min(last, production_count_ - 1);
         selected_item_ = oldSelection + 1;
         selected_item_ = range(selected_item_, first, last);
         break;

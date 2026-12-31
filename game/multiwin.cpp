@@ -869,7 +869,7 @@ void MultiWin::hide() {
         background.draw(&Win::frame_image_, 9, screen_rect.left, position, 1, 1);
         flip(&screen_rect);
         position += slide;
-        if (position >= limit) position = limit;
+        position = min(position, limit);
         do_sound();
         while (timeGetTime() - start < WindowAnimationFrameDelay) {
           do_sound();

@@ -523,9 +523,9 @@ int Popup::calculate_dimensions() {
             if (PopupModalActive != 0) {
                 extra_width = 700;
             } else if (screen_width_ == 800) {
-                if (extra_width >= 0x1EE) extra_width = 0x1EE;
-            } else if (extra_width >= screen_width_ - 0x16E) {
-                extra_width = screen_width_ - 0x16E;
+                extra_width = min(extra_width, 0x1EE);
+            } else {
+                extra_width = min(extra_width, screen_width_ - 0x16E);
             }
             set_requested_width(extra_width);
         }

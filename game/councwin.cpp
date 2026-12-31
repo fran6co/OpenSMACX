@@ -1591,9 +1591,7 @@ void CouncWin::init(int proposal, int faction_id) {
     const int height = screen_height_ - MainInterfaceGlobal.field_D7C_;
     // The window height lives in faction_id's dead slot ([ebp+0xC]).
     faction_id = 0x18b;
-    if (height <= faction_id) {
-        faction_id = height;
-    }
+    faction_id = min(faction_id, height);
     int left = (screen_width_ - 0x30c) / 2;
     int top = height - faction_id;
     GraphicWin::init(left, top, 0x32c,

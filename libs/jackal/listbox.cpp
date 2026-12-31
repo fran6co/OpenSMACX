@@ -334,7 +334,7 @@ int ListBox::calculate_dimensions() {
 
     int visible_rows = max_rows_;
     int rows = item_list_.num();
-    if (rows >= visible_rows) rows = visible_rows;
+    rows = min(rows, visible_rows);
     row_count_ = rows;
 
     int max_width = 0;

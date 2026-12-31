@@ -1149,8 +1149,7 @@ BOOL __cdecl at_climax(int faction_id) {
     if (aah_ooga(faction_id, faction_id)) {
         return true;
     }
-    int i;
-    for (i = 1; i < MaxPlayerNum; i++) {
+    for (int i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id && PlayersData[i].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_
             && (!has_treaty(faction_id, i, DTREATY_PACT)
                 || !(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
@@ -1163,15 +1162,15 @@ BOOL __cdecl at_climax(int faction_id) {
         if (Bases[player].queue_production_id[0] == -FAC_ASCENT_TO_TRANSCENDENCE) {
             if (Bases[player].faction_id_current == faction_id) {
                 trans_most_min_us = max(trans_most_min_us, Bases[player].minerals_accumulated);
-            } else if (trans_most_min_them <= Bases[player].minerals_accumulated) {
-                trans_most_min_them = Bases[player].minerals_accumulated;
+            } else {
+                trans_most_min_them = max(trans_most_min_them, Bases[player].minerals_accumulated);
             }
         }
     }
-    for (i = 1; i < MaxPlayerNum; i++) {
-        if (i != faction_id) {
+    for (int other = 1; other < MaxPlayerNum; other++) {
+        if (other != faction_id) {
             // Both original calls remain observable across translation units.
-            if (ascending(i) && !ascending(faction_id)) {
+            if (ascending(other) && !ascending(faction_id)) {
                 return true;
             }
         }

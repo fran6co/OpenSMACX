@@ -136,9 +136,7 @@ int __cdecl proto_cost(int chassis_id, int weapon_id, int armor_id,
         proto_mod /= (Weapon[weapon_id].mode > WPN_MODE_MISSILE) ? 2 : 4; // Non-combat : Combat
     }
     int reactor_mod = reactor_id * 2 - reactor_id / 2;
-    if (proto_mod <= reactor_mod) { // which ever is greater
-        proto_mod = reactor_mod;
-    }
+    proto_mod = max(proto_mod, reactor_mod);
     if (combat_mod == 1 && armor_cost == 1 && speed_cost == 1 && reactor_id == RECT_FISSION) {
         proto_mod = 1;
     }

@@ -3611,9 +3611,7 @@ void __cdecl repair_phase(int faction_id) {
         }
         int damage = Vehs[veh_id].dmg_incurred;
         int repaired = range(damage - repair_total, min_damage, 999);
-        if (repaired >= damage) {
-            repaired = damage;  // repairing never adds damage
-        }
+        repaired = min(repaired, damage);  // repairing never adds damage
         Vehs[veh_id].dmg_incurred = (unsigned char)repaired;
         // Wake a human player's sentry once it is as healed as it is going to get, but only in
         // the open: a land unit at sea is aboard a transport and stays boarded.

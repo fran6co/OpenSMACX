@@ -250,11 +250,10 @@ void __cdecl enemy_capabilities(int faction_id) {
     // open-coding the preq walk, so /Ob0 (which stops technology.h's
     // MEASURED inline) agrees with the image on 133 of 210 instructions
     // where plain /O2 manages 33.
-    int i;
-    for (i = 0; i < MaxWeaponNum; i++) {
-        if (has_tech(Weapon[i].preq_tech, faction_id) && Weapon[i].offense_rating < 99) {
-            int weap_val = weap_strat(i, faction_id);
-            if (Weapon[i].offense_rating < 0 && weap_val
+    for (int weapon_id = 0; weapon_id < MaxWeaponNum; weapon_id++) {
+        if (has_tech(Weapon[weapon_id].preq_tech, faction_id) && Weapon[weapon_id].offense_rating < 99) {
+            int weap_val = weap_strat(weapon_id, faction_id);
+            if (Weapon[weapon_id].offense_rating < 0 && weap_val
                 >= PlayersData[faction_id].best_psi_offense) {
                 PlayersData[faction_id].best_psi_offense = weap_val;
             }
@@ -266,10 +265,10 @@ void __cdecl enemy_capabilities(int faction_id) {
     PlayersData[faction_id].best_psi_defense = veh_avail(BSC_MIND_WORMS, faction_id, -1)
         ? arm_strat(ARM_PSI_DEFENSE, faction_id) : 0;
     PlayersData[faction_id].best_armor_value = 1;
-    for (i = 0; i < MaxArmorNum; i++) {
-        if (has_tech(Armor[i].preq_tech, faction_id)) {
-            int arm_val = arm_strat(i, faction_id);
-            if (Armor[i].defense_rating < 0 && arm_val >= PlayersData[faction_id].best_psi_defense) {
+    for (int armor_id = 0; armor_id < MaxArmorNum; armor_id++) {
+        if (has_tech(Armor[armor_id].preq_tech, faction_id)) {
+            int arm_val = arm_strat(armor_id, faction_id);
+            if (Armor[armor_id].defense_rating < 0 && arm_val >= PlayersData[faction_id].best_psi_defense) {
                 PlayersData[faction_id].best_psi_defense = arm_val;
             }
             if (arm_val >= PlayersData[faction_id].best_armor_value) {
@@ -278,10 +277,10 @@ void __cdecl enemy_capabilities(int faction_id) {
         }
     }
     PlayersData[faction_id].best_land_speed = 1;
-    for (i = 0; i < MaxChassisNum; i++) {
-        if (has_tech(Chassis[i].preq_tech, faction_id) && Chassis[i].triad == TRIAD_LAND) {
-            if (Chassis[i].speed >= PlayersData[faction_id].best_land_speed) {
-                PlayersData[faction_id].best_land_speed = Chassis[i].speed;
+    for (int chassis_id = 0; chassis_id < MaxChassisNum; chassis_id++) {
+        if (has_tech(Chassis[chassis_id].preq_tech, faction_id) && Chassis[chassis_id].triad == TRIAD_LAND) {
+            if (Chassis[chassis_id].speed >= PlayersData[faction_id].best_land_speed) {
+                PlayersData[faction_id].best_land_speed = Chassis[chassis_id].speed;
             }
         }
     }
@@ -301,36 +300,11 @@ void __cdecl enemy_capabilities(int faction_id) {
             if (pass == 0 && !has_treaty(faction_id, j, DTREATY_VENDETTA)) continue;
             if (pass <= 1 && has_treaty(faction_id, j, DTREATY_TREATY)) continue;
             if (pass <= 2 && !has_treaty(faction_id, j, DTREATY_COMMLINK)) continue;
-            {
-                int best = PlayersData[faction_id].enemy_best_weapon_value;
-                const int other = PlayersData[j].best_weapon_value;
-                if (best <= other) best = other;
-                PlayersData[faction_id].enemy_best_weapon_value = best;
-            }
-            {
-                int best = PlayersData[faction_id].enemy_best_armor_value;
-                const int other = PlayersData[j].best_armor_value;
-                if (best <= other) best = other;
-                PlayersData[faction_id].enemy_best_armor_value = best;
-            }
-            {
-                int best = PlayersData[faction_id].enemy_best_land_speed;
-                const int other = PlayersData[j].best_land_speed;
-                if (best <= other) best = other;
-                PlayersData[faction_id].enemy_best_land_speed = best;
-            }
-            {
-                int best = PlayersData[faction_id].enemy_best_psi_offense;
-                const int other = PlayersData[j].best_psi_offense;
-                if (best <= other) best = other;
-                PlayersData[faction_id].enemy_best_psi_offense = best;
-            }
-            {
-                int best = PlayersData[faction_id].enemy_best_psi_defense;
-                const int other = PlayersData[j].best_psi_defense;
-                if (best <= other) best = other;
-                PlayersData[faction_id].enemy_best_psi_defense = best;
-            }
+            PlayersData[faction_id].enemy_best_weapon_value = max(PlayersData[faction_id].enemy_best_weapon_value, PlayersData[j].best_weapon_value);
+            PlayersData[faction_id].enemy_best_armor_value = max(PlayersData[faction_id].enemy_best_armor_value, PlayersData[j].best_armor_value);
+            PlayersData[faction_id].enemy_best_land_speed = max(PlayersData[faction_id].enemy_best_land_speed, PlayersData[j].best_land_speed);
+            PlayersData[faction_id].enemy_best_psi_offense = max(PlayersData[faction_id].enemy_best_psi_offense, PlayersData[j].best_psi_offense);
+            PlayersData[faction_id].enemy_best_psi_defense = max(PlayersData[faction_id].enemy_best_psi_defense, PlayersData[j].best_psi_defense);
         }
     }
 }

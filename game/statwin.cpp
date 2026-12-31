@@ -1118,7 +1118,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 says(StringTable.get(label));
             ocean_width_line:
                 int ocean_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                if (max_width <= ocean_width) max_width = ocean_width;
+                max_width = max(max_width, ocean_width);
                 line_y += row_pitch;
             }
             // The Mac twin (0x1D2C38..0x1D2C94) appends the colon in
@@ -1168,11 +1168,11 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 says("&");
                 space();
             }
-            if (max_width <= col) max_width = col;
+            max_width = max(max_width, col);
             if (alt >= 0) {
                 say_label(20 + (climate_at(x, y)));
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                if (max_width <= col) max_width = col;
+                max_width = max(max_width, col);
                 line_y += row_pitch;
                 clear();
                 if ((bit2_at(x, y) & 0x80000002) == BIT2_VOLCANO) {
@@ -1229,7 +1229,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                    if (max_width <= col) max_width = col;
+                    max_width = max(max_width, col);
                     line_y += row_pitch;
                 }
             } else {
@@ -1254,7 +1254,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                    if (max_width <= col) max_width = col;
+                    max_width = max(max_width, col);
                     line_y += row_pitch;
                 }
             }
@@ -1265,7 +1265,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 space();
                 say_label(95);
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                if (max_width <= col) max_width = col;
+                max_width = max(max_width, col);
                 line_y += row_pitch;
             }
             clear();
@@ -1315,7 +1315,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         // seventh site has no witness in either binary. The Mac form here
         // gives 304 -> 302 blocks (with the elevation arms, 544 -> 175 rows).
         col = MainInterfaceGlobal.write_l(StringTemp, area.left + 2, area.bottom - row_pitch);
-        if (max_width <= col) max_width = col;
+        max_width = max(max_width, col);
     }
     if (((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
          && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE))

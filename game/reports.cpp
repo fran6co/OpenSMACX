@@ -7875,23 +7875,8 @@ void __cdecl report_intel(int selection) {
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:f3a5011d:src/recovered/units/004acc30.cpp;source:src/reportif.h;source:src/base.h:BaseCurrentCount;source:src/general.h:swap"], "reason": "Recover the ReportIf base-ranking merge sort over its measured 0x200-entry, 16-byte scratch workspace, using the source-owned BaseCurrentCount bound and preserving original range normalization and key-prefetch order."}
 // symbol    ?merge_sort@ReportIF@@QAEXHH@Z
 void ReportIF::merge_sort(int first, int last) {
-    const int maximum = GameDataStateStorage.fields_.base_current_count_ - 1;
-    int low;
-    if (first < 0 || maximum < 0) {
-        low = 0;
-    } else if (first > maximum) {
-        low = maximum;
-    } else {
-        low = first;
-    }
-    first = low;
-    int high = maximum;
-    if (last < 0 || maximum < 0) {
-        high = 0;
-    } else if (last <= high) {
-        high = last;
-    }
-    last = high;
+    first = range(first, 0, GameDataStateStorage.fields_.base_current_count_ - 1);
+    last = range(last, 0, GameDataStateStorage.fields_.base_current_count_ - 1);
 
     if (first == last) return;
     if (first > last) swap(&first, &last);

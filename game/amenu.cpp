@@ -356,7 +356,7 @@ void AlphaMenu::hide() {
       draw(&Win::frame_image_, 9, frame_x, y, 1, 1);
       flip(&screen_rect);
       y += step;
-      if (y >= target_y) y = target_y;
+      y = min(y, target_y);
       do_sound();
       while (timeGetTime() - started < (DWORD)WindowAnimationFrameDelay) {
         do_sound();

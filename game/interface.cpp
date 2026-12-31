@@ -2207,7 +2207,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
                     MainInterfaceGlobal.outer_rect().top, 1, 1);
                 Win::flip(&flip_rect);
                 animation_y -= frame_count;
-                if (animation_y <= area.top) animation_y = area.top;
+                animation_y = max(animation_y, area.top);
                 Win::frame_image_.set_clip(&area);
                 do_sound();
                 while ((timeGetTime() - started)
@@ -2227,7 +2227,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
                         max(animation_y, frame_edge) - area.top, 1, 1);
         MainInterfaceGlobal.slide_frame_sprite(1).draw(window, frame_x[1] - area.left, 0, 1, 1);
         MainInterfaceGlobal.slide_frame_sprite(2).draw(window, frame_x[2] - area.left, 0, 1, 1);
-        if (animation_y <= frame_edge) animation_y = frame_edge;
+        animation_y = max(animation_y, frame_edge);
         MainInterfaceGlobal.slide_frame_sprite(3).draw(window, frame_x[3] - area.left, animation_y - area.top, 1, 1);
     }
 

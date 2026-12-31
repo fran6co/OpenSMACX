@@ -990,7 +990,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         int cell_width;
         const int third = screen_width_ / 3;
         cell_width = cell_width_;
-        if (cell_width >= third) cell_width = third;
+        cell_width = min(cell_width, third);
         cell_width_ = cell_width;
         const int cell_height = (3 * cell_width) / 2;
         cell_height_ = cell_height;
