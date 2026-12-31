@@ -4630,16 +4630,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
 // ORIGINAL: 0x00545E80 ?propose_attack@@YAHHH@Z 0x00545E80-0x00547C08;0x0065F1B4-0x0065F4C4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned545E80-547C08 body and65F1B4-65F4C4 cleanup", "Native546B5E jumps546B9C: PEACE cutoffs reuse updated total; 5466BE offline547397 vs network54739F", "Native54755C outcome actor-to-target;5475A4 friction target-to-actor;54741D setter other-to-actor", "Fresh COFF Player59C andPlayerData20CC; pair members12C/14C; region_total_bases117C", "historical seed:src/unrecovered/00545e80.cpp"], "reason": "Recover the complete incitement negotiation in its faction owner with a lexical Popup, typed regional and diplomatic state, technology and credit offers, and original lock/transfer/treaty/result ordering. Preserve original primary and generated cleanup spans and seed identity. This is compiling recovery, not byte matching or game acceptance."}
 // symbol    ?propose_attack@@YAHHH@Z
-// WORKAROUND(decl): the two incitement outcomes' "friction unless networked,
-// then announce" runs as one inline helper (no out-of-line copy in the
-// image; name and home unknown). Its /Ob2 cost replaces the dead
-// propose_attack_budget_probe4 call this function carried before its TECH
-// offer (runscan --try: same fe rows, same teardown decisions).
-static inline void incite_friction(int target, int actor, const char *message) {
+// WORKAROUND(decl): name ours. Outside a network game the incited faction
+// takes offence at the instigator. Written out at both places, the closing
+// Popup teardown of propose_attack expands too deep.
+static inline void incite_friction(int target, int actor, int friction) {
     if (!IsMultiplayerNet) {
-        cause_friction(target, actor, 4);
+        cause_friction(target, actor, friction);
     }
-    X_pop(message, pop_wait);
 }
 int __cdecl propose_attack(int actor, int other) {
     int policy_class = 0;  // [ebp-0x28], stored before the Popup constructor
@@ -4950,12 +4947,14 @@ incited:
     parse_says(4, get_adjective(target), -1, -1);
     if (has_treaty(actor, target, DTREATY_PACT)) {
         if (PlayersData[actor].diff_level > 1 && !random(0, 2)) {
-            incite_friction(target, actor, "INCITEDPACT");
+            incite_friction(target, actor, 4);
+            X_pop("INCITEDPACT", pop_wait);
             net_pact_ends(actor, target, 1);
         }
     } else if (has_treaty(actor, target, DTREATY_TREATY) && PlayersData[actor].diff_level > 1
                && !random(0, 2)) {
-        incite_friction(target, actor, "INCITEDTREATY");
+        incite_friction(target, actor, 4);
+        X_pop("INCITEDTREATY", pop_wait);
         net_treaty_on(actor, target, 0x10, 0);
         net_set_treaty(target, actor, 0x20, 1, 1);
     }
