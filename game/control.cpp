@@ -4008,23 +4008,11 @@ extern unsigned int FactionDiplomacyFlags[MaxPlayerNum];
 // save_game is declared by the real game owner header.
 void __cdecl crash_landing(int faction_id);
 
-// Inferred: code that control_turn repeats. As inlines, all four together give its inline budget in the image.
-// hide_console only forwards a call, so it is the least certain. The names are ours.
+// Inferred: code that control_turn repeats. As inlines, both give its inline budget in the image. The names are ours.
 static inline void draw_frame(RECT *frame) {
     MainInterfaceGlobal.Buffer::box_sprite(frame, &BoxKinds[21]);
     expand_rect(frame, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(frame, &BoxKinds[18]);
-}
-
-static inline void hide_console() {
-    ConsoleGlobal.Win::hide();
-}
-
-static inline void uncover_console() {
-    ConsoleInfoWin.set_timer_suppression(0);
-    ConsoleGlobal.cover_window_.Win::hide();
-    ConsoleStatusWin.on_redraw();
-    WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 
 static inline void exit_turn_loop() {
@@ -4141,7 +4129,7 @@ void __cdecl control_turn() {
                                 }
                             } else {
                                 exit_turn_loop();
-                                hide_console();
+                                ConsoleGlobal.Win::hide();
                                 return;
                             }
                         } else {
@@ -4161,7 +4149,7 @@ void __cdecl control_turn() {
                                     if (++retry_count >= 3) {
                                         GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
                                         save_game(0);
-                                        hide_console();
+                                        ConsoleGlobal.Win::hide();
                                         exit_turn_loop();
                                         return;
                                     }
@@ -4186,9 +4174,15 @@ void __cdecl control_turn() {
                                     break;
                                 }
                             }
-                            uncover_console();
+                            ConsoleInfoWin.set_timer_suppression(0);
+                            ConsoleGlobal.cover_window_.Win::hide();
+                            ConsoleStatusWin.on_redraw();
+                            WorldClimateWorldWin.redraw_flags_ |= 4;
                         } else {
-                            uncover_console();
+                            ConsoleInfoWin.set_timer_suppression(0);
+                            ConsoleGlobal.cover_window_.Win::hide();
+                            ConsoleStatusWin.on_redraw();
+                            WorldClimateWorldWin.redraw_flags_ |= 4;
                         }
 
                         WorldClimateWorldWin.show_all();
@@ -4240,10 +4234,8 @@ void __cdecl control_turn() {
                                         if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
                                             OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
                                             parse_says(0, get_title(other), -1, -1);
-                                            parse_set(Players[other].is_leader_female, 0);
-                                            parse_says(1, Players[other].name_leader, -1, -1);
-                                            parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
-                                            parse_says(2, Players[other].noun_faction, -1, -1);
+                                            parse_says(1, get_name(other), -1, -1);
+                                            parse_says(2, get_noun(other), -1, -1);
                                             X_pop("COMMCOMPLETE", 0);
                                         } else {
                                             diplo(ConsoleGlobal.faction_id_, other);
@@ -4272,13 +4264,9 @@ void __cdecl control_turn() {
                                 }
                             } else {
                                 if (GameDataStateStorage.fields_.governor_faction_ > 0) {
-                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
-                                    parse_says(1, Players[GameDataStateStorage.fields_.governor_faction_].title_leader, -1, -1);
-                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
-                                    parse_says(2, Players[GameDataStateStorage.fields_.governor_faction_].name_leader, -1, -1);
-                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].noun_gender,
-                                              Players[GameDataStateStorage.fields_.governor_faction_].is_noun_plural);
-                                    parse_says(3, Players[GameDataStateStorage.fields_.governor_faction_].noun_faction, -1, -1);
+                                    parse_says(1, get_title(GameDataStateStorage.fields_.governor_faction_), -1, -1);
+                                    parse_says(2, get_name(GameDataStateStorage.fields_.governor_faction_), -1, -1);
+                                    parse_says(3, get_noun(GameDataStateStorage.fields_.governor_faction_), -1, -1);
                                 }
                                 if (CouncilNotifyResolutionResult[ConsoleGlobal.faction_id_] == 1) {
                                     popp(ScriptPopupFile, "COUNCILHOTGOVWIN", 0, "council_sm.pcx", 0);
