@@ -2384,9 +2384,7 @@ void __cdecl consider_designs(int faction_id) {
         int offense = Weapon[weapon].offense_rating;
         offense = range(armor * reactor_power * 4 / offense, 2, offense);
         int half = budget / 2;
-        if (offense <= half) {
-            offense = half;
-        }
+        offense = max(offense, half);
         int armor_cost = range(offense, 1, 99);
         armor = armor_budget(faction_id, armor_cost);
         int weapon_cost;

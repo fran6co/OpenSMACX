@@ -4056,9 +4056,7 @@ void MapWin::draw_wars() {
         say_colon();
         set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
         width = write_l(StringTemp, width, y);
-        if (max_width <= width) {
-            max_width = width;
-        }
+        max_width = max(max_width, width);
         // Loop advances read font_b_ fields straight off this.
         y += (font_b_.height_offset_ >= 0 ? font_b_.pixel_height() + font_b_.height_offset_ : font_b_.line_height());
     }
@@ -7002,14 +7000,10 @@ int MapWin::get_alt(int x, int y, int corner) {
         value = (alt - 3) * by_zoom(altitude_scale_, zoom_offset_);
         if (bonus > 0) {
             value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-            if (value >= 0x7F) {
-                value = 0x7F;
-            }
+            value = min(value, 0x7F);
         } else if (bonus < 0) {
             value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-            if (value <= -0x7F) {
-                value = -0x7F;
-            }
+            value = max(value, -0x7F);
         }
         set_alt_cache(this, x, y, 0, value);
         return value;
@@ -7034,14 +7028,10 @@ int MapWin::get_alt(int x, int y, int corner) {
     value = sum >> 2;
     if (bonus > 0) {
         value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-        if (value >= 0x7F) {
-            value = 0x7F;
-        }
+        value = min(value, 0x7F);
     } else if (bonus < 0) {
         value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-        if (value <= -0x7F) {
-            value = -0x7F;
-        }
+        value = max(value, -0x7F);
     }
     // Each neighbour stores the value under its opposite corner; the Mac's
     // counter runs 0..3 with ((i + 2) & 3) + 1 as the corner (exact).
@@ -7519,9 +7509,7 @@ void __cdecl mapwin_system_shutdown() {
 // Cache writes for one corner altitude and its detail nibble.
 static inline void set_alt_cache(MapWin *w, int x, int y, int corner, int value) {
     if (w->owned_ != 0) {
-        if (value >= 0x7F) {
-            value = 0x7F;
-        }
+        value = min(value, 0x7F);
         w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)].altitude[corner] =
             (unsigned char)value;
     }

@@ -84,7 +84,6 @@
 #include "technology.h"
 #include "path.h"
 #include "alphasave.h"
-#include "netwin.h"
 #include "deletionlist.h"
 #include "worldwin.h"
 #include "general.h"
@@ -829,14 +828,7 @@ void __cdecl balance() {
         }
         int score;
         if (nearest >= 1000) {
-            int size_score = (Continents[region].tile_count + 31) / 32;
-            if (size_score >= 1) {
-                if (size_score > 8) {
-                    size_score = 8;
-                }
-            } else {
-                size_score = 1;
-            }
+            int size_score = range((Continents[region].tile_count + 31) / 32, 1, 8);
             score = size_score;
         } else {
             score = nearest / 5 - 3;
@@ -992,9 +984,7 @@ void __cdecl scenario_setup() {
                 }
             }
             base_find(x, y);
-            if (best_distance >= BaseFindDist) {
-                best_distance = BaseFindDist;
-            }
+            best_distance = min(best_distance, BaseFindDist);
             if (counter >= (0x20 - best_distance) * 100) {
                 break;
             }

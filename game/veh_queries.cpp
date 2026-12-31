@@ -412,9 +412,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     int limit = range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8);
     if (PlayersData[faction].region_base_plan[region] == 7) {
         const int sea_limit = PlayersData[faction].naval_census_packed * 2 / 0x400000;
-        if (limit >= sea_limit) {
-            limit = sea_limit;
-        }
+        limit = min(limit, sea_limit);
     }
     if (PlayersData[faction].target_assault_units - bit_count(PlayersData[faction].target_assault_flags) >= limit) {
         return vehicle_id;

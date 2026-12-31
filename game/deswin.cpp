@@ -753,9 +753,7 @@ int SelectPartWin::on_key_click(int, int key) {
         case 87: { // 100, numpad 4
             const int row_start = highlight / parts_per_row_ * parts_per_row_;
             int limit = row_start + parts_per_row_ - 1;
-            if (limit >= part_count_ - 1) {
-                limit = part_count_ - 1;
-            }
+            limit = min(limit, part_count_ - 1);
             const int target = highlight - 1;
             selected_part_ = target;
             selected_part_ = (target < row_start || limit < row_start)
@@ -766,9 +764,7 @@ int SelectPartWin::on_key_click(int, int key) {
         case 89: { // 102, numpad 6
             const int row_start = highlight / parts_per_row_ * parts_per_row_;
             int limit = row_start + parts_per_row_ - 1;
-            if (limit >= part_count_ - 1) {
-                limit = part_count_ - 1;
-            }
+            limit = min(limit, part_count_ - 1);
             const int target = highlight + 1;
             selected_part_ = target;
             selected_part_ = (target < row_start || limit < row_start)

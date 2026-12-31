@@ -1391,9 +1391,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (rival_id != own_faction
                     && (!has_treaty(own_faction, rival_id, 1)
                         || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << rival_id)))) {
-                    if (best_rival_defense_pods <= PlayersData[rival_id].satellites_[3]) {
-                        best_rival_defense_pods = PlayersData[rival_id].satellites_[3];
-                    }
+                    best_rival_defense_pods = max(best_rival_defense_pods, PlayersData[rival_id].satellites_[3]);
                     if (!buster_halved && (has_treaty(own_faction, rival_id, 0x30) || PlayersData[rival_id].major_atrocities)
                         && PlayersData[own_faction].planet_busters < PlayersData[rival_id].satellites_[3] + 1) {
                         buster_halved = 1;
@@ -1988,17 +1986,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 if (id >= 64 && !(VehPrototypes[id].flags & 4)) {
                     continue;
                 }
-                if (best_weapon <= weap_val(id, own_faction)) {
-                    best_weapon = weap_val(id, own_faction);
-                }
+                best_weapon = max(best_weapon, weap_val(id, own_faction));
                 // BUG(original): arm_val takes an armor id but is passed the prototype id.
-                if (tile_or_best_armor <= arm_val(id, own_faction)) {
-                    tile_or_best_armor = arm_val(id, own_faction);
-                }
+                tile_or_best_armor = max(tile_or_best_armor, arm_val(id, own_faction));
                 proto_abilities |= VehPrototypes[id].ability_flags;
-                int triad_speed = best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad];
                 best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad]
-                    = max(triad_speed, speed_proto(id));
+                    = max(best_speed_by_triad[Chassis[VehPrototypes[id].chassis_id].triad], speed_proto(id));
             }
             int wv = weap_val(item_id, own_faction);
             int av = arm_val(item_id, own_faction);  // BUG(original): prototype id as armor id
@@ -2764,9 +2757,7 @@ next_unit_candidate:;
         if (has_project(SP_VIRTUAL_WORLD, own_faction)) {
             if (specialist_need < 2) {
                 int v = 6 - (specialist_need + 2) * specialist_count;
-                if (value >= v) {
-                    value = v;
-                }
+                value = min(value, v);
             } else {
                 need = 0;
                 value = -10;
@@ -3117,9 +3108,7 @@ next_unit_candidate:;
                         if (has_treaty(own_faction, rival_faction, 0x30)
                             || (GameDataStateStorage.fields_.lock_masks_.human_mask_
                                 & (1 << rival_faction))) {
-                            if (best <= PlayersData[rival_faction].satellites_[3]) {
-                                best = PlayersData[rival_faction].satellites_[3];
-                            }
+                            best = max(best, PlayersData[rival_faction].satellites_[3]);
                         }
                     }
                 }

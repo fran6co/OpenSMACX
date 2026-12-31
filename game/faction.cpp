@@ -17,7 +17,7 @@
  */
 #include "stdafx.h"
 #include "popup.h"
-#include "diplopop.h"
+#include "replaywin.h"
 #include "technology.h"
 #include "council.h"
 #include "worldwin.h"
@@ -26,7 +26,7 @@
 
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "win.h"
-#include "replaywin.h"
+#include "diplopop.h"
 #include "veh.h"
 #include "alpha.h"
 #include "base_port.h"
@@ -1162,9 +1162,7 @@ BOOL __cdecl at_climax(int faction_id) {
     for (int player = 0; player < GameDataStateStorage.fields_.base_current_count_; player++) {
         if (Bases[player].queue_production_id[0] == -FAC_ASCENT_TO_TRANSCENDENCE) {
             if (Bases[player].faction_id_current == faction_id) {
-                if (trans_most_min_us <= Bases[player].minerals_accumulated) {
-                    trans_most_min_us = Bases[player].minerals_accumulated;
-                }
+                trans_most_min_us = max(trans_most_min_us, Bases[player].minerals_accumulated);
             } else if (trans_most_min_them <= Bases[player].minerals_accumulated) {
                 trans_most_min_them = Bases[player].minerals_accumulated;
             }

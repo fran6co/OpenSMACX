@@ -2356,10 +2356,7 @@ void __cdecl set_time_controls() {
         if (ConsoleControlTurnActive != 0 && ControlTurnPhase == 0 &&
             refresh != 0 &&
             GameDataStateStorage.fields_.turn_current_num_ % refresh == 0) {
-            int next_bonus = PlayersData[faction_id].time_bonus_count + 1;
-            if (next_bonus >= accumulated) {
-                next_bonus = accumulated;
-            }
+            int next_bonus = min(PlayersData[faction_id].time_bonus_count + 1, accumulated);
             PlayersData[faction_id].time_bonus_count = next_bonus;
         }
 
@@ -3836,10 +3833,7 @@ void __cdecl production_phase(int faction_id) {
             if (has_treaty(faction_id, i, DTREATY_VENDETTA)) {
                 PlayersData[faction_id].loan_balance[i] += PlayersData[faction_id].loan_payment[i];
             } else {
-                int payment = PlayersData[faction_id].loan_payment[i];
-                if (payment >= PlayersData[faction_id].energy_reserves) {
-                    payment = PlayersData[faction_id].energy_reserves;
-                }
+                int payment = min(PlayersData[faction_id].loan_payment[i], PlayersData[faction_id].energy_reserves);
                 PlayersData[i].energy_reserves += payment;
                 PlayersData[faction_id].loan_balance[i] -= payment;
                 PlayersData[faction_id].energy_reserves -= payment;

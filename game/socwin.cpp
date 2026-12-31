@@ -276,9 +276,7 @@ void SocialWin::exit() {
         upheaval = 0;
     }
 
-    if (upheaval >= PlayersData[factionID_].energy_reserves) {
-        upheaval = PlayersData[factionID_].energy_reserves;
-    }
+    upheaval = min(upheaval, PlayersData[factionID_].energy_reserves);
     PlayersData[factionID_].soc_upheaval_cost_paid += upheaval;
     for (int i = 0; i < 4; ++i) {
         PlayersData[factionID_].soc_category_pending.models_[i] = socCategory_.models_[i];

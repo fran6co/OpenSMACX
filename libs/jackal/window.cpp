@@ -6466,15 +6466,11 @@ long Win::on_window_pos_changing(WINDOWPOS * pos) {
         if (ok != 0) {
             int cx = pos->cx;
             int f134 = min_frame_width_;
-            if (cx <= f134) {
-                cx = f134;
-            }
+            cx = max(cx, f134);
             pos->cx = cx;
             int cy = pos->cy;
             int f138 = min_frame_height_;
-            if (cy <= f138) {
-                cy = f138;
-            }
+            cy = max(cy, f138);
             pos->cy = cy;
         }
         if ((iFlags_ & 0x800000) != 0) {

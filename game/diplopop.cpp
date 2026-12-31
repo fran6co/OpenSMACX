@@ -896,10 +896,7 @@ void DiploPop::init() {
     RECT rect;
     layout_flic.init(this,
                      "faction.flc", 0, 0, 0);
-    int frame_width = 0x28;
-    if (layout_flic.decoded_width() >= 0x28) {
-        frame_width = layout_flic.decoded_width();
-    }
+    int frame_width = max(0x28, layout_flic.decoded_width());
     layout_flic.close();
 
     rect = MainInterfaceGlobal.rect2_;

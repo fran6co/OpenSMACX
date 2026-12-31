@@ -1171,10 +1171,7 @@ Status: Coverage transcription - unclaimed body
 void NetWin::pick_num_players() {
     PopMenu pop_menu;
     pop_menu.init();
-    int first = NetDaemonNet.player_count_;
-    if (first <= 2) {
-        first = 2;
-    }
+    int first = max(NetDaemonNet.player_count_, 2);
     for (int count = first; count < 8; ++count) {
         clear();
         say_num(count);
@@ -2730,13 +2727,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
             custom_count++;
             text_get();
         }
-        if (custom_count >= 0) {
-            if (custom_count > 10) {
-                custom_count = 10;
-            }
-        } else {
-            custom_count = 0;
-        }
+        custom_count = range(custom_count, 0, 10);
     }
 
     // 0xe base factions plus the custom ones. The allocation never holds
