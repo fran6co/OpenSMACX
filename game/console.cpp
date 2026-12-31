@@ -2658,7 +2658,7 @@ void Console::give_hints() {
             return;
         }
         if (BaseFindDist <= 2) {
-            if (at_goal(faction_id_, 0x29, cursor_x, cursor_y) != 0 &&
+            if (at_goal(faction_id_, AI_GOAL_LANDING_SITE, cursor_x, cursor_y) != 0 &&
                 (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x200000u) == 0) {
                 parse_says(0, BaseCurrent->name_string, -1, -1);
                 if ((map_loc(cursor_x, cursor_y)->bit & 0x40u) != 0) {
@@ -2701,7 +2701,7 @@ void Console::give_hints() {
                 }
             }
 
-            if ((at_goal(faction_id_, 0x79, cursor_x, cursor_y) != 0 ||
+            if ((at_goal(faction_id_, AI_GOAL_SENSOR_ARRAY, cursor_x, cursor_y) != 0 ||
                  good_sensor(ConsoleGlobal.faction_id_, cursor_x, cursor_y) != 0) &&
                 (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x2000000u) == 0) {
                 TutorialWindow.tut_map("TERRASENSOR", cursor_x, cursor_y, -1, 0,
@@ -2716,7 +2716,7 @@ void Console::give_hints() {
             if ((tile_flags & 4u) == 0 &&
                 (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x80000u) == 0) {
                 if ((tile_flags & 0x10u) != 0 ||
-                    at_goal(faction_id_, 9, cursor_x, cursor_y) != 0) {
+                    at_goal(faction_id_, AI_GOAL_TERRAFORM_LAND, cursor_x, cursor_y) != 0) {
                     TutorialWindow.tut_map("TERRAROAD", cursor_x, cursor_y, -1, 0,
                                            0x80000, -1, -1);
                 terra_shown:

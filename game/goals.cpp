@@ -422,7 +422,7 @@ void __cdecl veh_site_scan(int x, int y) {
     for (int i = 1; i < 8; i++) {
         const Map *tile = map_loc(x, y);
         if (tile->visible[i] & 0x2000) {
-            add_site(i, 0, 2, x, y);
+            add_site(i, AI_GOAL_ATTACK, 2, x, y);
         }
     }
 }
@@ -469,7 +469,7 @@ void __cdecl monolith(int veh_id) {
         }
         int i;
         for (i = 1; i < MaxPlayerNum; i++) {
-            del_site(i, 0, x, y, 0);
+            del_site(i, AI_GOAL_ATTACK, x, y, 0);
         }
         if (is_human(faction)) {
             if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AUTO_ALWAYS_INSPECT_MONOLITH) {
@@ -486,7 +486,7 @@ void __cdecl monolith(int veh_id) {
             if (!value) {
                 for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
                     if (map_loc(x, y)->visible[site_id] & 0x2000u) {
-                        add_site(site_id, 0, 2, x, y);
+                        add_site(site_id, AI_GOAL_ATTACK, 2, x, y);
                     }
                 }
                 return;
@@ -499,7 +499,7 @@ void __cdecl monolith(int veh_id) {
             }
             for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
                 if (map_loc(x, y)->visible[site_id] & 0x2000u) {
-                    add_site(site_id, 0, 2, x, y);
+                    add_site(site_id, AI_GOAL_ATTACK, 2, x, y);
                 }
             }
             return;

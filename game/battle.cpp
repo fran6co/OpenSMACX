@@ -3189,8 +3189,8 @@ resolve_nerve_gas:
     // 0x5084A8
     if (mode == 1) {
         // ---- 0x5084B4: artillery bombardment of the whole stack -------------
-        add_goal(def_faction, 0x10, 4, target_x, target_y, -1);
-        add_goal(def_faction, 0, 4, src_x, src_y, -1);
+        add_goal(def_faction, AI_GOAL_PRIORITY_COMBAT, 4, target_x, target_y, -1);
+        add_goal(def_faction, AI_GOAL_ATTACK, 4, src_x, src_y, -1);
         if (base_id >= 0) {
             Bases[base_id].state |= BSTATE_UNK_200000;
             Bases[base_id].event |= BEVENT_UNK_100;
@@ -3321,7 +3321,7 @@ resolve_nerve_gas:
 
     // ---- 0x508B50: ordinary / duel combat (mode != 1) ----------------------
     if (mode != 0) {
-        add_goal(def_faction, 0x10, 2, target_x, target_y, -1);
+        add_goal(def_faction, AI_GOAL_PRIORITY_COMBAT, 2, target_x, target_y, -1);
     }
     // 0x508B6B
     if (allow_interceptor) {

@@ -455,7 +455,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Colony sites in this region not claimed by another faction.
     colony_site_count = 0;
     for (scan = 0; scan < 25; scan++) {
-        if (PlayersData[own_faction].sites[scan].type == 3 && PlayersData[own_faction].sites[scan].priority > 0
+        if (PlayersData[own_faction].sites[scan].type == AI_GOAL_SCOUT && PlayersData[own_faction].sites[scan].priority > 0
             && region_at(PlayersData[own_faction].sites[scan].x, PlayersData[own_faction].sites[scan].y) == own_region) {
             int owner = whose_territory(own_faction, PlayersData[own_faction].sites[scan].x,
                                         PlayersData[own_faction].sites[scan].y, NULL, 0);
@@ -2232,14 +2232,14 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (has_abil(item_id, ABL_ARTILLERY)) {
             if (!(PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x40)
-                && !at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
+                && !at_goal(own_faction, AI_GOAL_PRIORITY_COMBAT, BaseCurrent->x, BaseCurrent->y)
                 && !(BaseCurrent->state & 0x200000)) {
                 // Mac 0x1FCB30: two updates, region_queued_by_plan first.
                 score += region_queued_by_plan[unit_triad + unit_plan * 3];
                 score += region_units_by_plan[unit_triad + unit_plan * 3];
             }
             if (!stack_check(veh_id, 15, -1, -1, -1)) {
-                if (at_goal(own_faction, 0x10, BaseCurrent->x, BaseCurrent->y)
+                if (at_goal(own_faction, AI_GOAL_PRIORITY_COMBAT, BaseCurrent->x, BaseCurrent->y)
                     || (BaseCurrent->state & 0x200000)) {
                     w /= 3;
                 } else if (BaseCurrent->event & 0x100) {

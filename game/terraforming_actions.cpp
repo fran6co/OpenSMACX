@@ -252,7 +252,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
         draw_map(1);
     }
     for (int i = 1; i < 8; i++) {
-        del_site(i, 8, x, y, 2);
+        del_site(i, AI_GOAL_COLONIZE, x, y, 2);
     }
     mon_colony_founded(faction_id, Bases[base_id].name_string);
     return base_id;
@@ -890,7 +890,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                     && has_treaty(faction_id, owner, DTREATY_COMMLINK)
                     && is_known(x, y, owner)) {
                     synch_bit(x, y, owner);
-                    add_goal(owner, 0, 5, Vehs[veh_id].x, Vehs[veh_id].y, -1);
+                    add_goal(owner, AI_GOAL_ATTACK, 5, Vehs[veh_id].x, Vehs[veh_id].y, -1);
                     if (owner == ConsoleGlobal.faction_id_) {
                         int base_id = base_find(x, y, -1, -1, -1, ConsoleGlobal.faction_id_);
                         parse_says(0, get_noun(faction_id), -1, -1);

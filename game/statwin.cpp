@@ -231,11 +231,11 @@ void __cdecl say_orders(char *text, int veh_id) {
     const unsigned int state = Vehs[veh_id].state;
 
     const bool prefix_state = Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count;
-    if ((state & 0x00000200u) != 0
-        && (state & 0x01000200u) != 0x01000200u
+    if ((state & VSTATE_AUTOMATED) != 0
+        && (state & (VSTATE_AUTOMATED | VSTATE_PATROL)) != (VSTATE_AUTOMATED | VSTATE_PATROL)
         && ((state & 0x02000200u) != 0x02000200u || prefix_state)) {
         paren_on(text);
-        if (Vehs[veh_id].order_auto_type == 10) {
+        if (Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN) {
             clear(prefix);
             ::says(prefix, label_get(444));
             const int base_id = base_at(Vehs[veh_id].waypoint_x[1],
@@ -247,7 +247,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             }
         } else {
             char *label;
-            if (Vehs[veh_id].order_auto_type == 11) {
+            if (Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
                 label = label_get(445);
             } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_TERRAFORMING
                        && Vehs[veh_id].order_auto_type != 0) {

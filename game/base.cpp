@@ -1792,9 +1792,9 @@ void __cdecl farm_compute() {
         }
         if (position < 21 && BaseUpkeepStage == 1 && goody_at(x, y)
             && (MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
-            add_goal(faction, 3, 1, x, y, -1);
-            add_goal(faction, 2, 1, x, y, -1);
-            add_goal(faction, 0, 1, x, y, -1);
+            add_goal(faction, AI_GOAL_SCOUT, 1, x, y, -1);
+            add_goal(faction, AI_GOAL_DEFEND, 1, x, y, -1);
+            add_goal(faction, AI_GOAL_ATTACK, 1, x, y, -1);
         }
         if (!is_known(x, y, faction)) {
             FarmStatus[position] = 2;
@@ -5312,7 +5312,7 @@ int __cdecl base_growth() {
                     if (Vehs[veh_id].home_base_id == BaseIDCurrentSelected
                         && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_SUPPLY_CONVOY
                         && Vehs[veh_id].order == ORDER_CONVOY
-                        && Vehs[veh_id].order_auto_type == 0
+                        && Vehs[veh_id].order_auto_type == RSC_NUTRIENTS
                         && base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
                         Vehs[veh_id].order = ORDER_NONE;
                     }
@@ -6164,7 +6164,7 @@ production_again:
             Vehs[veh_id].state |= VSTATE_AUTOMATED;
             Vehs[veh_id].order_auto_type = 0;
         }
-        if (proto_id == 8 && faction_id == ConsoleGlobal.faction_id_
+        if (proto_id == BSC_MIND_WORMS && faction_id == ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_interlude_flags_ & 0x10)) {
             interlude(4, BaseCurrent->name_string, 1, 0);
             Vehs[veh_id].state |= VSTATE_ASSISTANT_WORM;
@@ -6263,11 +6263,11 @@ production_again:
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                 if (proto_id < MaxVehProtoFactionNum
                     && (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating < 0
-                        || proto_id == 15)) {
+                        || proto_id == BSC_SPORE_LAUNCHER)) {
                     if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
                         picture = "chiron_sm.pcx";
                     } else if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_SEA) {
-                        picture = proto_id == 14 ? "sealrk_sm.pcx" : "isle_sm.pcx";
+                        picture = proto_id == BSC_SEALURK ? "sealrk_sm.pcx" : "isle_sm.pcx";
                     } else {
                         picture = "native_sm.pcx";
                     }
@@ -6281,11 +6281,11 @@ production_again:
             } else {
                 if (proto_id < MaxVehProtoFactionNum
                     && (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating < 0
-                        || proto_id == 15)) {
+                        || proto_id == BSC_SPORE_LAUNCHER)) {
                     if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
                         picture = "chiron_sm.pcx";
                     } else if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_SEA) {
-                        picture = proto_id == 14 ? "sealrk_sm.pcx" : "isle_sm.pcx";
+                        picture = proto_id == BSC_SEALURK ? "sealrk_sm.pcx" : "isle_sm.pcx";
                     } else {
                         picture = "native_sm.pcx";
                     }
@@ -6324,7 +6324,7 @@ production_again:
         }
         if (proto_id < MaxVehProtoFactionNum
             && (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating < 0
-                || proto_id == 15)) {
+                || proto_id == BSC_SPORE_LAUNCHER)) {
             mon_native_life_bred(faction_id);
         } else {
             if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_SEA
@@ -6911,7 +6911,7 @@ void __cdecl base_hurry() {
         }
         if (veh_who(x, y) >= 0
             && !(BaseCurrent->state & BSTATE_COMBAT_LOSS_LAST_TURN)
-            && !at_goal(faction, 0x10, x, y)) {
+            && !at_goal(faction, AI_GOAL_PRIORITY_COMBAT, x, y)) {
             if (production_id >= 0x40
                 && !(VehPrototypes[production_id].flags & PROTO_TYPED_COMPLETE)) {
                 hurry = PlayersData[faction].energy_reserves

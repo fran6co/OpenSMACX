@@ -2630,7 +2630,7 @@ void __cdecl reset_territory() {
             if (owner) {
                 if (tile->visibility & (1 << owner)
                     || (!is_human(owner) && GameDataStateStorage.fields_.diff_level_current_ > DLVL_LIBRARIAN)) {
-                    add_site(owner, 3, 1, x, y);
+                    add_site(owner, AI_GOAL_SCOUT, 1, x, y);
                 }
                 continue;
             }
@@ -2642,7 +2642,7 @@ void __cdecl reset_territory() {
                     || GameDataStateStorage.fields_.diff_level_current_ <= DLVL_LIBRARIAN)) {
                     continue;
                 }
-                if (at_site(faction_id, 3, x, y)) {
+                if (at_site(faction_id, AI_GOAL_SCOUT, x, y)) {
                     continue;
                 }
                 if (base_find(x, y, faction_id, region, -1, -1) < 0) {
@@ -2654,7 +2654,7 @@ void __cdecl reset_territory() {
                 if (dist < limit || dist > limit + limit) {
                     continue;
                 }
-                add_site(faction_id, 3, 1, x, y);
+                add_site(faction_id, AI_GOAL_SCOUT, 1, x, y);
             }
         }
     }

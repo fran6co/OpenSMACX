@@ -2338,7 +2338,7 @@ void Console::go_to(int subject, int order, int grouped) {
             log_say("Setting special veh orders", subject, order, 0);
             if (order == 128) {
                 Vehs[subject].state = (Vehs[subject].state & 0xFCFFFFFF) | 0x200;
-                Vehs[subject].order_auto_type = 10;
+                Vehs[subject].order_auto_type = ORDERA_BOMBING_RUN;
                 Vehs[subject].waypoint_x[1] = Bases[selected].x;
                 Vehs[subject].waypoint_y[1] = Bases[selected].y;
                 synch_veh(subject);

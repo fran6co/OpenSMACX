@@ -4489,7 +4489,7 @@ void DesignWin::draw_stack() {
                 if (get_proto_offense_rating(proto_id) < 0) {
                     continue;
                 }
-                if (proto_id == 0xF) {
+                if (proto_id == BSC_SPORE_LAUNCHER) {
                     continue;
                 }
             }
@@ -4765,7 +4765,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
     if (proto_id < 0 || !(VehPrototypes[proto_id].flags & PROTO_ACTIVE) ||
         (proto_id < 64 &&
          (get_proto_offense_rating(proto_id) < 0 ||
-          proto_id == 15))) {
+          proto_id == BSC_SPORE_LAUNCHER))) {
         proto_sort_2(factionID_);
         int row = 0;
         while (row < ProtoSortCount &&

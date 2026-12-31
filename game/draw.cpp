@@ -390,10 +390,10 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
                 strcpy(label, "P");
             }
             if (Vehs[veh_id].state & VSTATE_AUTOMATED) {
-                if (Vehs[veh_id].order_auto_type == 11) {
+                if (Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
                     strcpy(label, "*");
                 }
-                if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 10) {
+                if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN) {
                     strcpy(label, "B");
                 }
             }

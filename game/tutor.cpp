@@ -872,7 +872,7 @@ void TutWin::tour() {
             says("B");
         } else {
             short proto_id = Vehs[ConsoleGlobal.selected_vehicle_].proto_id;
-            if (proto_id != 2) {
+            if (proto_id != BSC_SCOUT_PATROL) {
                 parse_says(0, VehPrototypes[proto_id].veh_name, -1, -1);
                 says("A");
             } else {
