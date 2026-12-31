@@ -1487,7 +1487,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         (draw_flags & 0x80000000) == 0 && (*tile_bit2_ptr & 0x400000) == 0) {
         return 1;
     }
-    local_rand.reseed((unsigned int)((unsigned int)(&MapTiles[MapLongitude * tile_y + half_tile_x])));
+    local_rand.reseed((unsigned int)&MapTiles[MapLongitude * tile_y + half_tile_x]);
     is_ocean_tile = is_ocean(tile_x, tile_y);
     if (is_ocean_tile == 0) {
         TextureLightFloor = 0xfffffffc;
@@ -2866,7 +2866,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                           moisture_or_visible != 0x8000000) &&
                          (moisture_or_visible != 0xa000000 && moisture_or_visible != 0x13000000))) {
                         TerrainUnityPodInterfaceGraphics
-                            [is_ocean_tile + ((int)(tile_x * 7 + tile_y * 5) % 3) * 2]
+                            [is_ocean_tile + (tile_x * 7 + tile_y * 5) % 3 * 2]
                                 .draw(buffer, draw_x, draw_y);
                     }
                 }

@@ -1796,7 +1796,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             && VehPrototypes[slot].obsolete_factions & (1 << faction_id)
             && !PlayersData[faction_id].proto_id_active[slot]
             && !PlayersData[faction_id].proto_id_queue[slot]) {
-            contribution = (design_category == (unsigned char)VehPrototypes[slot].category)
+            contribution = (design_category == VehPrototypes[slot].category)
                 ? 0x2000 : 0x1000;
         } else if (!(VehPrototypes[slot].flags & PROTO_ACTIVE)) {
             if (slot < MaxVehProtoFactionNum) {
@@ -1872,7 +1872,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                             return slot;
                         }
                     }
-                    if ((unsigned char)VehPrototypes[slot].category != design_category
+                    if (VehPrototypes[slot].category != design_category
                         && (PlayersData[faction_id].proto_id_active[slot]
                             || PlayersData[faction_id].proto_id_queue[slot])) {
                         continue;

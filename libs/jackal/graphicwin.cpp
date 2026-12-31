@@ -1012,8 +1012,8 @@ extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
     if (message != 5) {
         if (message != 0x20) {
             return CallWindowProcA(&Win::window_proc,
-                                   window, message, (WPARAM)wparam,
-                                   (LPARAM)lparam);
+                                   window, message, wparam,
+                                   lparam);
         }
         Win *const owner = (Win *)(
             GetWindowLongA(window, GWL_USERDATA));

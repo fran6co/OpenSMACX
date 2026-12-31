@@ -733,10 +733,8 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
     active_ramp_b = record->ramp_b_ptr_;
     kernel_window.current_views_.tail_.active_size_code_ = record->setup_size_code_;
     kernel_window.current_views_.tail_.vox_scene_extent_ =
-        (unsigned int)((unsigned int)(
-            record->setup_block_->colour_buffer_)) -
-        (unsigned int)((unsigned int)(
-            record->setup_block_->depth_buffer_));
+        (unsigned int)record->setup_block_->colour_buffer_ -
+        (unsigned int)record->setup_block_->depth_buffer_;
     vox_setup_colour_row_step_ = (unsigned int)(
         record->setup_block_->colour_row_step_);
     vox_setup_depth_row_step_ = (unsigned int)(

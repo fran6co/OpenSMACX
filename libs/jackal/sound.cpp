@@ -3523,7 +3523,7 @@ int Midi::init(char *source_name, unsigned long init_flags) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7cc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_mode@Midi@@QAEHE@Z
 int Midi::set_mode(unsigned char mode) {
-    field_54_ ^= (field_54_ ^ (unsigned char)mode) & 1;
+    field_54_ ^= (field_54_ ^ mode) & 1;
     // The native body recurses on the object pointer stored at +0x3C; it does
     // not dispatch a Midi provider virtual. This cast preserves the same
     // receiver without asserting that the external provider is a game Midi.

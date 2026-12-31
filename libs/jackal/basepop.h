@@ -792,7 +792,7 @@ class BasePop : public GraphicWin {
   // argument, whose type is `Win *`. Same typing argument field_A3C_ above
   // carries; the four bytes do not move.
   Win *fallback_parent_window_;
-  int button_step() const { return button_gap_ + int(button_width_); }
+  int button_step() const { return button_gap_ + button_width_; }
 };
 
 // BasePop's caller wrappers (and Popup's in popup.h) are header inlines in
