@@ -426,7 +426,7 @@ Caviar::Caviar() {
         slots_[i].instance_vector_ = 0;
         slots_[i].instance_matrix_ = 0;
     }
-    background_id_ = 0x461C4000;
+    background_ = 10000.0f;
     instance_count_ = 0;
     scene_scale_ = 0.6666667f;
 }
@@ -480,7 +480,7 @@ int Caviar::init() {
     }
 
     instance_count_ = 0;
-    background_id_ = 0x42C80000;
+    background_ = 100.0f;
     // WORKAROUND(decl): A separate x pointer keeps VC6 from moving the
     // instance_steps_ store ahead of the push at the normalization call.
     float *shadow_x = scene_context_.shadow_vector_.values;
@@ -1428,9 +1428,9 @@ void Caviar::stub7(int, int) {
 /*
 Purpose: Store a single value at 0x108.
 // ORIGINAL: 0x00618280 ?UNK8@Caviar@@QAEXH@Z 0x00618280-0x0061828D BYTE_EXACT
-// symbol    ?set_background@Caviar@@QAEXH@Z
+// symbol    ?set_background@Caviar@@QAEXM@Z
 // size      13 bytes
-// prototype void (__thiscall ?UNK8@Caviar@@QAEXH@Z)(Caviar* this, int)
+// prototype void (__thiscall ?UNK8@Caviar@@QAEXH@Z)(Caviar* this, float)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -1438,8 +1438,8 @@ Purpose: Store a single value at 0x108.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::set_background(int menu_id) {
-    background_id_ = menu_id;
+void Caviar::set_background(float value) {
+    background_ = value;
 }
 
 /*

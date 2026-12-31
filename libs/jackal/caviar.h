@@ -460,7 +460,7 @@ class Caviar {
   void stub7(int, int);
   void stub9(int, int, int);
   void stub12(int, int, int);
-  void set_background(int menu_id);
+  void set_background(float value);
   void set_scene_offset(float offset_x, float offset_y, float offset_z);
   void set_scene_rotation(float x, float y, float z);
   // ProdPicker::exec writes this existing one-byte state immediately after
@@ -538,7 +538,7 @@ class Caviar {
   // `camera_view_.camera_` spelling below lands on the offsets set_camera_direct
   // measured.
   VoxCameraBlock camera_view_;
-  int background_id_;
+  float background_;
   // THE STEP TABLE. Two dwords per drawn instance, copied out of the record's
   // +0x2C entry the instance was built from; 0x10C + 200*8 is 0x74C, so it is
   // exactly 200 long and 0x13CC is the count in use.
