@@ -7,8 +7,8 @@
 # sound, film and network functions of Windows. Files, threads and settings are
 # those of Windows itself.
 
-# Debug information for Visual Studio and WinDbg
-add_compile_options($<$<CONFIG:Debug,RelWithDebInfo>:-gcodeview>)
+# With debug information for Visual Studio and WinDbg
+add_compile_options(-march=pentium4 $<$<CONFIG:Debug,RelWithDebInfo>:-gcodeview>)
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(freetype CONFIG REQUIRED)
@@ -22,6 +22,7 @@ target_compile_definitions(platform INTERFACE _USER32_ _GDI32_ _WINMM_ _KERNEL32
 target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 ws2_32 iphlpapi winmm winpthread)
 
 include(../sdl/game.cmake)
+target_sources(sdl PRIVATE ../sdl/network.cpp)
 target_compile_options(game_options INTERFACE
     "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h>"
     # Without optimization the headers would leave out ICDecompressEx, which exists only there.

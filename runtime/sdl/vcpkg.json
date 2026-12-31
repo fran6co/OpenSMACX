@@ -1,8 +1,8 @@
 {
   "dependencies": [
-    { "name": "freetype", "default-features": false },
-    "mpg123",
-    { "name": "sdl3", "default-features": false },
+    { "name": "freetype", "default-features": false, "platform": "windows | wasm32" },
+    { "name": "mpg123", "platform": "windows | wasm32" },
+    { "name": "sdl3", "default-features": false, "platform": "!wasm32" },
     {
       "name": "sdl3",
       "default-features": false,

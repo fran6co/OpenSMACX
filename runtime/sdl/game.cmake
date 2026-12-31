@@ -1,13 +1,12 @@
 # The game with SDL3 in place of Windows, for every platform. The CMakeLists.txt of the platform includes this file.
 # Before that it defines `platform`, an interface library with the target, the headers of the system and the libraries.
-# Afterwards it may add to `game_options`, and it links ${GAME_OBJECTS}, jackal, uv
-# and its own files.
+# Afterwards it may add to `game_options`, and it links ${GAME_OBJECTS}, jackal, uv,
+# network.cpp or its own version of it, and its other files.
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(SDL_FOLDER "${CMAKE_CURRENT_LIST_DIR}")
 
-add_compile_options(-march=pentium4 -fdeclspec
-    -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
+add_compile_options(-fdeclspec -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-sized-deallocation)
 
 # The options for the source of the game and of its libraries. The file of the platform adds its own.
 add_library(game_options INTERFACE)
@@ -51,7 +50,7 @@ set_property(SOURCE "${ROOT}/libs/jackal/sound.cpp" PROPERTY COMPILE_OPTIONS -ft
 set_property(SOURCE "${ROOT}/game/game.cpp" PROPERTY COMPILE_DEFINITIONS fwrite=fwrite_workaround)
 
 file(GLOB sdl CONFIGURE_DEPENDS "${SDL_FOLDER}/*.cpp")
-list(FILTER sdl EXCLUDE REGEX "/(service_list|soundx)\\.cpp$")
+list(FILTER sdl EXCLUDE REGEX "/(service_list|soundx|network)\\.cpp$")
 add_library(sdl OBJECT ${sdl})
 target_link_libraries(sdl PRIVATE platform)
 target_include_directories(sdl PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")  # sockets.h

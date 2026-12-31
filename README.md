@@ -76,7 +76,8 @@ Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in anot
 ### Building for today's systems
 
 With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` clang builds the same source as a program for Linux or Windows, with SDL3
-in place of DirectX. It needs none of the original compilers and compares nothing. `OPENSMACX_PLATFORM` names
+in place of DirectX. On Linux it is a 64-bit program with [the game as WebAssembly](runtime/README.md) inside.
+It needs none of the original compilers and compares nothing. `OPENSMACX_PLATFORM` names
 the system when it is not the one you build on. `-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
 
 ```sh
@@ -97,7 +98,7 @@ folders, which say the same in C++.
 | `libs/zlib/` | zlib 1.0.2 | Visual C++ 6.0 SP3 |
 | `libs/caviar/` | Caviar, the voxel renderer | Visual C++ 5.0 SP3, assembler |
 | `libs/uv/` | the movie decoder | Visual C++ 6.0, assembler |
-| `runtime/` | what other platforms need in place of Windows: [Linux](runtime/linux/README.md), [Windows with SDL3](runtime/windows/README.md) | |
+| `runtime/` | what [today's systems](runtime/README.md) need in place of the Windows of 1999: [Linux](runtime/linux/README.md), [Windows with SDL3](runtime/windows/README.md) | |
 | `cmake/` | the build: compilers, hash check, wrapper that runs the tools in Wine | |
 | `recovery/`, `packages/match-recovery/` | tools and evidence for improving the source | |
 | `docs/` | the source annotations, what is out of scope, and history | |
