@@ -181,15 +181,8 @@ Return Value: n/a
 Status: BYTE_EXACT.
 */
 void __cdecl unspot_stack(int veh_id) {
-    if (veh_id >= 0) {
-        short next = Vehs[veh_id].prev_veh_id_stack;
-        while (next >= 0) {
-            veh_id = next;
-            next = Vehs[veh_id].prev_veh_id_stack;
-        }
-        for (; veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
-            Vehs[veh_id].visibility = 0;
-        }
+    for (veh_id = veh_top(veh_id); veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
+        Vehs[veh_id].visibility = 0;
     }
 }
 
@@ -1369,25 +1362,13 @@ Status: Complete
 // command family calls it by name.
 
 void __cdecl stack_kill(int veh_id) {
-    if (veh_id >= 0) {
-        short s = Vehs[veh_id].prev_veh_id_stack;
-        while (s >= 0) {
-            veh_id = s;
-            s = Vehs[veh_id].prev_veh_id_stack;
-        }
-    }
-    while (veh_id >= 0) {
-        int next;
-        if (veh_id < 0) {
-            next = veh_id;
-        } else {
-            next = Vehs[veh_id].next_veh_id_stack;
-        }
+    int next;
+    for (veh_id = veh_top(veh_id); veh_id >= 0; veh_id = next) {
+        next = veh_id < 0 ? veh_id : Vehs[veh_id].next_veh_id_stack;
         veh_kill(veh_id);
         if (next > veh_id) {
             --next;
         }
-        veh_id = next;
     }
 }
 

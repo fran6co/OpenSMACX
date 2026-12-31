@@ -1759,11 +1759,8 @@ int __cdecl eliminate_player(int faction, int conqueror) {
                         spot_loc(x, y, conqueror);
                     }
                 }
-                int vehicle = first;
                 int marked = 0;
-                while (Vehs[vehicle].prev_veh_id_stack >= 0)
-                    vehicle = Vehs[vehicle].prev_veh_id_stack;
-                for (; vehicle >= 0; vehicle = Vehs[vehicle].next_veh_id_stack) {
+                for (int vehicle = veh_top(first); vehicle >= 0; vehicle = Vehs[vehicle].next_veh_id_stack) {
                     Vehs[vehicle].visibility = 0;
                     if (VehPrototypes[Vehs[vehicle].proto_id].plan == PLAN_COLONIZATION && !marked) {
                         marked = 1;

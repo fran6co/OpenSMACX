@@ -34,7 +34,6 @@
 #include "worldwin.h"
 #include "game.h"
 #include "interface_palette.h"
-#include "multiwin.h"
 #include "base_port.h"
 #include "terraforming.h"
 #include "log.h"
@@ -43,7 +42,6 @@
 #include "interface_fonts.h"
 #include "map.h"
 #include "path.h"
-#include "net_class.h"
 #include "maininterface.h"
 #include "statuswin.h"
 #include "dipedit.h"
@@ -78,7 +76,6 @@
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
-int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
 
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
@@ -404,16 +401,7 @@ void Console::unload(int veh_id) {
         return;
     }
     const int wanted_triad = has_abil(Vehs[veh_id].proto_id, ABL_CARRIER) ? 2 : 0;
-    int first_cargo = veh_id;
-    if (first_cargo < 0) {
-        first_cargo = -1;
-    } else {
-        while (Vehs[first_cargo].prev_veh_id_stack >= 0) {
-            first_cargo = Vehs[first_cargo].prev_veh_id_stack;
-        }
-    }
-    veh_id = first_cargo;
-    while (veh_id >= 0) {
+    for (veh_id = veh_top(veh_id); veh_id >= 0; veh_id = veh_down(veh_id)) {
         if (Vehs[veh_id].order == ORDER_SENTRY_BOARD) {
             Vehs[veh_id].order = ORDER_NONE;
             synch_veh(veh_id);
@@ -426,8 +414,6 @@ void Console::unload(int veh_id) {
                 flags |= 2;
             }
         }
-        if (veh_id < 0) break;
-        veh_id = Vehs[veh_id].next_veh_id_stack;
     }
     NetDaemonNet.unlock_veh();
     if (flags == 0) {
