@@ -3954,19 +3954,17 @@ again:
         // 0x541D18
         friction_delta = DiploTradeWantValue1 / 4;
         if (dialog_result == 4) {
-            if (!has_treaty(partner, actor, 1)
-                && DiploTradeWantTech2 < 0
-                // WORKAROUND(decl): the image calls the left tech_val first and
-                // compares its saved result; a reused local reproduces that.
-                && (i = tech_val(DiploTradeOfferTech2, partner, 0))
-                       > tech_val(DiploTradeWantTech1, partner, 0)) {
-                if (DiploTradeOfferTech1 >= 0) {
-                    clear();
-                    parse_tech(0, DiploTradeOfferTech1);
+            if (!has_treaty(partner, actor, 1) && DiploTradeWantTech2 < 0) {
+                int offered = tech_val(DiploTradeOfferTech2, partner, 0);
+                if (offered > tech_val(DiploTradeWantTech1, partner, 0)) {
+                    if (DiploTradeOfferTech1 >= 0) {
+                        clear();
+                        parse_tech(0, DiploTradeOfferTech1);
+                    }
+                    X_pops("REJTECHINSTEAD", 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
+                    DiploTradeOfferTech2 = -1;
+                    continue;
                 }
-                X_pops("REJTECHINSTEAD", 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
-                DiploTradeOfferTech2 = -1;
-                continue;
             }
             swap(&DiploTradeOfferTech1, &DiploTradeOfferTech2);
             friction_delta = DiploTradeWantValue1 / 8;
