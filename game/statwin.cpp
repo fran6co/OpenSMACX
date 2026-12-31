@@ -1421,7 +1421,8 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
     if (!MainInterfaceStatusRedrawFlag && veh >= 0) {
         stack_sort_2(veh);
     }
-    for (int v = veh_stack_top(veh); v >= 0 && drawn < col;
+    const int step = item_width + 5;
+    for (int v = veh_top(veh); v >= 0 && drawn < col;
          v = veh_down(v), drawn++) {
         // 0x4B8481: right before top in both adjustments (top's load is the
         // second temporary, eax; right's the third, ecx).
@@ -1468,8 +1469,8 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
         RECT spot_rect = area;
         spot_rect.right += 5;
         spot_.add(v, 0, &spot_rect);
-        item_x += item_width + 5;
-        offset_rect(&area, item_width + 5, 0);
+        item_x += step;
+        offset_rect(&area, step, 0);
     }
     find_font(0x14, 0);
     MainInterfaceGlobal.soft_update(

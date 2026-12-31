@@ -6819,8 +6819,10 @@ void ReportIF::draw_ops() {
                     base_compute(0);
                     int vehicle = veh_at(BaseCurrent->x, BaseCurrent->y);
                     count = 0;
-                    for (vehicle = veh_top(vehicle); vehicle >= 0; vehicle = Vehs[vehicle].next_veh_id_stack) {
-                        ++count;
+                    if (vehicle >= 0) {
+                        for (vehicle = veh_top(vehicle); vehicle >= 0; vehicle = Vehs[vehicle].next_veh_id_stack) {
+                            ++count;
+                        }
                     }
                     if (count > best || winner + 1 == 0) {
                         best = count;

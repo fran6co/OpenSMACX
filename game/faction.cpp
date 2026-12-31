@@ -6091,9 +6091,7 @@ Purpose: Determine the value of the specified base between the requester and the
 Return Value: Value of base or -1 for invalid requests
 Status: Complete - testing
 */
-// The image inlines the stack-top walk here (no call to 0x00579920), in the
-// short loop shape of veh.h's veh_stack_top: veh_top's while form gives 4
-// rows.
+// The image inlines veh_top here (no call to 0x00579920).
 
 int __cdecl value_of_base(int base_id, int faction_id_req, int faction_id_res,
                           int overmatch_deg, BOOL tgl) {
@@ -6175,9 +6173,9 @@ int __cdecl value_of_base(int base_id, int faction_id_req, int faction_id_res,
         }
     }
     // The image also inlines veh_down (0x0050B8F0) for the walk.
-    for (int veh = veh_stack_top(veh_id); veh >= 0; veh = veh_down(veh)) {
-        if (Vehs[veh].faction_id == faction_id_req) {
-            value += VehPrototypes[Vehs[veh].proto_id].cost * 2;
+    for (veh_id = veh_top(veh_id); veh_id >= 0; veh_id = veh_down(veh_id)) {
+        if (Vehs[veh_id].faction_id == faction_id_req) {
+            value += VehPrototypes[Vehs[veh_id].proto_id].cost * 2;
         }
     }
     if (!strcmp(Players[faction_id_req].filename, "BELIEVE")) {

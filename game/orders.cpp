@@ -57,7 +57,6 @@
 #include "font.h"
 #include "font_queue.h"
 #include "crt_random_inline.h"
-#include "infowin.h"
 #include "worldwin.h"
 #include "maininterface.h"
 #include "wave.h"
@@ -1176,7 +1175,7 @@ check_terrain:
                 {
                     int last_moving = -1;
                     int attached = 0;
-                    for (v = veh_stack_top(veh_id); v >= 0; v = veh_down(v)) {
+                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                         if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id) {
                             attached++;
                             if (veh_moves(v)) {

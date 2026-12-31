@@ -152,6 +152,10 @@ void __cdecl wake_stack(int veh_id);
 void __cdecl stack_put(int veh_id, int x, int y);
 void __cdecl stack_sort(int veh_id);
 void __cdecl stack_sort_2(int veh_id);
+void __cdecl veh_move_end(int veh_id);
+int __cdecl veh_can_leave_stack(int veh_id);
+int __cdecl veh_unmoved(int veh_id);
+void __cdecl promote(int veh_id);
 int __cdecl stack_fix(int veh_id);
 int __cdecl stack_veh(int veh_id, int mode);
 int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3);
@@ -220,32 +224,14 @@ inline int __cdecl veh_top(int veh_id) {
     if (veh_id < 0) {
         return -1;
     }
-    while (Vehs[top_veh_id].prev_veh_id_stack >= 0) {
-        top_veh_id = Vehs[top_veh_id].prev_veh_id_stack;
-    }
+    short prev_veh_id;
+    while (Vehs[top_veh_id].prev_veh_id_stack >= 0)
+        top_veh_id = prev_veh_id = Vehs[top_veh_id].prev_veh_id_stack;
     return top_veh_id;
 }
 
 inline int __cdecl veh_moves(int veh_id) {
     return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
-}
-
-// WORKAROUND(decl): the image walks a stack to its top in two loop shapes.
-// best_defender, stack_fix, spot_loc, action_airdrop and action_give keep
-// veh_top's while form (the slot reloaded through an int); value_of_base
-// (0x0054CB50) and veh_pick (0x0048D175..0x0048D1A6) walk an short link
-// instead. Measured 2026-11-20: this shape everywhere loses the five above,
-// in these two it makes both exact. The original's second spelling (a
-// written-out loop or another helper) and its name are unknown.
-inline int __cdecl veh_stack_top(int veh_id) {
-    int top_veh_id = veh_id;
-    if (veh_id < 0) {
-        return -1;
-    }
-    for (short i = Vehs[top_veh_id].prev_veh_id_stack; i >= 0; i = Vehs[i].prev_veh_id_stack) {
-        top_veh_id = i;
-    }
-    return top_veh_id;
 }
 
 inline void __cdecl veh_put(int veh_id, int x, int y) {
