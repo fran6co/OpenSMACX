@@ -1042,13 +1042,6 @@ int MapWin::is_main_view() {
     return this == (MapWin *)&ConsoleGlobal ? 1 : 0;
 }
 
-// Route-preview tile distance: wrapped |dx| plus |dy|. The x term is map.h's
-// x_dist; an open-coded copy with its own temporaries shifts VC6's register
-// choice in draw_vehicles (0x00466CA0).
-static inline int mapwin_route_distance(int x1, int y1, int x2, int y2) {
-    return x_dist(x1, x2) + abs(y1 - y2);
-}
-
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 // ORIGINAL: 0x00462970 ?UNK2@MapWin@@QAEHXZ 0x00462970-0x00462973 BYTE_EXACT
@@ -3042,9 +3035,9 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
                 if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x200U) != 0) return;
                 get_mouse_pos(&mouse_x, &mouse_y);
                 pixel_to_tile(mouse_x, mouse_y, &cursor_tile_x, &cursor_tile_y);
-                if ((mapwin_route_distance(cursor_tile_x, cursor_tile_y,
-                                           Vehs[ConsoleGlobal.selected_vehicle_].x,
-                                           Vehs[ConsoleGlobal.selected_vehicle_].y) & ~1) <= 2) {
+                if (cursor_dist(cursor_tile_x, cursor_tile_y,
+                                Vehs[ConsoleGlobal.selected_vehicle_].x,
+                                Vehs[ConsoleGlobal.selected_vehicle_].y) <= 1) {
                     return;
                 }
                 draw_state = 0x403;
@@ -3244,7 +3237,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
                 flags |= 0x10;
             }
             int direction;
-            if ((mapwin_route_distance(x, y, x2, y2) & ~1) <= 2) {
+            if (cursor_dist(x, y, x2, y2) <= 1) {
                 direction = compass_move(x, y, x2, y2);
             } else {
                 direction = Paths.find(x, y, x2, y2, proto_id, faction, flags,
@@ -3288,7 +3281,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
     }
 
     if (fallback) {
-        MapMovementCost = (mapwin_route_distance(x1, y1, x2, y2) >> 1) *
+        MapMovementCost = cursor_dist(x1, y1, x2, y2) *
                              Rules.move_rate_roads;
         direct_dest_line(x1, y1, x2, y2, triad, pattern_on, pattern_off, cover);
     }

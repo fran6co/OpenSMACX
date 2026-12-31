@@ -2978,13 +2978,6 @@ void Console::group(int vehicle_id) {
     ::draw_map(1);
 }
 
-// The cursor-radius test evaluates all four coordinates before either
-// distance term, as an inlined four-argument helper does.
-static inline int cursor_step_dist(int x_point_a, int y_point_a,
-                                   int x_point_b, int y_point_b) {
-    return x_dist(x_point_a, x_point_b) + abs(y_point_a - y_point_b);
-}
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D95F0 ?assemble@Console@@QAEXXZ 0x004D95F0-0x004D9970 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004D95F0; retained seed src/recovered/units/004d95f0.cpp", "Native4D9775..4D97D0 filters Chassis[prototype.chassis_id].triad, not chassis ID. Existing PopupWriteCheckState owns9BC06C; receiver faction filters vehicles while global cursor history supplies destinations.", "recovery/tasks/console-scenario-owner-wave.json; native scope expansions retain the original task baseline"], "reason": "Recover the complete Console command into its genuine owner using typed state and existing lifecycle/network APIs. Preserve original spans and retained seed evidence; this binding is not a byte, reference or runtime acceptance claim."}
@@ -3014,9 +3007,9 @@ void Console::assemble() { // 0x004D95F0
         }
 
         if ((active_filters & 1) != 0) {
-            if ((cursor_step_dist(Vehs[vehicle_id].x, Vehs[vehicle_id].y,
-                                  ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
-                                  ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]) & ~1) > 4) {
+            if (cursor_dist(Vehs[vehicle_id].x, Vehs[vehicle_id].y,
+                            ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
+                            ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]) > 2) {
                 continue;
             }
         }
