@@ -65,44 +65,7 @@ static void texture_lit_edge_step(EdgeScan &edge) {
     }
 }
 
-// The gouraud rasteriser's light gradient spans two channels at once, which
-// the original computes as one 64-bit product and halves. The two names are
-// what MSVC calls its own 64-bit types in that era's diagnostics.
-typedef unsigned __int64 ulonglong;
-typedef __int64 longlong;
-typedef unsigned char byte;
-typedef unsigned short ushort;
-typedef unsigned int uint;
-
-// Plain polygon edges use only the first thirteen EdgeScan words. Gouraud's
-// extra channel is not initialized by the original setup at 0x00624D80.
-static int texture_fixed(int value) {
-    return (int)((unsigned int)value << 16);
-}
-
-static int texture_difference(int a, int b) {
-    return (int)((unsigned int)a -
-                            (unsigned int)b);
-}
-
 // Shared C++ translations of the original packed-coordinate pixel loops.
-static int texture_gouraud_edge(EdgeScan &, int, const Vert *, const Vert *,
-                                const int *, int, int);
-static int texture_advance_gouraud_edge(EdgeScan &, const Vert *, const Vert *,
-                                        const int *, int, int);
-
-struct TextureDrawSpanResult {
-    bool has_pixel;
-    unsigned int last_source_offset;
-    unsigned int next_source_offset;
-    unsigned int last_packed_uv;
-    unsigned int next_packed_uv;
-    unsigned short last_light;
-    unsigned short next_light;
-    int *packed_uv_sink;
-    volatile const unsigned char *preload_pixels;
-    unsigned char prefetched_source;
-};
 
 /*
 Purpose: Start an empty texture - no pixels, no descriptors, not borrowed.
@@ -1105,12 +1068,6 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
 
 // Local Gouraud helpers shared with draw_upper_threshold_trans; their definitions follow the
 // rasterizer family below. Neither routine depends on image scratch storage.
-static int texture_gouraud_edge(EdgeScan &edge, int index,
-                               const Vert *vertices, const Vert *uv,
-                               const int *light, int count, int bottom);
-static int texture_advance_gouraud_edge(EdgeScan &edge, const Vert *vertices,
-                                       const Vert *uv, const int *light,
-                                       int count, int bottom);
 
 // The cutoff rasterizer uses draw_upper_threshold_trans's shaded sampling kernel on every row.
 // The full signed cutoff first rejects polygons whose vertices are all at
@@ -1965,25 +1922,6 @@ void Texture::draw_coast_flat(Buffer *buffer, Vert *vertices, Texture *shade,
 
 // GENERATED SKELETON - tools/emit_translation_unit.py
 // subject: draw_coast_flat_quad  at 0x0061CB50  (1343 bytes)
-
-static int texture_sub61cb50_advance_edge(EdgeScan &edge) {
-    if (--edge.counter == 0)
-        return Texture::setup_edge(&edge, edge.id);
-    edge.accumA = (edge.accumA +
-                                   edge.deltaA);
-    edge.accumB = (edge.accumB +
-                                   edge.deltaB);
-    edge.accumC = (edge.accumC +
-                                   edge.deltaC);
-    edge.fracAccum = (edge.fracAccum +
-                                      edge.fracDelta);
-    if (edge.fracAccum > 0) {
-        edge.accumC = (edge.accumC +
-                                       edge.extraDeltaC);
-        edge.fracAccum = texture_difference(edge.fracAccum, edge.fracSub);
-    }
-    return 1;
-}
 
 void Texture::draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shade,
                          unsigned char *remap, int use_eight_vertices) {
@@ -5224,69 +5162,6 @@ void Texture::draw_coast_threshold_or_fill(Buffer *buffer, Vert *vertices, int *
         draw_coast_threshold(buffer, vertices, zvals, mask_texture, remap, count, uv,
                    threshold, palette);
     }
-}
-
-// The Gouraud setup at 0x0061FC90 uses the same integer X edge as the
-// plain setup, but starts UVs at texel centres and adds an independent
-// 16.16 light channel. Its endpoint UV target deliberately has no half-
-// texel bias: subtract the biased start before the fixed-point division.
-static int texture_gouraud_edge(EdgeScan &edge, int index,
-                                 const Vert *vertices, const Vert *uv,
-                                 const int *light, int count, int bottom) {
-    if (index == bottom) return 0;
-    for (;;) {
-        int next = index + edge.f0;
-        if (next >= count) next = 0;
-        else if (next < 0) next = count - 1;
-        edge.counter = texture_difference(vertices[next].y, vertices[index].y);
-        if (edge.counter != 0) {
-            if (edge.counter < 0) return 0;
-            edge.id = next;
-            edge.accumA = (
-                texture_fixed(uv[index].x) + 0x8000u);
-            edge.accumB = (
-                texture_fixed(uv[index].y) + 0x8000u);
-            const int height = texture_fixed(edge.counter);
-            edge.deltaA = (
-                (__int64)texture_difference(texture_fixed(uv[next].x), edge.accumA)
-                * 65536 / height);
-            edge.deltaB = (
-                (__int64)texture_difference(texture_fixed(uv[next].y), edge.accumB)
-                * 65536 / height);
-            edge.accumC = vertices[index].x;
-            const int dx = texture_difference(vertices[next].x, vertices[index].x);
-            edge.deltaC = dx / edge.counter;
-            const int magnitude = dx < 0 ? texture_difference(0, dx) : dx;
-            edge.extraDeltaC = dx < 0 ? -1 : 1;
-            edge.fracAccum = dx < 0 ? 1 - edge.counter : 0;
-            edge.fracSub = edge.counter;
-            edge.fracDelta = magnitude % edge.counter;
-            edge.accumD = texture_fixed(light[index]);
-            edge.deltaD = (
-                (__int64)texture_difference(texture_fixed(light[next]), edge.accumD)
-                * 65536 / height);
-            return 1;
-        }
-        index = next;
-        if (index == bottom) return 0;
-    }
-}
-
-static int texture_advance_gouraud_edge(EdgeScan &edge, const Vert *vertices,
-                                         const Vert *uv, const int *light,
-                                         int count, int bottom) {
-    if (--edge.counter == 0)
-        return texture_gouraud_edge(edge, edge.id, vertices, uv, light, count, bottom);
-    edge.accumA = (edge.accumA + edge.deltaA);
-    edge.accumB = (edge.accumB + edge.deltaB);
-    edge.accumC = (edge.accumC + edge.deltaC);
-    edge.accumD = (edge.accumD + edge.deltaD);
-    edge.fracAccum = (edge.fracAccum + edge.fracDelta);
-    if (edge.fracAccum > 0) {
-        edge.accumC = (edge.accumC + edge.extraDeltaC);
-        edge.fracAccum = texture_difference(edge.fracAccum, edge.fracSub);
-    }
-    return 1;
 }
 
 // 0x00624670 alternates opaque fill rows with depth-tested, lit texture

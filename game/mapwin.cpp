@@ -1458,7 +1458,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     int territory_faction;
     Map *road_neighbor;
     unsigned int skip_terrain;
-    int focus_y;
     int height_adjustment;
     unsigned int fungus_mask;
     int rockiness;

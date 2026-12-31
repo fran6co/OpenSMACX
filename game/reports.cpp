@@ -4764,7 +4764,6 @@ void ReportIF::init() {
     }
     ReportWinGlobal.selected_topic_ = 0;
     for (int dot = 0; dot < 4; ++dot) {
-        char number[80];
         clear();
         says("dot");
         say_num(dot);
@@ -6494,8 +6493,6 @@ void ReportIF::draw_energy() {
     listBox1_.set_report_text_color(0xF2);
     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
         if (Bases[base].faction_id_current == report_faction_id_) {
-            char text_b[80];
-            char text_c[80];
             clear();
             say_base(StringTemp, base);
             says("|");
@@ -6587,8 +6584,6 @@ void ReportIF::draw_energy() {
     for (int facility = 0; facility < 70; ++facility) {
         // Zero counts skip this row, not the remainder of the table.
         if (EnergyFacilityInventory[facility]) {
-            char text_b[80];
-            char text_c[80];
             clear();
             say_num(EnergyFacilityInventory[facility]);
             space();

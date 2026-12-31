@@ -1006,7 +1006,6 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                         exhausted = 1;
                     }
                 } else {
-                    char number[80];
                     strcat_space(output);
                     strcat(output, label_text(919));
                     say_num(output, 2);
@@ -1033,7 +1032,6 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     exhausted = 1;
                 }
             } else {
-                char number[80];
                 strcat_space(alternate);
                 strcat(alternate, label_text(919));
                 say_num(alternate, 2);

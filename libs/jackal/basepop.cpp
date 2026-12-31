@@ -628,7 +628,7 @@ BasePop::BasePop() {
 // indirect  0x00601070 0x00601082 0x006010B4 0x006010C7 0x006010E3 0x00601133 0x00601148 0x00601163 0x0060119C
 
 void BasePop::close() {
-    int i, off;
+    int i;
 
     popup_style_ = BasePopDefaultField30A4;
     config_callback_ = BasePopDefaultField3094;

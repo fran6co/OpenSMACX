@@ -1982,14 +1982,6 @@ int Win::stub5() {
 
 
 
-static unsigned int midpoint(unsigned int near_edge, unsigned int far_edge) {
-    const unsigned int delta = far_edge - near_edge;
-    const unsigned int adjusted = delta + (delta >> 31);
-    const unsigned int half = (adjusted >> 1) | (adjusted & 0x80000000U);
-    return near_edge + half;
-}
-
-
 /*
 Purpose: Move the active window rectangle while preserving its dimensions.
 // ORIGINAL: 0x005ED7D0 ?move@Win@@QAEHHH@Z 0x005ED7D0-0x005ED877 BYTE_EXACT

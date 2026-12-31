@@ -260,7 +260,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int scan_x, scan_y;
     int pact_partner;
     int social_morale;
-    int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
+    int w, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // The region-quiet flag, then the remaining convoy allowance: its own variable (the flag loads at
     // 0x4F9E8F/0x4F9FD3 and the [ebp-0x4C]/[ebp-0x50] order need it out of w); VC6 packs it into w's [ebp-0x34].
     int quiet_or_convoys;

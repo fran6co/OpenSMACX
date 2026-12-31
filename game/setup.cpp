@@ -1122,7 +1122,6 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].unk_37 = 0;
         for (int queue = 0; queue < 8; ++queue) {
             PlayersData[faction].saved_queue_size[queue] = 0;
-            char number[80];
             clear();
             say_label(609);
             space();
@@ -1739,11 +1738,9 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     clear();
     says("WIPEOUT");
     if (!conqueror) {
-        char number[80];
         say_num(2);
     } else {
         if (conqueror == ConsoleGlobal.faction_id_) says("YOU");
-        char number[80];
         say_num(restored != 0);
     }
     char portrait[80];

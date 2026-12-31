@@ -412,7 +412,6 @@ void ProdPicker::calculate() {
                     proto_cost -= BaseCurrent->minerals_accumulated_2;
                 }
             }
-            char turns[80];
             say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
                 / BaseCurrent->surplus[RSC_MINERALS], 0, 999999));
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
@@ -477,7 +476,6 @@ void ProdPicker::calculate() {
                 says(stats, label_get(67));
                 says(stats, "-");
             } else {
-                char turns[80];
                 say_num(stats, (cost + surplus - 1) / surplus);
                 strcat_space(stats);
                 says(stats, label_get(49));

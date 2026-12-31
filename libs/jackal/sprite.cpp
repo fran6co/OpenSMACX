@@ -395,7 +395,6 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
                 iHeight_ = 0;
                 iLeftOffset_ = 0;
                 iTopOffset_ = 0;
-        int found = 0;
                 fObj1Exists_ = 0;
                 buffer->free_data(1);
                 return 4;

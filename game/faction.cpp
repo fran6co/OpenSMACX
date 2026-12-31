@@ -8502,7 +8502,6 @@ communicate_relation_later_action_dispatch:
     } else if (communicate_stack_20) {
         goto communicate_late_contact_stack_done;
     }
-communicate_late_contact_rank_route_alt:
     if (has_treaty(faction_id, faction_id_with, 1)) {
 communicate_late_contact_stack_done:
         DiploHostility = 0;

@@ -326,7 +326,6 @@ Buffer::~Buffer() { close(); }
     else                                                                      \
         SetTextColor(hdc2_, (WORD)(color) | 0x10ff0000)
 
-static inline void buffer_rect_extent(const RECT *, int *, int *, int *, int *);
 // RECOVERY_OBJECT: v1 0x0066FDB8 _BufferGouraudScale256
 static const float BufferGouraudScale256 = 256.0f;
 static int buffer_gouraud_difference(int, int);
@@ -6010,7 +6009,6 @@ int Buffer::fill(RECT *area, int color) {
     // the two paths share the slot in the image.
     RECT clipped;
     DDBLTFX effects;
-    DDSURFACEDESC description;
 
     if (dib_bits_ == NULL && surface_ == NULL) {
         return 7;

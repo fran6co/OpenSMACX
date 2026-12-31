@@ -8821,9 +8821,7 @@ review_move_order:
                 if ((map_loc(x, y)->bit & BIT_BASE_RADIUS) && (map_loc(x, y)->bit & (BombardableImprovements | BIT_ROAD))) {
                     if (nearby.remote_own) {
                         log_say("Auto sending DESTROY2 message", veh_id, tx, ty);
-L_578d5f:   // cross-jump entry (mid-call in the image); see notes
                         message_data(0x2413, veh_id, tx, ty, 0, 0);
-L_578d67:
                         NetDaemonNet.await_exec(1);
                         return 1;
                     }

@@ -40,7 +40,6 @@ int PaletteUsesSystemColours = 0;  // 0x009B8188
 
 // The percentage factor in create_table is pooled with the game and gamma code.
 // RECOVERY_OBJECT: v1 0x00670280 _hsv_deg_to_rad
-static const double hsv_deg_to_rad = 0.017453292519444445; // pi/180, 0x00670280
 
 // 0x0067022C - see palette.h. Blue, green, red, reserved, per RGBQUAD.
 // RECOVERY_OBJECT: v1 0x0067022C ?SystemColours@@3QBEB

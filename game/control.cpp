@@ -1799,7 +1799,6 @@ void __cdecl random_events(int mode) {
     }
     case 21: {
         int spend2 = RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode) + RANDOM_EVENTS_SPEND64(mode);
-    int spend;
         if (IsMultiplayerPBEM) {
             return;
         }
@@ -2955,7 +2954,6 @@ static const unsigned int PlayerEndgameFlagA = 0x00020000u;
 static const unsigned int PlayerEndgameFlagB = 0x00040000u;
 static const unsigned int PlayerGeneratorWin = 0x00100000u;
 static const unsigned int PlayerConquestWin = 0x00040000u;
-static const unsigned int PlayerConquestLoss = 0x00020000u;
 
 static void parse_player_identity(int faction_id) {
     parse_says(0, get_title(faction_id), -1, -1);
