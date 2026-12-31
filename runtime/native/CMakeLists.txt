@@ -7,8 +7,14 @@ set(version 52.0.1)
 set(url "https://github.com/bytecodealliance/wasmtime/releases/download/v${version}/wasmtime-v${version}")
 opensmacx_download(library "wasmtime-${version}-${OPENSMACX_PLATFORM}" "${url}-${WASMTIME_LIBRARY}" ${WASMTIME_HASH})
 # The same as a program for the system that builds the game
-opensmacx_download(translator "wasmtime-${version}-program" "${url}-x86_64-linux.tar.xz"
-    d9ba28a44c5eef07c6ca9290264433087895a601aef48ba7ea37d92922fdca9b)
+if(CMAKE_HOST_APPLE)
+    set(program aarch64-macos.tar.xz)
+    set(program_hash 3b4db97627b6f58737f9fda994a861a49a38044382eaf357625233361fa57ef3)
+else()
+    set(program x86_64-linux.tar.xz)
+    set(program_hash d9ba28a44c5eef07c6ca9290264433087895a601aef48ba7ea37d92922fdca9b)
+endif()
+opensmacx_download(translator "wasmtime-${version}-program" "${url}-${program}" ${program_hash})
 
 find_package(SDL3 CONFIG REQUIRED)
 get_target_property(sdl_headers SDL3::Headers INTERFACE_INCLUDE_DIRECTORIES)
@@ -41,5 +47,4 @@ target_include_directories(opensmacx PRIVATE . "../${OPENSMACX_PLATFORM}")  # fi
 target_include_directories(opensmacx SYSTEM PRIVATE "${library}/include")
 target_compile_options(opensmacx PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall>)
 target_link_libraries(opensmacx PRIVATE "${library}/lib/libwasmtime.a" SDL3::SDL3)
-target_link_options(opensmacx PRIVATE -fuse-ld=lld)
 set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

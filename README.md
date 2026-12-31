@@ -67,7 +67,7 @@ nothing: the icon, which has no source, and the executable to check generated ta
 |---|---|
 | `OPENSMACX_GAME_DIR` | folder of the original game |
 | `OPENSMACX_HISTORICAL_RECONSTRUCTION` | `ON` (default): rebuild the original. `OFF`: [build for a system of today](#building-for-todays-systems) |
-| `OPENSMACX_PLATFORM` | with `OFF`: `linux` or `windows`; the default is the system you build on |
+| `OPENSMACX_PLATFORM` | with `OFF`: `linux`, `windows` or `macos`; the default is the system you build on |
 | `OPENSMACX_ACCEPT_MICROSOFT_LICENSE` | allows the one-time download of the compilers |
 
 The build fails when the result differs from the original. After a change to the source the program is there all the same.
@@ -75,19 +75,19 @@ Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in anot
 
 ### Building for today's systems
 
-With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` clang builds the same source as a program for Linux or Windows, with SDL3
-in place of DirectX. It is a 64-bit program with [the game as WebAssembly](runtime/README.md) inside. It needs none of
-the original compilers and compares nothing. `OPENSMACX_PLATFORM` names the system when it is not the one you build on.
-`-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
+With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` clang builds the same source as a program for Linux, Windows or macOS,
+with SDL3 in place of DirectX. It is a 64-bit program with [the game as WebAssembly](runtime/README.md) inside. It needs
+none of the original compilers and compares nothing. `OPENSMACX_PLATFORM` names the system when it is not the one you
+build on. `-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
 
 ```sh
 cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
 cmake --build build-linux
 ```
 
-What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md). These builds
-turn on `OPENSMACX_PORTABLE` (`cmake/Portable.cmake`): what the original has in assembly then comes from the `portable/`
-folders, which say the same in C++.
+What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md),
+[macOS](runtime/macos/README.md). These builds turn on `OPENSMACX_PORTABLE` (`cmake/Portable.cmake`): what the original
+has in assembly then comes from the `portable/` folders, which say the same in C++.
 
 ## The source
 

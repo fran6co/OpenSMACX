@@ -9,7 +9,8 @@
 
 #include "bridge.h"
 
-extern "C" const uint8_t game_code[], game_code_end[];
+// code.cpp. macOS would put a _ in front of the names.
+extern const uint8_t game_code[] asm("game_code"), game_code_end[] asm("game_code_end");
 
 namespace bridge {
 wasmtime_linker_t *linker;

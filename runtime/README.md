@@ -6,7 +6,7 @@ processor that exists only on paper, and a 64-bit program runs the result.
 
 ```
  game.wasm, the same for every system           opensmacx, one for each system
- game/  libs/  sdl/  wasm/                      native/  linux/ or windows/
+ game/  libs/  sdl/  wasm/                      native/ and linux/, windows/ or macos/
  FreeType  mpg123  C and C++ library   <---->   SDL3  Wasmtime
 ```
 
@@ -16,8 +16,8 @@ processor that exists only on paper, and a 64-bit program runs the result.
 - `native/` is the program: the outer side of the bridge, the files, the network (`sdl/network.cpp`) and `main()`. The
   build translates `game.wasm` to machine code with [Wasmtime](https://wasmtime.dev), and this becomes a part of the
   program. Nothing is translated when the game starts.
-- [`linux/`](linux/README.md) and [`windows/`](windows/README.md) have the settings and the few functions that depend on
-  the system.
+- [`linux/`](linux/README.md), [`windows/`](windows/README.md) and [`macos/`](macos/README.md) have the settings and the
+  few functions that depend on the system.
 
 ## The bridge
 
