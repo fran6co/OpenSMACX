@@ -3238,20 +3238,6 @@ void DesignWin::select_reactor() {
     on_update();
 }
 
-// WORKAROUND(inline): select_special's space and bracket appends push the shared
-// header-inline COMDAT texts (" " 0x00682820, "(" 0x00682E9C,
-// ")" 0x00682E98), so each site is an inline expansion, but every
-// destination-taking strcat_X form (strings.h, plain or __forceinline)
-// overspends its /Ob2 budget against the original: three ~StringList
-// teardowns stop expanding (EH 64 -> 61 states, ~StringList 3 -> 6 calls).
-// A text-returning inline inside the caller's own strcat spends what the
-// image shows. The original helper names and home are unknown;
-// cleanup: replace with the original header helpers once a call shape
-// names them.
-inline const char *__cdecl select_special_space_text() { return " "; }
-inline const char *__cdecl select_special_open_paren_text() { return "("; }
-inline const char *__cdecl select_special_close_paren_text() { return ")"; }
-
 /*
 Purpose: The unit-special ability picker both select_special_N thunks tail
          into: gate the popup on the faction's tech state and chassis kind,
@@ -3324,8 +3310,8 @@ void DesignWin::select_special(int which) {
 
     popup.start("UNITSPECIAL", 0x200042);
 
-    clear(StringTemp);
-    say_label(136);
+    clear();
+    says(label_get(136));
     popup.item(StringTemp, 0x1D);
 
     int count = 1;
@@ -3361,13 +3347,13 @@ void DesignWin::select_special(int which) {
             continue;
         }
 
-        clear(StringTemp);
-        says(StringTemp, table_text(Ability[i].name));
-        strcat_colon(StringTemp);
-        says(StringTemp, table_text(Ability[i].description));
-        says(StringTemp, "|");
-        say_label(88);
-        strcat_colon(StringTemp);
+        clear();
+        says(table_text(Ability[i].name));
+        say_colon();
+        says(table_text(Ability[i].description));
+        says("|");
+        says(label_get(88));
+        say_colon();
 
         RulesAbility *ability = &Ability[i];
         if (ability->cost_factor < 0) {
@@ -3375,70 +3361,70 @@ void DesignWin::select_special(int which) {
             case -1: {
                 say_num(range(Weapon[protoWeaponType_].cost
                               / Armor[protoArmorType_].cost, 0, 2));
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
+                space();
+                paren_on();
                 say_label(124);
-                says(StringTemp, "/");
+                says("/");
                 say_label(85);
-                says(StringTemp, select_special_close_paren_text());
+                paren_off();
                 break;
             }
             case -2:
                 say_num(Weapon[protoWeaponType_].cost - 1);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
+                space();
+                paren_on();
                 say_label(124);
-                says(StringTemp, "-1");
-                says(StringTemp, select_special_close_paren_text());
+                says("-1");
+                paren_off();
                 break;
             case -3:
                 say_num(Armor[protoArmorType_].cost - 1);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
+                space();
+                paren_on();
                 say_label(85);
-                says(StringTemp, "-1");
-                says(StringTemp, select_special_close_paren_text());
+                says("-1");
+                paren_off();
                 break;
             case -4:
                 say_num(Chassis[protoChassisType_].speed - 1);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
+                space();
+                paren_on();
                 say_label(709);
-                says(StringTemp, "-1");
-                says(StringTemp, select_special_close_paren_text());
+                says("-1");
+                paren_off();
                 break;
             case -5:
                 say_num(Armor[protoArmorType_].cost
                         + Weapon[protoWeaponType_].cost - 2);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
-                say_label(124);
-                says(StringTemp, "+");
-                say_label(85);
-                says(StringTemp, "-2");
-                says(StringTemp, select_special_close_paren_text());
+                space();
+                paren_on();
+                says(label_get(124));
+                says("+");
+                says(label_get(85));
+                says("-2");
+                paren_off();
                 break;
             case -6:
                 say_num(Chassis[protoChassisType_].speed
                         + Weapon[protoWeaponType_].cost - 2);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
-                say_label(124);
-                says(StringTemp, "+");
-                say_label(709);
-                says(StringTemp, "-2");
-                says(StringTemp, select_special_close_paren_text());
+                space();
+                paren_on();
+                says(label_get(124));
+                says("+");
+                says(label_get(709));
+                says("-2");
+                paren_off();
                 break;
             case -7:
                 say_num(Chassis[protoChassisType_].speed
                         + Armor[protoArmorType_].cost - 2);
-                says(StringTemp, select_special_space_text());
-                says(StringTemp, select_special_open_paren_text());
-                say_label(85);
-                says(StringTemp, "+");
-                say_label(709);
-                says(StringTemp, "-2");
-                says(StringTemp, select_special_close_paren_text());
+                space();
+                paren_on();
+                says(label_get(85));
+                says("+");
+                says(label_get(709));
+                says("-2");
+                paren_off();
                 break;
             }
         } else if (ability->flags & 0x400) {
@@ -3450,11 +3436,10 @@ void DesignWin::select_special(int which) {
             }
             // The image joins the arms before the separators (the pending
             // `add esp, 0x14` is flushed at 0x0043B648), so they are shared.
-            says(StringTemp, select_special_space_text());
-            says(StringTemp, select_special_open_paren_text());
-            says(StringTemp,
-                   table_text(Triad[Chassis[protoChassisType_].triad]));
-            says(StringTemp, select_special_close_paren_text());
+            space();
+            paren_on();
+            says(table_text(Triad[Chassis[protoChassisType_].triad]));
+            paren_off();
         } else {
             say_num(ability->cost_factor);
         }
