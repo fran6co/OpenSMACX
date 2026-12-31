@@ -69,25 +69,12 @@ static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color2(0x96, -1, 1, 1);
     self->set_text_color_hyper(link_color, -1, 1, 1);
 }
-// WORKAROUND(inline): the faction, facility and project drawers spend more
-// /Ob2 budget before their Popup teardown than written-out calls do: the
-// image calls ~StringList (0x004066C0) out of line for both BasePop lists
-// while still expanding ~Sprite/~FlatButton (draw_faction's EH table
-// 0x00674378 has 19 states, ours 21 without these helpers; draw_project's
-// cold region 0x00653927 likewise). The original inline providers are
-// unknown; these helpers spend that budget. The sprite draws use sprite.h's
-// own-index overload, which gives the argument order the image uses
-// (0x00430D70, 0x0042F583, 0x0042FBC3): `this` converted to Buffer* first,
-// the sprite address after.
-// draw_social's title: the image clears StringTemp once ahead of the
-// model test (0x0043014D) and each arm appends and upper-cases its own name.
+// WORKAROUND(inline): name ours. draw_social's title: the image clears
+// StringTemp once ahead of the model test (0x0043014D) and each arm appends and
+// upper-cases its own name. With either arm written out the closing Popup
+// teardown expands one level too deep; the other drawers need no helper.
 static inline void dl_upper_tail(LPSTR name) {
     strcat(StringTemp, StringTable.get(name));
-    CharUpperA(StringTemp);
-}
-static inline void dl_upper_name(LPSTR name) {
-    clear();
-    says(StringTable.get(name));
     CharUpperA(StringTemp);
 }
 
@@ -2177,7 +2164,9 @@ void Datalink::draw_chassis() {
                    (area->top + area->bottom) / 2, 6);
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Chassis[id].offsv_1_name);
+    clear();
+    says(table_text(Chassis[id].offsv_1_name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
     description.init(0);
@@ -2290,7 +2279,9 @@ void Datalink::draw_reactor() {
                    (area->top + area->bottom) / 2, 6);
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Reactor[id - 1].name);
+    clear();
+    says(table_text(Reactor[id - 1].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
     parse_num(0, id);
@@ -2301,9 +2292,7 @@ void Datalink::draw_reactor() {
     description.init(0);
     description.load(DatalinkHelpFile, "HELPREACTOR", 1, 0);
     set_font(&body_font_, 0, 0, tech >= 0 ? &link_font_ : 0);
-    set_text_color(0x98, -1, 1, 1);
-    set_text_color2(0x96, -1, 1, 1);
-    set_text_color_hyper(0x96, -1, 1, 1);
+    dl_body_colors(this, 0x96);
     write_strings(&description, rect.left, rect.top, rect_width(&rect), 0);
     clear();
     says("REACTORDESC");
@@ -2346,7 +2335,9 @@ void Datalink::draw_weapon() {
     restore_clip();
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Weapon[id].name);
+    clear();
+    says(table_text(Weapon[id].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 6;
     clear();
@@ -2414,7 +2405,9 @@ void Datalink::draw_defense() {
     }
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Armor[armor_id].name);
+    clear();
+    says(table_text(Armor[armor_id].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     text.left += illustration_rect_.right - illustration_rect_.left + 3;
     clear();
@@ -2463,7 +2456,9 @@ void Datalink::draw_ability() {
     const int ability_id = history_[0];
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Ability[ability_id].name);
+    clear();
+    says(table_text(Ability[ability_id].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     clear();
     char number[80];
@@ -2546,7 +2541,9 @@ void Datalink::draw_facility() {
     rect.right -= 3;
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Facility[id].name);
+    clear();
+    says(table_text(Facility[id].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     FacilityTerGraphics[id].draw(this, illustration_rect_.left,
                    illustration_rect_.top, rect_width(&illustration_rect_),
@@ -2559,16 +2556,14 @@ void Datalink::draw_facility() {
     const int link = technology + 140000;
     parse_num(2, link);
     clear();
-    strcat(StringTemp, "HELPFAC");
+    says("HELPFAC");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, Facility[id].preq_tech >= 0 ? &link_font_ : 0);
     dl_body_colors(this, 0x96);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    strcat(StringTemp, "HELPFAC");
-    char number[80];
-    itoa(id, number, 10);
-    strcat(StringTemp, number);
+    says("HELPFAC");
+    say_num(id);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, Facility[id].preq_tech >= 0 ? &link_font_ : 0);
     dl_body_colors(this, 0x96);
@@ -2578,9 +2573,8 @@ void Datalink::draw_facility() {
     rect.right -= 3;
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    strcat(StringTemp, "HELPFAC");
-    itoa(id, number, 10);
-    says(number);
+    says("HELPFAC");
+    say_num(id);
     show_blurb(DatalinkBlurbFile, StringTemp);
 }
 
@@ -2597,7 +2591,9 @@ void Datalink::draw_project() {
     rect.right -= 3;
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    dl_upper_name(Facility[id].name);
+    clear();
+    says(table_text(Facility[id].name));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     // 42FBEC loads the first project sprite's +0x18, without indexing it.
     SecretProjMapShapes[id - 70].draw(this,
@@ -2772,7 +2768,8 @@ static inline void draw_technology(Datalink &panel, Font &title_font,
     panel.set_font(&title_font, 0, 0, 0);
     panel.set_text_color(0xE0, -1, 1, 1);
     clear();
-    dl_upper_tail(Technology[topic].name);
+    says(table_text(Technology[topic].name));
+    CharUpperA(StringTemp);
     // Both the standalone original (0x430BA5..0x430BAC) and draw_entry's
     // inline technology case (0x42C1A7..0x42C1AE) test the buffer ADDRESS,
     // not its first byte. StringTemp has real storage, so even an empty
@@ -2938,7 +2935,9 @@ void Datalink::draw_terraform() {
     set_text_color(0xE0, -1, 1, 1);
     const int sea = land == 0;
     // 0x004316F8 indexes the order pair by (land == 0).
-    dl_upper_name(Order[action + 4].order[sea]);
+    clear();
+    says(table_text(Order[action + 4].order[sea]));
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     const int technology = Terraforming[action].prerequisite_tech[sea];
     parse_says(1, tech_name(technology, 0), -1, -1);
