@@ -1768,15 +1768,7 @@ int __cdecl boom(int x, int y, int flags) {
         if (slot && !MapWinTable[slot]->view_active_) {
             continue;
         }
-        // WORKAROUND(decl): the zero margin is a plain local, not a literal.
-        // The expansion is the same either way; what changes is the per-window
-        // rectangle arithmetic below (0x504FDE `sub ebx,[ebp-8]`, 0x5051CD and
-        // 0x5052C3 `add edx,eax / add ecx,edi` before the three stores), which
-        // the image has in this form. Of the function's 14 literal arguments
-        // of header inlines only this one moves those rows; a dead local does
-        // not (MATCHING_GUIDE 3.2, cost_factor).
-        int view_margin = 0;
-        if (!MapWinTable[slot]->tile_in_view(x, y, view_margin)) {
+        if (!MapWinTable[slot]->tile_in_view(x, y, 0)) {
             continue;
         }
         any_window = 1;
@@ -1824,10 +1816,12 @@ int __cdecl boom(int x, int y, int flags) {
                 {
                     const int rect_height = by_zoom(LargeBoomVehicleSmallImages[0].height(), MapWinTable[slot]->zoom_offset_);
                     const int rect_width = by_zoom(LargeBoomVehicleSmallImages[0].width(), MapWinTable[slot]->zoom_offset_);
-                    rects[slot].left = pixel_x[slot];
-                    rects[slot].top = pixel_y[slot];
-                    rects[slot].right = pixel_x[slot] + rect_width;
-                    rects[slot].bottom = pixel_y[slot] + rect_height;
+                    const int left = pixel_x[slot];
+                    const int top = pixel_y[slot];
+                    rects[slot].left = left;
+                    rects[slot].top = top;
+                    rects[slot].right = left + rect_width;
+                    rects[slot].bottom = top + rect_height;
                 }
             } else {
                 // [C4] 0x5051DC..0x5051EE: same for the XF bank.
@@ -1837,10 +1831,12 @@ int __cdecl boom(int x, int y, int flags) {
                 {
                     const int rect_height = by_zoom(SmallBoomUnitTerSprites[0].height(), MapWinTable[slot]->zoom_offset_);
                     const int rect_width = by_zoom(SmallBoomUnitTerSprites[0].width(), MapWinTable[slot]->zoom_offset_);
-                    rects[slot].left = pixel_x[slot];
-                    rects[slot].top = pixel_y[slot];
-                    rects[slot].right = pixel_x[slot] + rect_width;
-                    rects[slot].bottom = pixel_y[slot] + rect_height;
+                    const int left = pixel_x[slot];
+                    const int top = pixel_y[slot];
+                    rects[slot].left = left;
+                    rects[slot].top = top;
+                    rects[slot].right = left + rect_width;
+                    rects[slot].bottom = top + rect_height;
                 }
                 if (flags & 0x100) {
                     SoundFX.play(fxNativeExplosion, x, y);
