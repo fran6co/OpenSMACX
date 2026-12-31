@@ -2098,22 +2098,14 @@ enum DesignCategory {
 // TRIED: mechanical register/stack-slot goto transliteration (304 labels, one 7-case switch off 0x0094A37D, 6375-line body): compiles, MISMATCH sim 0.80 on /O2 /Oy- framed. Cross-branch shared-push args (26 pushes never traced to a specific call by the linear model) are a known soft spot - values landed but not re-verified by hand past the two spots that broke arg *counts* outright.
 // kind      game
 void __cdecl consider_designs(int faction_id) {
-    // WORKAROUND(decl): keeping these selectors and limits local preserves
-    // both artillery cost comparisons when the refit and artillery searches
-    // share new_weapon at [ebp-0x14] (0x5813C5 and 0x582225).
-    const int transport_mode = -WPN_MODE_TRANSPORT;
-    const int colonist_mode = -WPN_MODE_COLONIST;
-    const int former_mode = -WPN_MODE_TERRAFORMER;
-    const int missile_chassis = -1;
-    const int range_one_chassis = -2;
-    const int strategic_offense = 99;
-    const int round_limit = 100;
-    const int upgrade_step_limit = 4;
+    int proto_armor = 0;
+    int weapon = 0;
+    int land_armor = 0;
+    BOOL upgraded = false;
 
     // The artillery, land and sea searches reuse [ebp-0x24] for the
     // round number. The artillery and sea loops test [ebp-0x2C] for progress.
     int round;
-    BOOL upgraded;
     // Rewritten from the image 2026-11-08 block by block.
     FirstProposedPrototype = -1;
     int war_score = 0;
@@ -2121,10 +2113,9 @@ void __cdecl consider_designs(int faction_id) {
         if (i == faction_id) {
             continue;
         }
-        unsigned int treaty = PlayersData[faction_id].diplo_treaties[i];
-        if (treaty & DTREATY_ATROCITY_VICTIM) {
+        if (has_treaty(faction_id, i, DTREATY_ATROCITY_VICTIM)) {
             war_score += (PlayersData[i].atrocities + 2) / 3;
-        } else if (treaty & DTREATY_WANT_REVENGE) {
+        } else if (has_treaty(faction_id, i, DTREATY_WANT_REVENGE)) {
             if (is_human(i)
                 && (PlayersData[i].ranking > PlayersData[faction_id].ranking
                     || PlayersData[i].diplo_combat_recent[faction_id]
@@ -2138,16 +2129,14 @@ void __cdecl consider_designs(int faction_id) {
     int reactor = best_reactor(faction_id);
     int reactor_power = 2 << reactor;
     int new_armor = -1;
-    int proto_armor = 0;
     int new_weapon = -1;
     // The scan index, combat factor and later armor choices share [ebp-0x10].
     // Combat and naval refits keep their armor in proto_armor at [ebp-0x24].
     int armor;
-    int weapon;
     for (weapon = 0; weapon < MaxWeaponNum; weapon++) {
         if (!has_tech(Weapon[weapon].preq_tech, faction_id)
             || Weapon[weapon].offense_rating <= 0
-            || Weapon[weapon].offense_rating >= strategic_offense
+            || Weapon[weapon].offense_rating >= 99
             || weapon == WPN_CONVENTIONAL_PAYLOAD) {
             continue;
         }
@@ -2225,18 +2214,7 @@ void __cdecl consider_designs(int faction_id) {
                     if (new_armor >= 0) {
                         armor = (reactor == 1) ? 2 : 1;
                         int offense = Weapon[new_weapon].offense_rating;
-                        int limit = armor * reactor_power * 4 / offense;
-                        if (limit >= 2) {
-                            if (offense >= 2) {
-                                if (limit > offense) {
-                                    limit = offense;
-                                }
-                            } else {
-                                limit = 2;
-                            }
-                        } else {
-                            limit = 2;
-                        }
+                        int limit = range(armor * reactor_power * 4 / offense, 2, offense);
                         if (Armor[new_armor].defense_rating <= limit) {
                             proto_armor = new_armor;
                         }
@@ -2248,19 +2226,8 @@ void __cdecl consider_designs(int faction_id) {
                     armor = (reactor == 1) ? 2 : 1;
                     const int combat_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
                     int offense = Weapon[combat_weapon].offense_rating;
-                    int limit = armor * reactor_power * 4 / offense;
-                    if (limit >= 2) {
-                        if (offense >= 2) {
-                            if (limit <= offense) {
-                                offense = limit;
-                            }
-                        } else {
-                            offense = 2;
-                        }
-                    } else {
-                        offense = 2;
-                    }
-                    if (Armor[new_armor].defense_rating <= offense) {
+                    int limit = range(armor * reactor_power * 4 / offense, 2, offense);
+                    if (Armor[new_armor].defense_rating <= limit) {
                         propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, combat_weapon, new_armor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].category, 0);
@@ -2279,10 +2246,7 @@ void __cdecl consider_designs(int faction_id) {
                 weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
                 proto_armor = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id;
                 if (new_weapon >= 0) {
-                    int margin = 5;
-                    if (reactor * reactor >= 5) {
-                        margin = reactor * reactor;
-                    }
+                    int margin = max(5, reactor * reactor);
                     if (proto_cost(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, new_weapon, proto_armor,
                                    VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor)
                         <= PlayersData[faction_id].ai_growth
@@ -2293,10 +2257,7 @@ void __cdecl consider_designs(int faction_id) {
                 {
                     BOOL upgrade = false;
                     if (new_armor >= 0) {
-                        int margin = 5;
-                        if (reactor * reactor >= 5) {
-                            margin = reactor * reactor;
-                        }
+                        int margin = max(5, reactor * reactor);
                         if (proto_cost(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, weapon, new_armor,
                                        VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor)
                             <= PlayersData[faction_id].ai_growth
@@ -2346,7 +2307,6 @@ void __cdecl consider_designs(int faction_id) {
     // share [ebp-0xC] (0x581B83, 0x5823F1). Using the outer weapon
     // merges the two reload paths at 0x581BE5 and 0x581BED.
     int choice;
-    int land_armor;
     if (chassis < 0) {
         chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     } else {
@@ -2419,16 +2379,13 @@ void __cdecl consider_designs(int faction_id) {
                <= PlayersData[faction_id].ai_power + 5) {
             budget++;
         }
-        weapon = weapon_budget(faction_id, is_human(faction_id) ? 99 : budget, 0);
+        int weapon_limit = is_human(faction_id) ? 99 : budget;
+        weapon = weapon_budget(faction_id, weapon_limit, 0);
         int offense = Weapon[weapon].offense_rating;
-        int limit = armor * reactor_power * 4 / offense;
-        if (limit < 2 || offense < 2) {
-            offense = 2;
-        } else if (limit <= offense) {
-            offense = limit;
-        }
-        if (offense <= budget / 2) {
-            offense = budget / 2;
+        offense = range(armor * reactor_power * 4 / offense, 2, offense);
+        int half = budget / 2;
+        if (offense <= half) {
+            offense = half;
         }
         int armor_cost = range(offense, 1, 99);
         armor = armor_budget(faction_id, armor_cost);
@@ -2486,7 +2443,8 @@ void __cdecl consider_designs(int faction_id) {
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_ANTIGRAV_STRUTS;
         }
-        if ((Weapon[weapon].offense_rating > 1 && Armor[armor].defense_rating > 1)
+        int defense = Armor[armor].defense_rating;
+        if ((Weapon[weapon].offense_rating > 1 && defense > 1)
             || Weapon[weapon].offense_rating > 2 || AutoDesignOverride) {
             propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 3, 0);
             ability &= ~ABL_ANTIGRAV_STRUTS;
@@ -2509,7 +2467,7 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
         int better_armor;
-        for (round = 0; round < round_limit; round++) {
+        for (round = 0; round < 100; round++) {
             // One changed flag, as the Mac twin (r29 cleared at 0x10FE28, set by both arms,
             // `if (!r29) break` at 0x10FF8C); the second chassis pick passes speed + 1 (0x10FE48).
             upgraded = false;
@@ -2573,7 +2531,7 @@ void __cdecl consider_designs(int faction_id) {
             budget = 99;
         }
         weapon = weapon_budget(faction_id, budget, 0);
-        for (; round < round_limit; round++) {
+        for (; round < 100; round++) {
             const int offense = Weapon[weapon].offense_rating;
             const int defense = Armor[armor].defense_rating;
             if (defense >= offense - 1) {
@@ -2689,10 +2647,10 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, 1, 0);
         armor = armor_budget(faction_id, 1);
-        for (round = 0; round < round_limit; round++) {
+        for (round = 0; round < 100; round++) {
             int next = weapon;
             upgraded = false;
-            for (int k = 1; k < upgrade_step_limit && next == weapon; k++) {
+            for (int k = 1; k < 4 && next == weapon; k++) {
                 next = weapon_budget(faction_id, Weapon[weapon].offense_rating + k, 0);
             }
             if (next != weapon) {
@@ -2708,7 +2666,7 @@ void __cdecl consider_designs(int faction_id) {
                 }
             }
             new_armor = armor;
-            for (int step = 1; step < upgrade_step_limit && new_armor == armor; step++) {
+            for (int step = 1; step < 4 && new_armor == armor; step++) {
                 new_armor = armor_budget(faction_id, Armor[armor].defense_rating + step);
             }
             if ((new_armor != armor
@@ -2751,7 +2709,7 @@ void __cdecl consider_designs(int faction_id) {
     if (chassis >= 0) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
-        weapon = weapon_budget(faction_id, transport_mode, 0);
+        weapon = weapon_budget(faction_id, -WPN_MODE_TRANSPORT, 0);
         if (PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS]
             && PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
             armor = armor_budget(faction_id, 99);
@@ -2762,7 +2720,7 @@ void __cdecl consider_designs(int faction_id) {
             chassis = CHSI_FOIL;
         }
         armor = armor_budget(faction_id, 1);
-        new_armor = weapon_budget(faction_id, former_mode, 0);
+        new_armor = weapon_budget(faction_id, -WPN_MODE_TERRAFORMER, 0);
         add_abil(&ability, ABL_SUPER_TERRAFORMER, faction_id);
         add_abil(&ability, ABL_FUNGICIDAL, faction_id);
         if (ability == ABL_SUPER_TERRAFORMER
@@ -2774,7 +2732,7 @@ void __cdecl consider_designs(int faction_id) {
             propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, CATEGORY_SEA_FORMER, 0);
         }
         ability = 0;
-        new_armor = weapon_budget(faction_id, colonist_mode, 0);
+        new_armor = weapon_budget(faction_id, -WPN_MODE_COLONIST, 0);
         if (new_armor >= 0) {
             propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, 0x10, 0);
         }
@@ -2819,7 +2777,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_INTERCEPTOR, 0);
     }
-    chassis = pick_chassis(faction_id, TRIAD_AIR, range_one_chassis);
+    chassis = pick_chassis(faction_id, TRIAD_AIR, -2);
     if (chassis >= 0) {
         weapon = weapon_budget(faction_id, 99, 0);
         armor = armor_budget(faction_id, 1);
@@ -2848,7 +2806,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0x11, 0);
     }
-    chassis = pick_chassis(faction_id, TRIAD_AIR, missile_chassis);
+    chassis = pick_chassis(faction_id, TRIAD_AIR, -1);
     if (chassis >= 0) {
         armor = armor_budget(faction_id, 1);
         ability = 0;
@@ -2866,7 +2824,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         for (weapon = 0; weapon < MaxWeaponNum; weapon++) {
             if (has_tech(Weapon[weapon].preq_tech, faction_id)
-                && Weapon[weapon].offense_rating >= strategic_offense) {
+                && Weapon[weapon].offense_rating >= 99) {
                 propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_STRATEGIC, 0);
                 break;
             }
