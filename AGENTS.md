@@ -38,11 +38,11 @@ identical to the original game.
 - New or longer names in a shared header can move the whole link even when no code changes. See
   `recovery/MATCHING_GUIDE.md`, section 2.5.
 
-- The source also compiles with clang, for WebAssembly (`runtime/README.md`, `runtime/sdl/game.cmake`), but only VC6
-  shows what is right. Keep it compiling: declare a loop variable in front of the loop when it is used later, cast
+- The source also compiles with clang, for WebAssembly (`runtime/README.md`, `runtime/wasm/CMakeLists.txt`), but only
+  VC6 shows what is right. Keep it compiling: declare a loop variable in front of the loop when it is used later, cast
   `c ? "A" : "B"` to `char *` where a parameter needs it, declare functions before their use. An edit for clang must
   keep the VC6 build identical; where none does, use an option for that file in the clang build
-  (`runtime/sdl/game.cmake`), never an `#ifdef`.
+  (`runtime/wasm/CMakeLists.txt`), never an `#ifdef`.
 
 ## Commands
 

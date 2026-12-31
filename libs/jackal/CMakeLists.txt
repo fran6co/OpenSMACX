@@ -44,7 +44,7 @@ if(OPENSMACX_PORTABLE)
     target_sources(jackal PRIVATE portable/fpu.cpp)
 endif()
 
-# The other builds set their options in runtime/sdl/game.cmake.
+# The other builds set their options in runtime/wasm/CMakeLists.txt.
 if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
     # JACKAL.LIB was built with the VC6 SP3 back end (build 8447), the game with
     # RTM (8168): the image's Rich header has 66 C++ objects at 8447 beside 126 at

@@ -27,7 +27,7 @@ add_library(uv STATIC
     ${UV_OUTPUT})
 opensmacx_inline_assembly(uv libs/uv)
 
-# The other builds set their options in runtime/sdl/game.cmake.
+# The other builds set their options in runtime/wasm/CMakeLists.txt.
 if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
     # LINK 6 searches an archive by unresolved symbol, ignoring member order.
     # Express the observed player, ADPCM, IDCT, HRESULT and transform sequence
