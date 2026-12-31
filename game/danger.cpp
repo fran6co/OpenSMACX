@@ -157,16 +157,16 @@ void __cdecl my_srand(int reseed) {
 
 unsigned char __cdecl checksum_file(char *file_path) {
     Filemap fm;
-    unsigned char sum = 0;
-    char *data = (char *)fm.open_read(file_path, 1);
-    if (data == 0) {
+    unsigned char seed = 0;
+    char *buffer = (char *)fm.open_read(file_path, 1);
+    if (buffer == 0) {
         return 0;
     }
-    unsigned int file_size = GetFileSize(fm.get_handle(), 0);
+    unsigned int buffer_size = GetFileSize(fm.get_handle(), 0);
     // Hand-written assembly: lodsb/xor ah,al/loop XOR scan with explicit esi save.
-    #include "checksum_file.inc"
+    #include "checksum.inc"
     fm.close();
-    return sum;
+    return seed;
 }
 
 

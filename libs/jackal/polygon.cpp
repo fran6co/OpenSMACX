@@ -361,7 +361,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                     if (setup_gouraud_polygon_edge(&forward, minimum_vertex)) {
                         // Hand-written assembly: truncating rounding, 24-bit
                         // precision control word.
-                        #include "polygon_gouraud_rounding.inc"
+                        #include "gouraud_rounding.inc"
                         width = (forward.accumC - backward.accumC) << 16;
                         if (width > 0) {
                             delta = forward.accumD - backward.accumD;

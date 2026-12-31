@@ -5336,7 +5336,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                     if (setup_buffer_gouraud_edge(&right, top)) {
                         // Hand-written assembly: truncating rounding, 24-bit
                         // precision control word.
-                        #include "buffer_gouraud_rounding.inc"
+                        #include "gouraud_rounding.inc"
                         span = (right.accumC - left.accumC) << 16;
                         if (span > 0) {
                             delta = right.accumD - left.accumD;
