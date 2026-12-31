@@ -33,7 +33,7 @@
 #include "infowin.h"
 #include "stringstruct.h"
 #include "interface_fonts.h"
-#include "datalink.h"  // DatalinkMain - the research screen's host window
+#include "menu.h"
 #include "sprite.h"
 #include "flatbutton.h"
 #include "spot.h"
@@ -43,7 +43,7 @@
 #include "veh.h"
 #include "text.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
-#include "menu.h"
+#include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "log.h"
 #include "buttongroup.h"
 #include "help_link.h"
@@ -3148,17 +3148,6 @@ void ReportWin::on_selected(int selection_id, int) {
     soft_update();
 }
 
-// Make a base current and compute it. The name is ours.
-static inline void select_base(int base_id) {
-    set_base(base_id);
-    base_compute(0);
-}
-
-// The colour of the faction that holds a base. The name is ours.
-static inline int base_text_color(int base_id) {
-    return InfoFactionTextColors[Bases[base_id].faction_id_current];
-}
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0049D540 0x0049EAEC 0x0049EB0C 0x0049D882
 // ORIGINAL: 0x0049D540 ?draw_ops@ReportWin@@QAEXXZ 0x0049D540-0x0049EAEB;0x00659435-0x00659447 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049d540.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
@@ -3340,7 +3329,9 @@ void ReportWin::draw_ops() {
         set_text_color(0xE1, -1, 1, 1);
         set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_,
             ReportIfGlobal.font12_s1_, 0);
-        select_base(ReportIfGlobal.sort_entries_[list_index].base_id);
+        int base_id = ReportIfGlobal.sort_entries_[list_index].base_id;
+        set_base(base_id);
+        base_compute(0);
         clear();
         say_base(StringTemp, ReportIfGlobal.sort_entries_[list_index].base_id);
         // Image reads project_base[30] (0x009A658C) inline: has_project.
@@ -3360,8 +3351,8 @@ void ReportWin::draw_ops() {
             && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
             // Genuine original: colour indexed by list position, not by the
             // sorted base id (Bases[list_index]).
-            set_text_color(base_text_color(list_index),
-                -1, 1, 1);
+            int color = InfoFactionTextColors[Bases[list_index].faction_id_current];
+            set_text_color(color, -1, 1, 1);
             say_label(898);
             CharUpperA(StringTemp);
         } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
