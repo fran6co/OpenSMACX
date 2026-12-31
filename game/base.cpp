@@ -17,7 +17,7 @@
  */
 #include "stdafx.h"
 #include "wave.h"
-#include "council.h"
+#include "general.h"
 #include "log.h"
 #include "popup.h"
 #include "infowin.h"
@@ -28,7 +28,7 @@
 #include "console.h"
 #include "base.h"
 #include "veh.h"
-#include "general.h"
+#include "council.h"
 #include "xpops.h"
 #include "worldwin.h"
 #include "text.h"
@@ -183,23 +183,6 @@ unsigned int UpgradePromptAnswered = 0;  // 0x0090EA3C
 // unverified; do not infer a permanently false flag from loader-zero storage.
 // RECOVERY_OBJECT: v2 0x0090EA40 0x0090EA44 ?BaseProductionUnitCreationDisabled@@3HA 0x004F07E0
 int BaseProductionUnitCreationDisabled = 0;
-
-
-
-// The scoring expressions use x86 low-word arithmetic followed by signed
-// division. Express that wrapping without signed overflow or negative shifts.
-static int base_yield_signed_bits(unsigned int value) {
-    return value <= 0x7FFFFFFFu ? (int)value
-        : -1 - (int)(0xFFFFFFFFu - value);
-}
-static int base_yield_add(int left, int right) {
-    return base_yield_signed_bits((unsigned int)left + (unsigned int)right);
-}
-
-
-
-
-
 
 
 
@@ -7742,7 +7725,7 @@ int __cdecl fac_maint(int facility_id, int faction_id) {
             return 0;
         }
     }
-    return base_yield_signed_bits(Facility[facility_id].maint);
+    return Facility[facility_id].maint;
 }
 
 /*
