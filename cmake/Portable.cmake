@@ -5,8 +5,9 @@
 #   portable/   the same in C++, under the same names
 #
 # VC6 has only the assembly: its result must be the original's. The builds for the systems of today have no assembler
-# for their processor. assembly/translate.py makes C++ from the whole files for them; the blocks come from portable/.
-option(OPENSMACX_PORTABLE "Use the C++ in portable/ in place of the assembly files" OFF)
+# for their processor. For them, assembly/ makes C++ from the original's assembly: translate.py from the files and
+# blocks.py from the blocks.
+option(OPENSMACX_PORTABLE "Use the C++ in portable/ in place of the assembly" OFF)
 if(OPENSMACX_PORTABLE AND OPENSMACX_HISTORICAL_RECONSTRUCTION)
     message(FATAL_ERROR "The original has the assembly. OPENSMACX_PORTABLE needs "
                         "-DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF.")
@@ -47,9 +48,24 @@ endfunction()
 # opensmacx_inline_assembly(<target> <folder>)
 # Lets the C++ files of the folder find their blocks.
 function(opensmacx_inline_assembly target folder)
+    set(folder "${PROJECT_SOURCE_DIR}/${folder}")
     if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
-        target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/${folder}/assembly")
-    else()
-        target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/${folder}/portable")
+        target_include_directories(${target} PRIVATE "${folder}/assembly")
+        return()
+    elseif(OPENSMACX_PORTABLE)
+        target_include_directories(${target} PRIVATE "${folder}/portable")
+        return()
     endif()
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/${target}-assembly")
+    file(GLOB blocks CONFIGURE_DEPENDS "${folder}/assembly/*.inc")
+    list(TRANSFORM blocks REPLACE "^.*/" "${output}/" OUTPUT_VARIABLE translated)
+    add_custom_command(OUTPUT ${translated}
+        COMMAND "${OPENSMACX_HOST_PYTHON}" "${OPENSMACX_TRANSLATOR}/blocks.py" "${folder}/assembly" "${output}"
+        DEPENDS ${blocks} ${OPENSMACX_TRANSLATOR_FILES}
+        COMMENT "Translating the inline assembly of ${target}" VERBATIM)
+    add_custom_target(${target}-assembly DEPENDS ${translated})
+    add_dependencies(${target} ${target}-assembly)
+    target_include_directories(${target} PRIVATE "${output}")
+    target_compile_options(${target} PRIVATE
+        "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${OPENSMACX_TRANSLATOR}/x86.h>")
 endfunction()

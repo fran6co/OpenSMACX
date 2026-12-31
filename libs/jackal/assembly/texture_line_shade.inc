@@ -1,3 +1,4 @@
+// On entry: edx = end_row
 __asm {
     push esi
     push edi

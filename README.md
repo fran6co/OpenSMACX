@@ -86,9 +86,9 @@ cmake --build build-linux
 ```
 
 What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md),
-[macOS](runtime/macos/README.md). They use the original's assembly files too: `cmake/assembly/translate.py` turns each
-instruction into a line of C++ while the game is built. The short blocks of inline assembly come from the `portable/`
-folders, which say the same in C++. With `-DOPENSMACX_PORTABLE=ON` the whole files come from there as well.
+[macOS](runtime/macos/README.md). They use the original's assembly too: `cmake/assembly/` turns each instruction into a line
+of C++ while the game is built. With `-DOPENSMACX_PORTABLE=ON` they take the `portable/` folders in its place, which say
+the same in C++ written by hand.
 
 ## The source
 

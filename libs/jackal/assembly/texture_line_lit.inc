@@ -1,3 +1,4 @@
+// On entry: edx = rx
 __asm {
     mov ebx, dword ptr [rx]
     cmp ebx, dword ptr [TextureRasterClipLeft]

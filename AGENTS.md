@@ -25,11 +25,13 @@ identical to the original game.
   assembly routine is a `__declspec(naked)` function. Write real mnemonics, never `_emit` or copied machine code, and
   name the evidence in a short comment. Put the block in a file in `assembly/` and include it where it belongs; the
   evidence stays in the C++ file.
-- Every build but the VC6 one translates the `.asm` files with `cmake/assembly/translate.py` (user decision,
-  2026-12-31). It knows only the instructions that they use, and stops the build at any other one.
-- The `portable/` folders say in C++ what the assembly says: the blocks in `assembly/`, which these builds use, and the
-  whole files, which `OPENSMACX_PORTABLE` selects (`cmake/Portable.cmake`). They follow the assembly block by block and
-  keep its bugs. A change in one belongs in the other.
+- Every build but the VC6 one translates the assembly into C++ (`cmake/assembly/`, user decision, 2026-12-31). The
+  translator knows only the instructions that are there, and stops the build at any other one. A block that reads a
+  register from outside names its content in a comment: `// On entry: edx = end_row`.
+- The `portable/` folders say in C++ what the assembly says: whole files, and the blocks in `assembly/` under the same
+  names. `OPENSMACX_PORTABLE` selects them (`cmake/Portable.cmake`). They follow the assembly block by block and keep its
+  bugs. A change in one belongs in the other. `libs/caviar/portable/caviar_cpu.cpp` is in every build but the VC6 one:
+  the original there asks an Intel processor what it can do.
 - `libs/uv/unrecovered/` and `libs/caviar/unrecovered/` hold invented filler for library code that the original link
   dropped (user decision, 2026-12-24). It makes LINK choose as the original did. Keep it labelled as not recovered,
   without recovery markers, and never count it.

@@ -40,7 +40,7 @@ add_library(jackal STATIC
     trig.cpp net_session_picker.cpp video_queue.cpp)
 target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
 opensmacx_inline_assembly(jackal libs/jackal)
-if(NOT OPENSMACX_HISTORICAL_RECONSTRUCTION)
+if(OPENSMACX_PORTABLE)
     target_sources(jackal PRIVATE portable/fpu.cpp)
 endif()
 
