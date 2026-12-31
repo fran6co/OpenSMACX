@@ -46,7 +46,6 @@
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
 #include "statuswin.h"
 #include "sprite.h"
-#include "crt_random_inline.h"  // bounded_crt_random
 
 // Original auto_play_callback at 0x0050E890 uses this named USER32 export; PE imports supply its slot.
 // RECOVERY_IMPORT: v1 __imp__SetCursorPos@8 USER32.dll name:SetCursorPos
@@ -5519,7 +5518,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             int samples = 0x14;
             for (;;) {
                 while (remaining != 0 && samples != 0) {
-                    const int range_sample = bounded_crt_random(range);
+                    const int range_sample = rnd(range, NULL);
                     if (range_sample > rand() % 0x30) {
                         --samples;
                         ++high_count;
@@ -5544,7 +5543,7 @@ int Console::on_key_click(int typed_char, int key_code) {
                         do_task();
                     }
                 } else {
-                    if ((int)bounded_crt_random(range + 0x30) < 0x30 && widened == 0) {
+                    if ((int)rnd(range + 0x30, NULL) < 0x30 && widened == 0) {
                         widened = 1;
                         range += range / 2;
                     }

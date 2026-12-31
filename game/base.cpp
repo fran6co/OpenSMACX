@@ -32,14 +32,13 @@
 #include "xpops.h"
 #include "worldwin.h"
 #include "text.h"
-#include "crt_random_inline.h"
+#include "alphamovie.h"
 #include "mapwin.h"
 #include "messagewin.h"
 #include "faction.h"
 #include "netdaemon.h"
 #include "replaywin.h"
 #include "maininterface.h"
-#include "alphamovie.h"
 #include "interlude.h"
 #include "path.h"
 #include "datalink.h"
@@ -6723,8 +6722,8 @@ production_again:
             }
             int count = MapArea / 10;
             for (i = 0; i < count; i++) {
-                int x = bounded_crt_random(MapLongitudeBounds);
-                int y = bounded_crt_random(MapLatitudeBounds);
+                int x = rnd(MapLongitudeBounds, NULL);
+                int y = rnd(MapLatitudeBounds, NULL);
                 if (x & 1) {
                     x--;
                 }

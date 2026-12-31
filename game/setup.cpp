@@ -33,7 +33,7 @@
 #include "netmsg.h"
 #include "basewin.h"  // BaseWin::close
 #include "base.h"
-#include "basepop.h"  // BasePopDefaultField322C
+#include "base_port.h"
 #include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
@@ -63,8 +63,7 @@
 #include "time.h"  // stop_timers
 #include "tutwin.h"  // TutWinDesWindow, TutWinBaseWindow, TutWinIfaceWindow
 #include "veh.h"
-#include "base_port.h"
-#include "crt_random_inline.h"  // bounded_crt_random
+#include "basepop.h"  // BasePopDefaultField322C
 #include "wave.h"  // g_WAVE_GENERAL
 #include "worldwin.h"  // WorldClimateWorldWin
 #include "diplowin.h"  // DiploWin::exec, homed here out of the archive
@@ -87,7 +86,6 @@
 #include "deletionlist.h"
 #include "worldwin.h"
 #include "general.h"
-#include "crt_random_inline.h"
 #include "time.h"
 #include "win.h"
 #include "faction.h"
@@ -1480,7 +1478,7 @@ search:
         if (PlayersData[faction].ai_power || PlayersData[faction].ai_fight > 0) {
             if (Continents[region].tile_count >= 400 && rand() % 4 == 0) PlayersData[faction].flags |= PFLAG_EMPHASIZE_LAND_POWER;
             // 5B28BB: guarded CRT draw, so a bound of 1 would always pass.
-            if (!bounded_crt_random(Continents[region].tile_count <= 250 ? 4 : 6)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_SEA_POWER;
+            if (!rnd(Continents[region].tile_count <= 250 ? 4 : 6, NULL)) PlayersData[faction].flags |= PFLAG_EMPHASIZE_SEA_POWER;
             if (rand() % 4 == 0) PlayersData[faction].flags |= PFLAG_EMPHASIZE_AIR_POWER;
         }
     }
@@ -1747,7 +1745,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
         amovie_project(Players[faction].filename);
     } else if (restored && !IsMultiplayerNet && conqueror == ConsoleGlobal.faction_id_) {
         int chance = has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_HAVE_INFILTRATOR) ? 2 : 4;
-        if (!bounded_crt_random(chance)) {
+        if (!rnd(chance, NULL)) {
             int first = veh_find(0, 0, faction, -1);
             if (first >= 0) {
                 int x;

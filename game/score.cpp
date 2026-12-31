@@ -418,7 +418,7 @@ BOOL __cdecl ascending(int UNUSED(faction_id) faction_id) {
 }
 
 // has_project() over the plain project_base array: the image walks a pointer.
-static inline BOOL rankings_has_project(int project_id, int faction_id) {
+static inline BOOL owns_project(int project_id, int faction_id) {
     int base_id = base_project(project_id);
     if (base_id < 0) {
         return false;
@@ -562,7 +562,7 @@ void __cdecl rankings(int apply_ranks) {
                 }
             }
             for (int i = 0; i < MaxSecretProjectNum; i++) {
-                if (rankings_has_project(i, faction_id)) {
+                if (owns_project(i, faction_id)) {
                     FactionRankingScores[faction_id] += 10;
                 }
             }
@@ -702,16 +702,6 @@ void __cdecl rankings(int apply_ranks) {
 //        commerce `+= cond ? receipt : 0`; *total read once at the end.
 //        Remaining gap: pointer-induction register choice in the commerce
 //        and transcendence loops, index (not pointer) project walk.
-// has_project with the project table indexed as a plain array: the image
-// walks it with an absolute pointer, which the operator[] spelling loses.
-static inline BOOL compute_score_has_project(int project_id, int faction_id) {
-    int base_id = base_project(project_id);
-    if (base_id < 0) {
-        return false;
-    }
-    return Bases[base_id].faction_id_current == faction_id;
-}
-
 void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     int other_items[9];
     int other_total;
@@ -759,7 +749,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     if (objective_points < 1) objective_points = 1;
     items[6] = objective_points * num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE);
     for (int project = 0; project < 64; ++project) {
-        if (compute_score_has_project(project, faction)) items[4] += 25;
+        if (owns_project(project, faction)) items[4] += 25;
     }
 
     GameDataStateStorage.fields_.transcendence_score_bonus_ = 0;

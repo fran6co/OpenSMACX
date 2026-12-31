@@ -48,7 +48,6 @@
 #include "terraforming.h"
 #include "interlude.h"
 #include "worldwin.h"
-#include "crt_random_inline.h"
 #include "video.h"
 
 // base_claimed and base_build were one original unit after base.cpp:

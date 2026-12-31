@@ -20,7 +20,6 @@
 #include "base.h"
 #include "alpha.h"
 #include "technology.h"
-#include "crt_random_inline.h"
 #include "deletionlist.h"
 #include "netdaemon.h"
 #include "tutwin.h"

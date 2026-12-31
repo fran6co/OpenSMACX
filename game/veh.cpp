@@ -53,7 +53,6 @@
 #include "caviar.h"
 #include "font.h"
 #include "font_queue.h"
-#include "crt_random_inline.h"
 #include "worldwin.h"
 #include "reportif.h"
 #include "maininterface.h"

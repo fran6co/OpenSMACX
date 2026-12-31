@@ -3,7 +3,6 @@
 #include "faction.h"
 #include "map.h"
 #include "base.h"
-#include "crt_random_inline.h"
 #include "tutwin.h"
 #include "council.h"
 #include "random.h"

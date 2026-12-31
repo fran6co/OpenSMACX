@@ -16,13 +16,12 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "popup.h"
 #include "replaywin.h"
+#include "popup.h"
 #include "technology.h"
 #include "council.h"
 #include "worldwin.h"
 #include "general.h"
-#include "crt_random_inline.h"
 
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "win.h"

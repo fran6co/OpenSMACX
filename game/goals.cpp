@@ -17,7 +17,6 @@
  */
 #include "stdafx.h"
 #include "basepop.h"
-#include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
@@ -50,8 +49,8 @@
 #include "basewin.h"
 #include "font.h"
 #include "font_queue.h"
-#include "crt_random_inline.h"
 #include "infowin.h"
+#include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "worldwin.h"
 #include "maininterface.h"
 #include "wave.h"
@@ -732,7 +731,7 @@ reroll:
     }
     switch (kind) {
     case 0: {
-        const int roll = bounded_crt_random(is_sea + 3);
+        const int roll = rnd(is_sea + 3, NULL);
         const int amount = (GameDataStateStorage.fields_.turn_current_num_ < (is_sea ? 100 : 50)
             ? 25 : 50) * (roll + 1);
         PlayersData[faction_id].energy_reserves += amount;

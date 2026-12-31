@@ -23,7 +23,6 @@
 #include "basewin.h"
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "sprite.h"
-#include "random.h"
 #include "map.h"
 #include "time.h"
 #include "win.h"
@@ -54,7 +53,6 @@
 #include "caviar.h"
 #include "font.h"
 #include "font_queue.h"
-#include "crt_random_inline.h"
 #include "worldwin.h"
 #include "reportif.h"
 #include "maininterface.h"

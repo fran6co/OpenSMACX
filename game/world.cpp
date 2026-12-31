@@ -22,7 +22,6 @@
 // arrives later through netmsg.h, which is harmless.
 #include "worldwin.h"
 #include "general.h"
-#include "crt_random_inline.h"
 #include "win.h"
 #include "map.h"
 #include "terraforming.h"
@@ -924,8 +923,8 @@ void __cdecl world_riverbeds() {
         * ((WorldBuilder.rivers_base + MapCloudCover * WorldBuilder.rivers_rain_mod)
            * (4 - MapOceanCoverage) / 3) / 3200;
     for (i = 0; i < 4000 && riverbed_count < max_riverbeds; i++) {
-        int x = bounded_crt_random(MapLongitudeBounds);
-        int y = bounded_crt_random(MapLatitudeBounds);
+        int x = rnd(MapLongitudeBounds, NULL);
+        int y = rnd(MapLatitudeBounds, NULL);
         if (x & 1) {
             x--;
         }
@@ -2340,8 +2339,8 @@ void __cdecl world_monsoon(int x, int y) {
     if (!on_map(x, y)) {
         int land_count;
         do {
-            y = MapLatitudeBounds / 2 + bounded_crt_random(4) - 2;
-            int x_seed = bounded_crt_random(MapLongitudeBounds);
+            y = MapLatitudeBounds / 2 + rnd(4, NULL) - 2;
+            int x_seed = rnd(MapLongitudeBounds, NULL);
             x = ((x_seed ^ y) & 1) ^ x_seed;
             land_count = 0;
             for (int i = 0; i < 121; i++) {
@@ -2733,8 +2732,8 @@ void __cdecl world_volcano(int x, int y, BOOL is_not_landmark) {
     int loc_attempts = 0;
     if (!on_map(x, y)) {
         do {
-            y = bounded_crt_random(MapLatitudeBounds - 16) + 8;
-            int x_seed = bounded_crt_random(MapLongitudeBounds);
+            y = rnd(MapLatitudeBounds - 16, NULL) + 8;
+            int x_seed = rnd(MapLongitudeBounds, NULL);
             x = ((x_seed ^ y) & 1) ^ x_seed;
             if (++loc_attempts >= 1000) {
                 return;
@@ -2799,8 +2798,8 @@ void __cdecl world_borehole(int x, int y) {
     int loc_attempts = 0;
     if (!on_map(x, y)) {
         do {
-            y = bounded_crt_random(MapLatitudeBounds - 16) + 8;
-            int x_seed = bounded_crt_random(MapLongitudeBounds);
+            y = rnd(MapLatitudeBounds - 16, NULL) + 8;
+            int x_seed = rnd(MapLongitudeBounds, NULL);
             x = ((x_seed ^ y) & 1) ^ x_seed;
             if (++loc_attempts >= 1000) {
                 return;
@@ -3115,8 +3114,8 @@ void __cdecl world_canyon(int x, int y) {
     int loc_attempts = 0;
     if (!on_map(x, y)) {
         do {
-            y = bounded_crt_random(MapLatitudeBounds - 16) + 8;
-            int x_seed = bounded_crt_random(MapLongitudeBounds);
+            y = rnd(MapLatitudeBounds - 16, NULL) + 8;
+            int x_seed = rnd(MapLongitudeBounds, NULL);
             x = ((x_seed ^ y) & 1) ^ x_seed;
             if (++loc_attempts >= 1000) {
                 return;

@@ -53,9 +53,8 @@
 #include "caviar.h"
 #include "font.h"
 #include "font_queue.h"
-#include "crt_random_inline.h"
 #include "worldwin.h"
-#include "reportif.h"
+#include "council.h"
 #include "maininterface.h"
 
 #include "wave.h"
@@ -2496,7 +2495,7 @@ int __cdecl battle_fight(int veh_id, int dir, int mode, int allow_interceptor,
 #include <string.h>
 
 #include "battlewin.h"
-#include "council.h"
+#include "reportif.h"
 
 
 // ---------------------------------------------------------------------------
