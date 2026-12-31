@@ -1409,14 +1409,6 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
     return 0;
 }
 
-// proto_power() by prototype: best_defender expands it twice.
-static inline int best_defender_power(int proto_id) {
-    if (VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT) {
-        return 1;
-    }
-    return reactor_power(VehPrototypes[proto_id].reactor_id);
-}
-
 /*
 Purpose: Determine the best defender in a stack.
 // ORIGINAL: 0x005044D0 ?best_defender@@YAHHHH@Z 0x005044D0-0x00504A9B BYTE_EXACT
@@ -1478,12 +1470,11 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
         if (!offense_output) {
             return best_def_veh_id;
         }
-        int proto_id_def = Vehs[veh_id_def].proto_id;
-        defense_output = range(best_defender_power(proto_id_def) - Vehs[veh_id_def].dmg_incurred, 0, 9999)
-            * defense_output / best_defender_power(proto_id_def);
+        defense_output = range(proto_power(veh_id_def) - Vehs[veh_id_def].dmg_incurred, 0, 9999)
+            * defense_output / proto_power(veh_id_def);
         int def_modifier = defense_output * offense / offense_output / 8
-            - get_proto_offense_rating(proto_id_def);
-        unsigned char plan_def = VehPrototypes[proto_id_def].plan;
+            - get_proto_offense_rating(Vehs[veh_id_def].proto_id);
+        unsigned char plan_def = VehPrototypes[Vehs[veh_id_def].proto_id].plan;
         if (plan_def < PLAN_COLONIZATION || plan_def == PLAN_TERRAFORMING) {
             def_modifier *= 16;
         }
