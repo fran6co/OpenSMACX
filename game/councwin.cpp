@@ -63,6 +63,7 @@ CouncWin CouncilScreen;
 #include "console.h"     // ConsoleGlobal's local faction id
 #include "netmsg.h"      // NetMsgPrimary
 #include <vfw.h>
+#include "interface.h"
 
 // RECOVERY_OBJECT: v2 0x00703DE0 0x00703DE4 ?TurnRedrawPending@@3HA 0x00404C3B
 int TurnRedrawPending = 0;  // 0x00703DE0
@@ -81,7 +82,6 @@ int CouncilNotifyProposalId[8] = {0};
 
 // RECOVERY_OBJECT: v4 0x00703E0C 0x00703E2C ?CouncilNotifyPluralSlots@@3PAHA 0x004243F0 target ?CouncilNotifyResolutionResult@@3PAHA
 int CouncilNotifyResolutionResult[8] = {0};
-
 
 
 // Both Windows releases retain two sets of seven council positions before
@@ -299,9 +299,6 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
 // Slot 44 of the front vtable - the catalogue's
 // ?on_button_clicked@CouncWin@@QAEXH@Z, 0x00424870, 1983 bytes.
-
-
-
 
 
 // Every living human faction is seated in the council (field_A44_ bits).
@@ -903,9 +900,6 @@ redraw:
     MainInterfaceGlobal.soft_update(&panel_rect_);
 }
 
-// on_status calls Popup's source-owned cdecl slide-animation helpers.
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 // The two FlatButton slots on_status drives are Win's own show(int) and
 // hide() - FlatButton is BaseButton : GraphicWin : Win, so its vtable opens
@@ -1008,8 +1002,6 @@ void CouncWin::on_redraw() {
 }
 
 // The complete slide helpers are owned by apopup.cpp.
-
-
 
 
 /*

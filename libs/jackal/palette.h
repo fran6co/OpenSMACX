@@ -197,8 +197,7 @@ class Palette {
       Time *time;           // OWNED: `close` deletes it through ??1Time
       unsigned char first;        // first entries_[] index this slot animates
       unsigned char count;        // how many entries, memcpy'd count * 4 bytes
-      unsigned char field_A;      // nothing recovered touches these two - not the
-      unsigned char field_B;      // constructor, not `close`, not UNK3
+      unsigned char field_A[2];   // nothing recovered touches these
       PALETTEENTRY *colours; // malloc'd PALETTEENTRY run; `close` frees it
   } internal_[5];
 };

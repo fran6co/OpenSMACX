@@ -916,11 +916,6 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *verts, int count,
 // Gouraud's original entry always consumes four vertices and four lights.
 int __cdecl polygon_gouraud(Buffer *buffer, Vert *verts, int *lights);
 
-// DirectDraw surface vtable slots the data lock/release pair dispatches
-// through; both are stdcall COM methods on the surface interface.
-static const size_t BufferSurfaceLockSlot = 0x64;
-static const size_t BufferSurfaceUnlockSlot = 0x80;
-
 
 // A scratch Buffer the PCX reader builds a decoded frame into before it is
 // blitted onward. Defined in buffer.cpp (0x00798668); declared here so the
@@ -976,7 +971,6 @@ extern Buffer PcxWork;
 // pen position, which is why the scalar writers return the incoming x when
 // they emit nothing.
 
-extern char FlyingTextString[];
 extern int BufferWriteWrapEndpoint;  // 0x009B39D8, shared line endpoint/fallback result
 extern char PcxAssetPrefix[];
 const int BufferFlyingTextCapacity = 1024;

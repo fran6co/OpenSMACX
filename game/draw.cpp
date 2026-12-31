@@ -33,6 +33,7 @@
 #include "rectangle_operations.h"
 #include "vector.h"
 #include "mapwin.h"
+#include "veh.h"
 #include "general.h"
 #include "alpha.h"
 #include "base.h"
@@ -44,7 +45,6 @@
 #include "wave.h"
 #include "worldwin.h"
 #include "basewin.h"
-#include "veh.h"
 #include "video.h"
 
 // Temporary draw coordinates belong to the vehicle rendering state; -1 means

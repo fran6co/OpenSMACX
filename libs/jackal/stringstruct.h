@@ -647,6 +647,11 @@ class StringList : public ClassList<StringStruct> {
     prev_entry();
     return current_ ? current_entry()->text : 0;
   }
+  // next_text's twin over current_flags' word. Provisional name.
+  int next_flags() {
+    next_entry();
+    return current_ ? (int)(current_entry()->field_8_) : 0;
+  }
   // The new entry's height in lines. Provisional name.
   int next_lines() {
     next_entry();

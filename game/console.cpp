@@ -42,27 +42,27 @@
 #include "stdafx.h"
 #include <cstdlib>
 #include "spritebox.h"
+#include "popup.h"  // editor_diplomacy's modal faction picker
 #include "game.h"
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
 #include "statuswin.h"
-#include "sprite.h"
 
 // Original auto_play_callback at 0x0050E890 uses this named USER32 export; PE imports supply its slot.
 // RECOVERY_IMPORT: v1 __imp__SetCursorPos@8 USER32.dll name:SetCursorPos
+#include "sprite.h"
 #include "prefwin.h"  // Console owns preference-window calls.
 #include "interlude.h"  // interlude is declared by its owner.
-#include "infowin.h"
 
 // Console constructor-installed Win branch: capture4, resize13, mouse17, update63.
 // Table start is observed in the original constructor; full extent remains unknown.
 // RECOVERY_GENERATED: v1 vtable 0x0066EC18 0x0066ED80 ??_7Console@@6BWin@@@ 0x0050F460
+#include "infowin.h"
 #include "console_commands.h"
 #include "reportif.h"
 #include "councwin.h"  // CouncilScreen - turn_timer redraws it
 #include "net_class.h"
 #include "datalink.h"
 #include "danger.h"
-#include "popup.h"  // editor_diplomacy's modal faction picker
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "fx.h"
 #include "netmessage.h"

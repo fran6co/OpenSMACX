@@ -100,18 +100,6 @@
 
 #include <dplobby.h>
 
-// Step the list and return the new entry's name. Provisional name. One
-// inline level puts next_entry at depth 2, where /Ob2 calls it as the image
-// does (0x00402500).
-static inline char *next_name(ServiceList *list) {
-    list->next_entry();
-    return list->current_ ? list->current_entry()->name_ : 0;
-}
-static inline char *next_name(SessionList *list) {
-    list->next_entry();
-    return list->current_ ? list->current_entry()->session_name_ : 0;
-}
-
 // QueryInterface requests IID_IDirectPlay2A; the SDK aliases that interface
 // to IDirectPlay2. All source reads and writes share this one pointer object.
 extern IDirectPlay2 *NetDirectPlay;
@@ -2969,7 +2957,7 @@ int Net::choose_service() {
         if (result == 0) {
             providers.seek_pos(-1);
             for (int row = 0; row < providers.entry_count_; ++row) {
-                popup->dialogs().item(next_name(&providers), row);
+                popup->dialogs().item(providers.next_name(), row);
             }
 
             const int selected = popup->exec(0, 0);
@@ -3065,7 +3053,7 @@ list:
   sessions.seek_pos(-1);
   {
     for (int row = 0; row < sessions.entry_count_; ++row)
-      popup->dialogs().Dialogs::item(next_name(&sessions), row);
+      popup->dialogs().Dialogs::item(sessions.next_name(), row);
   }
   picker_free(); picker_free(); picker_free();
   popup->button("Create Session");

@@ -16,14 +16,13 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "replaywin.h"
 #include "popup.h"
 #include "technology.h"
 #include "council.h"
 #include "worldwin.h"
 #include "general.h"
-
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
+
 #include "win.h"
 #include "diplopop.h"
 #include "veh.h"
@@ -52,6 +51,7 @@
 #include "faction_agenda.h"
 #include "faction_inline.h"  // shared diplomacy helpers
 #include "crt_random.h"
+#include "replaywin.h"
 // Both original producers453A20/455EB0 fill192 four-byte pointers to the
 // first24 members of those eight objects, independently bounding
 //76E590..76E890. Initial pointer storage is zero.

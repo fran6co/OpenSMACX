@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "alphamovie.h"
+#include "reportif.h"
 #include "xpops.h"
 #include "base_port.h"
 #include "popup.h"
@@ -47,7 +48,6 @@
 #include "diplopop.h"
 #include "diplowin.h"
 #include "infowin.h"
-#include "reportif.h"
 #include "worldwin.h"
 #include "replaywin.h"
 #include "datalink.h"

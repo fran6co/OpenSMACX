@@ -38,15 +38,13 @@
 #include "faction.h"  // spying() is owned by the faction API
 #include "console.h"
 #include <vfw.h>
+#include "interface.h"
 
 
 // SDK import identity; the pinned original IAT cell is 0x00669328.
 // RECOVERY_IMPORT: v1 __imp__UnionRect@12 USER32.dll name:UnionRect
 
 void __cdecl report_intel(int selection);
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
-
 
 
 // Original 0x4405B0/0x4405D8 set this distinct state word around the

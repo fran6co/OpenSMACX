@@ -19,6 +19,7 @@
 #include "xpops.h"  // X_pop
 #include "alpha.h"
 #include "base.h"
+#include "statuswin.h"
 #include "buffer.h"
 #include "council.h"
 #include "halloffame.h"
@@ -70,7 +71,6 @@
 #include "log.h"
 #include "time.h"
 #include "editgroup.h"
-#include "statuswin.h"
 #include "flic.h"
 #include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "infowin.h"

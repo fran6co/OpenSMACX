@@ -83,7 +83,6 @@
 #include "planwin.h"   // PlanWindow is the complete MapWin-derived singleton.
 #include "path.h"      // Paths.get and the route-preview pathfinder.
 #include "tutwin.h"    // TutorialWindow - draw_cursor ends on its draw_arrow
-#include "statuswin.h"
 #include "worldwin.h"
 #include "spritebox.h"
 #include "net_class.h"
@@ -107,6 +106,7 @@
 #include "xpops.h"     // right_menu confirms the original whole-stack order.
 #include "popup.h"     // click owns a genuine stack Popup for base routing.
 #include "netmsg.h"    // NetMsgPrimary reports invalid inter-base routes.
+#include "statuswin.h"
 #include "netdaemon.h" // click owns the vehicle/base lock interval.
 #include "time.h"      // go_reset clears the prior capture/cursor state.
 #include "win_pointer.h"

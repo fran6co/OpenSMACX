@@ -1208,10 +1208,9 @@ void __cdecl flush_input();
 static const unsigned int WinFlagVisible = 0x1;          // iSomeFlag_
 static const unsigned int WinFlagClipToParent = 0x20;    // iFlags_
 // `OnLButtonDown` runs the hit-test slot when the position is the window's
-// own (`Win::mouse_direct_`) OR this is set, and skips the raise when the other
-// is. Named for the branch each guards; nothing establishes more.
+// own (`Win::mouse_direct_`) OR this is set. Named for the branch it guards;
+// nothing establishes more.
 static const unsigned int WinFlagHitTestIndirect = 0x4000000;  // iFlags_
-static const unsigned int WinFlagNoRaise = 0x2000000;          // iFlags_
 
 // Borrowed caption sprites. game_init publishes close/maximize/minimize;
 // no original restore-icon writer was found. These do not own Sprite lifetime.

@@ -57,13 +57,6 @@
 #include "rectangle_operations.h"
 #include <vfw.h>
 
-// Step the list and return the new entry's flags. Provisional name.
-static inline int next_flags(StringList *list) {
-    list->next_entry();
-    return list->current_ ? (list->current_entry()->field_8_) : 0;
-}
-
-
 // ====================
 // Original receivers of Sprite::extract at 0x0060FCFE / 0x0060FD1C.
 // Compiler-generated class-static lifetime guard replaces this former manual byte.
@@ -519,7 +512,7 @@ void CheckBox::draw_item(int position, int state, int) {
     int extra_height = 0;
     item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        if (next_flags(&(item_list_)) > 1) {
+        if (item_list_.next_flags() > 1) {
             extra_height += max(item_height_,
                                 text_line_height() *
                                     item_list_.current_flags())

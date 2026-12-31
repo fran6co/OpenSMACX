@@ -49,6 +49,7 @@
 #include "jackal/font_metrics.h"
 #include "general.h"  // swap for the hot-seat pair callbacks
 #include <vfw.h>
+#include "interface.h"
 
 // Original441250 clears four words in each of64 cells, preserving the
 // payload and the flat/transposed write order. Cell stride is90 bytes.
@@ -61,8 +62,6 @@ OfferResetCell OfferResetCells[MaxPlayerNum][MaxPlayerNum];
 int CommlinkPending = 0;   // 0x007492CC
 // Shared original chat separators, also used by the general string formatter.
 
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
 extern int DiploOffersDirty;
 
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.

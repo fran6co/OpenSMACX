@@ -21,7 +21,7 @@ enum CombatMoveWeight {
 #include "xpops.h"
 #include "probe.h"
 #include "path.h"
-#include "technology.h"
+#include "faction_agenda.h"
 #include "general.h"
 #include "stack_query.h"
 #include "terraforming.h"
@@ -32,20 +32,12 @@ enum CombatMoveWeight {
 #include <stdlib.h>
 #include "netdaemon.h"
 #include <string.h>
-#include "faction_agenda.h"
+#include "technology.h"
 #include "council.h"
 #include "console_commands.h"
 #include "video.h"
 #include "map.h"
 #include "path_inline.h"
-
-static const int SupplyIntactBonus = 8;
-static const int FungusTileBonus = 8;
-static const int MonolithTileBonus = 8;
-static const int ExploreDistanceWeight = 2;
-static const int UnsettledLandBonus = 8;
-static const int ForeignTilePenalty = 6;
-static const int NonpolarSiteBonus = 4;
 
 const unsigned int BombardableImprovements = BIT_MINE | BIT_SOLAR_TIDAL | BIT_BUNKER | BIT_FARM
     | BIT_FOREST | BIT_THERMAL_BORE | BIT_SENSOR_ARRAY;
@@ -4335,39 +4327,10 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
 // RECOVERY_OBJECT: v2 0x0093FC30 0x0093FC31 ?EnemyBuildBaseMessageText@@3PADA 0x0056FE51
 char EnemyBuildBaseMessageText[1] = {0};
 
-
-static const int YieldScoreShift = 9;
-static const int ProbeDistanceWeight = 16;
-static const int SiteValueWeight = 10000;
-static const int ApproachScore = 10;
-static const int FastZocApproachScore = 20;
-static const int ForeignTerritoryBonus = 3;
-static const int FriendlyOccupantPenalty = 6;
-static const int NearbyBaseBonus = 4;
 static const int RegionFlagBonus = 16;
-
-static const int RoadForeignPenalty = 100;
-static const int RoadSeaZocPenalty = 10;
-static const int FastRoadBonus = 256;
-static const int RoadBonus = 8;
-
-static const int MissingNodePenalty = 1000;
 static const int NodeInUsePenalty = 2000;
-
-static const int MonolithDetourPenalty = 1000;
-static const int AwayFromHomePenalty = 1000;
-static const int SameRegionBonus = 15;
-static const int LinkedPortPenalty = 1000;
-
-static const int TrucePenalty = 6;
-static const int TreatyPenalty = 12;
-static const int ArtifactBoardingBonus = 99;
 static const int BoardingBonus = 16;
-static const int StayPenalty = 12;
-static const int TurnStepPenalty = 4;
-static const int ReversePenalty = 256;
 static const int RegionPlanBonus = 32;
-static const int BaseProximityBonus = 32;
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
@@ -4799,10 +4762,10 @@ check_road_route:
                             w = whose_territory(faction_id, px, py, NULL, 0);
                             if (w >= 0 && w != faction_id
                                 && !has_treaty(faction_id, w, DTREATY_PACT)) {
-                                dist += RoadForeignPenalty;
+                                dist += 100;
                             }
                             if (zoc_sea(px, py, faction_id)) {
-                                dist += RoadSeaZocPenalty;
+                                dist += 10;
                             }
                             if (dist < best_score) {
                                 best_score = dist;
@@ -5071,7 +5034,7 @@ check_tile_owner:
                         || (GameDataStateStorage.fields_.lock_masks_.human_mask_
                             & mask_or_region))) {
                     if (!has_fac(FAC_NETWORK_NODE, search.base_id, 0)) {
-                        search.score += MissingNodePenalty;
+                        search.score += 1000;
                     }
                     // Mac: `score += 2000` per arm; the image calls stack_check
                     // before it tests the base square (named result).
@@ -5200,7 +5163,7 @@ check_tile_owner:
                             best_id = k;
                         }
                     }
-                    search.score = (yield << YieldScoreShift) - d;
+                    search.score = (yield << 9) - d;
                     if (search.score > best_score) {
                         best_score = search.score;
                         go_to(veh_id, 0x76, tx, ty);
@@ -5415,7 +5378,7 @@ retreat_if_damaged:
                 for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                     if (region != region_at(Bases[search.base_id].x, Bases[search.base_id].y))
                         continue;
-                    search.score = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) * ProbeDistanceWeight;
+                    search.score = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) * 16;
                     if (Bases[search.base_id].faction_id_current != faction_id) {
                         if (has_project(SP_HUNTER_SEEKER_ALGO, Bases[search.base_id].faction_id_current))
                             continue;
@@ -6028,7 +5991,7 @@ seek_colony_site:
                     && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
-                search.score = site_at(tx, ty, 0) * SiteValueWeight;
+                search.score = site_at(tx, ty, 0) * 10000;
                 search.score /= vector_dist(x, y, tx, ty) + 1;
                 search.base_id = base_find(tx, ty);
                 if (search.base_id >= 0 && Bases[search.base_id].faction_id_current != faction_id
@@ -6513,7 +6476,7 @@ explore_radius:
                 if (other_id < 0 || Vehs[other_id].faction_id == faction_id) {
                     if (!(map_loc(tx, ty)->bit & BIT_MONOLITH) || (Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED) ||
                         !want_monolith(veh_id)) continue;
-                    dist += MonolithDetourPenalty;
+                    dist += 1000;
                 } else {
                     if (!empath_recon) continue;
                     if (Vehs[other_id].faction_id) {
@@ -6547,7 +6510,7 @@ explore_radius:
                 if (Bases[search.base_id].faction_id_current == faction_id &&
                     region_at(Bases[search.base_id].x, Bases[search.base_id].y) == region) {
                     dist = vector_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y);
-                    if (search.base_id != Vehs[veh_id].home_base_id) dist += AwayFromHomePenalty;
+                    if (search.base_id != Vehs[veh_id].home_base_id) dist += 1000;
                     if (stack_check(veh_at(Bases[search.base_id].x, Bases[search.base_id].y), STACK_CATEGORY, 0x13, faction_id, -1)) {
                         dist *= 2;
                     }
@@ -6694,10 +6657,10 @@ explore_radius:
                                     owner = anything_at(tx, ty);
                                     if (owner >= 0 && owner != faction_id) continue;
                                     int stack; // edi
-                                    search.score = ApproachScore;
+                                    search.score = 10;
                                     if (zoc_sea(tx, ty, faction_id)) {
                                         if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < veh_moves(veh_id) - 1) {
-                                            search.score = FastZocApproachScore;
+                                            search.score = 20;
                                         } else {
                                             continue;
                                         }
@@ -6756,9 +6719,9 @@ explore_radius:
                                         if ((map_loc(x, y)->bit & BIT_ROAD)
                                             && (map_loc(tx, ty)->bit & BIT_ROAD)) {
                                             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed > 1) {
-                                                search.score += FastRoadBonus;
+                                                search.score += 256;
                                             } else {
-                                                search.score += RoadBonus;
+                                                search.score += 8;
                                             }
                                         }
                                     }
@@ -7308,10 +7271,10 @@ return_to_home_region:
                             search.score++;
                         } else {
                             if (whose_territory(faction_id, xx, yy, NULL, 0) != faction_id) {
-                                search.score += ForeignTerritoryBonus;
+                                search.score += 3;
                             }
                             if (anything_at(xx, yy) == faction_id) {
-                                search.score -= FriendlyOccupantPenalty;
+                                search.score -= 6;
                             }
                         }
                     }
@@ -7363,7 +7326,7 @@ scout_outward:
                                     } else {
                                         value++;
                                         if (region_at(xx, yy) == region) {
-                                            value += SameRegionBonus;
+                                            value += 15;
                                         }
                                     }
                                 }
@@ -7558,7 +7521,7 @@ consider_sea_orders:
                             goto drop_move_order;
                         }
                         if (Bases[search.base_id].state & BSTATE_ARTIFACT_LINKED) {
-                            dist += LinkedPortPenalty;
+                            dist += 1000;
                         }
                         if (dist < best_score) {
                             best_score = dist;
@@ -7795,7 +7758,7 @@ consider_sea_orders:
                                     int yy = ty + RadiusOffsetY[direction + 1];
                                     if (on_map(xx, yy) && region_at(xx, yy) == mask_or_region) {
                                         if (base_who(xx, yy) > 0) {
-                                            search.score += NearbyBaseBonus;
+                                            search.score += 4;
                                         }
                                         search.score++;
                                     }
@@ -8214,7 +8177,7 @@ next_map_tile:;
                     if (is_known(ax, coord, faction_id)) continue;
                 }
                 search.score += 2;
-                if (coord >= 2 && coord < MapLatitudeBounds - 3) search.score += NonpolarSiteBonus;
+                if (coord >= 2 && coord < MapLatitudeBounds - 3) search.score += 4;
             }
             if (!search.score) continue;
             {
@@ -8369,7 +8332,7 @@ review_move_order:
                                > VehPrototypes[Vehs[other_id].proto_id].reactor_id * 2)
                         continue;
                     if (plan == PLAN_ALIEN_ARTIFACT) {
-                        search.score += ArtifactBoardingBonus;
+                        search.score += 99;
                     } else {
                         if (plan == PLAN_COLONIZATION) {
                             if (PlayersData[faction_id].region_base_plan[region] != PLAN_NAVAL_TRANSPORT)
@@ -8398,7 +8361,7 @@ review_move_order:
                     || (zoc_owner > 1
                         && has_treaty(faction_id, zoc_owner - 1, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)))) {
                 if (!i) {
-                    search.score -= StayPenalty;
+                    search.score -= 12;
                 } else {
                     int turn;
                     if (Vehs[veh_id].facing - i + 1 < 0)
@@ -8407,9 +8370,9 @@ review_move_order:
                         turn = Vehs[veh_id].facing - i + 1;
                     if (turn > 4)
                         turn = 8 - turn;
-                    search.score -= turn * TurnStepPenalty;
+                    search.score -= turn * 4;
                     if (turn == 4)
-                        search.score -= ReversePenalty;
+                        search.score -= 256;
                 }
             }
             if (plan == PLAN_ALIEN_ARTIFACT) {
@@ -8431,11 +8394,11 @@ review_move_order:
             if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                 const unsigned int tile_bits = bit_at(tx, ty);
                 if (!(tile_bits & 0x100000)) {
-                    search.score += SupplyIntactBonus;
+                    search.score += 8;
                     if ((tile_bits & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
-                        search.score += FungusTileBonus;
+                        search.score += 8;
                     if (tile_bits & 0x2000)
-                        search.score += MonolithTileBonus;
+                        search.score += 8;
                 }
             }
             owner = whose_territory(faction_id, tx, ty, 0, 0);
@@ -8446,9 +8409,9 @@ review_move_order:
                     || has_treaty(faction_id, owner, 0x100000))
                     continue;
                 if (has_treaty(faction_id, owner, DTREATY_TRUCE))
-                    search.score -= TrucePenalty;
+                    search.score -= 6;
                 if (has_treaty(faction_id, owner, DTREATY_TREATY)) {
-                    search.score -= TreatyPenalty;
+                    search.score -= 12;
                     if (!has_treaty(faction_id, owner, DTREATY_PACT)
                         && (at_sea || !has_treaty(faction_id, owner, DTREATY_WANT_REVENGE | DTREATY_WANT_TO_TALK)
                             || GameDataStateStorage.fields_.sunspot_duration_ > 0))
@@ -8465,7 +8428,7 @@ review_move_order:
                 if (PlayersData[faction_id].region_base_plan[mask_or_region] != PLAN_NAVAL_TRANSPORT)
                     search.score += RegionPlanBonus;
                 base_find(tx, ty);
-                search.score += BaseProximityBonus - BaseFindDist;
+                search.score += 32 - BaseFindDist;
                 search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1);
             }
             if (goody_at(tx, ty)) {
@@ -8699,7 +8662,7 @@ review_move_order:
                 && (triad == 2 || move_choice.hostile_or_ocean == (triad == 1))) {
                 if (state_4000) {
                     base_find(tx, ty, faction_id);
-                    search.score += BaseFindDist * ExploreDistanceWeight;
+                    search.score += BaseFindDist * 2;
                 }
                 // The ray step is j (image home -0x30, 0x5788B0..0x578AB9).
                 for (j = 0; j < 8; j++) {
@@ -8719,18 +8682,18 @@ review_move_order:
                             continue;
                         if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                             if (!(bit_at(nx, ny) & BIT_SUPPLY_REMOVE)) {
-                                search.score += SupplyIntactBonus;
+                                search.score += 8;
                                 if ((bit_at(nx, ny) & BIT_FUNGUS) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
-                                    search.score += FungusTileBonus;
+                                    search.score += 8;
                                 if (bit_at(nx, ny) & BIT_MONOLITH)
-                                    search.score += MonolithTileBonus;
+                                    search.score += 8;
                             }
                         }
                         if (!is_known(nx, ny, faction_id)) {
                             search.score += state_4000 * 2 + 2;
                             if (triad == 1 && !is_ocean(nx, ny)
                                 && !PlayersData[faction_id].region_total_bases[region_at(nx, ny)])
-                                search.score += UnsettledLandBonus;
+                                search.score += 8;
                         }
                         if (goody_at(nx, ny))
                             search.score += state_4000 * 2 + 2;
@@ -8738,7 +8701,7 @@ review_move_order:
                             owner = whose_territory(faction_id, nx, ny, 0, 0);
                             if (owner >= 0 && owner != faction_id
                                 && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY))
-                                search.score -= ForeignTilePenalty;
+                                search.score -= 6;
                         }
                     }
                 }

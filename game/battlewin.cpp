@@ -49,6 +49,7 @@
 #include "console.h"   // ConsoleGlobal, the object at 0x009156B0
 #include "mapwin.h"    // MainInterfaceGlobal, the object at 0x007AE820
 #include <vfw.h>
+#include "interface.h"
 
 // Extent: compiled sizeof 0xa0; next mapped object 0x006EEF7C, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x006EEED8 0x006EEF78 ?g_BattleWin@@3VBattleWin@@A 0x004219B0
@@ -137,9 +138,6 @@ inline int BattleWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, REC
 }
 
 
-
-
-
 // These six objects are already defined in sprite.cpp at the observed image
 // addresses. sprite.h does not currently expose declarations for the family.
 extern Sprite SmallBattleMindWormSprite;
@@ -148,7 +146,6 @@ extern Sprite BattleLocustsChironWorldPicture;
 extern Sprite CombatFungalTowerFrame;
 extern Sprite BattleSporeLauncherIfaceImage;
 extern Sprite AttackSealurkSmallIcon;
-
 
 
 // Text and shadow colour with the usual last two arguments. The name is ours.
@@ -504,11 +501,6 @@ void BattleWin::clear() {
     MainInterfaceGlobal.soft_update();
 }
 
-// Two of on_status's callees are still original bodies the tree has not homed
-// (0x0045D440 / 0x0045D970). councwin.cpp defines both as forwarders with
-// external linkage; this TU reaches the same addresses through those.
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 /*
 Purpose: The interface-mode entry point: put the battle up, or take it down.
@@ -641,7 +633,6 @@ Status: Complete
 */
 void BattleWin::on_iface_left_click(int, int) {
 }
-
 
 
 /*
@@ -819,7 +810,6 @@ void __cdecl BattleWin::timer_callback_daemon(int) {
 Return Value: n/a
 Status: Complete
 */
-
 
 
 // ---------------------------------------------------------------------------

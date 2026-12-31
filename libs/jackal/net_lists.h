@@ -79,6 +79,11 @@ struct ServiceList : public ClassList<ServiceStruct> {
         provider_guid_ = provider;
         return ClassList<ServiceStruct>::add(0);
     }
+    // next_text's twin over the service name. Provisional name.
+    char *next_name() {
+        next_entry();
+        return current_ ? current_entry()->name_ : 0;
+    }
     virtual ~ServiceList();
     const char *name_;          // +1C, borrowed enumeration input
     const GUID *provider_guid_;  // +20, borrowed enumeration input
@@ -210,6 +215,11 @@ class SessionList : public ClassList<SessionStruct> {
     next_entry();
     if (current_) return &current_entry()->instance_guid_;
     return 0;
+  }
+  // next_text's twin over the session name. Provisional name.
+  char *next_name() {
+    next_entry();
+    return current_ ? current_entry()->session_name_ : 0;
   }
   ~SessionList() { close(); }
 

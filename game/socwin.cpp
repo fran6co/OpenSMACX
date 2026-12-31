@@ -30,9 +30,9 @@
 #include "buffer.h"
 #include "rectangle_operations.h"
 #include "strings.h"
+#include "netdaemon.h"
 #include "base.h"
 #include "font_metrics.h"
-#include "netdaemon.h"
 #include "faction.h"
 #include "text.h"
 #include "technology.h"
@@ -46,6 +46,7 @@
 #include "interface_fonts.h"
 #include "mapwin.h"   // MainInterfaceGlobal, at 0x007AE820
 #include <vfw.h>
+#include "interface.h"
 
 // C++ owns member/base teardown after these explicit close/reset operations.
 // ORIGINAL: 0x004B3C80 ??1SocialWin@@QAE@XZ 0x004B3C80-0x004B3EB7;0x00659700-0x00659878 BYTE_EXACT
@@ -133,12 +134,6 @@ SocialWin::SocialWin() {
     factionID_ = 0xFFFFFFFFU;
 }
 
-// Callees owned outside this TU. slide_show now has its full C++ body in
-// apopup.cpp. The remaining original-address helpers retain their seed
-// findings until complete compiled owners replace them; these are only
-// declarations, not additional function definitions.
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 /*
  * Purpose: Recompute the social model for one category. Stores the chosen

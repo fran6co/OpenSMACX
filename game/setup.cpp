@@ -26,7 +26,7 @@
 #include <mmsystem.h>
 #include "win.h"
 #include "xpops.h"  // X_pop
-#include "ambience.h"  // load_music, the startup faction ambience owner.
+#include "messagewin.h"  // the standing MessageWin
 #include "game.h"
 #include "interface_palette.h"
 #include "filemap.h"
@@ -52,7 +52,7 @@
 #include "log.h"  // log_set_state
 #include "random.h"  // random_reseed
 #include "datalink.h"  // DatalinkMain
-#include "messagewin.h"  // the standing MessageWin
+#include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "multidebug.h"  // MultiDebug, the standing debug window
 #include "netdaemon.h"  // NetDaemonNet
 #include "halloffame.h"

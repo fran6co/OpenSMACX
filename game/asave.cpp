@@ -28,6 +28,7 @@
 #include "strings.h"
 #include "maininterface.h"
 #include <vfw.h>
+#include "interface.h"
 
 
 extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
@@ -63,10 +64,6 @@ void __cdecl AlphaSave::filebox_draw(GraphicWin *window, int item_kind,
 AlphaSave::AlphaSave() {
 }
 
-void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
-void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
 
 // Modal geometry uses the 18-DWORD FileWinConstruct input; FileWin snapshots
 // its 17-DWORD prefix. The dialog borrows the interface fonts and popup style

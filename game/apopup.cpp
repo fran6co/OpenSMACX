@@ -25,20 +25,20 @@
 #include "popup_fonts.h"
 #include "stringstruct.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
-#include "graphicwin.h"
+#include "buffer.h"
 // The list and window headers come first: VC6 emits the inline copies in the
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
-#include "text.h"
 #include "interface_sounds.h"
-#include <shellapi.h>
 #include "ambience.h"
+#include <shellapi.h>
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
+#include "graphicwin.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "popup.h"
 #include "scroll.h"
 #include "game.h"
-#include "buffer.h"
+#include "text.h"
 #include "console.h"
 #include <cstring>
 #include "sprite.h"
@@ -55,6 +55,7 @@
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "diplopop.h"
 #include "font.h"
+#include "interface.h"
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
@@ -367,12 +368,6 @@ extern unsigned int EditBoxDefaultB2C;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
-// MainInterface provides these shared cdecl UI transitions; Popup calls them
-// through their existing free-function ABI.
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
-void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);  // 0x0045E540
-void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);  // 0x0045DEA0
 
 /*
 Purpose: Close the popup - its scroll bar first, then the popup base.

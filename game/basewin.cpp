@@ -40,7 +40,7 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #include "stdafx.h"
 #include "xpops.h"
-#include "fx.h"
+#include "subinterface.h"
 #include "log.h"
 #include "random.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
@@ -63,7 +63,7 @@
 #include "wave_device.h"
 #include "font_metrics.h"
 #include "infowin.h"
-#include "subinterface.h"
+#include "fx.h"
 #include "win.h"
 #include "wave.h"
 #include "apopup.h"
@@ -83,6 +83,7 @@
 #include "strings.h"
 #include "interface_fonts.h"
 #include "messagewin.h"
+#include "interface.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
@@ -94,8 +95,6 @@
 // ORIGINAL: 0x00421100 ??1ProdPicker@@QAE@XZ 0x00421100-0x00421392;0x00651250-0x00651376 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:21d7b42eb6f75a049728717283a65a412aab6699:src/recovered/units/00421100.cpp", "source:src/prodpicker.h", "git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/recovered/units/00421100.cpp", "Historical seed spelling ??1ProdPicker@@QAE@XZ; current source mapping ??1ProdPicker@@QAE@XZ; emitted symbol ??1ProdPicker@@UAE@XZ.", "Historical seed funclet identifies FlatButton destructor0x406880; nine embedded FlatButton members require genuine external destructor/lifetime behavior, not synthesized verification scaffolding. The actual GraphicWin-derived virtual destructor emits UAE rather than the catalogue QAE spelling."], "reason": "Home the ProdPicker destructor in its real owning TU; typed embedded members own their cleanup after close(), replacing the external hand-offset teardown forwarder. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // symbol    ??1ProdPicker@@UAE@XZ
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
 extern int BaseInvertEntryCount;
 extern char InvertEntries[8][32];
 
@@ -502,7 +501,6 @@ int BaseWin::farm_get(int farm_x, int farm_y) {
     }
     return -1;
 }
-
 
 
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT

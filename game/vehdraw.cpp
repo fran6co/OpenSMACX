@@ -18,12 +18,12 @@
 #include "stdafx.h"
 #include "mapwin.h"
 #include <vfw.h>
+#include "designwin.h"
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
 #include "buffer.h"
 #include "vector.h"
 #include "map.h"
-#include "designwin.h"
 #include "console.h"
 #include "interface_palette.h"
 #include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.

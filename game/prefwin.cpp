@@ -54,8 +54,7 @@
 #include "worldwin.h"
 #include "prefwin_geometry.h"
 #include "console_commands.h"
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
+#include "interface.h"
 // The process-wide preference window is a genuine PrefWin object. Its
 // original CRT initializer is 0x48D4F0, before ButtonGroup at 0x48D520.
 // RECOVERY_OBJECT: v2 0x008578D8 0x00872CA8 ?ConsolePrefWin@@3VPrefWin@@A 0x004921E0

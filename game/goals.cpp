@@ -51,12 +51,12 @@
 #include "font_queue.h"
 #include "infowin.h"
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
-#include "worldwin.h"
+#include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "maininterface.h"
 #include "wave.h"
 #include "danger.h"
 #include <mmsystem.h>
-#include "designwin.h" // Crawler animation advances while the design window is visible.
+#include "worldwin.h"
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
 /*

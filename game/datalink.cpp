@@ -56,7 +56,7 @@
 #include "font_metrics.h"
 #include "help_link.h"
 #include <vfw.h>
-
+#include "interface.h"
 
 
 extern int MainInterfaceTileFlag;
@@ -323,7 +323,6 @@ void Datalink::exec(unsigned int topic, int index) {
     ReportIfGlobal.report_faction_id_ = saved_report_faction_;
     release_iface_mode();
 }
-
 
 
 // RECOVERY_LITERAL: v2 merged 0x0066AA40 0x0066AA44 __real@4@c00c9c40000000000000 0x00429300
@@ -634,8 +633,6 @@ void Datalink::init() {
     detail_box_.Buffer::set_text_color_hyper(0x96, -1, 1, 1);
     (void)temporary_buffer;
 }
-
-
 
 
 /*
@@ -1726,7 +1723,6 @@ void Datalink::hide() {
         release_iface_mode();
     }
 }
-
 
 
 static inline void remember_topic(int *history, int &used, int suppressed,
@@ -3022,8 +3018,6 @@ void Datalink::on_redraw() {
 }
 
 
-
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00431EB0 ?on_left_click@Datalink@@QAEXHH@Z 0x00431EB0-0x00431EB3 BYTE_EXACT
@@ -3132,7 +3126,6 @@ void Datalink::on_button_passover(int button_id, int state) {
 }
 
 
-
 /*
 // ORIGINAL: 0x00432040 ?on_selected@Datalink@@QAEXH@Z 0x00432040-0x00432052 BYTE_EXACT
 // symbol    ?on_selected@Datalink@@UAEXH@Z
@@ -3156,8 +3149,6 @@ void Datalink::on_selected(int index) {
 // string panels are real owned StringBoxes, not independently addressed Win
 // stand-ins. Original4320DB..4320FC hides blurb then concept after clearing
 // the history count, before sliding/hiding the main window and entry list.
-void __cdecl slide_show(GraphicWin *, int);
-void __cdecl slide_hide(GraphicWin *, int);
 
 /*
 Purpose: Show or hide the datalink status layer: the topic drawer, the

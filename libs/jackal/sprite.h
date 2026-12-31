@@ -254,9 +254,7 @@ class Sprite {
   // `char` compiles to `movsx`, which is a different instruction.
   // RECOVERY_MEMBER: v1 Sprite cTransparentIndex_ 0x8 0x00408720
   unsigned char cTransparentIndex_;
-  char pad1_;
-  char pad2_;
-  char pad3_;
+  char pad_[3];
   int iSpriteWidth2_;
   // RECOVERY_MEMBER: v1 Sprite iSpriteWidth_ 0x10 0x006253D0
   int iSpriteWidth_;

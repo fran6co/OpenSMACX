@@ -42,7 +42,7 @@
 // initializer of NetDaemonSavedProcessSlots (defined below, after
 // NetDaemonNet), not a function.
 #include "stdafx.h"
-#include "netdaemon.h"
+#include "netdaemon_message_record.h"
 #include "path.h"
 #include "netmsg.h"        // NetMsgPrimary, which the lock/wait bodies pop through
 #include "log.h"  // log_say, source-owned at 0x006262F0
@@ -2403,7 +2403,7 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
     }
 }
 
-#include "netdaemon_message_record.h"
+#include "netdaemon.h"
 #include "random.h"
 #include "newtechwin.h"
 

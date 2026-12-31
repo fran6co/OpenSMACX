@@ -36,19 +36,19 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #include "xpops.h"      // X_pop
-#include "designwin.h"
+#include "popup.h"
 #include "interface_palette.h"
 #include "selectpartwin.h"
 #include "font_metrics.h"
 #include "wave.h"
-#include "popup.h"
+#include "designwin.h"
 #include "veh.h"
-#include "text.h"       // the design preset labels are read from its script
+#include "interface_sounds.h"
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
 #include "faction.h"
 #include "stdafx.h"
 #include "fx.h"         // workshop selection effect
-#include "interface_sounds.h"
+#include "text.h"       // the design preset labels are read from its script
 #include "netmsg.h"     // existing network-message dependency
 #include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
 #include "alpha.h"      // Labels - the label-id block on_left_click reads
@@ -62,7 +62,7 @@
 #include "rectangle_operations.h"
 #include <cstring>
 #include <vfw.h>
-
+#include "interface.h"
 
 
 // The part picker and its DesignWin callers share implementation visibility.
@@ -114,9 +114,6 @@ DesignWin TutWinDesWindow;  // 0x0071F2B0
 // Wave receiver; start identity only, not complete allocation bounds.
 // RECOVERY_OBJECT: v1 0x0071F240 ?g_DESIGNWIN_WAVE@@3VWave@@A
 Wave g_DESIGNWIN_WAVE;  // 0x0071F240
-
-void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
-void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
 
 
 /*
@@ -1071,12 +1068,6 @@ DesignWin::DesignWin() {
     prototype_name_[0] = 0;
 }
 
-// The slide helpers are still original bodies (0x0045D440 / 0x0045D970);
-// councwin.cpp declares and forwards them, and the definitions are
-// external-linkage so this TU links against those (same shape as
-// battlewin.cpp).
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 // map.cpp owns the prototype ranking shared with this window's stack list.
 
@@ -2366,7 +2357,6 @@ int DesignWin::design_it() {
 }
 
 // ---- the interface table's own slots -------------------------------------
-
 
 
 // Real slot44 workshop handler; compiler owns the local Popup lifetime.
@@ -4604,7 +4594,6 @@ void DesignWin::draw_stack() {
     MainInterfaceGlobal.soft_update(&stack_panel_rect_);
     MainInterfaceGlobal.restore_clip();
 }
-
 
 
 // ORIGINAL: 0x0043DD50 ?draw_flash@DesignWin@@QAEXXZ 0x0043DD50-0x0043E486;0x006546EC-0x00654709 FILE BYTE_EXACT

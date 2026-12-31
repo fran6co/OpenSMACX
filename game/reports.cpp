@@ -57,6 +57,7 @@
 #include "technology.h"  // has_tech_call
 #include "alpha.h"  // Labels
 #include <vfw.h>
+#include "interface.h"
 
 // Every report renderer pushes these shared separator objects (0x00682820
 // " ", 0x00682E90 ", ", 0x00682E94 ": ") instead of unit literals; only
@@ -73,9 +74,6 @@ enum ReportNavigation {
 extern int BaseFacilityMaintenance[MaxBaseNum];
 extern int EnergyFacilityInventory[70];
 
-// Popup's scroll lifecycle callbacks operate on ReportWin's embedded Scroll.
-void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
-void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
 // on_status reads the distinct reentry cell and writes complete 0/1 dwords.
 // Its initial zero comes from the PE loader's virtual tail, not stored bytes.
 // RECOVERY_OBJECT: v2 0x008A6240 0x008A6244 ?ReportInterfaceStatusReentry@@3HA 0x004A41E8
@@ -86,15 +84,7 @@ int ReportInterfaceStatusReentry = 0;
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
-
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
-
-
-
-
-
-
 
 
 // ListBox's ordinary member teardown includes its complete-object virtual
@@ -128,39 +118,13 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 // member and base destruction, including unwind cleanup, remains automatic.
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // The original range normalization and merge algorithm operate on a fixed
 // 0x200-row workspace inside ReportIF. Keys are ordered descending; each
 // merge writes the scratch pair, then publishes it back to the primary pair.
 
 
-
-
 // Close the project page's global map overlay and the two project-selector
 // buttons owned by MainInterface, not by ReportIF.
-
-
-
-
-
-
-
-
 
 
 // The constructor owns this ListBox and these FlatButtons as members;
@@ -186,10 +150,6 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
-
-
-
-
 // Research state87BE24/885F30 is ReportWinGlobal+59AC/+FAB8.
 // The energy list87BE84 is ReportWinGlobal+5A0C. No duplicate storage.
 
@@ -209,9 +169,6 @@ ReportIF ReportIfGlobal;  // 0x00885F38
  * Buffer subobject owned by MainInterfaceGlobal. Its working rectangle is
  * exposed by GraphicWin::buffer_working_rect().
  */
-
-
-
 
 
 // MainInterface owns the interface-slot array and active interface ID.
@@ -250,26 +207,8 @@ ReportIF ReportIfGlobal;  // 0x00885F38
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
-
-
-
-
-
-
 // These panel renderers belong to report()'s ReportIF owner. The retained
 // seeds provide their original identities and cross-function evidence.
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // Original interface table 0x0066D700 slot 1 targets this shared complete body.
@@ -293,7 +232,6 @@ inline int ReportIF::on_iface_button_pressed(int) {
 inline int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
     return 0;
 }
-
 
 
 // ORIGINAL: 0x004AD840 ??_GReportWin@@UAEPAXI@Z 0x004AD840-0x004AD861 FILE BYTE_EXACT
@@ -339,7 +277,6 @@ ReportWin ReportWinGlobal;  // 0x00876478
 // MainInterface owns the interface-slot array and active interface ID.
 
 
-
 // Fixed890208/890D5C receivers are ReportIfGlobal.listBox1_/listBox2_.
 
 // 0x005398E0 ?pop_wait@@YAHXZ - defined in faction.cpp (BYTE_EXACT); no
@@ -347,31 +284,9 @@ ReportWin ReportWinGlobal;  // 0x00876478
 // callback (the deswin.cpp spelling).
 
 
-
 // ORIGINAL: 0x004AD3B0 ??1ReportWin@@QAE@XZ 0x004AD3B0-0x004AD6A9;0x00659140-0x006592EE FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/004ad3b0.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // symbol    ??1ReportWin@@UAE@XZ
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /*
@@ -395,30 +310,6 @@ Status: Complete
 */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Report-page ownership: original on_right_click at497F99..497FA8
 // passes the report faction as a nonzero gate, then the clicked faction
 // payload and satellite kind. draw_sat creates those kind/faction pairs.
@@ -430,195 +321,15 @@ Status: Complete
 // step also pulls the deployed-pod count back and repaints the topic window.
 
 
-
-
-
 int __cdecl most_objectives(int *, int *);
 // The image keeps a separate "[" / "]" literal pair at each of draw_intel's
 // six sites, so the original spelled this as a macro, not a shared helper.
 #define report_intel_label(label) StringTemp[0] = 0; strcat(StringTemp, "["); strcat(StringTemp, label_get(label)); say_colon(); space(); space(); strcat(StringTemp, "]")
 
 
-
 // Requires coordinator-reviewed PlayerData final-dword migration:
 // int score_items_[9] at +0x20A8, replacing unk_110..unk_118 including the
 // intervening char[4]. Original4A1318 accesses9signedints;4A16C9 bounds9.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // RECOVERY_LITERAL: v1 0x008A6244 0x008A6245 $SG63708 0x00496960
@@ -5139,8 +4850,6 @@ enum ReportMapItem {
 // TRIED: full hand transcription from raw disassembly (not Ghidra, whose &DAT_x+idx*N pseudocode over-scales by 4x on 0x96cdac/0x96c9f8 - fixed here against the raw asm multiply chain and byte tests); covers close path (switch+jump table+loops), init path (7-button report loop, 4 button groups, single-column cef..cf8, has_tech/ bitmask channel grid, spying flags, 4-way spy-report geometry, scroll/report/slide tail). First divergence is instruction #3 (prologue 'mov'/'push' scheduling) - approximate throughout, not byte-verified block by block beyond the ones cited above.
 // symbol    ?on_status@ReportIF@@UAEXH@Z
 void ReportIF::on_status(int mode) {
-    void __cdecl slide_show(GraphicWin *window, int mode);
-    void __cdecl slide_hide(GraphicWin *window, int mode);
 
     ReportWin &window = ReportWinGlobal;
     if (mode) {

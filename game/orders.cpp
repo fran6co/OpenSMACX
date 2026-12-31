@@ -35,6 +35,7 @@
 #include "sprite.h"
 #include "base.h"
 #include "faction.h"
+#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "game.h"
 #include "interface_palette.h"
 #include "general.h" // range
@@ -48,7 +49,6 @@
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
 #include "alpha.h"
-#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "log.h"
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console

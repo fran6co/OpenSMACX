@@ -18,9 +18,9 @@
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "labels.h"
-#include "strings.h"
+#include "probe.h"
 #include <mmsystem.h>
-#include "random.h"
+#include "strings.h"
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
 // only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
 // the two early random_reseed sites (import-slot calls in the image) and
@@ -30,24 +30,24 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
-#include "base.h"
+#include "random.h"
+#include "alpha.h"
 #include "console.h"
 #include "basepop.h"
 #include "dialogs.h"
 #include "map.h"
-#include "sprite.h"
 
+#include "sprite.h"
 #include "tutwin.h"
 #include "text.h"
 #include "technology.h"
 #include "setupwin.h"
 #include "reportif.h"
-#include "xpops.h"
 
+#include "xpops.h"
 #include "buffer.h"
 #include "netdaemon.h"
 #include "general.h"
-#include "probe.h"
 #include "apopup.h"
 
 #include "base_port.h"
@@ -55,7 +55,7 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "netmsg.h"
 #include "infowin.h"
 
-#include "alpha.h"
+#include "base.h"
 #include "veh.h"
 
 #include <cstdlib>

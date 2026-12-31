@@ -206,5 +206,4 @@ extern Wave VehScootWave;  // 0x00749C18
 // Effect::init installs three source-owned callbacks in Win's process-wide
 // hook storage before resolving a filename. The Win global names are
 // provisional descriptions of the observed consumers.
-typedef void(__cdecl *func_effect_callback)();
 void __cdecl ok_callback();

@@ -617,7 +617,6 @@ static const int FacilityRepStart = 65; // Sky Hydro Lab; Nessus Mining Stat; OP
 static const int MaxCitizenNum = 10;
 static const int MaxSpecialistNum = 7;
 static const int SP_Unbuilt = -1;
-static const int SP_Destroyed = -2;
 
 // Real storage in the image (.bss, filled by read_rules()/read_basic_rules()),
 // defined in init.cpp.

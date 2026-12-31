@@ -40,6 +40,7 @@
 #include "buffer.h"   // BoxSpriteParams, BoxKinds
 #include <cstring>
 #include <vfw.h>
+#include "interface.h"
 
 // Inferred predecessor of the fixed five-column layout in calculate().
 // Both Windows builds retain this table before the picker strings. Like
@@ -56,10 +57,6 @@ int ProdPickerColumnsByCount[26] = {
     5, 5, 5, 5, 5
 };
 
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
-void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
-void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
 
 /*
 Purpose: Step the receiver back to the subobject ??_GProdPicker@@UAEPAXI@Z

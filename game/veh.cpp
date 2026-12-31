@@ -23,7 +23,6 @@
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
-#include "interlude.h"
 #include "time.h"
 #include "win.h"
 #include "veh.h"
@@ -48,6 +47,7 @@
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
+#include "interlude.h"
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
 #include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
 #include "caviar.h"

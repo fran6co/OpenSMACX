@@ -33,13 +33,6 @@
 #include "rectangle_operations.h"
 #include <vfw.h>
 
-// Step the list and return the new entry's flags. Provisional name.
-static inline int next_flags(StringList *list) {
-    list->next_entry();
-    return list->current_ ? (list->current_entry()->field_8_) : 0;
-}
-
-
 // ====================
 // Original receivers of Sprite::extract at 0x0060E56E / 0x0060E58C.
 // Compiler-generated class-static lifetime guard replaces this former manual byte.
@@ -426,7 +419,7 @@ void RadioButton::draw_item(int position, int state) {
     int extra_height = 0;
     item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        if (next_flags(&(item_list_)) > 1) {
+        if (item_list_.next_flags() > 1) {
             extra_height += max(item_height_,
                                 text_line_height() *
                                     item_list_.current_flags())
@@ -522,7 +515,7 @@ void RadioButton::on_left_down(int x, int y) {
             return;
         }
         first = 0;
-        int lines = next_flags(&(item_list_));
+        int lines = item_list_.next_flags();
         int item_height = text_line_height() * lines;
         if ((cell_spacing_ + item_height_) > item_height) {
             item_height = cell_spacing_ + item_height_;
@@ -720,7 +713,7 @@ void RadioButton::on_mouse_move(int x, int y) {
             return;
         }
         first = 0;
-        int lines = next_flags(&(item_list_));
+        int lines = item_list_.next_flags();
         int item_height = text_line_height() * lines;
         if ((cell_spacing_ + item_height_) > item_height) {
             item_height = cell_spacing_ + item_height_;
