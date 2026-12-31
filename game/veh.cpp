@@ -2958,20 +2958,14 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
 
 extern unsigned int UpgradePromptAnswered;
 
-// WORKAROUND(inline): dead /Ob2 budget probe (folds to no code). The image's
-// EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
-// sequence expands ~Scroll at the action-0 return but not at the mode return,
-// and ~Dialogs/~StringList/~Heap one level further at the DESIGNNO and final
-// returns. Six probes (remeasured 2026-12-27; dropping any one, two or three
-// of the seven breaks the match) after the action-0 return and one after the
-// DESIGNNO return reproduce both exactly once DESIGNNO goes through the
-// veh_battle_msg wrapper (natural spend:
-// thirteen were needed with the raw NetMsgPrimary.pop(..., 5000, ...) call);
-// the rest of the natural spend the original had there is not found yet. Dialog
-// inline setters for field_34_/field_50_ (they reproduce the image's dead
-// `lea reg,[ebp+reg-0x320c]` after each store) and reading the action at each
-// test leave the required probe count unchanged.
-static inline void dw_probe(int x) { if (x == 1) x = 8; if (x == 2) x = 9; if (x == 3) x = 10; }
+// WORKAROUND(inline): name ours. The original has one more inline call after
+// the DESIGNNO return than the written-out store gives: without it the closing
+// Popup teardown expands one level too deep. The design window clears the
+// same flag (0x80) in two places.
+static inline void clear_proto_flag(int proto_id, int flag) {
+    VehPrototypes[proto_id].flags &= ~flag;
+}
+
 // ORIGINAL: 0x00583E30 ?design_workshop@@YAHHH@Z 0x00583E30-0x00584B4B;0x0065FFD0-0x00660239 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned583E30..584B4B and65FFD0..660239; preserved git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00583e30.cpp; mode-zero list bypass, nonzero64-prototype scan,128 sorted list rows, ordered0/2/3/4/default action chain and native Popup cleanup funclets.", "Native5842DB tests priorflags8 before setting200; upgrade scan skips selected/inactive rows, passes faction/replacement/selected/zero, reports only scan exhaustion and rebuilds the entire list. Rename5845AE copies shared prompt result into the prototype name. Callback60BCDF return is discarded; real hq_list_draw owns preview behavior.", "Existing DesignWin/Popup/Dialog owners, WorkshopFaction/PreviewZoom and source-owned prototype/player storage; recovery/tasks/designwin-owner-coverage.json. Existing NetMsgPrimary fixed-address facade and unfinished callee behavior remain separate dependencies; no byte, runtime or game acceptance claim."], "reason": "Recover the complete production workshop dependency through real lexical Popup lifetime, typed dialog and prototype ownership, native list/action flow and source-owned preview callback. Preserve its original identity, seed and historical obligations instead of a link-only placeholder."}
 // TRIED: the two "layout" division computations (0x583F94-0x584054) simplified the signed-rounding cdq/and/sar idiom to a plain shift for the likely-positive case; the upgrade-candidate scan (0x5843D5-0x5843EB) approximated the per-slot style comparison rather than tracing every register precisely.
@@ -3016,7 +3010,7 @@ again:
     popup.dialogs().set_draw_callback(&hq_list_draw);
     const int zoom = WorkshopPreviewZoom;
     int width = by_zoom(132, WorkshopPreviewZoom);
-    popup.dialogs().set_glyph_width(width * 2 + 3);
+    popup.set_glyph_width(width * 2 + 3);
     popup.dialogs().fixed_item_height_ = by_zoom(75, zoom);
     popup.dialogs().set_max_rows(8);
 
@@ -3043,14 +3037,14 @@ again:
             says(VehPrototypes[prototype_id].veh_name);
             says("|");
             if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id)) {
-                says(label_get(218));
+                say_label(218);
                 say_comma();
             }
             if (!(VehPrototypes[prototype_id].flags & 4) && prototype_id >= MaxVehProtoFactionNum) {
-                says(label_get(185));
+                say_label(185);
                 say_comma();
             }
-            says(label_get(88));
+            say_label(88);
             say_colon();
             const int cost = cost_factor(faction_id, 1, -1) * VehPrototypes[prototype_id].cost;
             say_num(cost);
@@ -3066,7 +3060,6 @@ again:
     const unsigned int action = popup.input_poll_state();
     if (action == 0)
         return -1;
-    dw_probe(3); dw_probe(4); dw_probe(5); dw_probe(6); dw_probe(7); dw_probe(8);
     if (action == 2) {
         if (X_pop_ask("DESIGNNAME", 31, VehPrototypes[selected].veh_name, 0, 0) != 0)
             return -1;
@@ -3119,8 +3112,7 @@ again:
         veh_battle_msg("DESIGNNO", 0);
         return -1;
     }
-    dw_probe(0);
-    VehPrototypes[selected].flags &= ~0x80;
+    clear_proto_flag(selected, 0x80);
     return TutWinDesWindow.exec(faction_id, selected);
 }
 
