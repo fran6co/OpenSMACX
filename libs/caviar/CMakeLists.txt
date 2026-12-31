@@ -42,7 +42,7 @@ add_library(caviar OBJECT
     caviar_raster.cpp
     ${CAVIAR_RENDERERS})
 
-# The other builds set their options in runtime/sdl/game.cmake.
+# The other builds set their options in runtime/wasm/CMakeLists.txt.
 if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
     opensmacx_recovered_sources(caviar)
     target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"

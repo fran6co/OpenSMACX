@@ -1,6 +1,7 @@
-// What VC6's C library has and Linux's lacks.
+// What VC6's C library has and the one here lacks.
 #include <ctype.h>
 #include <pthread.h>
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,6 +37,8 @@ extern "C" char *strupr(char *text) {
 
 extern "C" long tell(int file) { return lseek(file, 0, SEEK_CUR); }
 
+// The C library starts in "/". Before anything else happens, go to where the program was started.
+__attribute__((constructor(101))) static void enter_folder() { chdir(getenv("PWD")); }
 
 namespace {
 struct ThreadStart {
@@ -44,10 +47,12 @@ struct ThreadStart {
 };
 }  // namespace
 
+static thread_local jmp_buf thread_end;
+
 static void *run_thread(void *data) {
     ThreadStart thread = *(ThreadStart *)data;
     free(data);
-    thread.start(thread.argument);
+    if (setjmp(thread_end) == 0) thread.start(thread.argument);
     return NULL;
 }
 
@@ -55,16 +60,19 @@ extern "C" unsigned long _beginthread(void (*start)(void *), unsigned int, void 
     ThreadStart *data = (ThreadStart *)malloc(sizeof(ThreadStart));
     data->start = start;
     data->argument = argument;
+    pthread_attr_t options;
+    pthread_attr_init(&options);
+    pthread_attr_setdetachstate(&options, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&options, 1 << 20);  // as on Windows
     pthread_t thread;
-    if (pthread_create(&thread, NULL, run_thread, data) != 0) {
+    if (pthread_create(&thread, &options, run_thread, data) != 0) {
         free(data);
         return (unsigned long)-1;
     }
-    pthread_detach(thread);
     return (unsigned long)thread;
 }
 
-extern "C" void _endthread(void) { pthread_exit(NULL); }
+extern "C" void _endthread(void) { longjmp(thread_end, 1); }
 
 void *operator new(size_t size) { return malloc(size); }
 void *operator new[](size_t size) { return malloc(size); }

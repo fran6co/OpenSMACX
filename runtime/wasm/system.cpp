@@ -5,7 +5,6 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/syscall.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -73,9 +72,9 @@ DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE *handles, BOOL, DW
 
 DWORD WINAPI GetTickCount() { return SDL_GetTicks(); }
 
-DWORD WINAPI GetCurrentThreadId() { return syscall(SYS_gettid); }
+DWORD WINAPI GetCurrentThreadId() { return (DWORD)pthread_self(); }
 HANDLE WINAPI GetCurrentThread() { return NULL; }
-BOOL WINAPI SetThreadPriority(HANDLE, INT) { return TRUE; }  // Linux needs no help here
+BOOL WINAPI SetThreadPriority(HANDLE, INT) { return TRUE; }  // not needed
 
 void WINAPI GetSystemTime(LPSYSTEMTIME result) {
     timeval now;

@@ -6,11 +6,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <memory>
 
 #include "win32.h"
 
@@ -23,12 +23,21 @@ static std::string current_folder() {
     return getcwd(folder, sizeof folder) ? folder : "/";
 }
 
-// Drive D: is the CD. It shows the folder of the game, so the game finds its CD.
 static const std::string game_folder = current_folder();
-static const char CdDrive = 'D';
+
+// On Windows the program outside shows drive C: as the folder "/C:".
+static bool is_drive(char letter) { return access((std::string("/") + letter + ":/").c_str(), F_OK) == 0; }
+
+// One drive that does not exist is the CD. It shows the folder of the game, so the game finds its CD.
+static char free_drive() {
+    char letter = 'D';
+    while (is_drive(letter)) ++letter;
+    return letter;
+}
+static const char CdDrive = free_drive();
 
 static std::string windows_path(const std::string &path) {
-    std::string result = "Z:" + path;
+    std::string result = path.size() > 2 && path[2] == ':' ? path.substr(1) : "Z:" + path;
     std::replace(result.begin(), result.end(), '/', '\\');
     return result;
 }
@@ -40,6 +49,7 @@ std::string host_path(const char *path) {
         const char drive = (char)toupper((unsigned char)wanted[0]);
         wanted.erase(0, 2);
         if (drive == CdDrive) wanted = game_folder + "/" + wanted;
+        else if (is_drive(drive)) wanted = std::string("/") + drive + ":" + wanted;
     }
     if (access(wanted.c_str(), F_OK) == 0) return wanted;
 
@@ -130,9 +140,9 @@ extern "C" FILE *__wrap_fopen(const char *path, const char *mode) {
 
 extern "C" int __wrap_open(const char *path, int flags, ...) {
     // The numbers are those of VC6.
-    const int linux_flags = (flags & 3) | (flags & 0x100 ? O_CREAT : 0) | (flags & 0x200 ? O_TRUNC : 0)
-                            | (flags & 8 ? O_APPEND : 0);
-    return __real_open(host_path(path).c_str(), linux_flags, 0666);
+    const int own_flags = (flags & 2 ? O_RDWR : flags & 1 ? O_WRONLY : O_RDONLY) | (flags & 0x100 ? O_CREAT : 0)
+                          | (flags & 0x200 ? O_TRUNC : 0) | (flags & 8 ? O_APPEND : 0);
+    return __real_open(host_path(path).c_str(), own_flags, 0666);
 }
 
 extern "C" int __wrap_remove(const char *path) { return __real_remove(host_path(path).c_str()); }
@@ -164,17 +174,19 @@ UINT WINAPI GetDriveTypeA(LPCSTR path) {
 }
 
 namespace {
-struct File : Object {
-    int descriptor;
-    ~File() { close(descriptor); }
+// Closed when the last user is gone: a mapping and its view stay after the file handle.
+struct Descriptor {
+    const int number;
+    explicit Descriptor(int number) : number(number) {}
+    Descriptor(const Descriptor &) = delete;
+    ~Descriptor() { close(number); }
 };
-}  // namespace
-
-namespace {
-struct Mapping : Object {
-    int descriptor;
-    int protection;
-    ~Mapping() { close(descriptor); }
+struct File : Object {
+    std::shared_ptr<Descriptor> descriptor;
+    int number() const { return descriptor->number; }
+};
+struct Mapping : File {
+    bool writes;
 };
 }  // namespace
 
@@ -189,23 +201,23 @@ HANDLE WINAPI CreateFileA(LPCSTR path, DWORD access, DWORD, LPSECURITY_ATTRIBUTE
         return INVALID_HANDLE_VALUE;
     }
     File *file = new File;
-    file->descriptor = descriptor;
+    file->descriptor = std::make_shared<Descriptor>(descriptor);
     return file;
 }
 
 DWORD WINAPI GetFileSize(HANDLE handle, LPDWORD high) {
     struct stat info;
     if (high) *high = 0;
-    if (handle == INVALID_HANDLE_VALUE || fstat(((File *)handle)->descriptor, &info) != 0) return INVALID_FILE_SIZE;
+    if (handle == INVALID_HANDLE_VALUE || fstat(((File *)handle)->number(), &info) != 0) return INVALID_FILE_SIZE;
     return info.st_size;
 }
 
 DWORD WINAPI SetFilePointer(HANDLE handle, LONG distance, LONG *, DWORD origin) {
-    return lseek(((File *)handle)->descriptor, distance, (int)origin);
+    return lseek(((File *)handle)->number(), distance, (int)origin);
 }
 
 BOOL WINAPI SetEndOfFile(HANDLE handle) {
-    const int descriptor = ((File *)handle)->descriptor;
+    const int descriptor = ((File *)handle)->number();
     return ftruncate(descriptor, lseek(descriptor, 0, SEEK_CUR)) == 0;
 }
 
@@ -213,27 +225,36 @@ HANDLE WINAPI CreateFileMappingA(HANDLE handle, LPSECURITY_ATTRIBUTES, DWORD pro
     const DWORD size = GetFileSize(handle, NULL);
     if (size == 0 || size == INVALID_FILE_SIZE) return NULL;  // Windows also refuses an empty file
     Mapping *mapping = new Mapping;
-    mapping->descriptor = dup(((File *)handle)->descriptor);
-    mapping->protection = protection == PAGE_READONLY ? PROT_READ : PROT_READ | PROT_WRITE;
+    mapping->descriptor = ((File *)handle)->descriptor;
+    mapping->writes = protection != PAGE_READONLY;
     return mapping;
 }
 
-static std::map<const void *, size_t> views;
+// A view is a copy of the file. What the game changes there goes to the file at the end of the view.
+namespace {
+struct View {
+    Mapping mapping;
+    std::vector<char> bytes;
+};
+}  // namespace
+static std::map<const void *, View> views;
 
 LPVOID WINAPI MapViewOfFile(HANDLE handle, DWORD, DWORD, DWORD, SIZE_T) {
     Mapping *mapping = (Mapping *)handle;
     struct stat info;
-    if (fstat(mapping->descriptor, &info) != 0) return NULL;
-    void *view = mmap(NULL, info.st_size, mapping->protection, MAP_SHARED, mapping->descriptor, 0);
-    if (view == MAP_FAILED) return NULL;
-    views[view] = info.st_size;
-    return view;
+    if (fstat(mapping->number(), &info) != 0) return NULL;
+    View view = {*mapping, std::vector<char>(info.st_size)};
+    if (pread(mapping->number(), view.bytes.data(), view.bytes.size(), 0) != info.st_size) return NULL;
+    void *const address = view.bytes.data();
+    views[address] = std::move(view);
+    return address;
 }
 
 BOOL WINAPI UnmapViewOfFile(LPCVOID view) {
     auto found = views.find(view);
     if (found == views.end()) return FALSE;
-    munmap((void *)view, found->second);
+    const View &old = found->second;
+    if (old.mapping.writes) pwrite(old.mapping.number(), old.bytes.data(), old.bytes.size(), 0);
     views.erase(found);
     return TRUE;
 }

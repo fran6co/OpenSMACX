@@ -13,7 +13,7 @@ else()
     set(OPENSMACX_PLATFORM "${host}" CACHE STRING "The system that the game is built for: a folder in runtime/")
     if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/runtime/${OPENSMACX_PLATFORM}/CMakeLists.txt")
         message(FATAL_ERROR "There is no version for ${OPENSMACX_PLATFORM}. "
-                            "Name linux or windows with -DOPENSMACX_PLATFORM.")
+                            "Name linux, macos or windows with -DOPENSMACX_PLATFORM.")
     endif()
     set(kind "${OPENSMACX_PLATFORM}")
 endif()
