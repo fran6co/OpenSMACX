@@ -1064,15 +1064,8 @@ void Console::clear_group() {
 }
 
 
-// True while any of the four splitter slots is armed (-1) for a drag. The
-// image keeps each caller's `return 1` epilogue separate, which only an
-// inline boundary around this test reproduces.
 static inline int pair_armed(int a, int b) {
     return a == -1 || b == -1;
-}
-
-static inline int splitter_armed(int a, int b, int c, int d) {
-    return a == -1 || b == -1 || c == -1 || d == -1;
 }
 
 // ORIGINAL: 0x0050F680 ?on_nc_hittest@Console@@QAEXHH@Z 0x0050F680-0x0050F951 BYTE_EXACT
@@ -1081,13 +1074,7 @@ static inline int splitter_armed(int a, int b, int c, int d) {
 int Console::on_nc_hittest(int x_coord, int y_coord) {
     // EAX=1 while a split line is armed, else 1 only over a caption box or a
     // splitter handle.
-    // WORKAROUND(type): the four slots are read through a pointer, not by
-    // name. Naming splitter_y1_ here makes VC6 reorder the later
-    // `... + splitter_y1_ + caption_height_` sums (0x0050F7E9, 0x0050F827:
-    // caption before the slot). An int[4] member does not reproduce the
-    // image either; the original form of the arming test is unknown.
-    const int *const slots = &splitter_x1_;
-    if (splitter_armed(slots[0], slots[1], slots[2], slots[3])) {
+    if (is_dragging()) {
         return 1;
     }
 
@@ -1348,7 +1335,7 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
         update_nc_buffer(1);
     }
 
-    if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
+    if (is_dragging()) {
         update(0, ConsoleDragLineY,
                            pixel_width(), 1, NULL);
         update(ConsoleDragLineX, 0, 1,

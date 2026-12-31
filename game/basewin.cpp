@@ -44,7 +44,7 @@
 #include "log.h"
 #include "random.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
-#include "pulldown.h"
+#include "messagewin.h"
 #include "reportwin.h"
 #include "technology.h"
 #include "base.h"
@@ -56,7 +56,6 @@
 #include "popmenu.h"
 #include "statuswin.h"
 #include <cstring>
-#include <vfw.h>
 #include "datalink.h"
 #include "mapwin.h"
 #include "interlude.h"
@@ -83,7 +82,7 @@
 #include "veh.h"
 #include "strings.h"
 #include "interface_fonts.h"
-#include "messagewin.h"
+#include "pulldown.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
@@ -904,7 +903,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
             && !(Vehs[vehicle_id].state & 0x8004200u)) {
             ConsoleGlobal.selected_vehicle_ = vehicle_id;
             ConsoleGlobal.set_move(1);
-            ConsoleGlobal.mark_garrison_selection();
+            ConsoleGlobal.garrison_selection_marked_ = 1;
             // 0x40B240..0x40B3AD: exit() expanded in place on this.
             if (TutWinBaseWindow.is_visible()) exit();
             else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
@@ -919,7 +918,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         NetDaemonNet.await_synch();
         NetDaemonNet.unlock_veh();
         ConsoleGlobal.set_move(1);
-        ConsoleGlobal.mark_garrison_selection();
+        ConsoleGlobal.garrison_selection_marked_ = 1;
         if (TutWinBaseWindow.is_visible()) exit();
         else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
         return;
@@ -985,7 +984,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         NetDaemonNet.await_synch();
         ConsoleGlobal.selected_vehicle_ = vehicle_id;
         ConsoleGlobal.set_move(1);
-        ConsoleGlobal.mark_garrison_selection();
+        ConsoleGlobal.garrison_selection_marked_ = 1;
         if (TutWinBaseWindow.is_visible()) exit();
         else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
         NetDaemonNet.unlock_veh(); // native unlock is AFTER dismissal in this arm

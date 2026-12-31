@@ -283,8 +283,6 @@ class Console : public MapWin {
   // overload is spelled here.
   void cursor_on(int cursor_shape, int veh_id);
   int selecting(int tile_x, int tile_y);
-  // BaseWin garrison selection writes the established latch at 23BEC.
-  void mark_garrison_selection() { garrison_selection_marked_ = 1; }
   // 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z - which faction/personality the
   // scenario editor is working on. The body uses Popup's typed Dialogs
   // member and default-answer setter rather than private-member offsets.
@@ -594,8 +592,9 @@ class Console : public MapWin {
   unsigned int field_23BE4_;  // 0x23BE4
   // RECOVERY_MEMBER: v1 Console field_23BE8_ 0x23BE8 0x0050F460
   unsigned int player_turn_active_;  // 0x23BE8
+  // Provisional name: BaseWin sets it when the player picks a unit of the garrison.
+  unsigned int garrison_selection_marked_;  // 0x23BEC
  private:
-  unsigned int garrison_selection_marked_;  // 0x23BEC, provisional: mark_garrison_selection() sets it
   // Provisional name: vehicle_order_ui_state() returns it by reference
   unsigned int vehicle_order_ui_state_;  // 0x23BF0
  public:
@@ -670,6 +669,11 @@ class Console : public MapWin {
   Sprite sprite_a_;  // 0x23D54
   // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: horizontal splitter X, -1
   // while dragged
+  // True while a splitter line is being dragged. The name is ours.
+  int is_dragging() {
+    return splitter_x1_ == -1 || splitter_x2_ == -1 || splitter_y1_ == -1
+        || splitter_y2_ == -1;
+  }
   int splitter_x1_;  // 0x23D80 horizontal splitter X, -1 when armed
   // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: second horizontal
   // splitter X, -1 while dragged
