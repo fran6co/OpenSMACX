@@ -221,7 +221,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         if (!(flags & 0x200)) {
             base_draw_shrink_rect(&rect, by_zoom(8, zoom), by_zoom(8, zoom));
         } else {
-            base_draw_shrink_rect(&rect, -2, -2);
+            expand_rect(&rect, 2, 2);
         }
         const int quarter = rect_height(&rect) / 4;
         offset_rect(&rect, 0, quarter);
@@ -701,7 +701,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         if (!outline) {
             base_draw_shrink_rect(&rect, by_zoom(4, style), by_zoom(4, style));
         } else {
-            base_draw_shrink_rect(&rect, -2, -2);
+            expand_rect(&rect, 2, 2);
         }
         // The Mac groups this as (right - left) - (bottom - top); VC6 only
         // reassociates it into the image's right - bottom - left + top

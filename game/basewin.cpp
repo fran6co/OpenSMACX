@@ -3768,10 +3768,7 @@ void BaseWin::draw_misc(int update_mode) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00415b20.cpp", "src/basewin.h", "src/base.h", "src/faction.h", "src/maininterface.h", "src/buffer.h"], "reason": "Recover the base title panel through owned BaseWin rectangles and Sprite dimensions, MainInterface's Buffer and shared frame styles, and typed Base/Player name and grammar fields. The seed retains compiler/reference evidence."}
 void BaseWin::draw_info(int update_mode) {
     RECT panel = rect12_;
-    panel.left -= 3;
-    panel.top -= 3;
-    panel.right += 3;
-    panel.bottom += 3;
+    expand_rect(&panel, 3, 3);
     MainInterfaceGlobal.restore_clip();
     MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
 

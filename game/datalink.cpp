@@ -69,15 +69,6 @@ static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color2(0x96, -1, 1, 1);
     self->set_text_color_hyper(link_color, -1, 1, 1);
 }
-// WORKAROUND(inline): name ours. draw_social's title: the image clears
-// StringTemp once ahead of the model test (0x0043014D) and each arm appends and
-// upper-cases its own name. With either arm written out the closing Popup
-// teardown expands one level too deep; the other drawers need no helper.
-static inline void dl_upper_tail(LPSTR name) {
-    strcat(StringTemp, StringTable.get(name));
-    CharUpperA(StringTemp);
-}
-
 // Reverse-order member/base destruction belongs to the compiler. In particular,
 // Caviar::~Caviar owns close(); this body must not close the renderer twice.
 // ORIGINAL: 0x00432290 ??1Datalink@@QAE@XZ 0x00432290-0x004325AA;0x006531D0-0x006533A2 BYTE_EXACT
@@ -2640,21 +2631,16 @@ void Datalink::draw_social() {
     int category = history_[0] / 5;
     int model = history_[0] % 5 - 1;
     RECT rect = description_rect_;
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
-    // 0x00430157 selects the name in two arms that share one upper-casing
-    // tail; category stays in EBX and the Buffer base is reloaded from
-    // EBP-0x10. A ?: argument puts category in memory instead.
     clear();
     if (model < 0) {
-        dl_upper_tail(SocialCategories[category].type);
+        says(table_text(SocialCategories[category].type));
     } else {
-        dl_upper_tail(SocialCategories[category].name[model]);
+        says(table_text(SocialCategories[category].name[model]));
     }
+    CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     if (model >= 0) {
         const int technology = SocialCategories[category].preq_tech[model];
@@ -2675,10 +2661,7 @@ void Datalink::draw_social() {
     dl_body_colors(this, 0x96);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect_width(&rect), 0);
     rect = lower_description_rect_;
-    rect.left += 3;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     if (model >= 0) {
         int count = 0;
         int i;
@@ -2689,9 +2672,7 @@ void Datalink::draw_social() {
         }
         if (count == 0) {
             rect.left += 20;
-            // label_text, not table_text: the label read is the anonymous
-            // temporary that keeps the scratch rotation of the image's arms.
-            write_l(label_text(1013), &rect);
+            write_l(StringTable.get(Labels.strings_ptr[1013]), &rect);
         } else {
             // x before y, as the Mac twin (r28 at 0xD9A08 before the line
             // advance): the image adds 20 to rect.left while it is still in

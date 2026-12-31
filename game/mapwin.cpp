@@ -4164,14 +4164,8 @@ static inline int tile_near_damage(int x, int y, const RECT *vertical,
     RECT near_horizontal;
     near_vertical = *vertical;
     near_horizontal = *horizontal;
-    near_vertical.left -= 2;
-    near_vertical.right += 2;
-    near_vertical.top -= 2;
-    near_vertical.bottom += 2;
-    near_horizontal.left -= 2;
-    near_horizontal.right += 2;
-    near_horizontal.top -= 2;
-    near_horizontal.bottom += 2;
+    expand_rect(&near_vertical, 2, 2);
+    expand_rect(&near_horizontal, 2, 2);
     return (y >= near_vertical.top && y <= near_vertical.bottom &&
             (near_vertical.left > near_vertical.right && (MapIsFlat & 1) == 0
                  ? x >= near_vertical.left || x < near_vertical.right
