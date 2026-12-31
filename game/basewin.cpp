@@ -5553,20 +5553,6 @@ void BaseWin::base_editor_proj() {
     // Popup owns complete member/base teardown, including cancellation paths.
 }
 
-// WORKAROUND(inline): base_editor_copy's two "StringTemp = label; item" runs
-// as one inline helper (no out-of-line copy in the image; name and home
-// unknown). It replaces five dead three-if budget probes: without spend the
-// cancel-return and closing teardowns expand one level deeper than the image's
-// (0x0041C4xx calls ??1Dialogs/??1Dialog out of line; the closing one calls
-// ??1BasePop 0x004064D0). The helper reproduces them only when it takes the
-// label's byte offset and divides inside (`label_get(label)` with the index
-// falls 42 rows short); the parameter form is a cost stand-in.
-static inline void base_editor_label_item(Popup &popup, int offset, int id) {
-    clear(StringTemp);
-    says(StringTemp, label_get(offset / 4));
-    popup.item(StringTemp, id);
-}
-
 // ORIGINAL: 0x0041C240 ?base_editor_copy@BaseWin@@QAEXH@Z 0x0041C240-0x0041C798;0x006526E3-0x006527EF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0041c240.cpp", "source:src/basewin.h", "image:0x41c240"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
 void BaseWin::base_editor_copy(int copy_to) {
@@ -5576,8 +5562,12 @@ void BaseWin::base_editor_copy(int copy_to) {
     popup.start(PopupStartCaption,
                 copy_to ? "EDITORBASECOPYTO" : "EDITORBASECOPY", -1, 0, 0x42);
     if (copy_to) {
-        base_editor_label_item(popup, 0xE64, 9998);
-        base_editor_label_item(popup, 0xE68, 9999);
+        clear(StringTemp);
+        say_label(921);
+        popup.item(StringTemp, 9998);
+        clear(StringTemp);
+        say_label(922);
+        popup.item(StringTemp, 9999);
     }
     // Own-faction bases first, then other-faction bases. Both include the
     // selected base; the original does not filter it from this menu.
@@ -5588,12 +5578,11 @@ void BaseWin::base_editor_copy(int copy_to) {
             } else if (Bases[base].faction_id_current == BaseCurrent->faction_id_current) {
                 continue;
             }
-            clear();
+            clear(StringTemp);
             says(Bases[base].name_string);
             says("|");
             const int faction = Bases[base].faction_id_current;
-            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            says(Players[faction].noun_faction);
+            says(get_noun(faction));
             popup.item(StringTemp, base);
         }
     }
