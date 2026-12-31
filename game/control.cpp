@@ -1868,11 +1868,14 @@ void __cdecl random_events(int mode) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:6e78872480ef8b4a486516e322f23e9f8652665d:src/unrecovered/00522180.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; preserve original extents and historical seed lessons. Ordinary owned literals have pinned content provenance, not exact original data-allocation claims."], "reason": "Recover native-life spread and spawning through real Map/PlayerData/Base/Veh/UI owners. Preserve native-life versus difficulty operands and the complementary signed JL/JGE pair with one saved wrapped limit; the original reproduction tail is unreachable by that pair. Do not invent guards or entry edges. No matching or game acceptance claim."}
 // TRIED: near-literal transcription of Ghidra (reliable here, no unaff_* registers, all callees are free functions except MapWin::focus and NetMsg::pop, whose `this` (g_007d3c3c, g_00805338) came from raw disasm since Ghidra drops it); the CONCAT31(...)&0xffffffdf idiom simplified to (uVar13|uVar14)& 0xffffffdf since uVar14's low byte is always 0. Diverges at insn #3 (xor vs mov), likely register-zeroing choice.
 void __cdecl alien_fauna() {
+    int spawn_id = 0;
+    int owner = 0;
+    int direction = 0;
     int i;
     int very_early = 0;          // [ebp-0x20], zeroed in the prologue
     int spore_launcher = 0;      // [ebp-0x34], zeroed in the prologue
     int x;
-    int y;
+    int y = 0;
     // Function-scope neighbour coordinates: written by the spread scan and the
     // radius scan; the goody spawn below redraws whatever they last held.
     int x2;
@@ -1881,19 +1884,11 @@ void __cdecl alien_fauna() {
     // sampler's attempts (image [ebp-0x10] holds both); the population
     // tail's spawn count is a separate variable (image [ebp-0x1c]).
     // packrev: tries was split across -0x10/-0x1c (fe 13 -> 9, slots exact).
-    int attempt;
-    int tries;
-    int spawned;
+    int attempt = 0;
+    int tries = 0;
+    int spawned = 0;
     int region;   // live from the transport search into the population tail
     int base_id;  // shared by the spread notice and the sampler
-    // WORKAROUND(decl): local-counter position (MATCHING_GUIDE 3.4, "imul operand order is a
-    // local-counter tie"). The spread loop's four `y * MapLongitude` sites print the image's
-    // `mov eax,[G]; imul eax,y` only while the count of defined locals ahead of the
-    // voice_of_planet test is ours + 14..21 (mod 32); dead defs count, unreferenced
-    // declarations, inline-body locals and `= MapLongitude` do not. The original's extra
-    // locals are unknown; 17 dead defs (middle of the window) stand in (fe 7 -> 0).
-    int lc0 = 0, lc1 = 0, lc2 = 0, lc3 = 0, lc4 = 0, lc5 = 0, lc6 = 0, lc7 = 0, lc8 = 0, lc9 = 0,
-        lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0;
 
     // Fungus/kelp spread.
     for (i = 0; i < MapArea / (GameDataStateStorage.fields_.turn_current_num_ / 4 + 32); ++i) {
@@ -1917,17 +1912,21 @@ void __cdecl alien_fauna() {
         for (int dir = 0; dir < 8; ++dir) {
             int tx = x + VehMoveDeltaX[dir];
             x2 = wrap_map_x(tx);
-            y2 = y + VehMoveDeltaY[dir];
+            int ty = y + VehMoveDeltaY[dir];
+            y2 = ty;
             if (!on_map(x2, y2)) continue;
-            if (is_ocean(x2, y2) != ocean) continue;
+            const BOOL ocean2 = is_ocean(x2, y2);
+            if (ocean2 != ocean) continue;
             const int alt = alt_at(x2, y2);
             if (alt < 2) continue;
             if (alt > 4 && !climate_at(x2, y2)) continue;
             if ((bit2_at(x2, y2) & 0x80000002) == 2) continue;
             if ((bit2_at(x2, y2) & 0x80000040) == 0x40) continue;
-            const int score = (3 - climate_at(x2, y2)) * 4 - rocky_at(x2, y2);
+            const int climate = climate_at(x2, y2);
+            const int score = (3 - climate) * 4 - rocky_at(x2, y2);
             if (rocky_at(x2, y2) > 1) continue;
-            if (bit_at(x2, y2) & (BIT_FOREST | BIT_FARM | BIT_SOLAR_TIDAL | BIT_MINE |
+            const unsigned int bits = bit_at(x2, y2);
+            if (bits & (BIT_FOREST | BIT_FARM | BIT_SOLAR_TIDAL | BIT_MINE |
                              BIT_BASE_IN_TILE)) continue;
             if (score > best_score) {
                 best_score = score;
@@ -1945,7 +1944,8 @@ void __cdecl alien_fauna() {
 
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
             if (!is_known(x, y, faction)) continue;
-            if (!(map_loc(x, y)->visible[faction] & spread_bit)) continue;
+            const unsigned int seen = map_loc(x, y)->visible[faction];
+            if (!(seen & spread_bit)) continue;
             spread->visible[faction] |= spread_bit;
             spread->visible[faction] &= ~BIT_FUNGUS;
             if (faction != ConsoleGlobal.faction_id_) continue;
@@ -1967,15 +1967,16 @@ void __cdecl alien_fauna() {
     }
 
     if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_NATIVE_LIFE) return;
-    if (GameDataStateStorage.fields_.turn_current_num_ <
-        ((3 - MapNativeLifeForms) * 10 - GameDataStateStorage.fields_.diff_level_current_) * 2) {
+    const int early_turns = ((3 - MapNativeLifeForms) * 10 - GameDataStateStorage.fields_.diff_level_current_) * 2;
+    if (GameDataStateStorage.fields_.turn_current_num_ < early_turns) {
         very_early = 1;
     }
     if (GameDataStateStorage.fields_.secret_project_.voice_of_planet() != -1) return;
     if (GameDataStateStorage.fields_.vehicle_current_count_ >= 0x700) return;
 
     // Sea transport (Isle of the Deep / Sealurk) drop.
-    if (GameDataStateStorage.fields_.turn_current_num_ % ((5 - MapNativeLifeForms) * 2) == 0) {
+    const int period = (5 - MapNativeLifeForms) * 2;
+    if (GameDataStateStorage.fields_.turn_current_num_ % period == 0) {
         attempt = 0;
         // The counter advances before the tests, so the 1000th sample is
         // never tested. Accept: fungus land, or an unoccupied ocean tile in a
@@ -1992,10 +1993,10 @@ void __cdecl alien_fauna() {
                     Continents[region].tile_count >= 50)));
 
         if (attempt < 1000) {
+            const int pace = ((8 - MapNativeLifeForms) * 4 - GameDataStateStorage.fields_.diff_level_current_) * 4;
             int cargo = ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) ? 2 : 1) *
                         GameDataStateStorage.fields_.turn_current_num_ /
-                        (((8 - MapNativeLifeForms) * 4 -
-                          GameDataStateStorage.fields_.diff_level_current_) * 4) +
+                        pace +
                         MapNativeLifeForms + 1;
             if (very_early) cargo = 1;
 
@@ -2016,7 +2017,6 @@ void __cdecl alien_fauna() {
                     // min(): veh_cargo is evaluated twice when it is the smaller.
                     cargo = min(cargo, veh_cargo(veh_id));
                     for (; cargo > 0; --cargo) {
-                        int spawn_id;
                         if (rand() % 5 == 0 && ExpansionEnabled) {
                             spawn_id = veh_init(15, 0, x, y);
                         } else {
@@ -2042,23 +2042,28 @@ void __cdecl alien_fauna() {
         x = (y & 1) - (x & 1) + x;  // no on_map check in the original
         if (is_ocean(x, y)) continue;
         if (!(bit_at(x, y) & BIT_FUNGUS)) continue;
-        if (altitude_at(x, y) < ALT_BIT_OCEAN_SHELF) continue;
+        const int altitude = altitude_at(x, y);
+        if (altitude < ALT_BIT_OCEAN_SHELF) continue;
         region = region_at(x, y);
         if (bad_reg(region)) continue;
-        if (base_who(x, y) >= 0) continue;
+        const int base_owner = base_who(x, y);
+        if (base_owner >= 0) continue;
 
         base_id = base_find(x, y, -1, region, -1, -1);
-        const int owner = veh_who(x, y);
+        owner = veh_who(x, y);
         if (owner > 0 && (base_id < 0 || BaseFindDist > 2)) {
             // Spawn beside an unaware faction's unit, out of its sight.
             for (i = 9; i < 25; ++i) {
-                x2 = wrap_map_x(x + RadiusOffsetX[i]);
-                y2 = y + RadiusOffsetY[i];
+                int tx = x + RadiusOffsetX[i];
+                x2 = wrap_map_x(tx);
+                int ty = y + RadiusOffsetY[i];
+                y2 = ty;
                 if (!on_map(x2, y2)) continue;
                 if (is_ocean(x2, y2)) continue;
                 if (PlayersData[owner].flags & PFLAG_MAP_REVEALED) continue;
                 if (map_loc(x2, y2)->visibility & (1 << owner)) continue;
-                if (anything_at(x2, y2) >= 0) continue;
+                const int occupant = anything_at(x2, y2);
+                if (occupant >= 0) continue;
                 if (zoc_any(x2, y2, 0)) continue;
                 int veh_id;
                 if (rand() % 5 == 0 && ExpansionEnabled) {
@@ -2111,14 +2116,15 @@ void __cdecl alien_fauna() {
                  ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) ? 2 : 1) *
                  (MapNativeLifeForms + 1) + 3) / 4;
 
-    int direction = 21;
+    direction = 21;
     int notice_sent = 0;
     for (spawned = 0; spawned < tries; ++spawned) {
         do {
             direction = (direction + 1) % 21;
             int tx = x + RadiusOffsetX[direction];
             x2 = wrap_map_x(tx);
-            y2 = y + RadiusOffsetY[direction];
+            int ty = y + RadiusOffsetY[direction];
+            y2 = ty;
         } while (!on_map(x2, y2) ||
                  !(bit_at(x2, y2) & BIT_FUNGUS) ||
                  altitude_at(x2, y2) < ALT_BIT_OCEAN_SHELF ||
