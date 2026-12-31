@@ -1,12 +1,13 @@
 # game.wasm: the game, its libraries, ../sdl/, FreeType, mpg123 and the C and C++ library, for a 32-bit processor that
 # does not exist. ../native/ is the program that runs it, and its build starts this one (../README.md).
 #
-# It compiles the source of the game unchanged. The declarations of Windows are Wine's (package libwine-dev); no code of
-# Wine is used.
-set(WINE_HEADERS /usr/include/wine/wine/windows CACHE PATH "The folder with Wine's windows.h")
-if(NOT EXISTS "${WINE_HEADERS}/windows.h")
-    message(FATAL_ERROR "No windows.h in ${WINE_HEADERS}: install libwine-dev or set WINE_HEADERS.")
-endif()
+# It compiles the source of the game unchanged. The declarations of Windows are Wine's; no code of Wine is used. They
+# come from Ubuntu's package, because Wine's own archives lack those that its build generates.
+include(../Download.cmake)
+opensmacx_download(wine wine-headers-10.0
+    https://launchpad.net/ubuntu/+archive/primary/+files/libwine-dev_10.0~repack-12ubuntu1_amd64.deb
+    f5e401c986e55ab256249ce3fd90bd73ef2be16c6f31c8c3dd7f91d5b7af27c0)
+set(WINE_HEADERS "${wine}/include/wine/wine/windows")
 set(SDL_HEADERS "" CACHE PATH "The folder with SDL3/SDL.h, of the SDL that runs outside")
 
 # Wine's winnt.h stops with an error for a processor that Windows does not run on: about the registers, and about a

@@ -4,7 +4,7 @@ The same 64-bit program as [on Linux](../linux/README.md), with the same `game.w
 [how it works](../README.md). It needs no files of Microsoft's compilers. It is built on Linux:
 
 ```sh
-sudo apt install clang lld llvm cmake ninja-build g++-mingw-w64-x86-64-posix libwine-dev git make gcc \
+sudo apt install clang lld llvm cmake ninja-build g++-mingw-w64-x86-64-posix git make gcc \
     python3-venv curl zip unzip pkg-config
 cmake -B build-windows -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF -DOPENSMACX_PLATFORM=windows
 cmake --build build-windows
