@@ -1,63 +1,24 @@
-# The game as a 32-bit Windows program with SDL3: README.md.
+# The game as a 64-bit Windows program with SDL3: README.md.
 #
 #   cmake -B build-windows -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF -DOPENSMACX_PLATFORM=windows
 #
-# It compiles the source of the game unchanged, with clang and the free headers
-# and libraries of MinGW-w64. ../sdl/ takes the place of the window, drawing,
-# sound, film and network functions of Windows. Files, threads and settings are
-# those of Windows itself.
-
-# With debug information for Visual Studio and WinDbg
-add_compile_options(-march=pentium4 $<$<CONFIG:Debug,RelWithDebInfo>:-gcodeview>)
-
-find_package(SDL3 CONFIG REQUIRED)
-find_package(freetype CONFIG REQUIRED)
-find_package(mpg123 CONFIG REQUIRED)
-
-add_library(platform INTERFACE)
-# The headers of MinGW-w64 are for GCC. The other options of the game hide that clang understands them.
-target_compile_options(platform INTERFACE -fgnuc-version=4.2.1)
-# Without these the headers say that the functions come from a DLL, but ../sdl/ has many of them.
-target_compile_definitions(platform INTERFACE _USER32_ _GDI32_ _WINMM_ _KERNEL32_ _COMDLG32_)
-target_link_libraries(platform INTERFACE SDL3::SDL3 freetype MPG123::libmpg123 ws2_32 iphlpapi winmm winpthread)
-
-include(../sdl/game.cmake)
-target_sources(sdl PRIVATE ../sdl/network.cpp)
-target_compile_options(game_options INTERFACE
-    "SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/c_library.h>"
-    # Without optimization the headers would leave out ICDecompressEx, which exists only there.
-    -U__NO_INLINE__)
-# SDL3 and the C++ library are in the program too, and need the functions of Windows that ../sdl/ has under the same
-# names. So ours get another name, also where the game calls them. The list is read from the files: such a function
-# starts in the first column, a method does not. GetPrivateProfileStringA is in files.cpp.
-file(GLOB files CONFIGURE_DEPENDS ../sdl/*.cpp)
-set(functions GetPrivateProfileStringA)
-foreach(file IN LISTS files)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
-    file(STRINGS "${file}" lines REGEX "^[A-Za-z].* WINAPI [A-Za-z0-9_]+\\(")
-    foreach(line IN LISTS lines)
-        string(REGEX REPLACE "^.* WINAPI ([A-Za-z0-9_]+)\\(.*" "\\1" function "${line}")
-        list(APPEND functions "${function}")
-    endforeach()
-endforeach()
-list(TRANSFORM functions REPLACE "(.+)" "\\1=sdl_\\1")
-target_compile_definitions(game_options INTERFACE ${functions})
-target_compile_definitions(sdl PRIVATE ${functions})
-target_compile_definitions(soundx PRIVATE ${functions})
-
-add_executable(opensmacx WIN32 files.cpp ${GAME_OBJECTS})
-# GCC built the C++ library, and it passes an empty object in four bytes of the stack, where clang uses none. So the
-# library must not get clang's copy of a function with such a parameter. With another name for the type it cannot.
-foreach(target sdl soundx opensmacx)
-    target_compile_definitions(${target} PRIVATE
-        forward_iterator_tag=clang_forward_iterator_tag input_iterator_tag=clang_input_iterator_tag)
-endforeach()
-target_link_options(opensmacx PRIVATE -static -Wl,--pdb=)
-target_link_libraries(opensmacx PRIVATE jackal uv platform)
-set_target_properties(opensmacx PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+# clang builds it with the free headers and libraries of MinGW-w64.
+set(WASMTIME_LIBRARY x86_64-mingw-c-api.zip)
+set(WASMTIME_HASH 0225cb1e9f4a2f7f6f6dbba68c17dd24df80821aeb4908fc7d54d717701b6294)
+set(WASMTIME_TARGET x86_64-pc-windows-gnu)
+# Debug information for Visual Studio and WinDbg
+add_compile_options($<$<CONFIG:Debug,RelWithDebInfo>:-gcodeview>)
+add_subdirectory(../native native)
+target_compile_definitions(opensmacx PRIVATE WASM_API_EXTERN= NOMINMAX)  # not from a DLL
+target_link_libraries(opensmacx PRIVATE
+    ws2_32 iphlpapi advapi32 userenv ntdll shell32 ole32 bcrypt winpthread)
+# The stack of a thread is as large as on Linux: the game may use 4 MB of it.
+target_link_options(opensmacx PRIVATE -static -Wl,--pdb= -Wl,--stack,8388608)
+set_target_properties(opensmacx PROPERTIES WIN32_EXECUTABLE ON)
 if(OPENSMACX_ICON)
     enable_language(RC)
     configure_file(../../game/terranx.rc "${PROJECT_BINARY_DIR}/terranx.rc" COPYONLY)
+    add_library(icon OBJECT "${PROJECT_BINARY_DIR}/terranx.rc")
     set_property(SOURCE "${PROJECT_BINARY_DIR}/terranx.rc" PROPERTY OBJECT_DEPENDS "${OPENSMACX_ICON}")
-    target_sources(opensmacx PRIVATE "${PROJECT_BINARY_DIR}/terranx.rc")
+    target_link_libraries(opensmacx PRIVATE icon)
 endif()

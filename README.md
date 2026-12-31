@@ -76,9 +76,9 @@ Set the environment variable `OPENSMACX_TOOLCHAIN` to keep the compilers in anot
 ### Building for today's systems
 
 With `OPENSMACX_HISTORICAL_RECONSTRUCTION=OFF` clang builds the same source as a program for Linux or Windows, with SDL3
-in place of DirectX. On Linux it is a 64-bit program with [the game as WebAssembly](runtime/README.md) inside.
-It needs none of the original compilers and compares nothing. `OPENSMACX_PLATFORM` names
-the system when it is not the one you build on. `-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
+in place of DirectX. It is a 64-bit program with [the game as WebAssembly](runtime/README.md) inside. It needs none of
+the original compilers and compares nothing. `OPENSMACX_PLATFORM` names the system when it is not the one you build on.
+`-DCMAKE_BUILD_TYPE=Debug` gives an unoptimized program for debugging.
 
 ```sh
 cmake -B build-linux -G Ninja -DOPENSMACX_HISTORICAL_RECONSTRUCTION=OFF
