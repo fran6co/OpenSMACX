@@ -28,7 +28,6 @@
 #include "infowin.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
-#include "graphicwin.h"
 #include "strings.h"
 #include "random.h"
 #include "datalink.h"
@@ -4904,12 +4903,6 @@ void Console::editor_view() {
     ::draw_map(1);
 }
 
-static inline void append_editor_tech_status(int tech_id) {
-    says(StringTable.get(
-        has_tech(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[246] :
-        tech_avail(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[247] :
-        Labels.strings_ptr[248]));
-}
 
 // Historical seed finding: original 65BFBC is a borrowed-frame Popup cleanup at EBP-0x5398, not a standalone function; the isolated constant-null Popup pointer scaffold diverged at instruction 0 (7/11 bytes). Preserve as a failed standalone experiment, not candidate implementation.
 // ORIGINAL: 0x0065BFBC sub_65bfbc 0x0065BFBC-0x0065BFC7 FILE BYTE_EXACT
@@ -5030,11 +5023,10 @@ void Console::editor_tech() {
 again:
     {
         PopupStylePreset = 6;
-        parse_set(Players[ScenarioTechFaction].noun_gender, Players[ScenarioTechFaction].is_noun_plural);
-        parse_says(0, Players[ScenarioTechFaction].noun_faction, -1, -1);
+        parse_says(0, get_noun(ScenarioTechFaction), -1, -1);
         popup.start("EDITORTECH", 0x42);
-        popup.set_cancel_text(StringTable.get(Labels.strings_ptr[270]));
-        popup.set_ok_text(StringTable.get(Labels.strings_ptr[1008]));
+        popup.set_cancel_text(label_text(270));
+        popup.set_ok_text(label_text(1008));
 
         for (int tech_id = 0; tech_id < MaxTechnologyNum; ++tech_id) {
             const RulesTechnology &entry = Technology[tech_id];
@@ -5046,7 +5038,10 @@ again:
             ::clear();
             say_tech(tech_id, 0);
             says("|");
-            append_editor_tech_status(tech_id);
+            says(StringTable.get(
+                has_tech(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[246] :
+                tech_avail(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[247] :
+                Labels.strings_ptr[248]));
             popup.dialogs().item(StringTemp, tech_id);
         }
         popup.dialogs().item_list_.sort(0);
