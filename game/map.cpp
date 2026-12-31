@@ -184,6 +184,5 @@ int __cdecl zoc_move(int x, int y, int faction_id) {
     return 0;
 }
 
-extern int BaseAtDebugPopupFlag;
 
 

@@ -47,7 +47,6 @@
 #include "multiwin.h"
 #include "veh.h"      // the recovered vehicle painter
 #include "win.h"
-#include "interface_palette.h"
 #include "mapwin.h"
 #include "random.h"
 #include "worldwin.h"

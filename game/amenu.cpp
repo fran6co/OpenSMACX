@@ -36,9 +36,6 @@
 #include "win_pointer.h"
 #include <vfw.h>
 
-// AlphaMenu's four foreground/shadow pairs are the words at indices 30-37
-// in the shared text-colour run built by textcolor_init (palette.cpp).
-extern int TextColourTable[195];
 extern int WindowAnimationFrameDelay;
 // RECOVERY_OBJECT: v1 0x006A7090 ?g_ALPHAMENU_WAVE@@3VWave@@A
 Wave g_ALPHAMENU_WAVE;  // 0x006A7090

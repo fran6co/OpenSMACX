@@ -1491,7 +1491,6 @@ void DiploWin::on_iface_button_toggled(int, int) {
 // symbol    ?on_iface_dialog_back_draw@DiploWin@@UAEHPAVGraphicWin@@@Z
 int DiploWin::on_iface_dialog_back_draw(GraphicWin *) { return 0; }
 
-extern int TextColourTable[195];
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):

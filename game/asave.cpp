@@ -30,7 +30,6 @@
 #include <vfw.h>
 
 
-extern int TextColourTable[195];
 extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
 
 // Image references from AlphaSave::show/save/load store this, hide clears it,

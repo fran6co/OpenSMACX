@@ -16,8 +16,8 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "buffer.h"
 #include "palette.h"
+#include "game.h"
 #include "interface_palette.h"
 #include <vfw.h>
 

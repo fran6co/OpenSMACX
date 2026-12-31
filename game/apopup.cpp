@@ -359,7 +359,6 @@ Popup::Popup() {
     // and it puts them where the image does rather than where a body would.
 }
 
-extern int TextColourTable[195];
 extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
 extern unsigned int EditBoxDefaultB20;
 extern unsigned int EditBoxDefaultB24;

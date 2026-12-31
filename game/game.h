@@ -235,25 +235,26 @@ extern int MainScreenWidth;
 // 0x0068A5A0 (its walk ends `cmp reg, 0x68a5c8; jl`). Owned by
 // icons.cpp; the names below are its elements.
 extern int IfaceColorTable[10];
-// WORKAROUND(decl): the other former per-cell declarations stay declared but
-// unreferenced (the macros below shadow them), here and in messagewin.h and
-// diplowin.h. VC6 code generation in includers depends on the number of
-// declared extern variables: dropping them flips action_give (0x004CEDE0),
-// and adding the table on top of them flips base_production (0x004F07E0).
-extern int PopupThemeButtonColor;
-extern int PopupThemeTextShadow;
-extern int PopupThemeSurfaceColor;
-extern int PopupThemeBevelUpper;
-extern int PopupThemeBevelLower;
 #define PopupThemeWindowColor  (IfaceColorTable[0])  // 0x0068A5A0
 #define PopupThemeButtonColor  (IfaceColorTable[2])  // 0x0068A5A8
 #define PopupThemeTextShadow   (IfaceColorTable[3])  // 0x0068A5AC
 #define PopupThemeSurfaceColor (IfaceColorTable[6])  // 0x0068A5B8
 #define PopupThemeBevelUpper   (IfaceColorTable[7])  // 0x0068A5BC
 #define PopupThemeBevelLower   (IfaceColorTable[8])  // 0x0068A5C0
+/*
+ * Interface swatches sampled from text.pcx. The walk's low edge at [0] and
+ * high edge at [194] retain the original 195-int extent; the mandated row
+ * starts at [162] and centered-title consumers read [180]/[181].
+ */
+extern int TextColourTable[195];
+extern int BaseAtDebugPopupFlag;  // 0x0093A94C
 extern int NetLocalTurnDone;  // 0x0093A954, lock admission gate
 extern BOOL IsMultiplayerNet;
 extern BOOL IsMultiplayerPBEM;
+
+void __cdecl set_dirty();    // 0x00592A80
+void __cdecl show_replay();  // 0x005ADBF0
+void __cdecl save_map();     // 0x005ABB90
 
 // Net turn control. Bit 4 of the flag byte is set while the net game hands the
 // turn around; the faction dword then names whose turn it currently is, and is

@@ -17,7 +17,6 @@
  */
 #include "stdafx.h"
 
-#include <shellapi.h>
 #include <ctype.h> // yearmotize preserves the original signed-byte CRT arguments.
 #include <stddef.h>
 #include <mmsystem.h>

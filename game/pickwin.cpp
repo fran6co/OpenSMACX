@@ -41,7 +41,6 @@
 #include "rectangle_operations.h"
 #include <vfw.h>
 
-extern int TextColourTable[195];
 
 // CRT startup/atexit establish a live
 // object beginning at 0x822718. The candidate class footprint reaches 0x834D68,

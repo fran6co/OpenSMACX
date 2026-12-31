@@ -76,9 +76,6 @@ int VehMoraleModifierCount;
 // RECOVERY_OBJECT: v2 0x006874C4 0x006874C8 ?DestinationVehicleId@@3HA 0x004B4BF0
 int DestinationVehicleId = -1;
 
-// Insert in game/statwin.cpp after the project headers; palette.cpp owns storage.
-extern int TextColourTable[195];
-
 void __cdecl help_any();
 
 // has_fac_built_call() (real bitmask() call, general.h bitmask_call) is now

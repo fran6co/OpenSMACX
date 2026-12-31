@@ -73,12 +73,10 @@
 #include <cstring>
 #include "buttongroup.h"
 #include "console_commands.h"
-#include "win_pointer.h"  // corner_the_market (0x4E2000) needs Win::grab_pointer's inline body visible in this TU
 #include "mapwin.h"
+#include "tutorial_script.h"
 
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
-void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ
-void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z

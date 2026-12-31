@@ -1806,7 +1806,6 @@ for (i = 0; i < MaxCompassNum; i++) {
 // RECOVERY_OBJECT: v2 0x0093FC58 0x009403D8 ?FontTable@@3PAVFont@@A 0x005882A0
 Font FontTable[48];  // 0x0093FC58, 0x28 stride
 
-extern int TextColourTable[195];
 extern unsigned int EditBoxDefaultB20;
 extern unsigned int EditBoxDefaultB24;
 extern unsigned int EditBoxDefaultB28;

@@ -48,6 +48,7 @@
 #include "strings.h"
 #include <stdlib.h>
 #include "veh_visible.h"
+#include "console_commands.h"
 
 
 
@@ -311,7 +312,6 @@ below. BaseAtDebugPopupFlag and BaseAtKeyPollFlag gate a parse_num/X_pop popup a
 GetAsyncKeyState(VK_CONTROL) poll respectively - purpose inferred only from this one call site, the
 executable does not name either.
 */
-extern int BaseAtDebugPopupFlag;
 // Shared popup/action result lives in console.cpp as ConsoleGroupAction.
 
 int __cdecl base_at(int x, int y) {
@@ -5982,7 +5982,6 @@ BOOL __cdecl base_queue(int base_id) {
 
 
 
-void __cdecl set_dirty();
 
 enum ProductionReportResume {
     PRODUCTION_REPORT_RESUME_274F,

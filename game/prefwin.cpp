@@ -53,6 +53,7 @@
 #include "wave_device.h"
 #include "worldwin.h"
 #include "prefwin_geometry.h"
+#include "console_commands.h"
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 // The process-wide preference window is a genuine PrefWin object. Its

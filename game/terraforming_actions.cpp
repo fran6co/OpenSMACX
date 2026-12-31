@@ -34,7 +34,6 @@
 #include "text.h"
 #include "faction.h"
 #include "game.h"
-#include "interface_palette.h"
 #include "general.h" // range
 #include "flic.h"
 #include "log.h"

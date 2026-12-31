@@ -17,7 +17,6 @@
  */
 #include "stdafx.h"
 #include "basepop.h"
-#include "text.h"
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "buffer.h"
 #include "sprite.h"
@@ -54,7 +53,6 @@
 #include "crt_random_inline.h"
 #include "infowin.h"
 #include "worldwin.h"
-#include "reportif.h"
 #include "maininterface.h"
 #include "wave.h"
 #include "danger.h"

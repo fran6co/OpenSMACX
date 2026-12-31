@@ -57,7 +57,6 @@
 extern Sprite WorldTechnologySymbols[MaxTechnologyNum];
 void __cdecl design_new_veh(int faction_id, int proto_id);
 void __cdecl social_select(int faction_id);
-void __cdecl set_dirty();
 extern char *TutorialPopupCaption;
 extern int FirstProposedPrototype;
 extern char *DatalinkBlurbFile;

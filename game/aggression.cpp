@@ -29,7 +29,6 @@
 #include "time.h"
 #include "dialogs.h"
 #include "text.h"
-#include "random.h"
 #include "map.h"
 #include "probe.h"
 #include "technology.h"

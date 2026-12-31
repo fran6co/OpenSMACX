@@ -87,7 +87,6 @@
 #include "veh.h"  // Vehs - the group table is the Vehs[i].state run
 #include "xpops.h"  // X_pop - editor_on and friends raise the message pops
 #include "win_pointer.h"  // go_timer inlines Win::grab_pointer
-#include "text.h" // TextBufferGetPtr is reloaded after parser callbacks.
 #include "lock.h"  // map_tile_bytes() - editor_clear_vehicles rewrites its records
 
 #include "diplowin.h"
@@ -109,6 +108,7 @@
 #include <cstdlib>
 #include "planwin.h"
 #include "video.h"
+#include "ambience.h"
 
 // THE IFACE.PCX COLOUR TABLE. load_interface samples pixel column 0x3A3 of
 // iface.pcx every eleven rows into ten consecutive ints at 0x0068A5A0; its
@@ -195,7 +195,6 @@ int MainScreenWidth;  // 0x00939E5C
 unsigned int PanelInitState;
 
 
-void __cdecl ambience_veh(int vehicle);
 
 
 // FREE FUNCTIONS THE CONSOLE BODIES CALL that no header in src/ declares yet.
@@ -210,9 +209,7 @@ void __cdecl ambience_veh(int vehicle);
 // src/pending_bodies.cpp.
 // a2 is 0 at all three call sites and a3 is -1 at two of them; nothing in
 // the tree names either, so the forward declaration leaves them unnamed.
-void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
-void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z

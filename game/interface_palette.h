@@ -35,10 +35,3 @@ extern Palette g_PALETTE1;
  * attribution natively rather than inferring it from this source owner.
  */
 extern Palette g_PALETTE2;
-
-/*
- * Interface swatches sampled from text.pcx. The walk's low edge at [0] and
- * high edge at [194] retain the original 195-int extent; the mandated row
- * starts at [162] and centered-title consumers read [180]/[181].
- */
-extern int TextColourTable[195];

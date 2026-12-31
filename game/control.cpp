@@ -2937,7 +2937,6 @@ int __cdecl generators(int faction_id, int *count_out) {
 
 // Native game/turn lifecycle owners. Their historical TU boundary is not
 // established; these bodies live with the current game/turn source owner.
-void __cdecl show_replay();
 void __cdecl quayle(int faction_id);
 
 

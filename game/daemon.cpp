@@ -120,12 +120,6 @@ static unsigned char RulesReceiveBuffer[0x2000];
 // The old host ID is published before drop_player installs its successor.
 extern unsigned int NetHostChangeSlot;
 
-extern int BaseAtDebugPopupFlag;  // 0x0093A94C, defined in base.cpp
-
-// The same source storage exported by console.h, without including its
-// window hierarchy just for this scalar declaration.
-extern int ConsoleControlTurnActive;
-
 /*
 Purpose: Build a network daemon - its AlphaNet base, then its own eight
          PlayerLocks and 0x18-entry lock table.
@@ -1148,8 +1142,6 @@ cleanup:
     NetDaemonFileTransferMode = 0;
     return (int)NetDaemonNet.transfer_aborted_;
 }
-
-unsigned int __cdecl random(int min, int max);
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00534400 0x005388BC 0x005388E8 0x0053459B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00534400 0x005388E8 0x00538908 0x00534E1C
@@ -2412,6 +2404,8 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
 }
 
 #include "netdaemon_message_record.h"
+#include "random.h"
+#include "console_commands.h"
 
 // The file-backed palette defaults (0x0068A5A0..C0) are elements of
 // icons.cpp's IfaceColorTable; their identities moved there.

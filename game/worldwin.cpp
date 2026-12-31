@@ -113,7 +113,6 @@ void WorldWin::hide_all() {
     WorldClimateWorldWin.hide();
 }
 
-void __cdecl set_dirty();
 void __cdecl clear_dirty();
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
