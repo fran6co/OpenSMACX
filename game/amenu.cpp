@@ -41,10 +41,6 @@ extern int WindowAnimationFrameDelay;
 Wave g_ALPHAMENU_WAVE;  // 0x006A7090
 
 
-static int animation_frame_x() {
-  return Win::screen_width_ == 0x320 ? 0 : (Win::screen_width_ - 0x400) / 2;
-}
-
 
 
 // The initialization loads the screen-size-specific menu sheet into a
@@ -289,7 +285,7 @@ void AlphaMenu::show() {
 
   RECT screen_rect = *buffer_working_rect();
   client_to_screen(&screen_rect);
-  const int frame_x = animation_frame_x();
+  const int frame_x = Win::screen_width_ == 0x320 ? 0 : (Win::screen_width_ - 0x400) / 2;
   int y = screen_rect.bottom - sprite1_.height();
   const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);
@@ -344,7 +340,7 @@ void AlphaMenu::hide() {
       &buffer_, console_rect.left, console_rect.top, 0, 0,
       console_copy_width, console_copy_height);
 
-  const int frame_x = animation_frame_x();
+  const int frame_x = Win::screen_width_ == 0x320 ? 0 : (Win::screen_width_ - 0x400) / 2;
   int y = screen_rect.top;
   const int step = rect_height(&screen_rect) / 5;
   frame_image_.set_clip(&screen_rect);

@@ -328,7 +328,6 @@ Buffer::~Buffer() { close(); }
 
 // RECOVERY_OBJECT: v1 0x0066FDB8 _BufferGouraudScale256
 static const float BufferGouraudScale256 = 256.0f;
-static int buffer_gouraud_difference(int, int);
 static void buffer_gouraud_edge_step(EdgeScan &);
 
 /*
@@ -2528,10 +2527,6 @@ static int BufferGouraudClipRight;          //9B3A44..48
 // TU-private origin; native static-object reference verification remains unknown.
 // RECOVERY_OBJECT: v4 0x009B3A48 _BufferGouraudClipBottom target _BufferGouraudClipBottomY
 static BufferGouraudRow BufferGouraudClipBottomY;//9B3A48..4C
-
-static int buffer_gouraud_fixed(int v) {
-    return (v << 16);
-}
 
 // ORIGINAL: 0x005DB400 sub_5db400 0x005DB400-0x005DB44F FILE BYTE_EXACT
 // symbol    ?write_vertical@Buffer@@QAEHPAVFont@@PADPAUtagRECT@@@Z
@@ -5186,7 +5181,7 @@ int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
         return setup_buffer_gouraud_edge(edge, next);
     }
     if (edge->counter < 0) return 0;
-    const int fixed_rows = buffer_gouraud_fixed(edge->counter);
+    const int fixed_rows = edge->counter << 16;
     edge->id = next;
     edge->accumC = BufferGouraudVertexList[vertex].x;
     int delta = BufferGouraudVertexList[next].x - BufferGouraudVertexList[vertex].x;
@@ -5202,9 +5197,8 @@ int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
     }
     edge->fracDelta = delta % edge->counter;
     edge->fracSub = edge->counter;
-    edge->accumD = buffer_gouraud_fixed(BufferGouraudIntensities[vertex]);
-    edge->deltaD = fixed_div(buffer_gouraud_difference(
-        buffer_gouraud_fixed(BufferGouraudIntensities[next]), edge->accumD),
+    edge->accumD = BufferGouraudIntensities[vertex] << 16;
+    edge->deltaD = fixed_div((BufferGouraudIntensities[next] << 16) - edge->accumD,
         fixed_rows);
     return 1;
 }
@@ -8033,10 +8027,6 @@ void Buffer::release_hdc(int count) {
         hdc_lock_count_ = 0;
         hdc2_ = NULL;
     }
-}
-
-static int buffer_gouraud_difference(int a, int b) {
-    return (a - b);
 }
 
 static void buffer_gouraud_edge_step(EdgeScan &edge) {

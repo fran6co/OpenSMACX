@@ -226,14 +226,6 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
     return 0;
 }
 
-static int polygon_fixed(int value) {
-    return (value << 16);
-}
-
-static int polygon_difference(int a, int b) {
-    return (a - b);
-}
-
 
 // RECOVERY_OBJECT: v1 0x00670C00 _PolygonLightScale
 static const float PolygonLightScale = 256.0f;
@@ -269,7 +261,7 @@ int __cdecl setup_gouraud_polygon_edge(EdgeScan *edge, int vertex) {
     if (edge->counter <= 0) {
         return 0;
     }
-    const int height = polygon_fixed(edge->counter);
+    const int height = edge->counter << 16;
     edge->id = next;
     edge->accumC = PolygonVertices[vertex].x;
     int delta = PolygonVertices[next].x - PolygonVertices[vertex].x;
@@ -284,9 +276,9 @@ int __cdecl setup_gouraud_polygon_edge(EdgeScan *edge, int vertex) {
     }
     edge->fracDelta = delta % edge->counter;
     edge->fracSub = edge->counter;
-    edge->accumD = polygon_fixed(PolygonLights[vertex]);
+    edge->accumD = PolygonLights[vertex] << 16;
     edge->deltaD = fixed_div(
-        polygon_difference(polygon_fixed(PolygonLights[next]), edge->accumD),
+        (PolygonLights[next] << 16) - edge->accumD,
         height);
     return 1;
 }
