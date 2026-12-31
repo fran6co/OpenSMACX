@@ -24,6 +24,4 @@ xattr -d com.apple.quarantine opensmacx
 Start `./opensmacx` in the Terminal or with a double click, which opens a Terminal window too. It fills the screen;
 `OPENSMACX_WINDOW=1024x768` in front of the command plays in a window of that size.
 
-It was not played on a Mac yet.
-
 `files.h` and `sockets.h` are what differs from Linux.
