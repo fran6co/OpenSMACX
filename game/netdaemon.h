@@ -113,7 +113,8 @@ struct LockStateEntry {
 // records over it and game_data transfers the same 0xCE0 bytes.
 extern AlphaNetProcessSlot NetDaemonSavedProcessSlots[8];
 
-class NetDaemonTransferModalCloseGuard;
+int __cdecl is_local_faction_net_turn();
+
 class Filemap;
 struct NetDaemonFileIndexRecord;
 

@@ -2405,7 +2405,7 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
 
 #include "netdaemon_message_record.h"
 #include "random.h"
-#include "console_commands.h"
+#include "newtechwin.h"
 
 // The file-backed palette defaults (0x0068A5A0..C0) are elements of
 // icons.cpp's IfaceColorTable; their identities moved there.

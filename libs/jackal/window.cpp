@@ -5166,16 +5166,6 @@ struct LocalLogPen {
 typedef MSG MsgT;
 
 
-struct PAINTSTRUCT_ {
-    HDC hdc;
-    int fErase;
-    RECT rcPaint;
-    int fRestore;
-    int fIncUpdate;
-    unsigned char rgbReserved[32];
-};
-
-
 // Fixed-slot bindings the homed bodies name but no artifact defined
 // in this file - each is an address the image reaches directly.
 // The z-order list. MEASURED from the image, not inferred: `bring_to_top`
@@ -5186,11 +5176,6 @@ struct PAINTSTRUCT_ {
 
 // Menu's real slot-90 contract is Menu::init(Win*), declared on Menu
 // and selected by the constructor-installed Menu table.
-
-// The HDC acquire/release pair, recovered from the artifact that defined
-// it: the bodies that paint non-client areas all use it, and a macro
-// does not travel with a function body.
-#define ACQUIRE_HDC(haveHdcVar)      do {          if (Win::hdc_ref_count_ == 0) {              if (DirectDrawSurface != 0) {                  DirectDrawSurface->GetDC(&Win::shared_hdc_);              } else {                  Win::shared_hdc_ =                       GetDC(HandleMain);              }              (haveHdcVar) = (Win::shared_hdc_ != 0);              if (haveHdcVar) {                  Win::hdc_ref_count_ = 1;              }          } else {              ++Win::hdc_ref_count_;              (haveHdcVar) = (Win::shared_hdc_ != 0);          }      } while (0)
 
 // Helpers the flip/restore body needs, recovered from the artifact that
 // defined them - a static function and a macro do not travel with a

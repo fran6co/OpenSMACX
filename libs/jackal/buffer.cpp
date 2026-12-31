@@ -6001,12 +6001,10 @@ Purpose: Fill a rectangle of this buffer with a single colour, through
 Status: WIP
 */
 int Buffer::fill(RECT *area, int color) {
-    // ALL THREE AT FUNCTION SCOPE, which the 0xEC frame requires: the image
-    // lays out `clipped` at [ebp-0x10], DDBLTFX at [ebp-0x80] and
-    // DDSURFACEDESC at [ebp-0xEC], never overlapping. Declared inside the
-    // branches that use them their lifetimes are disjoint, VC6 folds them
-    // onto shared slots, and the frame shrinks to 0x9C. One `clipped` too:
-    // the two paths share the slot in the image.
+    // Both at function scope, which the 0xEC frame requires: the image lays out
+    // `clipped` at [ebp-0x10] and DDBLTFX at [ebp-0x80], never overlapping. The
+    // DDSURFACEDESC at [ebp-0xEC] is get_data expanded in place. The two paths
+    // share `clipped` in the image.
     RECT clipped;
     DDBLTFX effects;
 

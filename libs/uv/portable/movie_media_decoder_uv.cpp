@@ -12,7 +12,6 @@ MediaTransformWorkspace movie_media_transform_workspace = {{0}, {0}};
 #define workspace_coefficients movie_media_transform_workspace.row_and_butterfly_words
 #define workspace_columns (movie_media_transform_workspace.row_and_butterfly_words + 64)
 
-#define ZERO_32 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 MediaDecoderTableStorage movie_media_decoder_tables = {
     {0},    // decoded coefficients
     {       // round(8192 * a[x] * a[y]), where a[0] = 1 and a[k] = 1 / (sqrt(2) * cos(k * pi / 16)) for k = 1..7

@@ -51,7 +51,6 @@
 #include "mapwin.h" // draw_tile, mapwin_system_shutdown
 #include "log.h"  // log_set_state
 #include "random.h"  // random_reseed
-#include "battlewin.h"  // the standing battle window
 #include "datalink.h"  // DatalinkMain
 #include "messagewin.h"  // the standing MessageWin
 #include "multidebug.h"  // MultiDebug, the standing debug window

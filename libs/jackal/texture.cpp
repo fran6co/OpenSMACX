@@ -2596,12 +2596,6 @@ void Texture::draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
     #include "fpu_reset.inc"
 }
 
-// Fixed-slot bindings carried from 0061e540.cpp
-
-struct EdgeScanBuf {
-    int marker;
-};
-
 // ORIGINAL: 0x0061E540 ?draw_mask_dest@Texture@@QAEXPAUBuffer@@PAUVert@@PAEPAEHPAUVert@@@Z 0x0061E540-0x0061EACE FILE BYTE_EXACT
 // symbol    ?draw_mask_dest@Texture@@QAEXPAVBuffer@@PAUVert@@PAE2H1@Z
 //            the image spells `Buffer` and `Texture` as structs (PAU) and the
@@ -3134,18 +3128,6 @@ void __cdecl draw_span(EdgeScan *left, EdgeScan *right) {
 // The distinct keyed-span entry consumes two EdgeScan pointers and shared
 // raster context through the existing blit slots. No direct original caller,
 // historical translation unit or unique class ownership is established.
-// This context preserves the packed arithmetic without an executable forwarder.
-struct TextureKeyedEdgeSpanState {
-    unsigned char *destination_row;
-    const unsigned char *pixels;
-    int pitch;
-    int clip_left;
-    int clip_right;
-    unsigned char key;
-    int *signed_pitch_slot;
-    int *packed_step_slot;
-    int *colour_step_slot;
-};
 
 // The offset-derived name does not invent a caller or a Texture receiver:
 // the entry takes two stack EdgeScan pointers and reads shared raster slots.

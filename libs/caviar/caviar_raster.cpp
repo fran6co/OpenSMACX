@@ -46,8 +46,6 @@ static char vox_msg_no_address_tables[] = "No room for address tables";
 // Native 63F86C/63ECF3/63F344: a record's bit 0 selects either three bytes
 // per item or a byte extent stored at the payload start. That dword remains
 // part of the callback payload and need not be aligned. No padding is added.
-// The image computes it in line at each site (the library is /Ob1).
-#define VOX_PAYLOAD_EXTENT(item) (((item)->flags_ & 1) ? *(const unsigned int *)(item)->inline_payload_ : (item)->item_count_ * 3u)
 
 // Scaled projection coordinate rounded half away from the threshold, written
 // out in line at every site in the image (the library is /Ob1). Same shape as

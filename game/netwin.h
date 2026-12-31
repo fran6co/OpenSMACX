@@ -103,10 +103,6 @@ struct NetWinSessionBlockPacket {
   unsigned char reserved_[0x0E];
   NetWinSessionBlock session_;
 };
-struct NetWinSessionLobbyPacket {
-  NetWinLobbyPacketHeader header_;
-  NetWinSessionBlock session_;
-};
 
 struct NetWinSessionOptionsState {
   unsigned char status_;          // +0
