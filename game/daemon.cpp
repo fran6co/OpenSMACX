@@ -4137,8 +4137,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         if (locks_.lock(who, packet->payload_18_, packet->payload_10_,
-                        packet->payload_14_, *(int *)(message + 0x24),
-                        packet->payload_1C_, *(int *)(message + 0x20))) {
+                        packet->payload_14_, ((MessageLockRecord *)message)->field_24_,
+                        packet->payload_1C_, ((MessageLockRecord *)message)->field_20_)) {
             log_say("(Sending: Lock Failed)", 0, 0, 0);
             // LockFailed, or LockFailedGlobal while someone holds the global lock.
             message_data(0x1202 + (locks_.global_owner_ != 0), who, 0, 0, 0, 0);
@@ -4435,7 +4435,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case TurnChecksums: {
         for (int i = 0; i < NetTurnChecksumWords; ++i) {
-            NetPeerTurnChecksums[packet->faction_][i] = ((int *)(message + 0x10))[i];
+            NetPeerTurnChecksums[packet->faction_][i] = ((MessageBigDataRecord *)message)->data_[i];
         }
         break;
     }
@@ -4626,10 +4626,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
 
     case 0x4408:
-        log_say("From Server: BUILD BASE", message + 0x14, packet->faction_,
+        log_say("From Server: BUILD BASE", ((MessageBaseTextRecord *)message)->text_, packet->faction_,
                 packet->payload_10_, 0);
         my_srand(packet->timestamp_);
-        action_build(packet->payload_10_, message + 0x14);
+        action_build(packet->payload_10_, ((MessageBaseTextRecord *)message)->text_);
         end_of_event(faction, sequence);
         break;
 
@@ -5193,9 +5193,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
 
     case LandmarkNew:
-        log_say("Received LANDMARK", message + 0x20, packet->payload_10_,
+        log_say("Received LANDMARK", ((MessageLandmarkRecord *)message)->text_, packet->payload_10_,
                 packet->payload_14_, 0);
-        new_landmark(packet->payload_10_, packet->payload_14_, message + 0x20);
+        new_landmark(packet->payload_10_, packet->payload_14_, ((MessageLandmarkRecord *)message)->text_);
         if (packet->faction_ == ConsoleGlobal.faction_id_) {
             draw_map(1);
         }
@@ -5210,11 +5210,11 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
 
     case LandmarkRename: {
-        log_say("Received RENAME LANDMARK", message + 0x20, packet->payload_10_,
+        log_say("Received RENAME LANDMARK", ((MessageLandmarkRecord *)message)->text_, packet->payload_10_,
                 packet->payload_14_, 0);
         int landmark = find_landmark(packet->payload_10_, packet->payload_14_, 1);
         if (landmark >= 0) {
-            strcpy(MapLandmark[landmark].name, message + 0x20);
+            strcpy(MapLandmark[landmark].name, ((MessageLandmarkRecord *)message)->text_);
         }
         if (packet->faction_ == ConsoleGlobal.faction_id_) {
             draw_map(1);
