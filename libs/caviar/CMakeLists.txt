@@ -9,9 +9,7 @@
 # Each unit's compiler is a measured per-unit fact, selected by the wrapper's
 # explicit `--compiler=vc5sp3` recipe option (cmake/toolchain/wine.py); the
 # units without it stay VC6. Not every Caviar range ends in VC5's nop padding.
-# The routines in assembly, or the same ones in C++. caviar_cpu.cpp is C++ around a block of assembly.
 set(CAVIAR_BLIT caviar_blit.asm)
-set(CAVIAR_CPU caviar_cpu.cpp)
 set(CAVIAR_RENDERERS
     caviar_part_s1a_clipped.asm
     caviar_part_s1a_contained.asm
@@ -23,10 +21,12 @@ set(CAVIAR_RENDERERS
     caviar_shadow_contained.asm
     caviar_part_s2o_clipped.asm
     caviar_part_s2o_contained.asm)
-if(OPENSMACX_PORTABLE)
-    foreach(sources CAVIAR_BLIT CAVIAR_CPU CAVIAR_RENDERERS)
-        list(TRANSFORM ${sources} REPLACE "(.*)[.](asm|cpp)$" "portable/\\1.cpp")
-    endforeach()
+opensmacx_assembly(CAVIAR_BLIT CAVIAR_RENDERERS)
+# C++ around a block of assembly
+if(OPENSMACX_HISTORICAL_RECONSTRUCTION)
+    set(CAVIAR_CPU caviar_cpu.cpp)
+else()
+    set(CAVIAR_CPU portable/caviar_cpu.cpp)
 endif()
 
 add_library(caviar OBJECT

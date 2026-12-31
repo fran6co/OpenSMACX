@@ -3,19 +3,11 @@
 # Image boundary: 0x005C9EC0..0x005D44FB, directly after the last game object.
 # Direct objects reorder the Rich records and change which game COMDATs
 # survive identical code folding. Preserve the archive boundary.
-#
-# Four of its files are assembly; portable/ has them in C++.
-if(OPENSMACX_PORTABLE)
-    set(UV_ADPCM portable/movie_media_adpcm.cpp)
-    set(UV_IDCT portable/movie_media_idct.cpp)
-    set(UV_DECODER portable/movie_media_decoder_uv.cpp)
-    set(UV_OUTPUT portable/movie_media_output.cpp)
-else()
-    set(UV_ADPCM movie_media_adpcm.asm)
-    set(UV_IDCT movie_media_idct.asm)
-    set(UV_DECODER movie_media_decoder_uv.asm)
-    set(UV_OUTPUT movie_media_output.asm)
-endif()
+set(UV_ADPCM movie_media_adpcm.asm)
+set(UV_IDCT movie_media_idct.asm)
+set(UV_DECODER movie_media_decoder_uv.asm)
+set(UV_OUTPUT movie_media_output.asm)
+opensmacx_assembly(UV_ADPCM UV_IDCT UV_DECODER UV_OUTPUT)
 add_library(uv STATIC
     movie_media.cpp
     ${UV_ADPCM}

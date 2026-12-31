@@ -25,9 +25,11 @@ identical to the original game.
   assembly routine is a `__declspec(naked)` function. Write real mnemonics, never `_emit` or copied machine code, and
   name the evidence in a short comment. Put the block in a file in `assembly/` and include it where it belongs; the
   evidence stays in the C++ file.
-- The `portable/` folders say in C++ what the assembly says, for every build but the VC6 one (`OPENSMACX_PORTABLE`,
-  `cmake/Portable.cmake`): whole assembly files, and the blocks in `assembly/` under the same names. They follow the
-  assembly block by block and keep its bugs. A change in one belongs in the other.
+- Every build but the VC6 one translates the `.asm` files with `cmake/assembly/translate.py` (user decision,
+  2026-12-31). It knows only the instructions that they use, and stops the build at any other one.
+- The `portable/` folders say in C++ what the assembly says: the blocks in `assembly/`, which these builds use, and the
+  whole files, which `OPENSMACX_PORTABLE` selects (`cmake/Portable.cmake`). They follow the assembly block by block and
+  keep its bugs. A change in one belongs in the other.
 - `libs/uv/unrecovered/` and `libs/caviar/unrecovered/` hold invented filler for library code that the original link
   dropped (user decision, 2026-12-24). It makes LINK choose as the original did. Keep it labelled as not recovered,
   without recovery markers, and never count it.
