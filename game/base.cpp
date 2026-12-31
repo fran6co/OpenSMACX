@@ -6922,7 +6922,7 @@ void __cdecl base_hurry() {
                     || (VehPrototypes[production_id].plan == PLAN_TERRAFORMING
                         && regional_plan == PLAN_COLONIZATION)
                     || (VehPrototypes[production_id].plan == PLAN_COMBAT
-                        && regional_plan <= 2)) {
+                        && regional_plan <= PLAN_DEFENSIVE)) {
                     hurry = PlayersData[faction].energy_reserves
                         / ((PlayersData[faction].ai_wealth + 2) * 25
                            - PlayersData[faction].ai_power * 10);
@@ -7074,7 +7074,7 @@ void __cdecl base_check_support() {
                 }
                 score = 99999;
             } else {
-                if (!(Vehs[veh_id].state & VSTATE_REQUIRES_SUPPORT) || plan > 9) {
+                if (!(Vehs[veh_id].state & VSTATE_REQUIRES_SUPPORT) || plan > PLAN_TERRAFORMING) {
                     continue;
                 }
                 score = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
@@ -8178,11 +8178,11 @@ int __cdecl base_upkeep(int base_id) {
 
     int tile_weight;
     int region = region_at(BaseCurrent->x, BaseCurrent->y);
-    if (PlayersData[faction_id].region_base_plan[region] == 7
+    if (PlayersData[faction_id].region_base_plan[region] == PLAN_NAVAL_TRANSPORT
         && PlayersData[faction_id].ai_fight <= 0) {
         tile_weight = 4;
     } else {
-        tile_weight = (PlayersData[faction_id].region_base_plan[region] != 2) + 1;
+        tile_weight = (PlayersData[faction_id].region_base_plan[region] != PLAN_DEFENSIVE) + 1;
     }
     PlayersData[faction_id].worked_tile_weight += bit_count(BaseCurrent->resource_sqr_radius) * tile_weight;
 

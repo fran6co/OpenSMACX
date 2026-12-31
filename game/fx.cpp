@@ -1012,7 +1012,7 @@ void __cdecl ambience_veh(int vehicle) {
     if (!(prefs & 0x800)) return;
     if (Vehs[vehicle].order != 0) return;
     const short prototype = Vehs[vehicle].proto_id;
-    if (VehPrototypes[prototype].plan == 8) {
+    if (VehPrototypes[prototype].plan == PLAN_COLONIZATION) {
         if (Players[Vehs[vehicle].faction_id].rule_flags & 0x80) {
             if (!SoundFX.effect(0x5C).is_playing()) SoundFX.play(0x5C);
         } else {

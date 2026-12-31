@@ -697,7 +697,7 @@ choose_probe_action:
                             || (GameDataStateStorage.fields_.council_resolution_count_[8]
                                     > GameDataStateStorage.fields_.council_resolution_count_[9]
                                 && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
-                        && PlayersData[faction].region_base_plan[region] == 2) {
+                        && PlayersData[faction].region_base_plan[region] == PLAN_DEFENSIVE) {
                         action = 7;
                     }
                     if (Bases[base_id].population_size >= 4
@@ -729,7 +729,7 @@ choose_probe_action:
                     if (!(Bases[base_id].state & BSTATE_RESEARCH_DATA_STOLEN)
                         || morale_veh(veh_id, 1, 0) >= 4
                         || (!action && has_treaty(faction, faction_tgt, DTREATY_HAVE_INFILTRATOR))) {
-                        if (!found && PlayersData[faction_tgt].region_base_plan[region] != 2) {
+                        if (!found && PlayersData[faction_tgt].region_base_plan[region] != PLAN_DEFENSIVE) {
                             action = 1;
                         }
                     }

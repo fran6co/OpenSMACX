@@ -4429,7 +4429,7 @@ setup:
                      veh_id = veh_down(veh_id)) {
                     if (Vehs[veh_id].faction_id == BaseCurrent->faction_id_current) {
                         const unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
-                        if (plan == 12 || plan == 10) {
+                        if (plan == PLAN_ALIEN_ARTIFACT || plan == PLAN_SUPPLY_CONVOY) {
                             Vehs[veh_id].order = ORDER_NONE; // +0x11 (0x00417D69)
                             Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                             if (IsMultiplayerNet) synch_veh(veh_id);

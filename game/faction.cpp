@@ -6216,7 +6216,7 @@ void __cdecl give_a_base(int base_id, int new_owner) {
             continue;
         }
         unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
-        if (!(((plan == 2 || plan == 3) && !dist)
+        if (!(((plan == PLAN_DEFENSIVE || plan == PLAN_RECONNAISANCE) && !dist)
             || (get_triad(veh_id) == TRIAD_SEA
                 && (!dist || !is_ocean(Vehs[veh_id].x, Vehs[veh_id].y))))) {
             Bases[base_id].faction_id_current = (unsigned char)new_owner;

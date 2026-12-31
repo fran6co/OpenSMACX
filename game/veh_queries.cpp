@@ -385,7 +385,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         return vehicle_id;
     }
     const unsigned char plan = VehPrototypes[Vehs[vehicle_id].proto_id].plan;
-    if (plan > 2 && plan != PLAN_INFO_WARFARE) {
+    if (plan > PLAN_DEFENSIVE && plan != PLAN_INFO_WARFARE) {
         return vehicle_id;
     }
     int region = region_at(x, y);
@@ -410,7 +410,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         }
     }
     int limit = range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8);
-    if (PlayersData[faction].region_base_plan[region] == 7) {
+    if (PlayersData[faction].region_base_plan[region] == PLAN_NAVAL_TRANSPORT) {
         const int sea_limit = PlayersData[faction].naval_census_packed * 2 / 0x400000;
         limit = min(limit, sea_limit);
     }
@@ -434,8 +434,8 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     }
     if (weapon_value >= armor_value
         || (!(PlayersData[faction].target_assault_flags & 1)
-            && PlayersData[faction].region_base_plan[region] != 7)) {
-        if (weapon_value >= armor_value && PlayersData[faction].region_base_plan[region] != 7
+            && PlayersData[faction].region_base_plan[region] != PLAN_NAVAL_TRANSPORT)) {
+        if (weapon_value >= armor_value && PlayersData[faction].region_base_plan[region] != PLAN_NAVAL_TRANSPORT
             && !rnd(range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8) + 2, "MARAUDER")) {
             Vehs[vehicle_id].state |= VSTATE_MARAUDER;
         } else {

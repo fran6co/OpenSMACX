@@ -549,7 +549,7 @@ Status: Complete
 void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
     if (VehPrototypes[proto_id].plan == PLAN_RECONNAISANCE && get_proto_triad(proto_id) == TRIAD_LAND && get_proto_offense_rating(proto_id) == 1 && get_proto_defense_rating(proto_id) == 1
         && !VehPrototypes[proto_id].ability_flags) {
-        says(stat, table_text(PlansFullName[3]));
+        says(stat, table_text(PlansFullName[PLAN_RECONNAISANCE]));
         strcat_comma(stat);
     } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) { // Projectile, energy, missile
         if (VehPrototypes[proto_id].plan != PLAN_DEFENSIVE || (get_proto_offense_rating(proto_id) >= 0 && get_proto_offense_rating(proto_id) <= get_proto_defense_rating(proto_id))) {

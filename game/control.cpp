@@ -3764,7 +3764,7 @@ void __cdecl allocate_energy(int faction_id) {
     int region_id;
     for (region_id = 1; region_id < 0x80; region_id++) {
         if (PlayersData[faction_id].region_total_bases[region_id]) {
-            if (PlayersData[faction_id].region_base_plan[region_id] == 2) {
+            if (PlayersData[faction_id].region_base_plan[region_id] == PLAN_DEFENSIVE) {
                 PlayersData[faction_id].se_alloc_labs--;
                 break;
             }

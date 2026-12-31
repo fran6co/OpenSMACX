@@ -580,18 +580,18 @@ void __cdecl enemy_strategy(int faction_id) {
             && Vehs[veh_id].move_to_ai_type != 'F'
             && Vehs[veh_id].move_to_ai_type != '1'
             && Vehs[veh_id].move_to_ai_type != '2') {
-            if ((VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_COMBAT || PlayersData[faction_id].region_base_plan[region] > 2)
+            if ((VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_COMBAT || PlayersData[faction_id].region_base_plan[region] > PLAN_DEFENSIVE)
                 && VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
-                && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_RECONNAISANCE || PlayersData[faction_id].region_base_plan[region] != 8
+                && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_RECONNAISANCE || PlayersData[faction_id].region_base_plan[region] != PLAN_COLONIZATION
                     || Vehs[veh_id].order == ORDER_HOLD)
                 && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_COUNT, faction_id, -1, -1) > 1)
                 && !is_ocean(map_x, y)
-                && PlayersData[faction_id].region_base_plan[region] != 2
+                && PlayersData[faction_id].region_base_plan[region] != PLAN_DEFENSIVE
                 && !zoc_sea(map_x, y, faction_id)) {
                 int obsolete = false;
                 unsigned char veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
-                if (veh_plan <= 1) {
+                if (veh_plan <= PLAN_COMBAT) {
                     for (k = 0; k < 64; k++) {
                         int other = faction_id * 64 + k;
                         if ((VehPrototypes[faction_id * 64 + k].flags & PROTO_ACTIVE)
@@ -603,7 +603,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             obsolete = true;
                         }
                     }
-                } else if (veh_plan != 2) {
+                } else if (veh_plan != PLAN_DEFENSIVE) {
                     obsolete = true;
                 } else {
                     for (k = 0; k < 64; k++) {
@@ -633,10 +633,10 @@ void __cdecl enemy_strategy(int faction_id) {
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
-            && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == ORDER_HOLD)
+            && (PlayersData[faction_id].region_base_plan[region] == PLAN_NAVAL_TRANSPORT || Vehs[veh_id].order == ORDER_HOLD)
             && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_DEFENDERS, faction_id, -1, -1) > 1)
             && !is_ocean(map_x, y)
-            && PlayersData[faction_id].region_base_plan[region] != 2
+            && PlayersData[faction_id].region_base_plan[region] != PLAN_DEFENSIVE
             && !zoc_sea(map_x, y, faction_id)
             && Vehs[veh_id].move_to_ai_type != '1') {
             kill(veh_id);
@@ -666,7 +666,7 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
         // Defensive units in a base short of defenders join its garrison.
-        if (plan <= 1 && !(Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
+        if (plan <= PLAN_COMBAT && !(Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
             base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
             if (base_id < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
                 base_id = Vehs[veh_id].home_base_id;
@@ -680,13 +680,13 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
         }
-        if (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2) {
+        if (Vehs[veh_id].move_to_ai_type == 'F' && plan == PLAN_DEFENSIVE) {
             if (Vehs[veh_id].home_base_id >= 0
                 && (Bases[Vehs[veh_id].home_base_id].x != Vehs[veh_id].x
                     || Bases[Vehs[veh_id].home_base_id].y != Vehs[veh_id].y)) {
                 Bases[Vehs[veh_id].home_base_id].state |= 0x4000000;
             }
-        } else if (plan == 9) {
+        } else if (plan == PLAN_TERRAFORMING) {
             Vehs[veh_id].flags &= ~0x800;
             formers[region]++;
             if (Vehs[veh_id].home_base_id >= 0) {
@@ -721,21 +721,21 @@ void __cdecl enemy_strategy(int faction_id) {
                     Bases[index].state = state | mask;
                 }
             }
-        } else if (plan == 8) {
+        } else if (plan == PLAN_COLONIZATION) {
             if (PlayersData[faction_id].region_flags[region] & 2) {
                 PlayersData[faction_id].region_flags[region] |= 0x800;
             } else {
                 PlayersData[faction_id].region_flags[region] |= 2;
             }
             colony_count++;
-        } else if (plan == 11) {
+        } else if (plan == PLAN_INFO_WARFARE) {
             PlayersData[faction_id].region_flags[region] |= 0x1000;
-        } else if (plan == 3) {
+        } else if (plan == PLAN_RECONNAISANCE) {
             if (base_who(map_x, y) < 0) {
                 PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
         }
-        if (plan <= 7) {
+        if (plan <= PLAN_NAVAL_TRANSPORT) {
             PlayersData[faction_id].total_mil_veh++;
             if (region >= 0 && !movement && !j) {
                 PlayersData[faction_id].region_total_combat_vehs[region]++;
@@ -747,11 +747,11 @@ void __cdecl enemy_strategy(int faction_id) {
         if (movement == TRIAD_AIR) {
             if (!plan) {
                 PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]++;
-            } else if (plan == 4) {
+            } else if (plan == PLAN_AIR_SUPERIORITY) {
                 PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS]++;
             }
         }
-        if (plan == 7) {
+        if (plan == PLAN_NAVAL_TRANSPORT) {
             transports++;
             transport_cap = max(transport_cap, veh_cargo(veh_id));
         }
@@ -776,7 +776,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 && region == region_at(PlayersData[faction_id].x_target,
                                        PlayersData[faction_id].y_target)) {
                 PlayersData[faction_id].target_assault_units++;
-                if (plan == 11) {
+                if (plan == PLAN_INFO_WARFARE) {
                     PlayersData[faction_id].target_assault_flags |= 2;
                 } else if (armor_strat > weapon_strat) {
                     PlayersData[faction_id].target_assault_flags |= 1;
@@ -848,11 +848,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (combat_count >= limit) {
                     y = 1;
                 }
-                if (PlayersData[faction_id].region_base_plan[search_id] == 2
+                if (PlayersData[faction_id].region_base_plan[search_id] == PLAN_DEFENSIVE
                     || (PlayersData[faction_id].region_flags[search_id] & 0x4200)) {
                     y = 1;
                 }
-                if (PlayersData[faction_id].region_base_plan[search_id] > 2
+                if (PlayersData[faction_id].region_base_plan[search_id] > PLAN_DEFENSIVE
                     && stack_check(i, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                     if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         y = 1;
@@ -864,10 +864,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
             if (!y) {
-                if (PlayersData[faction_id].region_base_plan[search_id] > 2) {
+                if (PlayersData[faction_id].region_base_plan[search_id] > PLAN_DEFENSIVE) {
                     // 0x5628A8: plan 8 and the non-port case store the abandon flag
                     // separately; the port test falls through to the flag.
-                    if (PlayersData[faction_id].region_base_plan[search_id] == 8) {
+                    if (PlayersData[faction_id].region_base_plan[search_id] == PLAN_COLONIZATION) {
                         y = 1;
                     } else if (is_port(base_id, 0)) {
                         PlayersData[faction_id].flags |= 0x800;
@@ -903,7 +903,7 @@ void __cdecl enemy_strategy(int faction_id) {
     for (region = 1; region < 128; region++) {
         PlayersData[faction_id].region_total_offensive_vehs[region] = 0;
         if (bad_reg(region) && !PlayersData[faction_id].region_total_bases[region]) {
-            PlayersData[faction_id].region_base_plan[region] = 8;
+            PlayersData[faction_id].region_base_plan[region] = PLAN_COLONIZATION;
             continue;
         }
         // Mac twin (0x1A490..0x1A4E0): nine zeroed locals in this order, with the
@@ -959,7 +959,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     ? (GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 7
                     : (GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
                 // The Mac build computes both reach and path as truth values (0x1a664..0x1a6ec).
-                movement = !their_bases || PlayersData[faction_id].region_base_plan[region] <= 2;
+                movement = !their_bases || PlayersData[faction_id].region_base_plan[region] <= PLAN_DEFENSIVE;
                 reach = movement;
             } else {
                 // A truth value too (Mac 0x1a690..0x1a6bc `clrlwi.` of the `||`).
@@ -1028,22 +1028,22 @@ void __cdecl enemy_strategy(int faction_id) {
         if (settle) {
             PlayersData[faction_id].region_flags[region] |= 1;
         }
-        PlayersData[faction_id].region_base_plan[region] = settle ? 7 : 8;
+        PlayersData[faction_id].region_base_plan[region] = settle ? PLAN_NAVAL_TRANSPORT : PLAN_COLONIZATION;
         if (!contact && PlayersData[faction_id].region_total_bases[region]) {
             PlayersData[faction_id].region_flags[region] |= 0x100;
         } else {
             if (weak) {
                 threat = 0;
-                PlayersData[faction_id].region_base_plan[region] = 0;
+                PlayersData[faction_id].region_base_plan[region] = PLAN_OFFENSIVE;
             } else if (threat & 2) {
-                PlayersData[faction_id].region_base_plan[region] = 0;
+                PlayersData[faction_id].region_base_plan[region] = PLAN_OFFENSIVE;
             }
             if (strong || (threat & 1)) {
-                PlayersData[faction_id].region_base_plan[region] = 2;
+                PlayersData[faction_id].region_base_plan[region] = PLAN_DEFENSIVE;
             }
         }
         if (region >= 0x40) {
-            PlayersData[faction_id].region_base_plan[region] = 7;
+            PlayersData[faction_id].region_base_plan[region] = PLAN_NAVAL_TRANSPORT;
             continue;
         }
         if (!y && region == search_id && wars >= 2) {
@@ -1060,7 +1060,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (PlayersData[faction_id].x_target < 0 && !y
             && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-            if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
+            if (PlayersData[faction_id].region_base_plan[region] < PLAN_DEFENSIVE && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
                 value = PlayersData[faction_id].region_total_bases[region] + 1000;
                 if (value > n) {
@@ -1073,7 +1073,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         n = 0;
                     }
                 }
-            } else if (PlayersData[faction_id].region_base_plan[region] == 7
+            } else if (PlayersData[faction_id].region_base_plan[region] == PLAN_NAVAL_TRANSPORT
                        && PlayersData[faction_id].region_total_bases[region] > n) {
                 n = PlayersData[faction_id].region_total_bases[region];
                 plan = region;
@@ -1084,8 +1084,8 @@ void __cdecl enemy_strategy(int faction_id) {
              || (faction_id == ConsoleGlobal.faction_id_
                  && (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN)))
             && PlayersData[faction_id].region_total_bases[region]
-            && (PlayersData[faction_id].region_base_plan[region] == 7
-                || (PlayersData[faction_id].region_base_plan[region] == 8
+            && (PlayersData[faction_id].region_base_plan[region] == PLAN_NAVAL_TRANSPORT
+                || (PlayersData[faction_id].region_base_plan[region] == PLAN_COLONIZATION
                     && Continents[region].tile_count < 150))) {
             best_value = 0;
             int bridge_x;
@@ -1311,10 +1311,10 @@ void __cdecl enemy_strategy(int faction_id) {
             region = region_at(map_x, y);
             plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
             if (pass && Vehs[veh_id].move_to_ai_type == '1') {
-                if (plan == 9) {
+                if (plan == PLAN_TERRAFORMING) {
                     continue;
                 }
-                if (PlayersData[faction_id].region_base_plan[region] <= 2 && plan <= 2) {
+                if (PlayersData[faction_id].region_base_plan[region] <= PLAN_DEFENSIVE && plan <= PLAN_DEFENSIVE) {
                     continue;
                 }
             }
@@ -1339,19 +1339,19 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
             if (Vehs[veh_id].state & 0x10000000) {
-                plan = 2;
+                plan = PLAN_DEFENSIVE;
                 PlayersData[faction_id].region_total_offensive_vehs[region]++;
             } else {
                 int wanted = guard_check(faction_id, region);
-                if (wanted && plan <= 1
-                    && (PlayersData[faction_id].region_base_plan[region] > 2
+                if (wanted && plan <= PLAN_COMBAT
+                    && (PlayersData[faction_id].region_base_plan[region] > PLAN_DEFENSIVE
                         || (base_who(map_x, y) == faction_id
-                            && (PlayersData[faction_id].region_base_plan[region] == 2
+                            && (PlayersData[faction_id].region_base_plan[region] == PLAN_DEFENSIVE
                                 || (PlayersData[faction_id].region_flags[region] & 0x4000))
                             && stack_check(veh_id, STACK_STATE, VSTATE_UNK_10000000, VSTATE_UNK_10000000, -1) < 1))
                     && !(Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED))
                     && PlayersData[faction_id].region_total_offensive_vehs[region] < wanted) {
-                    plan = 2;
+                    plan = PLAN_DEFENSIVE;
                     PlayersData[faction_id].region_total_offensive_vehs[region]++;
                     Vehs[veh_id].state |= 0x10000000;
                 }
@@ -1379,24 +1379,24 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
             }
-            if (plan == 1) {
+            if (plan == PLAN_COMBAT) {
                 // One ?: over both tests, as the Mac (0x1BA90-0x1BAC0).
-                plan = (PlayersData[faction_id].region_base_plan[region] == 2
-                        || PlayersData[faction_id].region_base_plan[region] == 8) ? 2 : 0;
+                plan = (PlayersData[faction_id].region_base_plan[region] == PLAN_DEFENSIVE
+                        || PlayersData[faction_id].region_base_plan[region] == PLAN_COLONIZATION) ? 2 : 0;
             }
             if ((Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == VSTATE_TARGET_ASSIGNED && PlayersData[faction_id].x_target >= 0) {
                 go_to(veh_id, '0', PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
                 continue;
             }
-            if (plan == 7 && stack_check(veh_id, STACK_FREE_BERTHS, -1, -1, -1) < veh_cargo(veh_id)) {
+            if (plan == PLAN_NAVAL_TRANSPORT && stack_check(veh_id, STACK_FREE_BERTHS, -1, -1, -1) < veh_cargo(veh_id)) {
                 continue;
             }
-            if (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2) {
+            if (Vehs[veh_id].move_to_ai_type == 'F' && plan == PLAN_DEFENSIVE) {
                 continue;
             }
             int retreat = 0;
             if ((Vehs[veh_id].state & (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) == (VSTATE_MARAUDER | VSTATE_TARGET_ASSIGNED)) {
-                plan = 0;
+                plan = PLAN_OFFENSIVE;
                 retreat = 1;
             }
             if (Vehs[veh_id].order == ORDER_HOLD && !retreat && base_who(map_x, y) >= 0) {
@@ -1404,14 +1404,14 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) - stack_check(veh_id, STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1) <= 1) {
                     continue;
                 }
-                if (plan == 2 || plan == 3 || plan == 1) {
+                if (plan == PLAN_DEFENSIVE || plan == PLAN_RECONNAISANCE || plan == PLAN_COMBAT) {
                     int base_id_here = base_at(map_x, y);
                     if (stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1) < garrison_check(base_id_here)) {
                         continue;
                     }
                 }
             }
-            if (plan == 9 && (Vehs[veh_id].flags & 0x800)) {
+            if (plan == PLAN_TERRAFORMING && (Vehs[veh_id].flags & 0x800)) {
                 continue;
             }
             best_value = 99999;
@@ -1426,7 +1426,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if ((PlayersData[faction_id].goals[index].type & 0xF) != plan
                     && (retreat || PlayersData[faction_id].goals[index].type != AI_GOAL_SCOUT
-                        || plan > 3 || Vehs[veh_id].order == ORDER_HOLD)) {
+                        || plan > PLAN_RECONNAISANCE || Vehs[veh_id].order == ORDER_HOLD)) {
                     continue;
                 }
                 const BOOL valid_goal = on_map(PlayersData[faction_id].goals[index].x,
@@ -1462,7 +1462,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             continue;
                         }
                     }
-                } else if (plan == 8) {
+                } else if (plan == PLAN_COLONIZATION) {
                     const int territory = base_territory(faction_id, PlayersData[faction_id].goals[index].x,
                         PlayersData[faction_id].goals[index].y);
                     if (territory >= 0) {
@@ -1470,7 +1470,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             PlayersData[faction_id].goals[index].y, 0);
                         continue;
                     }
-                } else if (plan == 3) {
+                } else if (plan == PLAN_RECONNAISANCE) {
                     const BOOL empathic = has_abil(proto_id, ABL_EMPATHIC);
                     if (empathic) {
                         continue;
@@ -1498,7 +1498,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].goals[index].y) < 0) {
                     continue;
                 }
-                if (PlayersData[faction_id].goals[index].type == AI_GOAL_SCOUT && plan != 3) {
+                if (PlayersData[faction_id].goals[index].type == AI_GOAL_SCOUT && plan != PLAN_RECONNAISANCE) {
                     movement *= 2;
                     if (Vehs[veh_id].state & 0x10000000) {
                         continue;
@@ -2727,7 +2727,7 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
     }
     if (triad_atk == TRIAD_AIR && plan_atk == PLAN_OFFENSIVE
         && !is_proto_missile(Vehs[veh_id_atk].proto_id)) {
-        if (region_plan != 2) {
+        if (region_plan != PLAN_DEFENSIVE) {
             odds /= 3;
         } else {
             odds = odds * 2 / 3;
@@ -3269,7 +3269,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
         // Explore: the reach point with the most unseen tiles, else a random own base.
         if ((state & 0x4000)
             || (!is_ocean(*veh_x, *veh_y)
-                && PlayersData[faction_id].region_base_plan[here_region] == 8)) {
+                && PlayersData[faction_id].region_base_plan[here_region] == PLAN_COLONIZATION)) {
             int half_range = return_range / 2;
             unit_id = -1;
             flag = -1;
@@ -3795,7 +3795,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 int dist = cost;
                 if (strike_range / 2 >= dist) {
                     int region = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
-                    if (PlayersData[faction_id].region_base_plan[region] == 2) {
+                    if (PlayersData[faction_id].region_base_plan[region] == PLAN_DEFENSIVE) {
                         cost /= 2;
                     } else if (!PlayersData[faction_id].region_total_bases[region]) {
                         cost *= 2;
@@ -3999,7 +3999,7 @@ base_attack:
             if (odds == here_region) {
                 val *= 2;
             }
-            if (PlayersData[faction_id].region_base_plan[odds] <= 2) {
+            if (PlayersData[faction_id].region_base_plan[odds] <= PLAN_DEFENSIVE) {
                 val *= 4;
             }
             val /= (cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y) - 1) / range(strike_range / 2, 1, 99) + 1;
@@ -4213,7 +4213,7 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                             * PlayersData[Vehs[veh_id_hit].faction_id].ranking;
                         int region = region_at(Vehs[veh_id_hit].x, Vehs[veh_id_hit].y);
                         if (region < 64) {
-                            if (PlayersData[faction_id].region_base_plan[region] == 2) {
+                            if (PlayersData[faction_id].region_base_plan[region] == PLAN_DEFENSIVE) {
                                 value *= 2;
                             } else if (PlayersData[faction_id].region_base_plan[region]) {
                                 value /= 2;
@@ -5125,7 +5125,7 @@ check_tile_owner:
         goto choose_tactical_move;
     }
     // ---- chunk 1: 0x56d265-0x56ee44 ----
-    if (plan == 10) {
+    if (plan == PLAN_SUPPLY_CONVOY) {
         // Plan 10 (terraformer-style economic unit): feed it into a base that is
         // building a secret project, else look for a site to work.
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)) {
@@ -5246,7 +5246,7 @@ check_tile_owner:
 
 offer_unit_to_ally:
     // Unit stands in owner's territory (continuation of the chunk 0 test).
-    if (PlayersData[owner].region_base_plan[region] == 2 && plan <= 2
+    if (PlayersData[owner].region_base_plan[region] == PLAN_DEFENSIVE && plan <= PLAN_DEFENSIVE
         && has_treaty(faction_id, owner, DTREATY_PACT)) {
         action_give(veh_id, owner);
         return 1;
@@ -5254,10 +5254,10 @@ offer_unit_to_ally:
     if (!PlayersData[faction_id].region_total_bases[region]
         && PlayersData[owner].region_total_bases[region]
         && !triad
-        && ((PlayersData[owner].region_base_plan[region] == 2
+        && ((PlayersData[owner].region_base_plan[region] == PLAN_DEFENSIVE
              && (has_treaty(faction_id, owner, DTREATY_PACT)
                  || PlayersData[owner].ranking < 7))
-            || (PlayersData[owner].region_base_plan[region] != 8
+            || (PlayersData[owner].region_base_plan[region] != PLAN_COLONIZATION
                 && has_treaty(faction_id, owner, DTREATY_PACT)))) {
         action_give(veh_id, owner);
         return 1;
@@ -5408,7 +5408,7 @@ retreat_if_damaged:
     }
 
     // Plan 11 (probe team).
-    if (plan == 11 && nearby.remote_own) {
+    if (plan == PLAN_INFO_WARFARE && nearby.remote_own) {
         Vehs[veh_id].order = ORDER_NONE;
         Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
         synch_veh(veh_id);
@@ -5416,7 +5416,7 @@ retreat_if_damaged:
         NetDaemonNet.unlock_veh();
         return 1;
     }
-    if (plan == 11) {
+    if (plan == PLAN_INFO_WARFARE) {
         if (!state_4000) {
             sea_unit = triad == TRIAD_SEA;
             if (at_sea == sea_unit) {
@@ -5565,9 +5565,9 @@ retreat_if_damaged:
                                 && !has_fac(FAC_AEROSPACE_COMPLEX, search.base_id, 0)
                                 && !has_project(SP_CLOUDBASE_ACADEMY, Bases[search.base_id].faction_id_current)) {
                                 search.score = Bases[search.base_id].population_size;
-                                if (PlayersData[owner].region_base_plan[region] == 7)
+                                if (PlayersData[owner].region_base_plan[region] == PLAN_NAVAL_TRANSPORT)
                                     search.score *= 3;
-                                if (PlayersData[owner].region_base_plan[region] == 8)
+                                if (PlayersData[owner].region_base_plan[region] == PLAN_COLONIZATION)
                                     search.score *= 2;
                                 if (!PlayersData[owner].region_base_plan[region])
                                     search.score /= 2;
@@ -5634,15 +5634,15 @@ retreat_if_damaged:
 garrison_home_base:
     if (!triad && !home_dist && region_plan != plan) {
         if (Bases[home_base].assembly_turns
-            || (stack_check(veh_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) && plan != 9
-                && (plan != 1 || region_plan > 2))) {
+            || (stack_check(veh_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) && plan != PLAN_TERRAFORMING
+                && (plan != PLAN_COMBAT || region_plan > PLAN_DEFENSIVE))) {
             stay = 1;
             defend = 1;
             goto choose_tactical_move;
         }
     }
 
-    if ((plan == 6 && (Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 11)
+    if ((plan == PLAN_NAVAL_SUPERIORITY && (Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == 11)
         || triad == 2) {
         if (planet_buster(veh_id) && triad == 2) {
             move_choice.best_dir = enemy_planet_buster(veh_id);
@@ -5791,7 +5791,7 @@ garrison_home_base:
                     target_region = region_at(tx, ty);
                     unsigned int bits = bit_at(tx, ty);
                     if (PlayersData[faction_id].region_total_bases[target_region]
-                        && PlayersData[faction_id].region_base_plan[target_region] != 2
+                        && PlayersData[faction_id].region_base_plan[target_region] != PLAN_DEFENSIVE
                         && !triad && !(bits & BIT_SENSOR_ARRAY)) {
                         continue;
                     }
@@ -5879,7 +5879,7 @@ garrison_home_base:
         } else if (!home_dist && !retreat && region_plan
             && stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1
             && triad != TRIAD_SEA
-            && ((map_loc(x, y)->bit & BIT_CANAL_COAST) || region_plan != 2)) {
+            && ((map_loc(x, y)->bit & BIT_CANAL_COAST) || region_plan != PLAN_DEFENSIVE)) {
             goto drop_move_order;
         }
 
@@ -5967,7 +5967,7 @@ garrison_home_base:
                     && PlayersData[faction_id].region_total_bases[region]
                     && PlayersData[faction_id].current_num_bases >= 2) {
                     if (site < max(PlayersData[faction_id].region_best_site[region],
-                                   region_plan != 8 ? 4 : 1)
+                                   region_plan != PLAN_COLONIZATION ? 4 : 1)
                         && (plan != PLAN_COLONIZATION || Vehs[veh_id].order == ORDER_MOVE_TO
                             || Continents[region].open_terrain
                                 >= (PlayersData[faction_id].region_total_bases[region] + 1) * 6)) {
@@ -6118,7 +6118,7 @@ seek_colony_site:
                     }
                 } else {
                     int threshold = min(8, PlayersData[faction_id].region_best_site[region]);
-                    if (region_plan != 8 && threshold < 4) {
+                    if (region_plan != PLAN_COLONIZATION && threshold < 4) {
                         threshold = 4;
                     }
                     if (site_at(PlayersData[faction_id].sites[k].x,
@@ -6140,7 +6140,7 @@ seek_colony_site:
                             continue;
                         }
                         int site_owner = whose_territory(faction_id, tx, ty, NULL, 0);
-                        if (!(region_plan != 8 && site_owner != faction_id && site_owner >= 0)) {
+                        if (!(region_plan != PLAN_COLONIZATION && site_owner != faction_id && site_owner >= 0)) {
                             if (base_territory(faction_id, tx, ty) < 0) {
                                 if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                                     && (is_known(tx, ty, faction_id)
@@ -6195,7 +6195,7 @@ seek_colony_site:
                                         add_site(faction_id, 3, search.score >= 0x28 ? 3 : (search.score >= 0x23) + 1, tx, ty);
                                     }
                                 }
-                                if (region_plan != 8 && site_owner != faction_id) {
+                                if (region_plan != PLAN_COLONIZATION && site_owner != faction_id) {
                                     continue;
                                 }
                                 // keep_count's slot is written at 0x570758 with the byte offset
@@ -6250,7 +6250,7 @@ seek_colony_site:
                                                              - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20) {
                                                     continue;
                                                 }
-                                                if (region_plan == 8 || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
+                                                if (region_plan == PLAN_COLONIZATION || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
                                                     best_site = 0;
                                                     break;
                                                 }
@@ -6273,7 +6273,7 @@ seek_colony_site:
                                                             }
                                                             if (s > best_score) {
                                                                 best_score = s;
-                                                                if (!i && plan == 8) go_to(veh_id, 'c', tx, ty);
+                                                                if (!i && plan == PLAN_COLONIZATION) go_to(veh_id, 'c', tx, ty);
                                                             }
                                                         }
                                                     }
@@ -6305,14 +6305,14 @@ seek_colony_site:
                 if (!j) {
                     PlayersData[faction_id].region_good_tiles[region] += -10; // add word ptr ...,0xfff6
                     PlayersData[faction_id].region_flags[region] |= 9;
-                    if (region_plan == 8) {
-                        region_plan = 7;
-                        PlayersData[faction_id].region_base_plan[region] = 7;
+                    if (region_plan == PLAN_COLONIZATION) {
+                        region_plan = PLAN_NAVAL_TRANSPORT;
+                        PlayersData[faction_id].region_base_plan[region] = PLAN_NAVAL_TRANSPORT;
                     }
                 }
             }
         }
-        if (plan == 8 && Vehs[veh_id].order != ORDER_MOVE_TO) {
+        if (plan == PLAN_COLONIZATION && Vehs[veh_id].order != ORDER_MOVE_TO) {
             owner = whose_territory(faction_id, x, y, NULL, 0);
             if (owner >= 0 && owner != faction_id &&
                 has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY)) {
@@ -6392,31 +6392,31 @@ seek_colony_site:
         action_destroy(veh_id, 0, -1, -1);
         goto finish_orders;
     }
-    if (region_plan > 2 && !(PlayersData[faction_id].region_flags[region] & 0x2000) &&
-        !zoc_owner && plan <= 3 && !triad) {
+    if (region_plan > PLAN_DEFENSIVE && !(PlayersData[faction_id].region_flags[region] & 0x2000) &&
+        !zoc_owner && plan <= PLAN_RECONNAISANCE && !triad) {
         Vehs[veh_id].state |= 0x40000000;
     }
     // Look for a nearby supply pod.
-    if (triad != 2 && plan != 8 && plan != 9
+    if (triad != 2 && plan != PLAN_COLONIZATION && plan != PLAN_TERRAFORMING
         && (home_dist || (Vehs[veh_id].state & 0x40000000)
-            || (plan == 3 && Vehs[veh_id].home_base_id != home_base && !zoc_owner)
+            || (plan == PLAN_RECONNAISANCE && Vehs[veh_id].home_base_id != home_base && !zoc_owner)
             || (stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1)
-                    > ((plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0))
+                    > ((plan == PLAN_DEFENSIVE || plan == PLAN_RECONNAISANCE || plan == PLAN_COMBAT) ? 2 : (triad == 0))
                 && !zoc_owner))
         && !move_choice.hostile_or_ocean
-        && ((!Vehs[veh_id].order && plan != 7) || plan == 3
+        && ((!Vehs[veh_id].order && plan != PLAN_NAVAL_TRANSPORT) || plan == PLAN_RECONNAISANCE
             || (Vehs[veh_id].state & 0x40000000)
-            || (triad && (plan != 7 || (Vehs[veh_id].state & 0x20000000))))
-        && (plan != 6 || Vehs[veh_id].order != ORDER_MOVE_TO)
+            || (triad && (plan != PLAN_NAVAL_TRANSPORT || (Vehs[veh_id].state & 0x20000000))))
+        && (plan != PLAN_NAVAL_SUPERIORITY || Vehs[veh_id].order != ORDER_MOVE_TO)
         && (GameDataStateStorage.fields_.turn_current_num_ < 100 || own_ground
             || home_dist <= 6 || Vehs[veh_id].order != ORDER_MOVE_TO
             || Vehs[veh_id].move_to_ai_type == 'X'
-            || (Vehs[veh_id].state & 0x40000000) || plan == 3)) {
+            || (Vehs[veh_id].state & 0x40000000) || plan == PLAN_RECONNAISANCE)) {
         m = 25;  // Exclusive radius-table limit.
-        if (plan == 3 || triad == 1) m = 49;
-        if (plan == 7 && (stack_check(veh_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1) || damage > 1)) m = 9;
-        if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
-            Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
+        if (plan == PLAN_RECONNAISANCE || triad == 1) m = 49;
+        if (plan == PLAN_NAVAL_TRANSPORT && (stack_check(veh_id, STACK_PLAN, PLAN_COLONIZATION, -1, -1) || damage > 1)) m = 9;
+        if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == PLAN_NAVAL_SUPERIORITY ? 400 : 100) &&
+            Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != 'X' && plan != PLAN_RECONNAISANCE) m = 9;
         for (i = 1; i < m; i++) {
             tx = xrange(x + RadiusOffsetX[i]);
             ty = y + RadiusOffsetY[i];
@@ -6441,7 +6441,7 @@ weigh_land_move_directly:
     mask_or_region = 1 << faction_id;
     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region) &&
         !home_dist && !hint_or_count && zoc_owner && !is_objective(home_base) &&
-        (region_plan == 2 || PlayersData[faction_id].region_total_bases[region] == 1 ||
+        (region_plan == PLAN_DEFENSIVE || PlayersData[faction_id].region_total_bases[region] == 1 ||
          (PlayersData[faction_id].flags & PFLAG_OBLIT_CAPTURED_BASES))) {
         owner = Bases[home_base].faction_id_former;
         if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) <= (Bases[home_base].population_size + 1) / 2 &&
@@ -6474,24 +6474,24 @@ weigh_land_move_directly:
         j = stack_check(veh_id, STACK_STATE, VSTATE_UNK_10000000, VSTATE_UNK_10000000, -1);  // Garrison count.
         avail = range(stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, faction_id, -1), 0, def) + j;
         if (Vehs[veh_id].state & 0x10000000) {
-            if (j <= max(1, garrison - def)) plan = 2;
+            if (j <= max(1, garrison - def)) plan = PLAN_DEFENSIVE;
         }
-        if (region_plan == 2 || region_plan == 8) {
+        if (region_plan == PLAN_DEFENSIVE || region_plan == PLAN_COLONIZATION) {
             avail += stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, faction_id, -1);
-            if (plan == 1) plan = 2;
+            if (plan == PLAN_COMBAT) plan = PLAN_DEFENSIVE;
         }
         if (!avail) avail = stack_check(veh_id, STACK_PLAN, PLAN_RECONNAISANCE, faction_id, -1);
         if (!assault) {
             if (!retreat) garrison += stack_check(veh_id, STACK_STATE, VSTATE_TARGET_ASSIGNED, VSTATE_TARGET_ASSIGNED, -1);
         }
-        if (!zoc_veh(x, y, faction_id) && region_plan > 2 && !hint_or_count &&
-            (plan == 3 ||
-             (plan <= 2 && PlayersData[faction_id].region_total_combat_vehs[region] < 2)) &&
+        if (!zoc_veh(x, y, faction_id) && region_plan > PLAN_DEFENSIVE && !hint_or_count &&
+            (plan == PLAN_RECONNAISANCE ||
+             (plan <= PLAN_DEFENSIVE && PlayersData[faction_id].region_total_combat_vehs[region] < 2)) &&
             !(PlayersData[faction_id].region_flags[region] & 0x2000)) goto explore_radius;
-        if (plan == 2 || plan == 3 ||
-            (plan == 1 && (region_plan == 2 || region_plan == 8))) {
+        if (plan == PLAN_DEFENSIVE || plan == PLAN_RECONNAISANCE ||
+            (plan == PLAN_COMBAT && (region_plan == PLAN_DEFENSIVE || region_plan == PLAN_COLONIZATION))) {
             if (avail < garrison) add_goal(faction_id, 2, 2, x, y, -1);
-            if ((avail > garrison && (plan != 2 || !j || avail > 2)) || assault || retreat) {
+            if ((avail > garrison && (plan != PLAN_DEFENSIVE || !j || avail > 2)) || assault || retreat) {
                 if (avail > 1 && (!empath_recon || !zoc_owner)) goto stop_if_hint_only;
             }
             if (!home_dist && Vehs[veh_id].home_base_id >= 0 &&
@@ -6502,7 +6502,7 @@ weigh_land_move_directly:
             stay = 1;
             defend = (avail <= 1) + 1;
             if (hint_or_count) return 1;
-            if (plan != 2 || region_plan <= 2 || avail < garrison ||
+            if (plan != PLAN_DEFENSIVE || region_plan <= PLAN_DEFENSIVE || avail < garrison ||
                 (Bases[home_base].state & 0x4000000)) goto choose_tactical_move;
             // BUG(original)? region_total_combat_vehs is read from PlayersData[0].
             if (avail <= 1) {
@@ -6512,7 +6512,7 @@ weigh_land_move_directly:
             goto explore_radius;
         } else if (!stack_check(veh_id, STACK_PLAN, PLAN_DEFENSIVE, faction_id, -1)
                    && !stack_check(veh_id, STACK_PLAN, PLAN_RECONNAISANCE, faction_id, -1)
-                   && stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, faction_id, -1) <= (plan == 1)) {
+                   && stack_check(veh_id, STACK_PLAN, PLAN_COMBAT, faction_id, -1) <= (plan == PLAN_COMBAT)) {
             add_goal(faction_id, 2,
                      stack_check(veh_id, range(Bases[nearby.near_base].population_size, 1, 3), -1, -1, -1),
                      x, y, -1);
@@ -6527,7 +6527,7 @@ weigh_land_move_directly:
 stop_if_hint_only:
     if (hint_or_count) return 0;
 explore_radius:
-    if (Vehs[veh_id].order != ORDER_MOVE_TO && (empath_recon || plan == 2)) {
+    if (Vehs[veh_id].order != ORDER_MOVE_TO && (empath_recon || plan == PLAN_DEFENSIVE)) {
         Vehs[veh_id].order = ORDER_NONE;
         // The hint flag is dead here. Its slot now holds the scaled ring index.
         for (radius_index = 0; radius_index < 289; radius_index++) {
@@ -6587,7 +6587,7 @@ explore_radius:
         }
     }
     // Psi gate to another region's base.
-    if (plan != region_plan && region_plan > 2 && !home_dist &&
+    if (plan != region_plan && region_plan > PLAN_DEFENSIVE && !home_dist &&
         has_fac(FAC_PSI_GATE, home_base, 0) && !(Bases[home_base].state & BSTATE_PSI_GATE_USED)) {
         for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
             // BUG(original): the second has_fac tests home_base, not base_id.
@@ -6599,7 +6599,7 @@ explore_radius:
                 const unsigned char *plans = PlayersData[faction_id].region_base_plan;
                 if (r != region &&
                     (plans[r] == plan ||
-                     (plan <= 2 && plans[r] <= 2))) {
+                     (plan <= PLAN_DEFENSIVE && plans[r] <= 2))) {
                     // Mac if/else; the image places both exits out of line
                     // at 0x5721de/0x5721fa.
                     if (nearby.remote_own) {
@@ -6626,7 +6626,7 @@ explore_radius:
         Vehs[veh_id].state |= VSTATE_TARGET_ASSIGNED;
     }
     // Siege staging next to an enemy base we are moving onto.
-    if (plan <= 1 || retreat) {
+    if (plan <= PLAN_COMBAT || retreat) {
         if (Vehs[veh_id].order == ORDER_MOVE_TO) {
             // [ebp-0x4c] (own_ground) is only a spill slot for abs() across x_dist here.
             if (cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) == 2) {
@@ -7280,7 +7280,7 @@ return_to_home_region:
             }
         }
     }
-    if (region_plan > 2
+    if (region_plan > PLAN_DEFENSIVE
         && PlayersData[faction_id].region_visible_tiles[region] >= Continents[region].tile_count
         && plan <= PLAN_RECONNAISANCE
         && !triad
@@ -7479,7 +7479,7 @@ consider_sea_orders:
                     continue;
                 }
                 if ((Vehs[other_id].state & VSTATE_TARGET_ASSIGNED) && !near_dist
-                    && (!(Vehs[other_id].state & VSTATE_MARAUDER) || region_plan != 7)) {
+                    && (!(Vehs[other_id].state & VSTATE_MARAUDER) || region_plan != PLAN_NAVAL_TRANSPORT)) {
                     continue;
                 }
                 {
@@ -7539,7 +7539,7 @@ consider_sea_orders:
                             if (++retained <= garrison) {
                                 continue;
                             }
-                            if (region_plan <= 2 && n) {
+                            if (region_plan <= PLAN_DEFENSIVE && n) {
                                 continue;
                             }
                             n++;
@@ -7611,7 +7611,7 @@ consider_sea_orders:
                                 continue;
                             }
                             target_region = region_at(Bases[search.base_id].x, Bases[search.base_id].y);  // port's sea region
-                            if (PlayersData[faction_id].region_base_plan[target_region] == 2) {
+                            if (PlayersData[faction_id].region_base_plan[target_region] == PLAN_DEFENSIVE) {
                                 continue;
                             }
                             const int port_distance = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y);
@@ -7657,7 +7657,7 @@ consider_sea_orders:
                                 || (PlayersData[faction_id].region_flags[target_region] & 3)
                                 || (PlayersData[faction_id].region_flags[target_region] & 0x1800)) {
                                 dist = port_distance + 4;
-                                if (PlayersData[faction_id].region_base_plan[target_region] != 7
+                                if (PlayersData[faction_id].region_base_plan[target_region] != PLAN_NAVAL_TRANSPORT
                                     && !(PlayersData[faction_id].region_flags[target_region] & 0x800)
                                     && !(Vehs[veh_id].waypoint_x[0] == Bases[search.base_id].x
                                          && Vehs[veh_id].waypoint_y[0] == Bases[search.base_id].y)) {
@@ -7680,7 +7680,7 @@ consider_sea_orders:
                                 }
                             }
                         }
-                        space = (on_tgt || passenger_plan == 7) ? 6 : 2;
+                        space = (on_tgt || passenger_plan == PLAN_NAVAL_TRANSPORT) ? 6 : 2;
                         space = range(space, 0, veh_cargo(veh_id));
                         if (on_tgt || best_score <= veh_moves(veh_id) * space / 2) {
                             assemble_passengers(best_id, passenger_plan, space);
@@ -7911,7 +7911,7 @@ next_tile: ;
             for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                 if (Bases[search.base_id].faction_id_current != faction_id) continue;
                 mask_or_region = region_at(Bases[search.base_id].x, Bases[search.base_id].y);
-                if (PlayersData[faction_id].region_base_plan[mask_or_region] != 2) continue;
+                if (PlayersData[faction_id].region_base_plan[mask_or_region] != PLAN_DEFENSIVE) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, search.base_id)) continue;
                 } else if (!base_on_sea(search.base_id, region)) {
@@ -8036,7 +8036,7 @@ next_tile: ;
                     target_region = region_at(Bases[search.base_id].x, Bases[search.base_id].y);
                     if (region == target_region) continue;
                     unsigned char r_plan = PlayersData[faction_id].region_base_plan[target_region];
-                    if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
+                    if (r_plan == PLAN_NAVAL_TRANSPORT || (i & 0x100) || !(i & (1 << r_plan))) continue;
                     if (!home_dist) {
                         if (!port_to_port(home_base, search.base_id)) continue;
                     } else if (!base_on_sea(search.base_id, region)) {
@@ -8080,7 +8080,7 @@ next_tile: ;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto choose_tactical_move;
     // Two plan tests as the Mac twin (0x2f16c, 0x2f2c8); the re-test lets the
     // order byte loaded after the 'C' loop (cl, 0x57681D) serve 0x576835 too.
-    if (plan == 6 && VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
+    if (plan == PLAN_NAVAL_SUPERIORITY && VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
         // 0x5766ad: meet one of our colony pods out at sea ('C').
         best_score = 9999;
         for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
@@ -8106,7 +8106,7 @@ next_tile: ;
             goto choose_tactical_move;
         }
     }
-    if (plan == 6) {
+    if (plan == PLAN_NAVAL_SUPERIORITY) {
         if (Vehs[veh_id].order != ORDER_MOVE_TO || Vehs[veh_id].move_to_ai_type == '6') {
             if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
                 // 0x576865: hostile coastal base worth raiding ('6').
@@ -8263,11 +8263,11 @@ next_map_tile:;
 choose_tactical_move:
     if (no_moves_or_policy) return 0;
     // Unbased ocean region: flag an adjacent sea tile as a goal.
-    if (!triad && plan != 8
+    if (!triad && plan != PLAN_COLONIZATION
         && !PlayersData[faction_id].region_total_bases[region]
         && !(PlayersData[faction_id].region_flags[region] & 6)
-        && PlayersData[faction_id].region_base_plan[region] > 2
-        && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
+        && PlayersData[faction_id].region_base_plan[region] > PLAN_DEFENSIVE
+        && ((y > 0 && y < MapLatitudeBounds - 1) || plan == PLAN_ALIEN_ARTIFACT)) {
         for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
             tx = xrange(x + VehMoveDeltaX[hint_or_count]);
             ty = y + VehMoveDeltaY[hint_or_count];
@@ -8298,10 +8298,10 @@ review_move_order:
             if (owner == 1
                 || (owner > 1
                     && has_treaty(faction_id, owner, DTREATY_VENDETTA)
-                    && (plan != 11
+                    && (plan != PLAN_INFO_WARFARE
                         || veh_moves(veh_id) - hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < 1))) {
                 if (!zoc_owner
-                    || (plan != 11
+                    || (plan != PLAN_INFO_WARFARE
                         && !get_proto_offense_rating(Vehs[veh_id].proto_id))) {
                     Vehs[veh_id].order = ORDER_NONE;
                 }
@@ -8336,7 +8336,7 @@ review_move_order:
     // The Windows scan reuses the spent hostile flag at [ebp-0x84] for
     // is_ocean. The Mac uses 0x308(r1) and r23 respectively (0x30134).
     int neighbor_dir;
-    if (zoc_sea(x, y, faction_id) || keep_wp || assault || retreat || plan == 12) {
+    if (zoc_sea(x, y, faction_id) || keep_wp || assault || retreat || plan == PLAN_ALIEN_ARTIFACT) {
         explore = 0;
     } else {
         explore = 1;
@@ -8348,7 +8348,7 @@ review_move_order:
         tx = xrange(x + RadiusOffsetX[i]);
         ty = y + RadiusOffsetY[i];
         if (on_map(tx, ty)) {
-            if (!i && !zoc_owner && plan != 2) continue;
+            if (!i && !zoc_owner && plan != PLAN_DEFENSIVE) continue;
             move_choice.hostile_or_ocean = is_ocean(tx, ty);
             other_id = stack_fix(veh_at(tx, ty));
             search.base_id = base_at(tx, ty);
@@ -8372,7 +8372,7 @@ review_move_order:
                     if (owner == 1) continue;
                     if (has_treaty(faction_id, owner - 1, DTREATY_PACT)
                         && has_treaty(faction_id, owner - 1, DTREATY_HAVE_SURRENDERED)) continue;
-                    if (plan != 11
+                    if (plan != PLAN_INFO_WARFARE
                         || (Vehs[veh_id].moves_expended
                             && veh_moves(veh_id) - hex_cost(proto_id, faction_id, x, y, tx, ty, 0) <= 0)) {
                         if (has_treaty(faction_id, owner - 1, DTREATY_VENDETTA)) continue;
@@ -8395,20 +8395,20 @@ review_move_order:
                         || Vehs[other_id].dmg_incurred
                                > VehPrototypes[Vehs[other_id].proto_id].reactor_id * 2)
                         continue;
-                    if (plan == 12) {
+                    if (plan == PLAN_ALIEN_ARTIFACT) {
                         search.score += ArtifactBoardingBonus;
                     } else {
-                        if (plan == 8) {
-                            if (PlayersData[faction_id].region_base_plan[region] != 7)
+                        if (plan == PLAN_COLONIZATION) {
+                            if (PlayersData[faction_id].region_base_plan[region] != PLAN_NAVAL_TRANSPORT)
                                 continue;
                             search.score += BoardingBonus;
                         } else {
-                            if (plan == 9)
+                            if (plan == PLAN_TERRAFORMING)
                                 continue;
-                            if (!(PlayersData[faction_id].region_base_plan[region] == 7 && plan < 2)) {
+                            if (!(PlayersData[faction_id].region_base_plan[region] == PLAN_NAVAL_TRANSPORT && plan < PLAN_DEFENSIVE)) {
                                 if (PlayersData[faction_id].region_total_bases[region]
                                     || (PlayersData[faction_id].region_flags[region] & 6)
-                                    || PlayersData[faction_id].region_base_plan[region] <= 2)
+                                    || PlayersData[faction_id].region_base_plan[region] <= PLAN_DEFENSIVE)
                                     continue;
                             }
                             search.score += BoardingBonus;
@@ -8439,7 +8439,7 @@ review_move_order:
                         search.score -= ReversePenalty;
                 }
             }
-            if (plan == 12) {
+            if (plan == PLAN_ALIEN_ARTIFACT) {
                 int coast = 0;
                 if (zoc_veh(tx, ty, faction_id))
                     coast = -32;
@@ -8482,33 +8482,33 @@ review_move_order:
                         continue;
                 }
             }
-            if (retreat && plan == 2 && other_id >= 0 && owner == faction_id
+            if (retreat && plan == PLAN_DEFENSIVE && other_id >= 0 && owner == faction_id
                 && zoc_veh(tx, ty, faction_id))
                 search.score -= stack_check(veh_id, STACK_COUNT, -1, -1, -1) * 2;
             if (at_sea && !triad && home_dist) {
                 // mask_or_region holds the candidate tile's region here (set in chunk 6).
                 if (PlayersData[faction_id].region_base_plan[mask_or_region] == plan)
                     search.score += RegionPlanBonus;
-                if (PlayersData[faction_id].region_base_plan[mask_or_region] != 7)
+                if (PlayersData[faction_id].region_base_plan[mask_or_region] != PLAN_NAVAL_TRANSPORT)
                     search.score += RegionPlanBonus;
                 base_find(tx, ty);
                 search.score += BaseProximityBonus - BaseFindDist;
                 search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1);
             }
             if (goody_at(tx, ty)) {
-                if (plan == 7 && stack_check(veh_id, STACK_COUNT, -1, -1, -1) > 1)
+                if (plan == PLAN_NAVAL_TRANSPORT && stack_check(veh_id, STACK_COUNT, -1, -1, -1) > 1)
                     continue;
                 search.score += 99;
             }
             if (!at_sea && !move_choice.hostile_or_ocean && region != mask_or_region
                 && PlayersData[faction_id].region_total_bases[region]) {
                 if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
-                    if (plan != 8)
+                    if (plan != PLAN_COLONIZATION)
                         continue;
                     if (PlayersData[faction_id].region_best_site[region])
                         continue;
-                } else if (plan != 3) {
-                    if (region_plan <= 2 || (PlayersData[faction_id].region_flags[region] & 0x20))
+                } else if (plan != PLAN_RECONNAISANCE) {
+                    if (region_plan <= PLAN_DEFENSIVE || (PlayersData[faction_id].region_flags[region] & 0x20))
                         continue;
                 }
             }
@@ -8572,7 +8572,7 @@ review_move_order:
                         && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY)
                         && Vehs[veh_id].order != ORDER_MOVE_TO)
                         search.score -= 16;
-                    if (at_sea && PlayersData[faction_id].region_base_plan[mask_or_region] == 8) {
+                    if (at_sea && PlayersData[faction_id].region_base_plan[mask_or_region] == PLAN_COLONIZATION) {
                         search.score += Continents[mask_or_region].open_terrain + 16;
                         if (!(PlayersData[faction_id].region_flags[mask_or_region] & 0x20))
                             search.score += 8;
@@ -8609,9 +8609,9 @@ review_move_order:
                     } else {
                         continue;
                     }
-                } else if (plan == 11 && owner == faction_id) {
+                } else if (plan == PLAN_INFO_WARFARE && owner == faction_id) {
                     // own probe team target: no combat score
-                } else if (plan == 11 && stack_check(other_id, STACK_PLAN, PLAN_INFO_WARFARE, -1, -1)
+                } else if (plan == PLAN_INFO_WARFARE && stack_check(other_id, STACK_PLAN, PLAN_INFO_WARFARE, -1, -1)
                            && (!has_treaty(faction_id, owner, DTREATY_PACT)
                                || !has_treaty(faction_id, owner, DTREATY_HAVE_SURRENDERED))) {
                     fights = 1;
@@ -8636,10 +8636,10 @@ review_move_order:
                         search.score += 99;
                         fights = 1;
                     } else {
-                        if (plan == 7) {
+                        if (plan == PLAN_NAVAL_TRANSPORT) {
                             if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) > 1)
                                 continue;
-                        } else if (plan >= 8 && plan != 11) {
+                        } else if (plan >= PLAN_COLONIZATION && plan != PLAN_INFO_WARFARE) {
                             continue;
                         }
                         if (at_sea && !triad && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS))
@@ -8649,7 +8649,7 @@ review_move_order:
                             && !(MapTiles[(tx >> 1) + ty * MapLongitude].bit & BIT_AIRBASE)
                             && !stack_check(other_id, STACK_ABILITY, ABL_CARRIER, -1, -1))
                             continue;
-                        if (plan == 11) {
+                        if (plan == PLAN_INFO_WARFARE) {
                             if (stack_check(other_id, STACK_COUNT, -1, -1, -1) > 1)
                                 continue;
                             if (base_who(Vehs[other_id].x, Vehs[other_id].y) >= 0)
@@ -8672,7 +8672,7 @@ review_move_order:
                         int odds = battle_fight(veh_id, i - 1, 0, 0, &other_id);
                         if (defend
                             || (veh_moves(veh_id) < Rules.move_rate_roads && proto_id != 8)
-                            || (!home_dist && plan >= 1)) {
+                            || (!home_dist && plan >= PLAN_COMBAT)) {
                             int reverse = battle_fight(other_id, (i + 3) & 7, 0, 0, 0);
                             if (reverse) {
                                 if ((4 - (defend ? defend + 1 : 0)) * reverse < odds * 4
@@ -8699,7 +8699,7 @@ review_move_order:
             } else {
                 if (search.base_id >= 0 && Bases[search.base_id].faction_id_current != faction_id
                     && !has_treaty(faction_id, owner, DTREATY_PACT)) {
-                    if (plan == 11
+                    if (plan == PLAN_INFO_WARFARE
                         && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & ABL_ALGO_ENHANCEMENT)
                         && has_project(SP_HUNTER_SEEKER_ALGO, Bases[search.base_id].faction_id_current))
                         continue;
@@ -8761,7 +8761,7 @@ review_move_order:
                         }
                         if (goody_at(nx, ny))
                             search.score += state_4000 * 2 + 2;
-                        if (plan == 8) {
+                        if (plan == PLAN_COLONIZATION) {
                             owner = whose_territory(faction_id, nx, ny, 0, 0);
                             if (owner >= 0 && owner != faction_id
                                 && has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY))
@@ -8813,7 +8813,7 @@ review_move_order:
                     // As at 0x56F522: `[ebx+eax+K]` twice (0x578CDB, 0x578CE5).
                     home_base = region_at(tx, ty);
                     if (PlayersData[faction_id].region_total_bases[home_base]
-                        && PlayersData[faction_id].region_base_plan[home_base] != 2
+                        && PlayersData[faction_id].region_base_plan[home_base] != PLAN_DEFENSIVE
                         && !triad)
                         continue;
                 }
@@ -8866,7 +8866,7 @@ finish_orders:
         veh_skip(veh_id);
     }
     if ((Vehs[veh_id].order == ORDER_MOVE_TO || Vehs[veh_id].order == ORDER_AI_MOVE_TO)
-        && (plan == 9 || plan == 8)) {
+        && (plan == PLAN_TERRAFORMING || plan == PLAN_COLONIZATION)) {
         // Mac twin (2000): one dir flag; a threatening neighbour clears it,
         // and a cleared dir drops the order at the shared exit.
         int dir = Paths.move(veh_id, (Vehs[veh_id].order & 0x40) ? -1 : Vehs[veh_id].faction_id);

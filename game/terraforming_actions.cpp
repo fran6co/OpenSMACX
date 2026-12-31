@@ -2431,7 +2431,7 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
         if (base_id >= 0) {
             parse_says(4, Bases[base_id].name_string, -1, -1);
             if (!Language && !is_human(original_owner)) {
-                if (PlayersData[faction_id].region_base_plan[region_at(x, y)] == 2
+                if (PlayersData[faction_id].region_base_plan[region_at(x, y)] == PLAN_DEFENSIVE
                     || VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_DEFENSIVE) {
                     X_pop("GOTUNITDEFEND", NULL);
                 } else {
