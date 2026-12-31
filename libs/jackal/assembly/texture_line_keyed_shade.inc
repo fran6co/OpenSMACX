@@ -1,3 +1,4 @@
+// On entry: edx = TextureRasterLightStepB
 __asm {
     push esi
     push edi

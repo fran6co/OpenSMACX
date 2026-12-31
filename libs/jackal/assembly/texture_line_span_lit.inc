@@ -1,3 +1,4 @@
+// On entry: edx = TextureRasterLightStepB
 __asm {
     mov ebx, dword ptr [end_row]
     cmp ebx, dword ptr [TextureRasterClipLeft]

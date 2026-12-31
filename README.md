@@ -86,8 +86,9 @@ cmake --build build-linux
 ```
 
 What to install and how to play: [Linux](runtime/linux/README.md), [Windows](runtime/windows/README.md),
-[macOS](runtime/macos/README.md). These builds turn on `OPENSMACX_PORTABLE` (`cmake/Portable.cmake`): what the original
-has in assembly then comes from the `portable/` folders, which say the same in C++.
+[macOS](runtime/macos/README.md). They use the original's assembly too: `cmake/assembly/` turns each instruction into a line
+of C++ while the game is built. With `-DOPENSMACX_PORTABLE=ON` they take the `portable/` folders in its place, which say
+the same in C++ written by hand.
 
 ## The source
 
