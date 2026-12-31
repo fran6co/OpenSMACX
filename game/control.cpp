@@ -2312,27 +2312,6 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
     popup.exec(StringTemp);
 }
 
-static inline void announce_ascent() {
-    const int faction_for_flag_and_title = ConsoleGlobal.faction_id_;
-    if ((PlayersData[faction_for_flag_and_title].flags & 0x2000) != 0) {
-        return;
-    }
-    PlayersData[faction_for_flag_and_title].flags |= 0x2000;
-
-    parse_says(0, get_title(faction_for_flag_and_title), -1, -1);
-
-    const int faction_for_name = ConsoleGlobal.faction_id_;
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_for_name].is_leader_female;
-    parse_says(1, Players[faction_for_name].name_leader, -1, -1);
-
-    // The separate turn_upkeep path at 525FFA/526000 uses these same
-    // picture and section keys, corroborating their shared original storage.
-    // RECOVERY_LITERAL: v1 0x0068B58C 0x0068B593 $SG68695 0x005258C0
-    // RECOVERY_LITERAL: v1 0x0068B57C 0x0068B58B $SG68694 0x005258C0
-    popp("ASCENT", "asctran_sm.pcx", 0);
-}
-
 // ORIGINAL: 0x00523B50 ?ascent@@YAXXZ 0x00523B50-0x00523C58 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:pact-ascent-owner", "pinned:0x00523B50 original complete span; Player59C fields and real NetMsgPrimary/ConsoleGlobal owners.", "pinned:68E62C PACTTREATY, ASCENT and asctran_sm.pcx text inputs; source literals, never original-image calls.", "pinned:525F08..52600E same turn_upkeep ascent path; plural0, leader gender and console-faction reload after parser; bit2000 unnamed, not PFLAG_MAP_REVEALED200.", "historical seed:src/recovered/units/00523b50.cpp complete mapping/findings retained.", "recovery/tests/test_pact_ascent.py actual-source callback/damage controls, not native layout or runtime acceptance."], "reason": "Recover the complete announcement/turn-flow function using real source-owned players, console, parser state and callbacks. Retain original identity/spans and seed findings; live faction reloads and grammar come from full pinned instructions. No byte or game acceptance claim."}
 void __cdecl ascent() {
@@ -2345,8 +2324,17 @@ void __cdecl ascent() {
     if (!ascending(ConsoleGlobal.faction_id_)) {
         return;
     }
-
-    announce_ascent();
+    if (PlayersData[ConsoleGlobal.faction_id_].flags & 0x2000) {
+        return;
+    }
+    PlayersData[ConsoleGlobal.faction_id_].flags |= 0x2000;
+    parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
+    parse_says(1, get_name(ConsoleGlobal.faction_id_), -1, -1);
+    // The separate turn_upkeep path at 525FFA/526000 uses these same
+    // picture and section keys, corroborating their shared original storage.
+    // RECOVERY_LITERAL: v1 0x0068B58C 0x0068B593 $SG68695 0x005258C0
+    // RECOVERY_LITERAL: v1 0x0068B57C 0x0068B58B $SG68694 0x005258C0
+    popp("ASCENT", "asctran_sm.pcx", 0);
 }
 
 // ORIGINAL: 0x00523C60 ?set_time_controls@@YAXXZ 0x00523C60-0x00523DC9 BYTE_EXACT
@@ -2660,25 +2648,6 @@ void __cdecl reset_territory() {
     }
 }
 
-static inline void change_sea_level() {
-    int &delta = GameDataStateStorage.fields_.climate_sea_level_delta_;
-    int sign;
-    if (delta > 0) {
-        sign = 1;
-    } else {
-        sign = (delta >= 0) - 1;
-    }
-    MapSeaLevel += sign;
-    delta -= sign;
-    world_climate();
-    draw_map(1);
-    if (sign > 0) {
-        popp("SEARISING", "searis_sm.pcx", 0);
-    } else {
-        popp("SEAFALLING", "seafal_sm.pcx", 0);
-    }
-}
-
 // ORIGINAL: 0x00524210 ?climactic_changes@@YAXXZ 0x00524210-0x005242C0 FILE BYTE_EXACT
 // size      176 bytes
 // prototype
@@ -2694,7 +2663,17 @@ void __cdecl climactic_changes() {
         GameDataStateStorage.fields_.climate_rise_accum_ += GameDataStateStorage.fields_.climate_rise_step_;
         if (GameDataStateStorage.fields_.climate_rise_accum_ >= GameDataStateStorage.fields_.climate_rise_limit_) {
             GameDataStateStorage.fields_.climate_rise_accum_ -= GameDataStateStorage.fields_.climate_rise_limit_;
-            change_sea_level();
+            int &delta = GameDataStateStorage.fields_.climate_sea_level_delta_;
+            int sign = delta > 0 ? 1 : delta < 0 ? -1 : 0;
+            MapSeaLevel += sign;
+            delta -= sign;
+            world_climate();
+            draw_map(1);
+            if (sign > 0) {
+                popp("SEARISING", "searis_sm.pcx", 0);
+            } else {
+                popp("SEAFALLING", "seafal_sm.pcx", 0);
+            }
         }
     }
 }
@@ -2942,21 +2921,6 @@ int __cdecl generators(int faction_id, int *count_out) {
 void __cdecl quayle(int faction_id);
 
 
-enum EndgameReasonValue {
-    EndgameReason1 = 1, EndgameReason2, EndgameReason3, EndgameReason4,
-    EndgameReason5, EndgameReason6, EndgameReason7, EndgameReason8,
-    EndgameReason9, EndgameReason10, EndgameReason11, EndgameReason12,
-    EndgameReason13, EndgameReason14, EndgameReason15, EndgameReason16,
-    EndgameReason17, EndgameReason18
-};
-static const unsigned int EndgameRecorded = STATE_GAME_DONE;
-static const unsigned int EndgamePresented = STATE_ENDGAME_PRESENTED;
-static const unsigned int EndgameNetResults = STATE_IS_SCENARIO;
-static const unsigned int EndgameScoreMode = STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
-static const unsigned int PlayerEndgameFlagA = 0x00020000u;
-static const unsigned int PlayerEndgameFlagB = 0x00040000u;
-static const unsigned int PlayerGeneratorWin = 0x00100000u;
-static const unsigned int PlayerConquestWin = 0x00040000u;
 
 static void parse_player_identity(int faction_id) {
     parse_says(0, get_title(faction_id), -1, -1);
@@ -2972,17 +2936,17 @@ int __cdecl end_of_game(int check_victory) {
     int score;
     int selected_faction = -1;
 
-    if ((GameDataStateStorage.fields_.game_state_ & EndgameRecorded) == 0 ||
-        (GameDataStateStorage.fields_.game_state_ & EndgamePresented) == 0) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0 ||
+        (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) == 0) {
     // (body left at function indentation; the two guards close before the
     // single `return 0` below)
 
-    if ((GameDataStateStorage.fields_.game_state_ & EndgameRecorded) == 0 &&
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0 &&
         check_victory != 0) {
         if (GameDataStateStorage.fields_.mission_year_current_ >=
             ScenarioSave.ending_mission_year) {
-            EndgameExitReason = EndgameReason8;
-            GameDataStateStorage.fields_.game_state_ |= EndgameRecorded;
+            EndgameExitReason = 8;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
         }
 
         for (int faction_id = 1; faction_id < 8; ++faction_id) {
@@ -2993,19 +2957,19 @@ int __cdecl end_of_game(int check_victory) {
             }
 
             if (generators(faction_id, NULL) >= Rules.subspace_generators_needed) {
-                PlayersData[faction_id].flags |= PlayerGeneratorWin;
+                PlayersData[faction_id].flags |= 0x100000;
                 if (faction_id == ConsoleGlobal.faction_id_) {
-                    EndgameExitReason = EndgameReason16;
+                    EndgameExitReason = 16;
                 } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
-                    if (EndgameExitReason != EndgameReason16) {
-                        EndgameExitReason = EndgameReason17;
+                    if (EndgameExitReason != 16) {
+                        EndgameExitReason = 17;
                     }
-                } else if (EndgameExitReason != EndgameReason16 &&
-                           EndgameExitReason != EndgameReason17) {
-                    EndgameExitReason = EndgameReason18;
+                } else if (EndgameExitReason != 16 &&
+                           EndgameExitReason != 17) {
+                    EndgameExitReason = 18;
                 }
-                GameDataStateStorage.fields_.game_state_ |= EndgameRecorded;
+                GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
                 if (selected_faction < 0 || faction_id == ConsoleGlobal.faction_id_) {
                     selected_faction = faction_id;
                 }
@@ -3015,19 +2979,19 @@ int __cdecl end_of_game(int check_victory) {
             if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > 0 &&
                 PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] == GameDataStateStorage.fields_.turn_current_num_ &&
                 PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] > 0) {
-                PlayersData[faction_id].flags |= PlayerConquestWin;
+                PlayersData[faction_id].flags |= 0x40000;
                 if (faction_id == ConsoleGlobal.faction_id_) {
-                    EndgameExitReason = EndgameReason12;
+                    EndgameExitReason = 12;
                 } else if (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
-                    if (EndgameExitReason != EndgameReason12) {
-                        EndgameExitReason = EndgameReason13;
+                    if (EndgameExitReason != 12) {
+                        EndgameExitReason = 13;
                     }
-                } else if (EndgameExitReason != EndgameReason12 &&
-                           EndgameExitReason != EndgameReason13) {
-                    EndgameExitReason = EndgameReason14;
+                } else if (EndgameExitReason != 12 &&
+                           EndgameExitReason != 13) {
+                    EndgameExitReason = 14;
                 }
-                GameDataStateStorage.fields_.game_state_ |= EndgameRecorded | STATE_VICTORY_ECONOMIC;
+                GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE | STATE_VICTORY_ECONOMIC;
                 selected_faction = faction_id;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     break;
@@ -3038,8 +3002,8 @@ int __cdecl end_of_game(int check_victory) {
                        num_objectives(faction_id,
                            GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) >=
                            ScenarioSave.objectives_sudden_death_victory) {
-                GameDataStateStorage.fields_.game_state_ |= EndgameRecorded;
-                EndgameExitReason = EndgameReason9;
+                GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
+                EndgameExitReason = 9;
                 if (selected_faction < 0 || faction_id == ConsoleGlobal.faction_id_) {
                     selected_faction = faction_id;
                 }
@@ -3049,7 +3013,7 @@ int __cdecl end_of_game(int check_victory) {
 
     if (check_victory != 0) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) == 0 &&
-            (GameDataStateStorage.fields_.game_state_ & EndgameRecorded) == 0 &&
+            (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0 &&
             GameDataStateStorage.fields_.mission_year_current_ ==
                 ScenarioSave.ending_mission_year - 20) {
             parse_num(0, ScenarioSave.ending_mission_year);
@@ -3058,7 +3022,7 @@ int __cdecl end_of_game(int check_victory) {
             parse_says(0, StringTemp, -1, -1);
             X_pop("RETIREWARNING", 0);
         } else if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0 &&
-                   (GameDataStateStorage.fields_.game_state_ & EndgameRecorded) == 0 &&
+                   (GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) == 0 &&
                    (GameDataStateStorage.fields_.mission_year_current_ ==
                         ScenarioSave.ending_mission_year - 20 ||
                     GameDataStateStorage.fields_.mission_year_current_ ==
@@ -3071,15 +3035,15 @@ int __cdecl end_of_game(int check_victory) {
         }
     }
 
-    if ((GameDataStateStorage.fields_.game_state_ & EndgameRecorded) != 0 &&
-        (GameDataStateStorage.fields_.game_state_ & EndgamePresented) == 0) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) != 0 &&
+        (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED) == 0) {
     int winner = 0;
     for (int faction_id = 1; faction_id < 8; ++faction_id) {
         const unsigned int flags = PlayersData[faction_id].flags;
-        if ((flags & PlayerEndgameFlagA) != 0) {
+        if ((flags & PFLAG_COUNCIL_VICTOR) != 0) {
             winner = faction_id;
         }
-        if ((flags & PlayerEndgameFlagB) != 0 &&
+        if ((flags & 0x40000) != 0 &&
             (winner == 0 ||
              has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_PACT) != 0 ||
              winner == ConsoleGlobal.faction_id_)) {
@@ -3089,12 +3053,12 @@ int __cdecl end_of_game(int check_victory) {
 
     int roll_credits = 0;
     switch (EndgameExitReason) {
-    case EndgameReason1:
-    case EndgameReason2:
-    case EndgameReason3:
+    case 1:
+    case 2:
+    case 3:
         roll_credits = 1;
         break;
-    case EndgameReason7:
+    case 7:
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES) != 0) {
             if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
                 amovie_project("losealien");
@@ -3103,24 +3067,24 @@ int __cdecl end_of_game(int check_victory) {
             }
         }
         break;
-    case EndgameReason15:
+    case 15:
         if (Language != 0) {
             X_pop("YOULOSE2", 0);
         }
         break;
-    case EndgameReason8:
+    case 8:
         parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
         clear();
         say_year(StringTemp);
         parse_says(0, StringTemp, -1, -1);
-        if ((GameDataStateStorage.fields_.game_state_ & EndgameNetResults) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0) {
             if (ScenarioSave.objective_req_victory == 0 ||
-                (GameDataStateStorage.fields_.game_state_ & EndgameScoreMode) != 0) {
+                (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS) != 0) {
                 int best_faction = ConsoleGlobal.faction_id_;
                 int best_score = -9999;
                 for (int faction_id = 1; faction_id < 8; ++faction_id) {
                     if (is_alive(faction_id) != 0) {
-                        if ((GameDataStateStorage.fields_.game_state_ & EndgameScoreMode) != 0) {
+                        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS) != 0) {
                             compute_score(faction_id, &score, score_items, 1);
                         } else {
                             score = num_objectives(faction_id,
@@ -3146,29 +3110,29 @@ int __cdecl end_of_game(int check_victory) {
             X_pop("TIMELIMIT", 0);
         }
         break;
-    case EndgameReason6:
+    case 6:
         popp("DIPLOMATICVICTORY", "dipvic_sm.pcx", 0);
         break;
-    case EndgameReason10:
+    case 10:
         parse_player_identity(winner);
         popp("DIPLOMATICCOOP", "dipvic_sm.pcx", 0);
         break;
-    case EndgameReason11:
+    case 11:
         parse_player_identity(winner);
         popp(has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
         break;
-    case EndgameReason12:
+    case 12:
         popp("ECONOMICVICTORY", "econwin_sm.pcx", 0);
         break;
-    case EndgameReason13:
+    case 13:
         parse_player_identity(winner);
         popp("ECONOMICCOOP", "econwin_sm.pcx", 0);
         break;
-    case EndgameReason14:
+    case 14:
         parse_player_identity(winner);
         popp(has_treaty(winner, ConsoleGlobal.faction_id_, DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
         break;
-    case EndgameReason9:
+    case 9:
         // The sudden-death text names the selected faction, not the winner.
         parse_player_identity(selected_faction);
         if (selected_faction == ConsoleGlobal.faction_id_) {
@@ -3177,7 +3141,7 @@ int __cdecl end_of_game(int check_victory) {
             X_pop("SCENARIO", "SUDDENDEATH", 0);
         }
         break;
-    case EndgameReason16:
+    case 16:
         interlude(0x20, 0, 4, 0);
         parse_player_identity(winner);
         popp("ENDBEACON", "beacon_sm.pcx", 0);
@@ -3192,11 +3156,11 @@ int __cdecl end_of_game(int check_victory) {
             }
         }
         break;
-    case EndgameReason17:
+    case 17:
         parse_player_identity(winner);
         popp("ENDBEACONCOOP", "beacon_sm.pcx", 0);
         break;
-    case EndgameReason18:
+    case 18:
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) == 0) {
             interlude(0x1D, get_noun(winner), 1, 0);
         }
@@ -3206,28 +3170,28 @@ int __cdecl end_of_game(int check_victory) {
     }
 
     switch (EndgameExitReason) {
-    case EndgameReason4:
-    case EndgameReason5:
-    case EndgameReason6:
-    case EndgameReason12:
+    case 4:
+    case 5:
+    case 6:
+    case 12:
         mon_winning_unify(ConsoleGlobal.faction_id_, -1);
         break;
-    case EndgameReason10:
-    case EndgameReason13:
+    case 10:
+    case 13:
         mon_winning_unify(winner, -1);
         mon_winning_unify(ConsoleGlobal.faction_id_, winner);
         break;
-    case EndgameReason11:
-    case EndgameReason14:
+    case 11:
+    case 14:
         mon_winning_unify(winner, -1);
         break;
     }
 
     if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_INTERLUDES_DISABLED) == 0) {
         switch (EndgameExitReason) {
-        case EndgameReason4:
-        case EndgameReason6:
-        case EndgameReason12:
+        case 4:
+        case 6:
+        case 12:
             if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
                 interlude(0x21, 0, 4, 0);
             } else {
@@ -3235,9 +3199,9 @@ int __cdecl end_of_game(int check_victory) {
             }
             roll_credits = 1;
             break;
-        case EndgameReason5:
-        case EndgameReason10:
-        case EndgameReason13:
+        case 5:
+        case 10:
+        case 13:
             interlude(0x14, 0, 4, 0);
             roll_credits = 1;
             break;
@@ -3246,18 +3210,18 @@ int __cdecl end_of_game(int check_victory) {
 
     // The image materializes the 1..3 test and ORs it with the flag (no
     // short circuit), hence the bitwise `|`.
-    if ((EndgameExitReason == EndgameReason1 || EndgameExitReason == EndgameReason2 ||
-         EndgameExitReason == EndgameReason3) | roll_credits) {
+    if ((EndgameExitReason == 1 || EndgameExitReason == 2 ||
+         EndgameExitReason == 3) | roll_credits) {
         show_credits();
     }
     report_score(1);
-    if ((GameDataStateStorage.fields_.game_state_ & EndgameNetResults) == 0) {
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) == 0) {
         quayle(ConsoleGlobal.faction_id_);
         hall_of_fame(1);
     }
     show_replay();
-    GameDataStateStorage.fields_.game_state_ |= EndgamePresented;
-    if (IsMultiplayerNet != 0 || EndgameExitReason == EndgameReason7 ||
+    GameDataStateStorage.fields_.game_state_ |= STATE_ENDGAME_PRESENTED;
+    if (IsMultiplayerNet != 0 || EndgameExitReason == 7 ||
         popp("GAMEOVERMAN", "stars_sm.pcx", 0) == 0) {
         GameRestartQueued = (IsMultiplayerNet == 0);
         net_hang_up_if_net();
