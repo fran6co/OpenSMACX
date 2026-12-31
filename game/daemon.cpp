@@ -4006,7 +4006,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         clear();
         if (primary_state_.session_phase_ < 2) {
-            strcat(StringTemp, get_player_name(sender_id));
+            says(get_player_name(sender_id));
         } else {
             says(get_title(packet->faction_));
             space();

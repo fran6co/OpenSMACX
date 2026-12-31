@@ -356,7 +356,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
             paren_on();
             // A plain strcat here: says() at this row costs 42 fe rows (parse_set's
             // stores are scheduled around its argument).
-            strcat(StringTemp, get_noun(Vehs[first_vehicle_id].faction_id));
+            says(get_noun(Vehs[first_vehicle_id].faction_id));
             paren_off();
         }
         if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) {

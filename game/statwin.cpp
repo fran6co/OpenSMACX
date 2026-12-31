@@ -755,7 +755,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             } else {
                 space();
             }
-            strcat(StringTemp, has_fac(FAC_HEADQUARTERS, base_id, 0)
+            says(has_fac(FAC_HEADQUARTERS, base_id, 0)
                 ? label_get(369)
                 : Bases[base_id].population_size <= 1 ? label_get(188)
                 : Bases[base_id].population_size <= Rules.pop_limit_sans_hab_complex

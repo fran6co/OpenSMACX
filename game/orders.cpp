@@ -1541,7 +1541,7 @@ check_terrain:
                 strcat(StringTemp, "WORMSATTACK");
                 parse_veh_name(2, veh_id);
                 if (retries <= 100) {
-                    strcat(StringTemp, "1");
+                    says("1");
                     set_fac(fac, base_id, 0);
                     parse_say(1, Facility[fac].name, -1, -1);
                 }

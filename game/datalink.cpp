@@ -2485,21 +2485,21 @@ void Datalink::draw_ability() {
             says("-1");
             break;
         case -5:
-            strcat(StringTemp, label_get(124));
+            says(label_get(124));
             says("+");
-            strcat(StringTemp, label_get(85));
+            says(label_get(85));
             says("-2");
             break;
         case -6:
-            strcat(StringTemp, label_get(124));
+            says(label_get(124));
             says("+");
-            strcat(StringTemp, label_get(709));
+            says(label_get(709));
             says("-2");
             break;
         case -7:
-            strcat(StringTemp, label_get(85));
+            says(label_get(85));
             says("+");
-            strcat(StringTemp, label_get(709));
+            says(label_get(709));
             says("-2");
             break;
         }
