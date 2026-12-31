@@ -94,6 +94,11 @@
 // ORIGINAL: 0x00421100 ??1ProdPicker@@QAE@XZ 0x00421100-0x00421392;0x00651250-0x00651376 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:21d7b42eb6f75a049728717283a65a412aab6699:src/recovered/units/00421100.cpp", "source:src/prodpicker.h", "git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/recovered/units/00421100.cpp", "Historical seed spelling ??1ProdPicker@@QAE@XZ; current source mapping ??1ProdPicker@@QAE@XZ; emitted symbol ??1ProdPicker@@UAE@XZ.", "Historical seed funclet identifies FlatButton destructor0x406880; nine embedded FlatButton members require genuine external destructor/lifetime behavior, not synthesized verification scaffolding. The actual GraphicWin-derived virtual destructor emits UAE rather than the catalogue QAE spelling."], "reason": "Home the ProdPicker destructor in its real owning TU; typed embedded members own their cleanup after close(), replacing the external hand-offset teardown forwarder. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // symbol    ??1ProdPicker@@UAE@XZ
+void __cdecl slide_show(GraphicWin *window, int mode);
+void __cdecl slide_hide(GraphicWin *window, int mode);
+extern int BaseInvertEntryCount;
+extern char InvertEntries[8][32];
+
 inline ProdPicker::~ProdPicker() {
     close();
 }
@@ -275,14 +280,7 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
     if (population <= 1) {
         spacing = sprite_width;
     } else {
-        const int available = (width - sprite_width) / (population - 1);
-        if (available < 1 || sprite_width < 1) {
-            spacing = 1;
-        } else if (available <= sprite_width) {
-            spacing = available;
-        } else {
-            spacing = sprite_width;
-        }
+        spacing = range((width - sprite_width) / (population - 1), 1, sprite_width);
     }
     random.reseed(timeGetTime());
     int i;
@@ -505,8 +503,6 @@ int BaseWin::farm_get(int farm_x, int farm_y) {
     return -1;
 }
 
-static const int FirstQueueRow = 2;
-static const int LastQueueSlot = ProductionQueueSize - 1;
 
 
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
@@ -521,7 +517,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
     PopMenu menu;
     const int faction = BaseCurrent->faction_id_current;
     if (row > 1) {
-        const int position = row - FirstQueueRow;
+        const int position = row - 2;
         if (position == selected_queue_slot_) return;
         if (!right) {
             selected_queue_slot_ = min(BaseCurrent->queue_size + 1, position);
@@ -4129,10 +4125,10 @@ void BaseWin::add_queue(int production_id, int insert) {
     if (production_id < 0
         && (ABS(production_id) < 0x41 || ABS(production_id) > 0x44)) {
         int slot;
-        for (slot = 1; slot < LastQueueSlot; ++slot) {
+        for (slot = 1; slot < (ProductionQueueSize - 1); ++slot) {
             if (BaseCurrent->queue_production_id[slot] == production_id) break;
         }
-        if (slot < LastQueueSlot) {
+        if (slot < (ProductionQueueSize - 1)) {
             if (index > slot) {
                 selected_queue_slot_ = index - 1;
             }
@@ -4185,7 +4181,7 @@ void BaseWin::delete_queue(int index) {
         selected_queue_slot_ = max(selected_queue_slot_, 1);
         return;
     }
-    for (int slot = index; slot < LastQueueSlot; ++slot) {
+    for (int slot = index; slot < (ProductionQueueSize - 1); ++slot) {
         BaseCurrent->queue_production_id[slot] = BaseCurrent->queue_production_id[slot + 1];
     }
     int count = --BaseCurrent->queue_size;
@@ -5891,8 +5887,6 @@ Purpose: Switch BaseWin panel visibility and audio state for an interface
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041dad0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 // symbol    ?on_status@BaseWin@@UAEXH@Z
 void BaseWin::on_status(int mode) {
-    void __cdecl slide_show(GraphicWin *window, int mode);
-    void __cdecl slide_hide(GraphicWin *window, int mode);
 
     if (mode) {
         WorldClimateWorldWin.hide_all();
@@ -6573,8 +6567,6 @@ void BaseWin::hide() {
 
 // The earlier declaration and definition own this Wave's single lifetime.
 // A post-definition extern makes VC6 register its construction again.
-extern int BaseInvertEntryCount;
-extern char InvertEntries[8][32];
 
 // RECOVERY_LITERAL: v2 merged 0x0066AA40 0x0066AA44 __real@4@c00c9c40000000000000 0x0041E8D0
 // ORIGINAL: 0x0041E8D0 ?init@BaseWin@@QAEXXZ 0x0041E8D0-0x00420A3D;0x00652A94-0x00652AA9 BYTE_EXACT

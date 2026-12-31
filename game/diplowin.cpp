@@ -788,13 +788,7 @@ void DiploWin::do_it() {
                         break;
                     }
                     case 1: {
-                        int reserves = PlayersData[giver].energy_reserves;
-                        int amount = offer_value_[side][i];
-                        if (amount < 0 || reserves < 0) {
-                            amount = 0;
-                        } else if (amount > reserves) {
-                            amount = reserves;
-                        }
+                        int amount = range(offer_value_[side][i], 0, PlayersData[giver].energy_reserves);
                         net_energy(giver, -amount, recipient, amount, 1);
                         break;
                     }

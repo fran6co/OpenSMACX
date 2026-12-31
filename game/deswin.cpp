@@ -756,8 +756,7 @@ int SelectPartWin::on_key_click(int, int key) {
             limit = min(limit, part_count_ - 1);
             const int target = highlight - 1;
             selected_part_ = target;
-            selected_part_ = (target < row_start || limit < row_start)
-                ? row_start : (target > limit ? limit : target);
+            selected_part_ = range(selected_part_, row_start, limit);
             break;
         }
         case 26:   // 39, right
@@ -767,8 +766,7 @@ int SelectPartWin::on_key_click(int, int key) {
             limit = min(limit, part_count_ - 1);
             const int target = highlight + 1;
             selected_part_ = target;
-            selected_part_ = (target < row_start || limit < row_start)
-                ? row_start : (target > limit ? limit : target);
+            selected_part_ = range(selected_part_, row_start, limit);
             break;
         }
         case 22: {  // 35, end: highlight the last entry, re-anchor its row

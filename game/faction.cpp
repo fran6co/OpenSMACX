@@ -3449,8 +3449,7 @@ reject_energy:
     }
     {
         const int total = ((surcharge + 100) * principal) / 100;
-        if (payment < 10 || total < 10) payment = 10;
-        else if (payment > total) payment = total;
+        payment = range(payment, 10, total);
         const int periods = ((total - 1) + payment) / payment;
         const int balance = (periods * payment);
         parse_num(0, principal);

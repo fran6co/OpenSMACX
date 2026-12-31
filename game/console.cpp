@@ -516,16 +516,7 @@ void __cdecl blink_timer(int timer_id) {
 
         if (mouse_y == 0 && MapWinTable[slot]->view_origin_y_ > -2) {
             const int max_shift = MapWinTable[slot]->view_origin_y_ + 2;
-            const int requested = (MapWinTable[slot]->rows_above_ + 2) / 3;
-            int delta;
-            if (requested < 0 || max_shift < 0) {
-                delta = 0;
-            } else if (requested <= max_shift) {
-                delta = requested;
-            } else {
-                delta = max_shift;
-            }
-            row -= delta;
+            row -= range((MapWinTable[slot]->rows_above_ + 2) / 3, 0, max_shift);
         }
 
         if (mouse_y >= Win::screen_height_ - 0xA
@@ -533,18 +524,8 @@ void __cdecl blink_timer(int timer_id) {
             const int count = MapWinTable[slot]->rows_below_;
             const int start = MapWinTable[slot]->view_origin_y_;
             if (start + count * 2 - 2 < MapLatitudeBounds + 2) {
-                const int max_shift = (2 - count) * 2 - start
-                                    + MapLatitudeBounds;
-                const int requested = (MapWinTable[slot]->rows_above_ + 2) / 3;
-                int delta;
-                if (requested < 0 || max_shift < 0) {
-                    delta = 0;
-                } else if (requested > max_shift) {
-                    delta = max_shift;
-                } else {
-                    delta = requested;
-                }
-                row += delta;
+                const int max_shift = (2 - count) * 2 - start + MapLatitudeBounds;
+                row += range((MapWinTable[slot]->rows_above_ + 2) / 3, 0, max_shift);
             }
         }
 

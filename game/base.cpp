@@ -7732,12 +7732,7 @@ Status: Complete
 */
 int __cdecl fac_maint(int facility_id, int faction_id) {
     if (facility_id == FAC_COMMAND_CENTER) {
-        int diff_factor = base_yield_add(PlayersData[faction_id].diff_level, 1) / 2;
-        int reactor = best_reactor(faction_id);
-        if (reactor < 0 || diff_factor < 0) {
-            return 0;
-        }
-        return (reactor > diff_factor) ? diff_factor : reactor;
+        return range(best_reactor(faction_id), 0, (PlayersData[faction_id].diff_level + 1) / 2);
     }
     for (int i = 0; i < Players[faction_id].faction_bonus_count; i++) {
         if ((Players[faction_id].faction_bonus_id[i] == RULE_FACILITY

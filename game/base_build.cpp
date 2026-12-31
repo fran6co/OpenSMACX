@@ -854,14 +854,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     garrison_needed = garrison_check(BaseIDCurrentSelected);
     defense_limit = defensive_check(BaseIDCurrentSelected);
     designated_defenders = stack_check(veh_id, 11, 0x10000000, 0x10000000, own_faction);
-    {
-        int t = stack_check(veh_id, 2, 2, own_faction, -1);
-        if (t >= 0 && defense_limit >= 0) {
-            defender_count = (t > defense_limit) ? defense_limit : t;  // one store: the image computes it in a register
-        } else {
-            defender_count = 0;
-        }
-    }
+    int t = stack_check(veh_id, 2, 2, own_faction, -1);
+    defender_count = range(t, 0, defense_limit);
     if (defender_count && designated_defenders) {
         defender_count++;
     }
