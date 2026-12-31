@@ -873,10 +873,10 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
         strcat_space(alternate);
         strcat(output, table_text(Chassis[chassis_id].defsv_1_name));
         if (unique && prototype_id & 1) {
-            strcat(alternate, table_text(quality && not_sea
+            strcat(alternate, StringTable.get(quality && not_sea
                 ? Chassis[chassis_id].defsv_lrg_name : Chassis[chassis_id].defsv_1_name));
         } else {
-            strcat(alternate, table_text(quality && !not_sea
+            strcat(alternate, StringTable.get(quality && !not_sea
                 ? Chassis[chassis_id].defsv_lrg_name : Chassis[chassis_id].defsv_2_name));
         }
     } else if (Chassis[chassis_id].triad == TRIAD_AIR && ability_flags & ABL_AIR_SUPERIORITY
@@ -894,10 +894,10 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
         strcat_space(alternate);
         strcat(output, table_text(Chassis[chassis_id].defsv_1_name));
         if (unique && prototype_id & 1) {
-            strcat(alternate, table_text(quality && not_sea
+            strcat(alternate, StringTable.get(quality && not_sea
                 ? Chassis[chassis_id].defsv_lrg_name : Chassis[chassis_id].defsv_1_name));
         } else {
-            strcat(alternate, table_text(quality && !not_sea
+            strcat(alternate, StringTable.get(quality && !not_sea
                 ? Chassis[chassis_id].defsv_lrg_name : Chassis[chassis_id].defsv_2_name));
         }
     } else if (Chassis[chassis_id].missile && Weapon[weapon_id].offense_rating >= 99) {
@@ -963,14 +963,14 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 if (lower) {
                     strcat(output, table_text(Reactor[reactor_id - 1].name_short));
                 } else {
-                    strcat(output, table_text(quality && not_sea
+                    strcat(output, StringTable.get(quality && not_sea
                         ? Chassis[chassis_id].offsv_lrg_name : Chassis[chassis_id].offsv_1_name));
                 }
                 strcat_space(alternate);
                 if (lower) {
                     strcat(alternate, table_text(Reactor[reactor_id - 1].name_short));
                 } else {
-                    strcat(alternate, table_text(quality && !not_sea
+                    strcat(alternate, StringTable.get(quality && !not_sea
                         ? Chassis[chassis_id].offsv_lrg_name : Chassis[chassis_id].offsv_2_name));
                 }
             }

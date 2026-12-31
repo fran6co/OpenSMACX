@@ -5487,7 +5487,7 @@ void BaseWin::base_editor_proj() {
                          BaseCurrent->faction_id_current)) {
                 say_label(247);
             } else {
-                says(label_text(310));
+                says(label_get(310));
             }
         } else {
             // Original41BCCD..41BCDD computes Base's0x134 stride, not

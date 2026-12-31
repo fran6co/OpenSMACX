@@ -612,7 +612,7 @@ int MainMenu::check(int veh_id) {
                     }
                     paren_off();
                     says("|");
-                    says(table_text(Terraforming[i].shortcuts));
+                    says(StringTable.get(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);
                     show_menu_item(9, i + 0x900);
                     if ((i != 1 || (bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_FARM)) &&
@@ -628,7 +628,7 @@ int MainMenu::check(int veh_id) {
                     clear();
                     says(table_text(Order[i + 4].order[0]));
                     says("|");
-                    says(table_text(Terraforming[i].shortcuts));
+                    says(StringTable.get(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);
                     disable_menu_item(9, i + 0x900);
                     hide_menu_item(9, i + 0x900);

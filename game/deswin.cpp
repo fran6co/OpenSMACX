@@ -1505,7 +1505,7 @@ void DesignWin::draw_armor(int redraw) {
     area.bottom = area.top + font1_.pixel_height();
     set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     ::clear();
-    says(table_text(protoArmorType_
+    says(StringTable.get(protoArmorType_
         ? Armor[protoArmorType_].name : Labels.strings_ptr[25]));
     CharUpperA(StringTemp);
     width = rect_width(&area);
@@ -2040,7 +2040,7 @@ void DesignWin::draw_vehicle(int redraw) {
     says(preset_names_[10]);                    // +0x14432
     says("}");                                  // 0x6835b4
     space();
-    says(table_text(Triad[Chassis[protoChassisType_].triad]));
+    says(StringTable.get(Triad[Chassis[protoChassisType_].triad]));
     StringTemp[4] = 0;                                        // bug-for-bug truncation
     space();
     const int speed = speed_proto(PreviewPrototype) / Rules.move_rate_roads;      // idiv [0x949738]

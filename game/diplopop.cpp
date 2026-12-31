@@ -465,7 +465,7 @@ void DiploPop::draw_info() {
             } else {
                 relation_label = Labels.strings_ptr[25];
             }
-            says(table_text(relation_label));
+            says(StringTable.get(relation_label));
             CharUpperA(StringTemp);
             y = MainInterfaceGlobal.wrap(StringTemp, x, y, r.right - x);
         }
@@ -473,7 +473,7 @@ void DiploPop::draw_info() {
         clear();
         say_label(935);
         say_colon();
-        strcat(StringTemp, table_text(spying(faction) ? Labels.strings_ptr[389]
+        strcat(StringTemp, StringTable.get(spying(faction) ? Labels.strings_ptr[389]
                                                            : Labels.strings_ptr[936]));
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, r.right - x);
 

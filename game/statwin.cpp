@@ -1441,7 +1441,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
             say_num(turns + 1);
             space();
             // 0x004B85E5: two branch loads joined before one get call.
-            says(table_text(turns != 1 ? Labels.strings_ptr[49]
+            says(StringTable.get(turns != 1 ? Labels.strings_ptr[49]
                                                           : Labels.strings_ptr[48]));
             MainInterfaceGlobal.set_text_color(0xfb, 3, 1, 1);
         } else {

@@ -294,7 +294,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             clear();
             // RECOVERY_LITERAL: v1 0x006869D0 0x006869D2 $SG59399 0x00484C60
             if (page_state_ == 0) says("{");
-            says(table_text(Citizen[i].singular_name));
+            says(StringTable.get(Citizen[i].singular_name));
             // RECOVERY_LITERAL: v1 0x006869D4 0x006869D6 $SG59401 0x00484C60
             if (page_state_ == 0) says("}");
             write_page_line(StringTemp);
@@ -879,7 +879,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                                 strcat(StringTemp, label_get(155));
                             noted = 1;
                             say_colon();
-                            strcat(StringTemp, table_text(Facility[i].name));
+                            strcat(StringTemp, StringTable.get(Facility[i].name));
                             paren_off();
                         }
                     }
