@@ -93,7 +93,7 @@ enum TerrainBit {  // was `: unsigned int`; C++11, and the compiler picks unsign
     BIT_CONDENSER = 0x400000,
     BIT_ECH_MIRROR = 0x800000,
     BIT_THERMAL_BORE = 0x1000000,
-    BIT_UNK_2000000 = 0x2000000, // related to monoliths
+    // 0x2000000 is related to monoliths.
     BIT_UNK_4000000 = 0x4000000, // related to pods
     BIT_UNK_8000000 = 0x8000000, // related to pods
     BIT_SUPPLY_POD = 0x10000000,

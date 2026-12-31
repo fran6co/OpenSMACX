@@ -44,7 +44,7 @@
 #include "log.h"
 #include "random.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
-#include "messagewin.h"
+#include "pulldown.h"
 #include "reportwin.h"
 #include "technology.h"
 #include "base.h"
@@ -82,7 +82,7 @@
 #include "veh.h"
 #include "strings.h"
 #include "interface_fonts.h"
-#include "pulldown.h"
+#include "messagewin.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
@@ -1917,22 +1917,6 @@ void BaseWin::draw_production(int update_mode) {
     set_clip(&saved_clip);
 }
 
-// WORKAROUND(inline): the four-corner altitude sum of one farm tile; the
-// original helper's name and home are unknown (the Mac twin expands it).
-// Its parameters are the image's copies: draw_farm reloads the tile x/y
-// from their homes into ebx/edi for the tile's four get_alt calls
-// (0x40F552/0x40F557) and keeps the base y argument in a slot shared with
-// later temporaries (0x40F5BD); the Mac evaluates the two sums of the one
-// py expression in the other order (0x75FF4 base first).
-// One sum, as MapWin's tile_to_pixel and gen_terrain_poly spell it: VC6
-// orders the four calls 4, 3, 2, 1 whatever the source order (the Mac's
-// CodeWarrior keeps its own 4, 2, 1, 3 at 0x75FF4..0x7603C).
-// It returns the corner average: the image shifts the tile's sum (`sar esi,2`
-// at 0x40F5BA) before the base's four calls begin, as an inline's return.
-static inline int farm_alt(int x, int y) {
-    return (FarmMapInstance.get_alt(x, y, 4) + FarmMapInstance.get_alt(x, y, 3)
-        + FarmMapInstance.get_alt(x, y, 2) + FarmMapInstance.get_alt(x, y, 1)) >> 2;
-}
 // ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 void BaseWin::draw_farm(int update_mode) {
@@ -2055,8 +2039,8 @@ draw_map:
                     px = BaseRadiusOffsetX[tile] * tile_w + origin_x;
                     // The row offset is read again here (0x40F606), as the Mac
                     // does (0x760B4).
-                    const int py = BaseRadiusOffsetY[tile] * half_tile - farm_alt(x, y)
-                        + farm_alt(BaseCurrent->x, BaseCurrent->y) + origin_y;
+                    const int py = BaseRadiusOffsetY[tile] * half_tile - FarmMapInstance.average_alt(x, y)
+                        + FarmMapInstance.average_alt(BaseCurrent->x, BaseCurrent->y) + origin_y;
                     int yield[4], restricted[4];
                     int total = 0;
                     for (resource = 0; resource < 4; ++resource) {

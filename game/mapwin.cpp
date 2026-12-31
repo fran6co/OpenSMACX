@@ -549,7 +549,7 @@ int UnusedMapViewOffset;
 // RECOVERY_OBJECT: v1 0x007D3C5C ?SpareWorldSetting@@3HA
 int SpareWorldSetting;
 // RECOVERY_OBJECT: v2 0x007D3C3C 0x007D3C5C ?MapWinTable@@3PAPAVMapWin@@A 0x0058F040
-MapWinSlots MapWinTable;
+MapWin *MapWinTable[MapWinTableSlots];
 
 // The original startup pass writes all 256 dwords immediately after the
 // map-window slots (with one intervening dword). Its consumers and meaning
@@ -1187,13 +1187,6 @@ void MapWin::calculate_dimensions() {
     }
 }
 
-// The mean height of a tile's four corners, as tile_to_pixel applies it. The
-// shift rounds negative sums down.
-static inline int average_alt(MapWin *window, int x, int y) {
-    return (window->get_alt(x, y, 4) + window->get_alt(x, y, 3) +
-            window->get_alt(x, y, 2) + window->get_alt(x, y, 1)) >> 2;
-}
-
 // ORIGINAL: 0x00462F00 ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z 0x00462F00-0x0046303C FILE BYTE_EXACT
 // symbol    ?tile_to_pixel@MapWin@@QAEXHHPAH0@Z
 // size      316 bytes
@@ -1247,7 +1240,7 @@ void MapWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) {
         }
     }
     *pixel_x = tile_center_dx_ * (relative_x - 1) + margin_x_;
-    int altitude = average_alt(this, tile_x, tile_y);
+    int altitude = average_alt(tile_x, tile_y);
     *pixel_y = (tile_y - view_origin_y_ - 1) * tile_center_dy_ +
                margin_y_ - altitude;
 }
@@ -1519,7 +1512,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // 0x46343A is scheduling, not a per-arm copy.
     quarter_width = eighth_width * 2;
     if (window != 0) {
-        height_adjustment = average_alt(window, tile_x, tile_y);
+        height_adjustment = window->average_alt(tile_x, tile_y);
     } else {
         height_adjustment = 0;
     }
@@ -4488,11 +4481,11 @@ void MapWin::draw_map(int draw_type) {
         int current_pixel_y;
         tile_to_pixel(view_origin_x_, view_origin_y_,
                       &current_pixel_x, &current_pixel_y);
-        current_pixel_y += average_alt(this, view_origin_x_, view_origin_y_);
+        current_pixel_y += average_alt(view_origin_x_, view_origin_y_);
         int old_pixel_x;
         int old_pixel_y;
         tile_to_pixel(old_x, old_y, &old_pixel_x, &old_pixel_y);
-        old_pixel_y += average_alt(this, old_x, old_y);
+        old_pixel_y += average_alt(old_x, old_y);
 
         const int dx = old_pixel_x - current_pixel_x;
         const int dy = old_pixel_y - current_pixel_y;

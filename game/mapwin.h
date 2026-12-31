@@ -222,6 +222,10 @@ class MapWin : public virtual GraphicWin {
   void init(int mode, int update);
   void init(RECT *bounds, char *caption, int flags);
   int get_alt(int x, int y, int corner);
+  // The mean height of a tile's four corners. The shift rounds negative sums down.
+  int average_alt(int x, int y) {
+    return (get_alt(x, y, 4) + get_alt(x, y, 3) + get_alt(x, y, 2) + get_alt(x, y, 1)) >> 2;
+  }
   // 0x00470550 and 0x00470790, homed from the archive in the mapwin homing
   // pass. get_brighting returns one corner's cached brightness in the
   // twelve-byte terrain record owned_ points at (FF means "uncached";
@@ -563,7 +567,6 @@ class MapWin : public virtual GraphicWin {
 // window closes and the final hide. The source-owned body is in mapwin.cpp.
 void __cdecl mapwin_system_shutdown();
 void __cdecl mapwin_system_init(int reset_windows);
-void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y);
 
 
 // The heap pointer at 0x4 is freed through the game's CRT boundary, the same
@@ -590,8 +593,7 @@ void __cdecl go_timer(int selection_mode);
 // is a pointer value and measures WORSE than the `MapWin **const` it replaced
 // - 19 of 85 instructions in `Console::focus` against 29.
 static const size_t MapWinTableSlots = 8;  // (0x007D3C5C - 0x007D3C3C) / 4
-typedef MapWin *MapWinSlots[MapWinTableSlots];
-extern MapWinSlots MapWinTable;
+extern MapWin *MapWinTable[MapWinTableSlots];
 extern RECT MapPanelRects[MapWinTableSlots];
 extern unsigned int MapPanelDirtyMask;
 // Free timer callback at 0x0050EA40 repaints the process-wide cursor.

@@ -16,7 +16,6 @@ enum CombatMoveWeight {
 
 #include "crt_random.h"
 #include "base.h"
-#include "faction.h"
 #include <stddef.h>
 #include "game.h"
 #include "xpops.h"

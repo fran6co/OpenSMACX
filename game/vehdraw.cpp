@@ -22,7 +22,6 @@
 #include "veh.h"
 #include "buffer.h"
 #include "vector.h"
-#include "caviar.h"
 #include "map.h"
 #include "designwin.h"
 #include "console.h"
