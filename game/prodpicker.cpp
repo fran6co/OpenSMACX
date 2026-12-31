@@ -205,11 +205,9 @@ void ProdPicker::draw_item(int item, int update) {
     int size;
     RECT cell;
     make_rect(&cell, 0x17, 0, cell_width_, row_height_);
-    // WORKAROUND(decl): the image homes `item - first` in color's slot
-    // ([ebp-0x1c]); reusing color for it reproduces that (24 -> 20 rows).
-    int color = item - first_visible_;
-    offset_rect(&cell, color % column_count_ * cell_width_,
-                color / column_count_ * row_height_);
+    const int index = item - first_visible_;
+    offset_rect(&cell, index % column_count_ * cell_width_,
+                index / column_count_ * row_height_);
     offset_rect(&cell, 4, 4);
     cell.right -= 3;
     cell.bottom -= 3;
@@ -229,7 +227,7 @@ void ProdPicker::draw_item(int item, int update) {
     const unsigned int flags = prod_a_.current_flags();
     if (!(flags & 0x20)) id = -id;
     clear();
-    color = mandate_color(flags & 0xF);
+    int color = mandate_color(flags & 0xF);
     StringTemp[1] = 0;
     set_text_color(color, -1, 1, 1);
     set_font(&font1_, 0, 0, 0);
@@ -259,10 +257,7 @@ void ProdPicker::draw_item(int item, int update) {
         size = row_height_ * 2 / 3;
         const int model = size * 75 / 100;
         const int veh_id = veh_fake(id, BaseCurrent->faction_id_current);
-        if (selected_item_ == item)
-            color = blink_color_;
-        else
-            color = 0;
+        const int angle = selected_item_ == item ? blink_color_ : 0;
         MapWinCaptionScale = size;
         MapWinCaptionDivisor = 100;
         if (veh_draw(this, veh_id,
@@ -272,7 +267,7 @@ void ProdPicker::draw_item(int item, int update) {
             caviar_.reset_objects();
             vehdraw_construct_vehicle(veh_id, &caviar_);
             caviar_.set_scaling(size * 0.000699999975040555f);
-            caviar_.set_scene_rotation((color + 0x1E) * 0.017444444820284843f, 0, 0);
+            caviar_.set_scene_rotation((angle + 0x1E) * 0.017444444820284843f, 0, 0);
             caviar_.render(this, rect_center_x(&cell),
                            rect_center_y(&cell), 0);
         }
