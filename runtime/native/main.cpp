@@ -1,11 +1,11 @@
 // The program that the player starts: it runs game.wasm, a part of it as machine code, in Wasmtime.
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
 #include <atomic>
 #include <string>
-#include <thread>
 
 #include "bridge.h"
 
@@ -92,11 +92,28 @@ static void run(const char *function, int count, int number, int argument) {
     wasmtime_store_delete(store);
 }
 
+struct Thread {
+    int number, argument;
+};
+
+static void *run_thread(void *data) {
+    const Thread thread = *(Thread *)data;
+    delete (Thread *)data;
+    run("wasi_thread_start", 2, thread.number, thread.argument);
+    return nullptr;
+}
+
 static int start_thread(int argument) {
     static std::atomic<int> last{0};
     const int number = ++last;
-    std::thread([=] { run("wasi_thread_start", 2, number, argument); }).detach();
-    return number;
+    pthread_attr_t options;
+    pthread_attr_init(&options);
+    pthread_attr_setdetachstate(&options, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&options, 8 << 20);  // the game may use 4 MB of it, but macOS would give it 512 KB
+    pthread_t thread;
+    const int error = pthread_create(&thread, &options, run_thread, new Thread{number, argument});
+    pthread_attr_destroy(&options);
+    return error == 0 ? number : -1;
 }
 
 static void share_memory() {
