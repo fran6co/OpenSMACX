@@ -150,10 +150,7 @@ enum GameMorePreferencesBitfield {
 };
 
 struct RulesResourceinfo {
-    int nutrients;
-    int minerals;
-    int energy;
-    int unused;
+    int yield[4]; // by ResourceType
 };
 
 struct RulesTimeControl {
@@ -794,6 +791,7 @@ void __cdecl labels_shutdown();
 // Text reader declarations shared with text.h.
 LPSTR __cdecl text_get();
 LPSTR __cdecl text_item();
+int __cdecl text_get_number(int min, int max);
 
 static const int DefaultHurryPercent = 100;
 static const int DefaultTechCostPercent = 100;

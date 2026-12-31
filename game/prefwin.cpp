@@ -590,12 +590,6 @@ int PrefWinVolumeBarTop = (PrefSoundLabelTop - 2u);
 int PreferencesVolumeSliderW = (int)((unsigned int)PrefVolumeBoxWidth - 3u * (unsigned int)PrefWinPanelGapX - (unsigned int)PrefWinToggleWidth);
 
 
-// The geometry object is recovered in the adjacent global-arithmetic owner.
-// Keep these as ordinary object declarations here; they are not executable
-// address aliases and their startup initializers remain compiler-owned.
-extern int PrefWinDisplayWidth, PrefWinDisplayHeight, PrefWinButtonWidth;
-extern int PrefWinTitleButtonHeight, PrefWinToggleWidth, PrefWinToggleHeight;
-extern int PrefWinPanelGapY;
 // Original 0x48D884 writes 50 to this separate DWORD on the 800-pixel path.
 // RECOVERY_OBJECT: v2 0x00872CA8 0x00872CAC ?PrefWinNarrowDisplayVerticalOffset@@3HA 0x0048D840
 int PrefWinNarrowDisplayVerticalOffset = 0;
@@ -608,10 +602,6 @@ extern float PrefWinGammaCorrection;
 // The 100.0 factor at 0x0066D58C is the compiler's float literal for the
 // `* 100.0f` in on_button_clicked (it is fmul's memory operand, loaded after
 // the correction), not a named object.
-
-static Win *console_window() {
-  return (Win *)((GraphicWin *)&ConsoleGlobal);
-}
 
 static Win *preference_window() {
   // Embedded controls belong to the canonical preferences window (8578D8),
@@ -666,7 +656,7 @@ void PrefWin::init() {
   GraphicWin::init(left, top,
                    PrefWinDisplayWidth + 0x4E, PrefWinDisplayHeight,
                    PrefWinCaption /* 0x872CAC */, 0x1000000,
-                   console_window(), 0, 0);                   // 48D8F9
+                   &ConsoleGlobal, 0, 0);                   // 48D8F9
   fill(9);                                        // 48D902
 
   font1_ = find_font(10, 0);                                  // 48D90A  (current src: 16)
@@ -1368,7 +1358,7 @@ void PrefWin::destroy() {
   cancelButton_.set_pressed_visual(0);
   slide_hide(this, 0);
   hide();
-  set_def_focus(console_window());
+  set_def_focus(&ConsoleGlobal);
   release_modal();
 }
 

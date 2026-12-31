@@ -1180,10 +1180,9 @@ void NetWin::pick_num_players() {
         say_num(count);
         pop_menu.dialogs().item(StringTemp, count);
     }
-    // WORKAROUND(type): native 47E0E0..47E0FE keeps x at EBP-10 and y at
-    // EBP-14; separate x/y locals land swapped next to the number buffer.
-    int xy[2];
-    int answer = pick_answer_at(*this, pop_menu, &xy[1], &xy[0]);
+    int x;
+    int y;
+    int answer = pick_answer_at(*this, pop_menu, &x, &y);
     if (answer >= 0) {
         // Native 47E11A..47E132 retains the pre-modal lower bound.
         NetWinSessionOptions.fields_.player_count_ =

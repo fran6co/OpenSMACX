@@ -1448,10 +1448,8 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
     for (i = 0; i < MaxResourceInfoNum; i++) {
         text_get();
         text_item();
-        // WORKAROUND(type): one int pointer runs through every row
-        // (dec/jne inside, jl against the table end at 0x00587586).
         for (int j = 0; j < 4; j++) {
-            ((int *)ResourceInfo)[i * 4 + j] = text_item_number();
+            ResourceInfo[i].yield[j] = text_item_number();
         }
     }
     if (text_open(AlphaxFileID, "TIMECONTROLS")) {

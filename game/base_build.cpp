@@ -2542,11 +2542,11 @@ next_unit_candidate:;
         }
         int thermal = BaseCurrent->state & 0x1000;
         if (thermal) {
-            score -= ResourceInfo[4].energy;
+            score -= ResourceInfo[RSCINFO_RECYCLING_TANKS].yield[RSC_ENERGY];
         }
         int tidal = BaseCurrent->state & 0x2000;
         if (tidal) {
-            score -= ResourceInfo[4].minerals;
+            score -= ResourceInfo[RSCINFO_RECYCLING_TANKS].yield[RSC_MINERALS];
         }
         if (is_ocean_base) {
             if ((BaseCurrent->state & 0x4000) && facility_id == FAC_AQUAFARM) {

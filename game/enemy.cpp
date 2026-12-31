@@ -2161,9 +2161,9 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     int fungus_value = PlayersData[faction_id].tech_fungus_[RSC_NUTRIENTS]
         + PlayersData[faction_id].tech_fungus_[RSC_MINERALS]
         + PlayersData[faction_id].tech_fungus_[RSC_ENERGY];
-    int forest_value = ResourceInfo[RSCINFO_FOREST_SQ].nutrients
-        + ResourceInfo[RSCINFO_FOREST_SQ].minerals
-        + ResourceInfo[RSCINFO_FOREST_SQ].energy;
+    int forest_value = ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_NUTRIENTS]
+        + ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_MINERALS]
+        + ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_ENERGY];
     if (base_id >= 0) {
         // REAL bitmask() CALLS, not the folded shift/and: the image calls
         // 0x0050BA00 twice, at 0x00565449 and 0x00565487, which is what

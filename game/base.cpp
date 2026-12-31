@@ -1930,7 +1930,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
     int crop;
 
     if (has_base_in_tile) {
-        crop = ResourceInfo[RSCINFO_BASE_SQ].nutrients;
+        crop = ResourceInfo[RSCINFO_BASE_SQ].yield[RSC_NUTRIENTS];
         if (has_nutrient_bonus) {
             crop *= 2;
         }
@@ -1942,20 +1942,20 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
         }
         if (has_fac(FAC_RECYCLING_TANKS, base_id, 0)
             || has_fac(FAC_PRESSURE_DOME, base_id, 0)) {
-            crop += ResourceInfo[RSCINFO_RECYCLING_TANKS].nutrients;
+            crop += ResourceInfo[RSCINFO_RECYCLING_TANKS].yield[RSC_NUTRIENTS];
         }
     } else if (bit & BIT_THERMAL_BORE) {
-        crop = ResourceInfo[RSCINFO_BOREHOLE_SQ].nutrients;
+        crop = ResourceInfo[RSCINFO_BOREHOLE_SQ].yield[RSC_NUTRIENTS];
         // Faithful: 0x004E6FCB is `test esi, esi` on the borehole value that was
         // just loaded, NOT on the resource bonus flag. mine_yield's structurally
         // parallel arm tests the flag. Transcribed literally.
         if (crop) {
-            crop += ResourceInfo[RSCINFO_BONUS_SQ].nutrients;
+            crop += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_NUTRIENTS];
         }
     } else if (bit & BIT_MONOLITH) {
-        crop = ResourceInfo[RSCINFO_MONOLITH].nutrients;
+        crop = ResourceInfo[RSCINFO_MONOLITH].yield[RSC_NUTRIENTS];
         if (has_nutrient_bonus) {
-            crop += ResourceInfo[RSCINFO_BONUS_SQ].nutrients;
+            crop += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_NUTRIENTS];
         }
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id)
             && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
@@ -1972,9 +1972,9 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
         }
     } else {
         if (is_ocean_tile) {
-            crop = ResourceInfo[RSCINFO_OCEAN_SQ].nutrients;
+            crop = ResourceInfo[RSCINFO_OCEAN_SQ].yield[RSC_NUTRIENTS];
             if (has_nutrient_bonus) {
-                crop += ResourceInfo[RSCINFO_BONUS_SQ].nutrients;
+                crop += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_NUTRIENTS];
             }
             if (landmark_bonus) {
                 crop++;
@@ -1983,7 +1983,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
                 || ExpansionEnabled) {
                 // A kelp farm.
                 if (bit & BIT_FARM) {
-                    crop += ResourceInfo[RSCINFO_IMPROVED_SEA].nutrients;
+                    crop += ResourceInfo[RSCINFO_IMPROVED_SEA].yield[RSC_NUTRIENTS];
                     // Legacy: unguarded for base_id < 0, exactly as 0x004E7150.
                     if (has_fac(FAC_AQUAFARM, base_id, 0)) {
                         crop++;
@@ -1994,8 +1994,8 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
                 }
             }
         } else if (bit & BIT_FOREST) {
-            crop = (has_nutrient_bonus ? ResourceInfo[RSCINFO_BONUS_SQ].nutrients : 0)
-                   + ResourceInfo[RSCINFO_FOREST_SQ].nutrients;
+            crop = (has_nutrient_bonus ? ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_NUTRIENTS] : 0)
+                   + ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_NUTRIENTS];
             if (base_id >= 0) {
                 if (has_fac(FAC_HYBRID_FOREST, base_id, 0)) {
                     crop++;
@@ -2015,7 +2015,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
                 crop = 0;
             }
             if (has_nutrient_bonus) {
-                crop += ResourceInfo[RSCINFO_BONUS_SQ].nutrients;
+                crop += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_NUTRIENTS];
             }
             if (landmark_bonus) {
                 crop++;
@@ -2024,7 +2024,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
                 crop = 0;
             }
             if ((bit & BIT_FARM) && rockiness <= ROCKINESS_ROLLING) {
-                crop += ResourceInfo[RSCINFO_IMPROVED_LAND].nutrients;
+                crop += ResourceInfo[RSCINFO_IMPROVED_LAND].yield[RSC_NUTRIENTS];
             }
             if ((bit & BIT_MINE) && crop > 1) {
                 crop += Rules.tgl_nutrient_effect_with_mine;
@@ -2120,34 +2120,34 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
         || (((tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_FOSSIL)) == BIT2_FOSSIL)
             && code < 6)
         || ((tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_CANYON)) == BIT2_CANYON);
-    int mineral = (has_mineral_bonus ? ResourceInfo[RSCINFO_BONUS_SQ].minerals
+    int mineral = (has_mineral_bonus ? ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_MINERALS]
                                      : 0)
                   + (landmark_bonus ? 1 : 0);
     BOOL restrict_yield = false;
 
     if (base_who(x, y) >= 0) {
-        mineral += ResourceInfo[RSCINFO_BASE_SQ].minerals;
+        mineral += ResourceInfo[RSCINFO_BASE_SQ].yield[RSC_MINERALS];
         if (base_id < 0) {
             return mineral; // the original returns here rather than reaching the tail
         }
         if (has_fac(FAC_RECYCLING_TANKS, base_id, 0)
             || has_fac(FAC_PRESSURE_DOME, base_id, 0)) {
-            mineral += ResourceInfo[RSCINFO_RECYCLING_TANKS].minerals;
+            mineral += ResourceInfo[RSCINFO_RECYCLING_TANKS].yield[RSC_MINERALS];
         }
     } else if (bit & BIT_MONOLITH) {
         // Assignment, not addition: the bonus and landmark prefix is discarded.
-        mineral = ResourceInfo[RSCINFO_MONOLITH].minerals;
+        mineral = ResourceInfo[RSCINFO_MONOLITH].yield[RSC_MINERALS];
         if (has_mineral_bonus) {
-            mineral += ResourceInfo[RSCINFO_BONUS_SQ].minerals;
+            mineral += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_MINERALS];
         }
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id)
             && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET] > 1) {
             mineral++;
         }
     } else if (bit & BIT_THERMAL_BORE) {
-        mineral = ResourceInfo[RSCINFO_BOREHOLE_SQ].minerals;
+        mineral = ResourceInfo[RSCINFO_BOREHOLE_SQ].yield[RSC_MINERALS];
         if (has_mineral_bonus) {
-            mineral += ResourceInfo[RSCINFO_BONUS_SQ].minerals;
+            mineral += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_MINERALS];
         }
         // Unlike crop_yield's borehole arm, this one does reach the restriction.
         restrict_yield = true;
@@ -2166,7 +2166,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
         // than caching it in a local up front (unlike crop_yield/energy_yield,
         // which read climate for is_ocean_tile before this branch chain).
         restrict_yield = true;
-        mineral += ResourceInfo[RSCINFO_OCEAN_SQ].minerals;
+        mineral += ResourceInfo[RSCINFO_OCEAN_SQ].yield[RSC_MINERALS];
         // Legacy: the aquatic bonus keys off the faction owning BASE_ID, not off
         // faction_id, and is unguarded for base_id < 0 (0x004E75E2).
         int base_owner = Bases[base_id].faction_id_current;
@@ -2176,7 +2176,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
         }
         if ((tile->climate & ~0x1F) == ALT_BIT_OCEAN_SHELF || ExpansionEnabled) {
             if ((bit & BIT_MINE) || assume_improved) {
-                mineral += ResourceInfo[RSCINFO_IMPROVED_SEA].minerals;
+                mineral += ResourceInfo[RSCINFO_IMPROVED_SEA].yield[RSC_MINERALS];
                 if (has_tech(Rules.tech_mining_platform_bonus, faction_id)) {
                     mineral++;
                 }
@@ -2190,7 +2190,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
         restrict_yield = true;
         int rockiness = tile->val3 >> 6;
         if (bit & BIT_FOREST) {
-            mineral += ResourceInfo[RSCINFO_FOREST_SQ].minerals;
+            mineral += ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_MINERALS];
         } else if ((bit & (BIT_MINE | BIT_THERMAL_BORE)) || assume_improved) {
             mineral += rockiness;
             int extra = rockiness ? rockiness : 1;
@@ -2300,7 +2300,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
         || ((tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) == BIT2_GEOTHERMAL)
         || ((tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_RIDGE)) == BIT2_RIDGE);
     if (has_base_in_tile) {
-        energy = ResourceInfo[RSCINFO_BASE_SQ].energy;
+        energy = ResourceInfo[RSCINFO_BASE_SQ].yield[RSC_ENERGY];
         // Legacy: read BEFORE the base_id sign check at 0x004E7896, so a base_id
         // of -1 reads one Base entry below the array, exactly as the original.
         if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
@@ -2309,7 +2309,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
         if (base_id >= 0
             && (has_fac(FAC_RECYCLING_TANKS, base_id, 0)
                 || has_fac(FAC_PRESSURE_DOME, base_id, 0))) {
-            energy += ResourceInfo[RSCINFO_RECYCLING_TANKS].energy;
+            energy += ResourceInfo[RSCINFO_RECYCLING_TANKS].yield[RSC_ENERGY];
         }
         int economy = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::ECONOMY]
                       + ((base_id >= 0 && (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE))
@@ -2330,7 +2330,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
             energy++;
         }
     } else if (bit & BIT_MONOLITH) {
-        energy = ResourceInfo[RSCINFO_MONOLITH].energy;
+        energy = ResourceInfo[RSCINFO_MONOLITH].yield[RSC_ENERGY];
         if (has_project(SP_MANIFOLD_HARMONICS, faction_id)) {
             int planet = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET];
             if (planet >= 0) {
@@ -2341,7 +2341,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
             }
         }
     } else if (bit & BIT_THERMAL_BORE) {
-        energy = ResourceInfo[RSCINFO_BOREHOLE_SQ].energy;
+        energy = ResourceInfo[RSCINFO_BOREHOLE_SQ].yield[RSC_ENERGY];
     } else if ((bit & BIT_FUNGUS)
                && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
         int planet = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::PLANET];
@@ -2359,9 +2359,9 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
         goto event_tail;
     } else if (is_ocean_tile) {
         if ((tile->climate & ~0x1F) == ALT_BIT_OCEAN_SHELF || ExpansionEnabled) {
-            energy = ResourceInfo[RSCINFO_OCEAN_SQ].energy;
+            energy = ResourceInfo[RSCINFO_OCEAN_SQ].yield[RSC_ENERGY];
             if ((bit & BIT_SOLAR_TIDAL) || assume_improved) {
-                energy += ResourceInfo[RSCINFO_IMPROVED_SEA].energy;
+                energy += ResourceInfo[RSCINFO_IMPROVED_SEA].yield[RSC_ENERGY];
                 // Legacy: unguarded for base_id < 0, exactly as 0x004E7B19.
                 if (has_fac(FAC_THERMOCLINE_TRANSDUCER, base_id, 0)) {
                     energy++;
@@ -2372,7 +2372,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
             energy--;
         }
     } else if (bit & BIT_FOREST) {
-        energy = ResourceInfo[RSCINFO_FOREST_SQ].energy;
+        energy = ResourceInfo[RSCINFO_FOREST_SQ].yield[RSC_ENERGY];
         if (base_id >= 0 && has_fac(FAC_HYBRID_FOREST, base_id, 0)) {
             energy++;
         }
@@ -2408,7 +2408,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
         energy++;
     }
     if (has_energy_bonus) {
-        energy += ResourceInfo[RSCINFO_BONUS_SQ].energy;
+        energy += ResourceInfo[RSCINFO_BONUS_SQ].yield[RSC_ENERGY];
     }
     if (landmark_bonus) {
         energy++;
